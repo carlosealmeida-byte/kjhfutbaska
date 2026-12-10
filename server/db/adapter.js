@@ -65,6 +65,8 @@ export class Database {
 
   _applyPragmas() {
     this.raw.run('PRAGMA foreign_keys = ON');
+    // busca de nomes sem acento/maiúsculas ("Jokic" encontra "Jokić"); export() também apaga funções
+    this.raw.create_function('kjh_norm', (s) => (s == null ? null : String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
   }
 
   _assertOpen() {

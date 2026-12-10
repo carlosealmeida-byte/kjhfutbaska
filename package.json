@@ -13,7 +13,8 @@
     "db:migrate": "node server/db/cli.js migrate",
     "db:status": "node server/db/cli.js status",
     "test": "node --test \"tests/**/*.test.js\"",
-    "import": "node server/import/cli.js"
+    "import": "node server/import/cli.js",
+    "test:visual": "node scripts/visual-check.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

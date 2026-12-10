@@ -1,0 +1,186 @@
+// Fase 4: perfis visuais, componentes estáticos da interface e rotas que a
+// interface consome. Jogadores aqui são SINTÉTICOS (fonte 'demo').
+// A verificação no navegador (capturas das 58 raridades, fps e fluxos) fica em
+// scripts/visual-check.mjs (npm run test:visual).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { memoryDb, demoPlayer, demoCard } from './helpers.js';
+import { createServer } from '../server/index.js';
+import { teamAbbr } from '../server/cards/view.js';
+import { resolveProfile, MATERIAL_BG } from '../public/js/profiles.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUB = path.join(ROOT, 'public');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const json = (p) => JSON.parse(read(p));
+
+const PROFILES = json('public/config/reveal-profiles.json').profiles;
+const RARITIES = [
+  ...json('server/catalog/football.rarities.json').rarities,
+  ...json('server/catalog/basketball.tiers.json').tiers,
+];
+const CARD_CSS = read('public/css/card.css');
+const FX_JS = read('public/js/fx.js');
+
+async function withServer(ctx, fn) {
+  const server = createServer(ctx);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await fn(base);
+  } finally {
+    server.close();
+    ctx.db.close();
+  }
+}
+
+test('reveal-profiles cobre as 58 raridades/tiers do catálogo com todos os campos', () => {
+  assert.equal(RARITIES.length, 58);
+  const required = ['primaryColor', 'secondaryColor', 'accentColor', 'textColor', 'background', 'enterAnimation', 'particles', 'intensity'];
+  for (const r of RARITIES) {
+    const p = resolveProfile(PROFILES, r.id);
+    assert.ok(p, `sem perfil: ${r.id}`);
+    for (const k of required) assert.ok(p[k] != null, `${r.id}: falta ${k}`);
+    assert.match(p.primaryColor, /^#[0-9a-f]{6}$/i, `${r.id}: cor inválida`);
+    assert.ok(p.intensity >= 1 && p.intensity <= 5, `${r.id}: intensidade fora de 1–5`);
+  }
+});
+
+test('cada fundo, entrada e partícula usados nos perfis existe no CSS/JS', () => {
+  const ids = Object.keys(PROFILES);
+  const used = { bg: new Set(), enter: new Set(), shape: new Set() };
+  for (const id of ids) {
+    const p = resolveProfile(PROFILES, id);
+    if (p.background) used.bg.add(p.background);
+    if (p.enterAnimation) used.enter.add(p.enterAnimation);
+    if (p.particles?.shape) used.shape.add(p.particles.shape);
+  }
+  for (const bg of [...used.bg, ...Object.values(MATERIAL_BG)]) assert.ok(CARD_CSS.includes(`[data-bg="${bg}"]`), `fundo sem CSS: ${bg}`);
+  for (const e of used.enter) assert.ok(CARD_CSS.includes(`.enter-${e}`), `entrada sem CSS: ${e}`);
+  const shapesBlock = FX_JS.slice(FX_JS.indexOf('const SHAPES'), FX_JS.indexOf('};', FX_JS.indexOf('const SHAPES')));
+  for (const s of used.shape) assert.match(shapesBlock, new RegExp(`\\b${s}\\s*[(:]`), `partícula sem desenho: ${s}`);
+  // a variedade é real: não é um único fundo repetido
+  assert.ok(used.bg.size >= 25, `só ${used.bg.size} fundos distintos`);
+});
+
+test('resolveProfile herda por extends, filhos sobrescrevem e ciclos não travam', () => {
+  const book = {
+    a: { primaryColor: '#111111', particles: { shape: 'dot', count: 10 } },
+    b: { extends: 'a', particles: { count: 30 } },
+    x: { extends: 'y', glow: 1 },
+    y: { extends: 'x', glow: 2 },
+  };
+  assert.deepEqual(resolveProfile(book, 'b'), { primaryColor: '#111111', particles: { shape: 'dot', count: 30 } });
+  assert.equal(resolveProfile(book, 'nao_existe'), null);
+  const cyc = resolveProfile(book, 'x');
+  assert.equal(cyc.glow, 1);
+  assert.equal('extends' in cyc, false);
+});
+
+test('public/ só tem código e configuração próprios (sem imagens, fontes ou mídia de terceiros)', () => {
+  const allowed = new Set(['.html', '.css', '.js', '.json', '.svg']);
+  const files = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walk(f); else files.push(f);
+    }
+  };
+  walk(PUB);
+  assert.ok(files.length > 5);
+  for (const f of files) assert.ok(allowed.has(path.extname(f)), `tipo não permitido em public/: ${path.relative(ROOT, f)}`);
+  for (const f of files.filter((x) => x.endsWith('.css') || x.endsWith('.html'))) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.doesNotMatch(src, /@font-face|@import\s+url|fonts\.googleapis|https?:\/\/[^"')\s]+\.(png|jpe?g|webp|gif|woff2?)/i, `recurso externo em ${path.relative(ROOT, f)}`);
+  }
+});
+
+test('servidor entrega a interface: MIME, fallback de rota e bloqueio de travessia', async () => {
+  await withServer(await memoryDb(), async (base) => {
+    const index = await fetch(`${base}/`);
+    assert.equal(index.status, 200);
+    assert.match(index.headers.get('content-type'), /text\/html/);
+    assert.equal(index.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(await index.text(), /<script type="module" src="\/?js\/app\.js"/);
+
+    const css = await fetch(`${base}/css/card.css`);
+    assert.match(css.headers.get('content-type'), /text\/css/);
+    const js = await fetch(`${base}/js/card.js`);
+    assert.match(js.headers.get('content-type'), /javascript/);
+    const cfg = await fetch(`${base}/config/reveal-profiles.json`);
+    assert.match(cfg.headers.get('content-type'), /json/);
+
+    // rota da interface sem extensão cai no index (SPA)
+    const spa = await fetch(`${base}/colecao`);
+    assert.equal(spa.status, 200);
+    assert.match(spa.headers.get('content-type'), /text\/html/);
+
+    for (const bad of ['/js/../../server/index.js', '/%2e%2e/package.json', '/..%2fpackage.json', '/css/%00.css', '/nao-existe.js', '/foto.png']) {
+      const r = await fetch(`${base}${bad}`);
+      assert.ok([400, 404].includes(r.status), `${bad}: ${r.status}`);
+    }
+    // /api desconhecida continua 404 em JSON, não o index
+    const api = await fetch(`${base}/api/nada`);
+    assert.equal(api.status, 404);
+    assert.match(api.headers.get('content-type'), /json/);
+  });
+});
+
+test('/api/:sport/cards devolve a carta pronta para exibir e filtra por nome sem acento, posição e liga', async () => {
+  const ctx = await memoryDb();
+  const { repos } = ctx;
+  repos.players.upsertLeague({ id: 'lg_demo', sport: 'football', name: 'Liga Demo Teste' });
+  repos.players.upsertTeam({ id: 'tm_demo', sport: 'football', league_id: 'lg_demo', name: 'Associação Demo Teste FC', colors: ['#112233'] });
+  const p1 = demoPlayer(repos, 'football', 1, { full_name: 'José Démo Testé', team_id: 'tm_demo' });
+  const p2 = demoPlayer(repos, 'football', 2, { primary_position: 'ZAG' });
+  demoCard(repos, 'football', p1, { team_id: 'tm_demo', league_id: 'lg_demo' });
+  demoCard(repos, 'football', p2, { position: 'ZAG', rarity_id: 'fb_bronze', overall: 60 });
+
+  await withServer(ctx, async (base) => {
+    const all = await (await fetch(`${base}/api/football/cards`)).json();
+    assert.equal(all.total, 2);
+    const c = all.cards[0];
+    assert.equal(c.overall, 80); // ordenado por overall
+    for (const k of ['id', 'player_name', 'position', 'attributes', 'origin', 'origin_info', 'rarity', 'team', 'league', 'player']) assert.ok(k in c, `falta ${k}`);
+    assert.equal(c.rarity.id, 'fb_ouro');
+    assert.ok(c.rarity.visual?.material, 'raridade sem material visual');
+    assert.equal(c.team.name, 'Associação Demo Teste FC');
+    assert.equal(c.team.abbr, 'ADT');
+    assert.deepEqual(c.team.colors, ['#112233']);
+    assert.equal(c.league.id, 'lg_demo');
+    assert.equal(c.image, null); // sem foto licenciada: a interface usa a silhueta própria
+
+    const byName = await (await fetch(`${base}/api/football/cards?q=${encodeURIComponent('jose demo teste')}`)).json();
+    assert.equal(byName.total, 1);
+    assert.equal(byName.cards[0].player_id, p1.id);
+    const byAccent = await (await fetch(`${base}/api/football/cards?q=${encodeURIComponent('TÉSTE')}`)).json(); // 'Testé' sem acento e maiúsculo
+    assert.equal(byAccent.total, 1);
+    assert.equal((await (await fetch(`${base}/api/football/cards?q=${encodeURIComponent('DÉMO')}`)).json()).total, 2); // 'Démo' e 'Demo'
+
+    const zag = await (await fetch(`${base}/api/football/cards?position=ZAG`)).json();
+    assert.deepEqual(zag.cards.map((x) => x.player_id), [p2.id]);
+    const lg = await (await fetch(`${base}/api/football/cards?league=lg_demo`)).json();
+    assert.deepEqual(lg.cards.map((x) => x.player_id), [p1.id]);
+    const byNameSort = await (await fetch(`${base}/api/football/cards?sort=name`)).json();
+    assert.deepEqual(byNameSort.cards.map((x) => x.player_id), [p2.id, p1.id]); // "Jogador Demo 2" < "José Démo Testé"
+    const one = await (await fetch(`${base}/api/cards/${c.id}`)).json();
+    assert.equal(one.id, c.id);
+    assert.ok('previous_versions' in one && 'derived_cards' in one);
+
+    const leagues = await (await fetch(`${base}/api/football/leagues`)).json();
+    assert.ok(leagues.some((l) => l.id === 'lg_demo'));
+    const attrs = await (await fetch(`${base}/api/basketball/attributes`)).json();
+    assert.ok(attrs.positions && attrs.attribute_sets);
+  });
+});
+
+test('teamAbbr gera siglas de exibição sem logotipos', () => {
+  assert.equal(teamAbbr('Sport Club Corinthians Paulista'), 'CP');
+  assert.equal(teamAbbr('Los Angeles Lakers'), 'LAL');
+  assert.equal(teamAbbr('Flamengo'), 'FLA');
+  assert.equal(teamAbbr('1. FC Köln'), 'KOL');
+  assert.equal(teamAbbr(null), null);
+});

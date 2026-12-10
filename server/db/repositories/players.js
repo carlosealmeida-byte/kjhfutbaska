@@ -182,7 +182,7 @@ export function playersRepository(db) {
       const params = { sport, limit, offset };
       if (activeOnly) where.push('is_active = 1');
       if (search) {
-        where.push('(full_name LIKE :q OR display_name LIKE :q)');
+        where.push('(kjh_norm(full_name) LIKE kjh_norm(:q) OR kjh_norm(display_name) LIKE kjh_norm(:q))');
         params.q = `%${search}%`;
       }
       return db

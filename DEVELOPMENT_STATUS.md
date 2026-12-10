@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 10/12/2026 — **Fases 1, 2 e 3 concluídas**. Próxima: Fase 4 (visual das cartas e telas).
+Última atualização: 10/12/2026 — **Fases 1 a 4 concluídas** (na Fase 4, o critério de 60 fps está pendente de medição com GPU; ver abaixo). Próxima: Fase 5 (pacotes e coleção).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -58,25 +58,69 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - Admin (só local): `cards/generate`, `cards/import`, `cards/manual`, `cards/reviews`, `promotions` (criar, listar, aplicar).
 - **CLI:** `cards generate|import|stats|reviews|review-link|review-ignore`, `promo list|apply`.
 
+**Fase 4 — Visual das cartas e telas**
+- **Interface** (`public/`, HTML/CSS/JS puros, sem bundler), servida pelo próprio servidor em `http://localhost:7777`:
+  - Seleção de esporte, com o número de jogadores e cartas de cada um.
+  - Coleção de cartas: busca sem acento, filtros (raridade, origem, posição, liga, overall), ordenação e "Carregar mais".
+  - Galeria das 58 raridades/tiers. Clicar abre uma vitrine com a entrada e as partículas da raridade; Esc fecha e Enter repete.
+  - Detalhe da carta: rótulo de origem com fonte e evidência, atributos agrupados, insígnias, crédito da foto, entradas do modelo KJH, versões anteriores e outras cartas do jogador.
+  - Importação CSV/JSON, cadastro manual e botão "Gerar / atualizar agora".
+  - Fila de revisão: ligar a um candidato, buscar outro jogador ou ignorar.
+- **Carta:** desenho próprio feito só com CSS (sem imagens de terceiros).
+  - Futebol: octógono alongado.
+  - Basquete: corte diagonal, overall em hexágono, faixa vertical do tier e faixa do nome inclinada.
+  - 29 padrões de material (metal escovado, holográfico, prisma, mármore, carbono, gema, diamante, galáxia, pixel, lava, pérola, kintsugi...).
+  - Brilho que segue o mouse e inclinação 3D, com um só ouvinte e `requestAnimationFrame`.
+  - Camada animada só na carta sob o mouse ou em destaque.
+  - 12 animações de entrada e partículas em um único canvas com pool de objetos.
+  - Respeita "reduzir movimento" do sistema.
+- **Foto:** só do Commons, com licença verificada e crédito na carta (autor + licença) e no detalhe (com links). Recebe máscara degradê e duotone opcional por raridade. Sem foto, a carta usa uma silhueta SVG própria.
+- **Perfis de efeito** (`public/config/reveal-profiles.json`): um por raridade/tier (58), com herança por `extends`. Cada perfil define cores, luz, partículas, brilho, fundo, entrada, revelação, som, intensidade, tempos, walkout e filtro da foto. A Fase 5 usa os mesmos perfis na abertura de pacotes.
+- **API:**
+  - As cartas já saem prontas para exibir (`server/cards/view.js`): raridade e visual, time com sigla e cores, liga, nação, jogador e foto com crédito.
+  - Novos filtros em `/api/:sport/cards`: `q`, `team`, `league`, `nation`, `position`, `sort`.
+  - Novas rotas: `/api/:sport/attributes` e `/api/:sport/leagues`.
+  - A busca de jogadores ignora acentos (função `kjh_norm` no SQLite).
+- **Arquivos estáticos:** só tipos permitidos (html/css/js/json/svg). Rotas sem extensão caem no `index.html`. Travessia de diretório e byte nulo são recusados; cabeçalho `nosniff`.
+- **Verificação visual automatizada:** `npm run test:visual` (Playwright + Chromium).
+
 ## Em desenvolvimento
-- Nada em andamento. A Fase 4 começa na próxima etapa.
+- Nada em andamento. A Fase 5 começa na próxima etapa.
 
 ## Fila (pedidos registrados, ainda não implementados)
-- **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Implementação: visual e perfis de efeito na Fase 4; abertura, pick e integração com a coleção na Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
+- **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Visual das cartas e perfis de efeito (`reveal-profiles.json`) **prontos na Fase 4**. Abertura, pick e integração com a coleção: Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
 
 ## O que ficou de fora da Fase 3 (para revisar)
 - **Imagens de cartas da 2K/EA não são importadas.** O roadmap previa "imagem da carta só com permissão declarada", mas nenhuma fonte encontrada dá essa permissão. As cartas usam o visual próprio (Fase 4) e as fotos livres do Commons.
 - **Rotas de Evolução do usuário** (iniciar, progresso, cancelar) existem só no código e nos testes. As rotas HTTP entram com o login na interface (Fase 5), porque ainda não há sessão de usuário na API.
 - **Métricas das Evoluções** (partidas, gols, vitórias…) só serão alimentadas pelos modos de jogo (Fases 6–8).
-- **Interface** de revisão, de cadastro manual e da carta com o rótulo de origem: Fase 4. Por enquanto só API e CLI.
+- ~~Interface de revisão, de cadastro manual e da carta com o rótulo de origem~~: feita na Fase 4.
 - **Variantes holo/prisma** do futebol e as raridades de evento não são geradas automaticamente. Elas nascem de promoções criadas pelo usuário (API), com nomes e regras configuráveis.
 - **WNBA não é suportada.** Na importação de teste do 2kcn, 223 cartas da WNBA foram para a fila de revisão como "não encontrado".
 - **Tier numérico do 2kdb** (4–21) não tem correspondência documentada. Ele fica registrado como `source_tier`, e a raridade sai do overall. Nada é chutado.
 - **Teste real com o JSON do 2kcn (só local, nada versionado):** 755 cartas ligadas (649 por nome+time, 106 por nome+altura) e 713 para revisão (699 não encontradas, 13 só pelo nome, 1 ambígua). Reimportar: 0 mudanças.
 - **Modelo KJH:** mede notoriedade, não desempenho. Revelações recentes ficam baixas, e a posição segue o Wikidata (ex.: LeBron James como armador). Ver limitações em RATING_MODEL.md.
 
+## O que ficou de fora da Fase 4 (para revisar)
+- **60 fps não confirmado em todas as situações.** Medido com 200 cartas, nesta máquina (sem GPU: Chromium headless com SwiftShader, 4 CPUs):
+  - Parado: 60 fps.
+  - Mouse passando sobre as cartas: 59–60 fps.
+  - Rolando uma tela por vez: 49–56 fps, com quadros de ~33 ms logo após cada salto.
+
+  A mesma grade com caixas simples no lugar das cartas fica em 60; nenhum efeito isolado explica a diferença. O custo está em rasterizar cartas novas na CPU.
+
+  Correção feita durante a medição: a camada animada e o brilho ficavam ativos (invisíveis) em todas as cartas. Isso derrubava a grade parada para 41 fps; agora ficam só na carta ativa.
+
+  **A refazer:** medir no Windows com GPU (`npm run test:visual`). O critério do roadmap fica desmarcado até lá.
+- **Escudos e bandeiras** aparecem como siglas em texto (ex.: "HR", "USA"), não como logotipos. Logos de clubes são marcas registradas e não serão baixados. Bandeiras livres (domínio público, no Commons) podem entrar depois, com crédito.
+- **Som (`sfx`), revelação, walkout e tempos** dos perfis estão definidos, mas só são usados na abertura de pacotes (Fase 5). Na Fase 4 a vitrine usa a entrada, as partículas e o brilho.
+- **Remoção de fundo da foto:** avaliada e **não adotada**. Os modelos offline (ex.: U²-Net/rembg) têm centenas de MB, exigem runtime de ML nativo e têm licenças a conferir. A foto usa máscara degradê + duotone, que não alteram a imagem original (a licença BY-SA pede que alterações sejam indicadas).
+- **Fotos:** só jogadores com foto livre no Commons e já baixada têm foto. Na base de teste desta verificação, 5 fotos baixadas (CC BY-SA 2.0/4.0) e todas exibidas com crédito. O restante usa a silhueta própria. Baixar todas: `npm run import -- images <esporte>`.
+- **Rotas de Evolução do usuário** continuam sem tela, pois dependem do login (Fase 5).
+- **Sem tela de administração das promoções.** Elas continuam pela API/CLI; a tela entra junto com a loja (Fase 5).
+- As telas "Importar / cadastrar" e "Revisão" abrem em qualquer computador da rede, mas as rotas de administração só aceitam pedidos do próprio computador (já testado na Fase 2). Ainda **não verifiquei** como a tela se comporta quando a ação é recusada em outro computador. Esconder essas telas fora do computador local fica para a Fase 5.
+
 ## Pendentes
-- Fase 4 — Visual das cartas e telas.
 - Fase 5 — Pacotes e coleção.
 - Fases 6 e 7 — Draft e Squad Builder (futebol e basquete).
 - Fase 8 — Fatal e Desafios.
@@ -100,7 +144,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **67 testes, 67 passando** (Node 22). Fase 1 (30), Fase 2 (24) e Fase 3 (13):
+`npm test` → **74 testes, 74 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13) e Fase 4 (7):
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -119,14 +163,43 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
   - Promoção idempotente e sem cartas parciais; evolução em 2 níveis com histórico e desbloqueio.
   - API separando origens; distribuição de percentis no seed real.
 
+- Interface (Fase 4):
+  - Os 58 perfis existem e têm cores, fundo, entrada, partículas e intensidade.
+  - Todo fundo, entrada e partícula citados existem no CSS/JS (25+ fundos distintos).
+  - Herança e ciclos de `extends`.
+  - `public/` só com html/css/js/json/svg e sem fontes ou imagens externas.
+  - Arquivos estáticos: MIME, fallback de rota, travessia e byte nulo recusados, `/api` desconhecida em JSON.
+  - Carta pronta para exibir com time, sigla, liga e foto nula.
+  - Busca sem acento e filtros de posição, liga e ordenação.
+  - Siglas dos times.
+
+`npm run test:visual` → **19 verificações, 19 OK** (Chromium headless, banco em memória com o seed real; capturas em `artifacts/visual/`, fora do git):
+- 58 raridades/tiers capturadas, todas com perfil próprio e nenhuma imagem idêntica a outra.
+- Vitrines GOAT e Ídolo abrem e fecham com Esc.
+- 200 cartas na tela de cada esporte, com fps medido parado, com mouse e rolando (números acima).
+- Pela interface:
+  - Importação CSV: 1 carta criada e 1 enviada para revisão.
+  - Revisão: ligar remove o item da fila.
+  - Cadastro "oficial" sem evidência é gravado como "digitado pelo usuário", e o detalhe mostra esse rótulo.
+- Nenhum erro no console.
+
 Verificação manual (10/12/2026):
 - Fase 1: `db:migrate`, `db:status` e `npm start` com `curl` em `/api/health` e `/api/basketball/rarities`. O banco foi gravado no desligamento (SIGTERM).
 - Fase 2: importação real de futebol (443 s, com cache) e de basquete. Banco novo + `npm start`: o seed foi aplicado (7.666 + 652 jogadores), e `/api/football/players?q=Saliba`, `/api/basketball/players?q=LeBron` e `/api/players/:id` responderam. `snapshot-apply` do mesmo seed: 0 inseridos, 0 alterados, 7.666 inalterados. `images basketball --limit 5`: 5 fotos baixadas (CC BY-SA 2.0/4.0); na segunda vez, 5 sem mudança; `/api/images/5` entregou o JPEG com cabeçalhos de licença e autor.
 
 - Fase 3: banco novo + `npm start` gerou 7.656 + 651 cartas. `/api/football/cards`, `/api/basketball/cards?min=85`, `/api/cards/:id` e `/api/players/:id` responderam com o rótulo de origem. O cadastro manual "oficial" sem evidência foi gravado como "digitado pelo usuário"; com a URL do nba.2k.com, como oficial. A promoção de teste (top 5) criou 5 cartas e, na segunda aplicação, 0.
+- Fase 4: `npm start` com o seed, navegação por todas as telas no Chromium (capturas revisadas uma a uma). Problemas de layout encontrados e corrigidos:
+  - Nome sobre os atributos (futebol).
+  - Rodapé sobre as siglas (basquete).
+  - Baixo contraste do overall na Pérola.
+  - Amostra do Bronze com overall 1.
+  - Crédito da foto ilegível sobre a imagem.
 
-## Próximas tarefas (Fase 4)
-1. Componente de carta com materiais por raridade/tier (CSS/SVG próprios), foto do Commons integrada e crédito, fallback sem foto, **rótulo de origem** visível.
-2. Perfis de efeito por raridade (`reveal-profiles.json`) para a abertura de pacotes.
-3. Telas: seleção de esporte, galeria de raridades, detalhe da carta com versões; revisão de importação e cadastro manual.
-4. Capturas por Playwright das 58 raridades/tiers e medição de 60 fps com 200 cartas.
+  Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
+
+## Próximas tarefas (Fase 5)
+1. Pacotes configuráveis (9 de futebol, 11 de basquete), com probabilidades públicas e garantias; abertura atômica no servidor.
+2. Login simples na interface (perfis locais já existem no banco), moedas, venda rápida, duplicatas e histórico.
+3. Abertura cinematográfica conforme [PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md), usando os perfis da Fase 4; pick, pular, abertura rápida e rever.
+4. Coleção do usuário: filtros, faltantes e % por raridade.
+5. Testes: 10.000 aberturas dentro de ±2%, garantias em 100% das aberturas, atomicidade.

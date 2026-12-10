@@ -66,14 +66,31 @@ server/
     import.js           importação de cartas CSV/JSON, classes de origem, fila de revisão, cadastro manual
     promotions.js       promoções (seleção, bônus, idempotência)
     evolutions.js       evoluções (elegibilidade, níveis, histórico)
+    view.js             (Fase 4) carta pronta para a interface: raridade/visual, time (sigla, cores), liga, nação, foto e crédito
   (Fase 5+) game/       regras: pacotes, química, draft, fatal
   (Fase 9)  realtime/   salas e protocolo WebSocket
-public/                 (Fase 4+) interface
+public/                 (Fase 4) interface servida pelo próprio servidor (sem bundler, sem dependências)
+  index.html            casca da SPA (rotas por hash: #/, #/futebol/cartas, #/carta/:id ...)
+  css/base.css          telas
+  css/card.css          componente de carta: moldura por esporte, 29 materiais, entradas
+  js/app.js             roteador e telas (coleção, galeria, detalhe, importação, revisão)
+  js/card.js            monta a carta a partir da API + perfil; brilho/inclinação com rAF
+  js/profiles.js        carrega reveal-profiles.json e resolve "extends"
+  js/fx.js              partículas em um único canvas com pool de objetos
+  config/reveal-profiles.json  perfil visual/efeito por raridade (usado também na abertura de pacotes)
+scripts/visual-check.mjs  npm run test:visual (Playwright)
 seed/                   snapshots CC0 do Wikidata (sem fotos) para funcionar offline
 electron/               (Fase 12) app desktop
 tests/                  testes automatizados
 docs/                   documentação
 ```
+
+## Interface e desempenho (Fase 4)
+- O servidor entrega `public/` com lista fechada de tipos (html/css/js/json/svg), `nosniff` e caminho resolvido dentro da pasta. Pedidos sem extensão caem no `index.html`, e `/api/*` nunca cai no index.
+- Animações contínuas usam só `transform`/`opacity`. A camada animada do material e o brilho existem apenas na carta ativa (sob o mouse ou em destaque). Na grade, as outras cartas ficam estáticas, e as células usam `content-visibility: auto`.
+- Um ouvinte delegado de `pointermove` por área de cartas (não um por carta) e no máximo um `requestAnimationFrame` por quadro. As partículas ficam em um só canvas com pool fixo.
+- `prefers-reduced-motion` desliga animações e partículas.
+- Visual 100% próprio: nenhuma fonte, imagem ou logotipo de terceiros. As únicas imagens externas são as fotos do Commons, com licença verificada e crédito.
 
 ## Modelo de dados
 

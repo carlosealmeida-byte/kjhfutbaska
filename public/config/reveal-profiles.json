@@ -1,0 +1,952 @@
+{
+ "_comment": "Perfis visuais e de revelação por raridade/tier (originais do KJH FUT BASKA). 'extends' herda de outro perfil. Raridades sem perfil usam o do material (_mat_<material>) ou _base. A abertura de pacotes (Fase 5) usa durations, walkout, sfx e revealAnimation.",
+ "version": 1,
+ "profiles": {
+  "_base": {
+   "primaryColor": "#3a4152",
+   "secondaryColor": "#1c2029",
+   "accentColor": "#c9d1e0",
+   "textColor": "#f4f6fb",
+   "lighting": {
+    "type": "rim",
+    "intensity": 0.4,
+    "direction": "top"
+   },
+   "particles": {
+    "shape": "dot",
+    "count": 0,
+    "speed": 1,
+    "gravity": 0,
+    "color": "#ffffff"
+   },
+   "glow": {
+    "radius": 0,
+    "pulse": false
+   },
+   "background": "plain",
+   "enterAnimation": "rise",
+   "revealAnimation": "flip",
+   "sfx": null,
+   "intensity": 1,
+   "durations": {
+    "anticipate": 600,
+    "burst": 300,
+    "rarity": 500,
+    "clues": 0,
+    "reveal": 700
+   },
+   "walkout": false,
+   "photoFilter": "none",
+   "duotone": null
+  },
+  "_metal": {
+   "extends": "_base",
+   "background": "brushed",
+   "lighting": {
+    "type": "sheen",
+    "intensity": 0.5,
+    "direction": "diagonal"
+   }
+  },
+  "_special": {
+   "extends": "_base",
+   "intensity": 3,
+   "glow": {
+    "radius": 18,
+    "pulse": true
+   },
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "speed": 1.2,
+    "gravity": 0.02,
+    "color": "#ffffff"
+   },
+   "durations": {
+    "anticipate": 1200,
+    "burst": 500,
+    "rarity": 900,
+    "clues": 1800,
+    "reveal": 1000
+   },
+   "walkout": {
+    "minOverall": 85
+   },
+   "enterAnimation": "zoom"
+  },
+  "_legend": {
+   "extends": "_special",
+   "intensity": 4,
+   "lighting": {
+    "type": "celestial",
+    "intensity": 0.8,
+    "direction": "top"
+   },
+   "particles": {
+    "shape": "dust",
+    "count": 70,
+    "speed": 0.5,
+    "gravity": -0.01,
+    "color": "#f3d27a"
+   },
+   "walkout": true,
+   "enterAnimation": "descend"
+  },
+  "_event": {
+   "extends": "_special",
+   "intensity": 3
+  },
+  "_tier_high": {
+   "extends": "_special",
+   "intensity": 4,
+   "walkout": true
+  },
+  "fb_bronze": {
+   "extends": "_metal",
+   "primaryColor": "#9a6640",
+   "secondaryColor": "#4d2f1b",
+   "accentColor": "#e7ac7a",
+   "textColor": "#fff4ea"
+  },
+  "fb_prata": {
+   "extends": "_metal",
+   "primaryColor": "#aab3bf",
+   "secondaryColor": "#5d6672",
+   "accentColor": "#f1f4f8",
+   "textColor": "#10151c"
+  },
+  "fb_ouro": {
+   "extends": "_metal",
+   "primaryColor": "#d9b44a",
+   "secondaryColor": "#7d5a12",
+   "accentColor": "#fff0b3",
+   "textColor": "#2a1d02",
+   "particles": {
+    "shape": "spark",
+    "count": 12,
+    "color": "#fff0b3"
+   },
+   "intensity": 2
+  },
+  "fb_holo": {
+   "extends": "_special",
+   "primaryColor": "#6c7cff",
+   "secondaryColor": "#1b1f4a",
+   "accentColor": "#9ff3ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 50,
+    "color": "#9ff3ff"
+   },
+   "intensity": 3,
+   "enterAnimation": "flip",
+   "background": "holographic"
+  },
+  "fb_holo_prisma": {
+   "extends": "_special",
+   "primaryColor": "#b06cff",
+   "secondaryColor": "#21123f",
+   "accentColor": "#ffe1fb",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 70,
+    "color": "#ffe1fb"
+   },
+   "intensity": 4,
+   "enterAnimation": "spin",
+   "background": "prism"
+  },
+  "fb_heroi": {
+   "extends": "_legend",
+   "primaryColor": "#e2312d",
+   "secondaryColor": "#1b1d5c",
+   "accentColor": "#ffd23d",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "burst",
+    "count": 60,
+    "color": "#ffd23d"
+   },
+   "intensity": 4,
+   "enterAnimation": "slam",
+   "background": "halftone"
+  },
+  "fb_heroi_supremo": {
+   "extends": "_legend",
+   "primaryColor": "#ff3e66",
+   "secondaryColor": "#120a3a",
+   "accentColor": "#ffe066",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "burst",
+    "count": 90,
+    "color": "#ffe066"
+   },
+   "intensity": 5,
+   "enterAnimation": "slam",
+   "background": "halftone"
+  },
+  "fb_idolo": {
+   "extends": "_legend",
+   "primaryColor": "#efe7d6",
+   "secondaryColor": "#b9ad94",
+   "accentColor": "#c9a24a",
+   "textColor": "#2b2412",
+   "particles": {
+    "shape": "dust",
+    "count": 80,
+    "color": "#e8c66a"
+   },
+   "intensity": 4,
+   "enterAnimation": "descend",
+   "background": "marble"
+  },
+  "fb_hall_fama": {
+   "extends": "_legend",
+   "primaryColor": "#1c1a17",
+   "secondaryColor": "#3d352a",
+   "accentColor": "#e3c06b",
+   "textColor": "#f7ecd2",
+   "particles": {
+    "shape": "dust",
+    "count": 110,
+    "color": "#f1d58a"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "marble"
+  },
+  "fb_selecao_rodada": {
+   "extends": "_special",
+   "primaryColor": "#18191c",
+   "secondaryColor": "#2b2d33",
+   "accentColor": "#e6b84a",
+   "textColor": "#f4f1ea",
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "color": "#e6b84a"
+   },
+   "intensity": 3,
+   "enterAnimation": "zoom",
+   "background": "carbon"
+  },
+  "fb_craque_mes": {
+   "extends": "_special",
+   "primaryColor": "#2b6ff2",
+   "secondaryColor": "#0b2259",
+   "accentColor": "#7fd4ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "color": "#7fd4ff"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_melhor_campo": {
+   "extends": "_special",
+   "primaryColor": "#1f9d55",
+   "secondaryColor": "#0a3b20",
+   "accentColor": "#b6ff7a",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "color": "#b6ff7a"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_campeoes": {
+   "extends": "_special",
+   "primaryColor": "#0d2c6c",
+   "secondaryColor": "#04122e",
+   "accentColor": "#f2c94c",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "confetti",
+    "count": 80,
+    "color": "#f2c94c"
+   },
+   "intensity": 4,
+   "background": "foil"
+  },
+  "fb_base_solida": {
+   "extends": "_metal",
+   "primaryColor": "#5c6b7a",
+   "secondaryColor": "#27313b",
+   "accentColor": "#a9c6dd",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "dot",
+    "count": 16,
+    "color": "#a9c6dd"
+   },
+   "intensity": 2
+  },
+  "fb_destaque": {
+   "extends": "_special",
+   "primaryColor": "#ff7a1a",
+   "secondaryColor": "#5a1d00",
+   "accentColor": "#ffe08a",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 50,
+    "color": "#ffe08a"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_duelo": {
+   "extends": "_special",
+   "primaryColor": "#d6263b",
+   "secondaryColor": "#1f4fd6",
+   "accentColor": "#ffffff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "color": "#ffffff"
+   },
+   "intensity": 3,
+   "enterAnimation": "split",
+   "background": "split"
+  },
+  "fb_duelo_vencido": {
+   "extends": "_special",
+   "primaryColor": "#e0b93c",
+   "secondaryColor": "#1f4fd6",
+   "accentColor": "#fff6c9",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#fff6c9"
+   },
+   "intensity": 4,
+   "enterAnimation": "split",
+   "background": "split"
+  },
+  "fb_relembre": {
+   "extends": "_special",
+   "primaryColor": "#c9a77c",
+   "secondaryColor": "#5e4529",
+   "accentColor": "#fff1d6",
+   "textColor": "#2a1d0e",
+   "particles": {
+    "shape": "dust",
+    "count": 40,
+    "color": "#f6e4c4"
+   },
+   "intensity": 3,
+   "enterAnimation": "fade",
+   "background": "sepia",
+   "photoFilter": "sepia(0.65) contrast(1.05)"
+  },
+  "fb_fim_era": {
+   "extends": "_special",
+   "primaryColor": "#7d6a55",
+   "secondaryColor": "#2c241b",
+   "accentColor": "#e9d3ad",
+   "textColor": "#fff8ec",
+   "particles": {
+    "shape": "dust",
+    "count": 50,
+    "color": "#e9d3ad"
+   },
+   "intensity": 4,
+   "enterAnimation": "fade",
+   "background": "sepia",
+   "photoFilter": "grayscale(0.6) sepia(0.35)"
+  },
+  "fb_recordista": {
+   "extends": "_special",
+   "primaryColor": "#00c2a8",
+   "secondaryColor": "#063a34",
+   "accentColor": "#d6fff6",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 50,
+    "color": "#d6fff6"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_evolucao": {
+   "extends": "_special",
+   "primaryColor": "#00d26a",
+   "secondaryColor": "#04150c",
+   "accentColor": "#7dffb5",
+   "textColor": "#e9fff2",
+   "particles": {
+    "shape": "pixel",
+    "count": 50,
+    "color": "#7dffb5"
+   },
+   "intensity": 3,
+   "enterAnimation": "glitch",
+   "background": "circuit"
+  },
+  "fb_heranca": {
+   "extends": "_event",
+   "primaryColor": "#6d2a2a",
+   "secondaryColor": "#2e0f0f",
+   "accentColor": "#e8c58a",
+   "textColor": "#fff4e0",
+   "particles": {
+    "shape": "dust",
+    "count": 40,
+    "color": "#e8c58a"
+   },
+   "intensity": 3,
+   "background": "fabric"
+  },
+  "fb_rumo_mata_mata": {
+   "extends": "_event",
+   "primaryColor": "#1a3f8f",
+   "secondaryColor": "#0a1838",
+   "accentColor": "#9dc1ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 40,
+    "color": "#9dc1ff"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_rumo_final": {
+   "extends": "_event",
+   "primaryColor": "#123a7a",
+   "secondaryColor": "#050f26",
+   "accentColor": "#ffd36b",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#ffd36b"
+   },
+   "intensity": 4,
+   "background": "foil"
+  },
+  "fb_noite_continental": {
+   "extends": "_event",
+   "primaryColor": "#0c1f5a",
+   "secondaryColor": "#020717",
+   "accentColor": "#d8e4ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 70,
+    "color": "#d8e4ff"
+   },
+   "intensity": 3,
+   "enterAnimation": "rise",
+   "background": "stars"
+  },
+  "fb_noite_continental_2": {
+   "extends": "_event",
+   "primaryColor": "#1d1060",
+   "secondaryColor": "#05031a",
+   "accentColor": "#c9b8ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 80,
+    "color": "#c9b8ff"
+   },
+   "intensity": 4,
+   "background": "stars"
+  },
+  "fb_noite_continental_3": {
+   "extends": "_event",
+   "primaryColor": "#3a0f5e",
+   "secondaryColor": "#0c0218",
+   "accentColor": "#ffd1f5",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 90,
+    "color": "#ffd1f5"
+   },
+   "intensity": 4,
+   "background": "stars"
+  },
+  "fb_noite_continental_fem": {
+   "extends": "_event",
+   "primaryColor": "#5a1250",
+   "secondaryColor": "#16031a",
+   "accentColor": "#ffc2e8",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 80,
+    "color": "#ffc2e8"
+   },
+   "intensity": 4,
+   "background": "stars"
+  },
+  "fb_noite_terror": {
+   "extends": "_event",
+   "primaryColor": "#ff6a00",
+   "secondaryColor": "#0b0710",
+   "accentColor": "#9cff3d",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "ember",
+    "count": 60,
+    "color": "#ff8a1f"
+   },
+   "intensity": 4,
+   "enterAnimation": "glitch",
+   "background": "neon"
+  },
+  "fb_tempestade": {
+   "extends": "_event",
+   "primaryColor": "#2a3bff",
+   "secondaryColor": "#060a24",
+   "accentColor": "#cfe3ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "bolt",
+    "count": 30,
+    "color": "#cfe3ff"
+   },
+   "intensity": 4,
+   "enterAnimation": "shake",
+   "background": "lightning"
+  },
+  "fb_tempestade_idolo": {
+   "extends": "_event",
+   "primaryColor": "#ffcc33",
+   "secondaryColor": "#0a0a24",
+   "accentColor": "#ffffff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "bolt",
+    "count": 45,
+    "color": "#fff3b0"
+   },
+   "intensity": 5,
+   "enterAnimation": "shake",
+   "background": "lightning"
+  },
+  "fb_pro_ao_vivo": {
+   "extends": "_event",
+   "primaryColor": "#ff2d6f",
+   "secondaryColor": "#0d0618",
+   "accentColor": "#2df5ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#2df5ff"
+   },
+   "intensity": 3,
+   "enterAnimation": "glitch",
+   "background": "neon"
+  },
+  "fb_inverno": {
+   "extends": "_event",
+   "primaryColor": "#bfe9ff",
+   "secondaryColor": "#3a6d96",
+   "accentColor": "#ffffff",
+   "textColor": "#0a2238",
+   "particles": {
+    "shape": "flake",
+    "count": 90,
+    "color": "#ffffff"
+   },
+   "intensity": 3,
+   "enterAnimation": "drop",
+   "background": "ice"
+  },
+  "fb_selecao_ano": {
+   "extends": "_legend",
+   "primaryColor": "#0b1a4a",
+   "secondaryColor": "#02040f",
+   "accentColor": "#f5d77a",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 110,
+    "color": "#f5d77a"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "galaxy"
+  },
+  "fb_selecao_ano_mencao": {
+   "extends": "_event",
+   "primaryColor": "#14275f",
+   "secondaryColor": "#040a1f",
+   "accentColor": "#bcd0ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 80,
+    "color": "#bcd0ff"
+   },
+   "intensity": 4,
+   "background": "galaxy"
+  },
+  "fb_selecao_ano_idolo": {
+   "extends": "_legend",
+   "primaryColor": "#1a0f3f",
+   "secondaryColor": "#04020f",
+   "accentColor": "#fff0b8",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 130,
+    "color": "#fff0b8"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "galaxy"
+  },
+  "fb_promessas": {
+   "extends": "_event",
+   "primaryColor": "#00b386",
+   "secondaryColor": "#151a4f",
+   "accentColor": "#b5ffe6",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "dust",
+    "count": 60,
+    "color": "#b5ffe6"
+   },
+   "intensity": 3,
+   "background": "aurora"
+  },
+  "fb_fantasia": {
+   "extends": "_event",
+   "primaryColor": "#7a35ff",
+   "secondaryColor": "#1a0a4a",
+   "accentColor": "#ffd8ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 60,
+    "color": "#ffd8ff"
+   },
+   "intensity": 3,
+   "background": "foil"
+  },
+  "fb_aniversario": {
+   "extends": "_event",
+   "primaryColor": "#ff4fa3",
+   "secondaryColor": "#2a0a3a",
+   "accentColor": "#ffe94f",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "confetti",
+    "count": 110,
+    "color": "#ffe94f"
+   },
+   "intensity": 4,
+   "enterAnimation": "pop",
+   "background": "confetti"
+  },
+  "fb_selecao_temporada": {
+   "extends": "_legend",
+   "primaryColor": "#1446a8",
+   "secondaryColor": "#06183f",
+   "accentColor": "#f2c94c",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "confetti",
+    "count": 110,
+    "color": "#f2c94c"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "foil"
+  },
+  "fb_festival": {
+   "extends": "_event",
+   "primaryColor": "#ff8a00",
+   "secondaryColor": "#3a0d5a",
+   "accentColor": "#4ff2c8",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "confetti",
+    "count": 100,
+    "color": "#4ff2c8"
+   },
+   "intensity": 4,
+   "enterAnimation": "pop",
+   "background": "confetti"
+  },
+  "fb_verao": {
+   "extends": "_event",
+   "primaryColor": "#ff6f3c",
+   "secondaryColor": "#1aa6a6",
+   "accentColor": "#fff07a",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "dust",
+    "count": 60,
+    "color": "#fff07a"
+   },
+   "intensity": 3,
+   "enterAnimation": "rise",
+   "background": "tropical"
+  },
+  "bk_t01_ouro": {
+   "extends": "_metal",
+   "primaryColor": "#d9b44a",
+   "secondaryColor": "#6e4e0f",
+   "accentColor": "#fff0b3",
+   "textColor": "#2a1d02",
+   "particles": {
+    "shape": "spark",
+    "count": 10,
+    "color": "#fff0b3"
+   },
+   "intensity": 1
+  },
+  "bk_t02_esmeralda": {
+   "extends": "_metal",
+   "primaryColor": "#14a05a",
+   "secondaryColor": "#053d22",
+   "accentColor": "#9dffcb",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 18,
+    "color": "#9dffcb"
+   },
+   "intensity": 2,
+   "background": "facets"
+  },
+  "bk_t03_safira": {
+   "extends": "_metal",
+   "primaryColor": "#1f5fd6",
+   "secondaryColor": "#071d4d",
+   "accentColor": "#a8c8ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 22,
+    "color": "#a8c8ff"
+   },
+   "intensity": 2,
+   "background": "facets"
+  },
+  "bk_t04_rubi": {
+   "extends": "_special",
+   "primaryColor": "#c8102e",
+   "secondaryColor": "#45040f",
+   "accentColor": "#ffb3c0",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 30,
+    "color": "#ffb3c0"
+   },
+   "intensity": 3,
+   "background": "facets",
+   "walkout": {
+    "minOverall": 89
+   }
+  },
+  "bk_t05_ametista": {
+   "extends": "_special",
+   "primaryColor": "#8b3fd9",
+   "secondaryColor": "#2a0c4d",
+   "accentColor": "#e3c4ff",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "spark",
+    "count": 36,
+    "color": "#e3c4ff"
+   },
+   "intensity": 3,
+   "background": "facets",
+   "walkout": true
+  },
+  "bk_t06_diamante": {
+   "extends": "_tier_high",
+   "primaryColor": "#9fe7ff",
+   "secondaryColor": "#2a6f8c",
+   "accentColor": "#ffffff",
+   "textColor": "#062431",
+   "particles": {
+    "shape": "star",
+    "count": 50,
+    "color": "#ffffff"
+   },
+   "intensity": 3,
+   "enterAnimation": "spin",
+   "background": "diamond"
+  },
+  "bk_t07_diamante_rosa": {
+   "extends": "_tier_high",
+   "primaryColor": "#ff9ed8",
+   "secondaryColor": "#8a2b66",
+   "accentColor": "#ffffff",
+   "textColor": "#3a0727",
+   "particles": {
+    "shape": "star",
+    "count": 60,
+    "color": "#ffe3f4"
+   },
+   "intensity": 4,
+   "enterAnimation": "spin",
+   "background": "diamond"
+  },
+  "bk_t08_nebulosa": {
+   "extends": "_tier_high",
+   "primaryColor": "#5a2bd6",
+   "secondaryColor": "#0b0420",
+   "accentColor": "#ff8ad8",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "star",
+    "count": 90,
+    "color": "#ffc6f0"
+   },
+   "intensity": 4,
+   "enterAnimation": "zoom",
+   "background": "galaxy"
+  },
+  "bk_t09_antimateria": {
+   "extends": "_tier_high",
+   "primaryColor": "#1a0b2e",
+   "secondaryColor": "#000000",
+   "accentColor": "#b14cff",
+   "textColor": "#f2e6ff",
+   "particles": {
+    "shape": "spark",
+    "count": 70,
+    "color": "#c77dff"
+   },
+   "intensity": 4,
+   "enterAnimation": "glitch",
+   "background": "void"
+  },
+  "bk_t10_pixel": {
+   "extends": "_tier_high",
+   "primaryColor": "#00c2ff",
+   "secondaryColor": "#1a1050",
+   "accentColor": "#ff3df2",
+   "textColor": "#ffffff",
+   "particles": {
+    "shape": "pixel",
+    "count": 80,
+    "color": "#ff3df2"
+   },
+   "intensity": 4,
+   "enterAnimation": "glitch",
+   "background": "pixel"
+  },
+  "bk_t11_magma": {
+   "extends": "_tier_high",
+   "primaryColor": "#ff5a1f",
+   "secondaryColor": "#1a0603",
+   "accentColor": "#ffd36b",
+   "textColor": "#fff4e6",
+   "particles": {
+    "shape": "ember",
+    "count": 90,
+    "color": "#ff9a3d"
+   },
+   "intensity": 4,
+   "enterAnimation": "rise",
+   "background": "lava"
+  },
+  "bk_t12_perola": {
+   "extends": "_tier_high",
+   "primaryColor": "#f6efe9",
+   "secondaryColor": "#c9bfd6",
+   "accentColor": "#ffffff",
+   "textColor": "#2c2338",
+   "particles": {
+    "shape": "bubble",
+    "count": 60,
+    "color": "#ffffff"
+   },
+   "intensity": 4,
+   "enterAnimation": "fade",
+   "background": "pearl"
+  },
+  "bk_t13_gama": {
+   "extends": "_tier_high",
+   "primaryColor": "#39ff6a",
+   "secondaryColor": "#031a0b",
+   "accentColor": "#e2ffe9",
+   "textColor": "#eafff0",
+   "particles": {
+    "shape": "spark",
+    "count": 100,
+    "color": "#8dff9f"
+   },
+   "intensity": 5,
+   "enterAnimation": "zoom",
+   "background": "energy"
+  },
+  "bk_t14_kintsugi": {
+   "extends": "_tier_high",
+   "primaryColor": "#1d1f24",
+   "secondaryColor": "#0b0c0f",
+   "accentColor": "#e8c35a",
+   "textColor": "#f6ead0",
+   "particles": {
+    "shape": "dust",
+    "count": 90,
+    "color": "#e8c35a"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "cracks"
+  },
+  "bk_t15_invicto": {
+   "extends": "_tier_high",
+   "primaryColor": "#ffffff",
+   "secondaryColor": "#6a7bff",
+   "accentColor": "#ff8af0",
+   "textColor": "#151530",
+   "particles": {
+    "shape": "star",
+    "count": 120,
+    "color": "#ffffff"
+   },
+   "intensity": 5,
+   "enterAnimation": "spin",
+   "background": "prism"
+  },
+  "bk_t16_goat": {
+   "extends": "_tier_high",
+   "primaryColor": "#3b0a57",
+   "secondaryColor": "#120018",
+   "accentColor": "#ffd34d",
+   "textColor": "#fff7df",
+   "particles": {
+    "shape": "dust",
+    "count": 160,
+    "color": "#ffd34d"
+   },
+   "intensity": 5,
+   "enterAnimation": "descend",
+   "background": "royal",
+   "durations": {
+    "anticipate": 1800,
+    "burst": 700,
+    "rarity": 1200,
+    "clues": 2400,
+    "reveal": 1400
+   },
+   "glow": {
+    "radius": 34,
+    "pulse": true
+   }
+  }
+ }
+}

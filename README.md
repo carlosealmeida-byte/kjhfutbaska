@@ -26,7 +26,25 @@ npm run db:status
 npm start
 ```
 
-`npm start` sobe o servidor em `http://localhost:7777` (variáveis `PORT`, `HOST` e `KJH_DATA_DIR`). O banco fica em `data/kjh.sqlite`. Na primeira execução o servidor carrega os jogadores do seed offline (`seed/`), sem precisar de internet.
+`npm start` sobe o servidor em `http://localhost:7777` (variáveis `PORT`, `HOST` e `KJH_DATA_DIR`). O banco fica em `data/kjh.sqlite`. Na primeira execução o servidor carrega os jogadores do seed offline (`seed/`), sem precisar de internet, e gera as cartas da temporada.
+
+### Interface
+Abra `http://localhost:7777` no navegador. As telas disponíveis são:
+- Escolha do esporte.
+- **Cartas:** busca e filtros.
+- **Raridades:** galeria das 58, com vitrine animada.
+- Detalhe da carta, com a origem do dado e o crédito da foto.
+- **Importar / cadastrar:** CSV/JSON e cadastro manual.
+- **Revisão:** linhas da importação que precisam de confirmação.
+
+As ações de importação, cadastro e revisão só funcionam no próprio computador que roda o servidor.
+
+### Verificação visual
+Requer o Playwright com Chromium (`npm i -D playwright` e `npx playwright install chromium`).
+```bash
+npm run test:visual
+```
+O comando captura as 58 raridades, mede o fps com 200 cartas e testa pela interface a importação, a revisão e o cadastro. As capturas e o `report.json` ficam em `artifacts/visual/`.
 
 ### Atualizar jogadores e fotos
 Precisa de internet. As fontes são gratuitas e o importador respeita um intervalo entre requisições, então a atualização completa do futebol leva alguns minutos.

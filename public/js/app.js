@@ -1,0 +1,495 @@
+// KJH FUT BASKA — interface (Fase 4): escolha de esporte, cartas, galeria de raridades,
+// detalhe da carta, importação/cadastro e revisão. Roteamento por hash, sem bundler.
+
+import { ProfileBook } from './profiles.js';
+import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG } from './card.js';
+import { ParticleField } from './fx.js';
+
+const SPORTS = { futebol: 'football', basquete: 'basketball' };
+const SLUG = { football: 'futebol', basketball: 'basquete' };
+const SPORT_NAME = { football: 'Futebol', basketball: 'Basquete' };
+const KIND_NAME = { base: 'Base', legend: 'Lenda', promotion: 'Promoção', evolution: 'Evolução', imported: 'Importada' };
+const ORIGIN_NAME = { project: 'Estimada (modelo KJH)', official: 'Oficial', community: 'Comunidade', user: 'Digitada pelo usuário' };
+const REASON_NAME = { not_found: 'Jogador não encontrado', only_name: 'Só o nome confere (sem data, time ou altura)', ambiguous: 'Mais de um jogador possível',
+  birth_date_mismatch: 'Data de nascimento não confere', player_id_not_found: 'player_id inexistente', sem_nome: 'Linha sem nome' };
+
+const $view = document.getElementById('view');
+const fx = new ParticleField(document.getElementById('fx'));
+let profiles;
+const cache = { rarities: {}, attributes: {}, leagues: {} };
+let cleanup = [];
+
+// ---------------------------------------------------------------- utilidades
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts.body ? { method: 'POST', headers: { 'content-type': 'application/json' }, ...opts, body: JSON.stringify(opts.body) } : opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `Erro ${res.status}`), { status: res.status, data });
+  return data;
+}
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('on');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('on'), 2600);
+}
+const errorBox = (e) => el('div', { class: 'msg err' }, e.status === 403 ? 'Esta ação só funciona no computador que hospeda o servidor.' : e.message,
+  e.data?.stats?.errors?.length ? el('div', { class: 'result' }, e.data.stats.errors.slice(0, 30).map((x) => `linha ${x.row}: ${x.errors.join('; ')}`).join('\n')) : null);
+async function rarities(sport) { return (cache.rarities[sport] ??= await api(`/api/${sport}/rarities`)); }
+async function attributes(sport) { return (cache.attributes[sport] ??= await api(`/api/${sport}/attributes`)); }
+async function leagues(sport) { return (cache.leagues[sport] ??= await api(`/api/${sport}/leagues`)); }
+function rarityRange(r) {
+  if (r.ovr_reference != null) return `ref. ${r.ovr_reference}`;
+  if (r.ovr_min != null && r.ovr_max != null) return `${r.ovr_min}–${r.ovr_max}`;
+  return r.category ? { base: 'base', legend: 'lenda', performance: 'desempenho', event: 'evento' }[r.category] ?? r.category : '';
+}
+/** Amostra do visual de uma raridade: sem jogador, overall de referência do catálogo. */
+function specimenOf(sport, r) {
+  const ovr = r.ovr_reference ?? (r.ovr_min > 1 ? r.ovr_min : r.ovr_max) ?? null;
+  return { specimen: true, sport, rarity: r, overall: ovr != null ? Math.min(99, ovr) : null, position: sport === 'football' ? 'ATA' : 'PG' };
+}
+function attrNames(cat) {
+  const out = {};
+  for (const set of Object.values(cat.attribute_sets)) for (const a of set) out[a.key] = a.name;
+  return out;
+}
+
+// ---------------------------------------------------------------- moldura
+function frame(sport, tab) {
+  const top = document.getElementById('topbar');
+  top.hidden = !sport;
+  if (!sport) return;
+  const slug = SLUG[sport];
+  document.getElementById('sport-switch').replaceChildren(
+    ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
+  );
+  const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const count = el('span', { class: 'count', hidden: true });
+  document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
+  api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- telas
+async function homeView() {
+  frame(null);
+  const health = await api('/api/health').catch(() => null);
+  const ball = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#14b8a6" stroke-width="4"/><path d="M32 18l12 9-5 14H25l-5-14z" fill="#14b8a6"/></svg>';
+  const hoop = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#ff8a3d" stroke-width="4"/><path d="M4 32h56M32 4v56M12 12c10 10 10 30 0 40M52 12c-10 10-10 30 0 40" fill="none" stroke="#ff8a3d" stroke-width="3"/></svg>';
+  const tile = (sport, svg) => el('button', { class: `sport-tile ${sport === 'basketball' ? 'bk' : ''}`, onclick: () => { location.hash = `#/${SLUG[sport]}/cartas`; } },
+    el('span', { html: svg }), el('b', {}, SPORT_NAME[sport]),
+    el('span', { class: 'muted' }, health ? `${health.sports[sport].players.toLocaleString('pt-BR')} jogadores · ${health.sports[sport].cards.toLocaleString('pt-BR')} cartas · temporada ${health.sports[sport].season}` : 'Servidor indisponível'));
+  $view.replaceChildren(el('section', { class: 'home' }, el('div', {},
+    el('h1', {}, 'KJH ', el('span', {}, 'FUT'), ' ', el('span', {}, 'BASKA')),
+    el('p', { class: 'muted' }, 'Escolha o esporte'),
+    el('div', { class: 'sport-tiles' }, tile('football', ball), tile('basketball', hoop)),
+  )));
+}
+
+async function cardsView(sport, params) {
+  frame(sport, 'cartas');
+  const [rars, cat, lgs] = await Promise.all([rarities(sport), attributes(sport), sport === 'football' ? leagues(sport) : []]);
+  const state = Object.fromEntries(params);
+  const opt = (v, t, cur) => el('option', { value: v, selected: String(cur ?? '') === String(v) ? true : null }, t);
+  const f = {
+    q: el('input', { type: 'search', placeholder: 'Nome do jogador', value: state.q ?? '' }),
+    rarity: el('select', {}, opt('', 'Todas'), rars.map((r) => opt(r.id, r.name, state.rarity))),
+    origin: el('select', {}, opt('', 'Todas'), Object.entries(ORIGIN_NAME).map(([k, v]) => opt(k, v, state.origin))),
+    kind: el('select', {}, opt('', 'Todos'), Object.entries(KIND_NAME).map(([k, v]) => opt(k, v, state.kind))),
+    position: el('select', {}, opt('', 'Todas'), cat.positions.map((p) => opt(p.code, `${p.code} — ${p.name}`, state.position))),
+    league: sport === 'football' ? el('select', {}, opt('', 'Todas'), lgs.map((l) => opt(l.id, l.name, state.league))) : null,
+    min: el('input', { type: 'number', min: 1, max: 99, value: state.min ?? '' }),
+    max: el('input', { type: 'number', min: 1, max: 99, value: state.max ?? '' }),
+    sort: el('select', {}, opt('overall', 'Overall', state.sort), opt('name', 'Nome', state.sort), opt('recent', 'Mais recentes', state.sort)),
+    limit: el('select', {}, ['50', '100', '200'].map((n) => opt(n, `${n} por vez`, state.limit ?? '100'))),
+  };
+  const apply = (e) => {
+    e?.preventDefault();
+    const p = new URLSearchParams();
+    for (const [k, inp] of Object.entries(f)) if (inp && inp.value) p.set(k, inp.value);
+    location.hash = `#/${SLUG[sport]}/cartas?${p}`;
+  };
+  const form = el('form', { class: 'filters', onsubmit: apply },
+    el('label', { class: 'f' }, 'Busca', f.q), el('label', { class: 'f' }, 'Raridade', f.rarity), el('label', { class: 'f' }, 'Origem', f.origin),
+    el('label', { class: 'f' }, 'Tipo', f.kind), el('label', { class: 'f' }, 'Posição', f.position), f.league && el('label', { class: 'f' }, 'Liga', f.league),
+    el('label', { class: 'f' }, 'OVR mín.', f.min), el('label', { class: 'f' }, 'OVR máx.', f.max), el('label', { class: 'f' }, 'Ordem', f.sort),
+    el('label', { class: 'f' }, 'Mostrar', f.limit),
+    el('button', { class: 'btn', type: 'submit' }, 'Filtrar'),
+    el('button', { class: 'btn ghost', type: 'button', onclick: () => { location.hash = `#/${SLUG[sport]}/cartas`; } }, 'Limpar'));
+  for (const s of [f.rarity, f.origin, f.kind, f.position, f.league, f.sort, f.limit]) s?.addEventListener('change', apply);
+  const summary = el('div', { class: 'summary' });
+  const grid = el('div', { class: 'card-grid', id: 'card-grid' });
+  const more = el('div', { class: 'more' });
+  $view.replaceChildren(form, summary, grid, more);
+  cleanup.push(attachTilt(grid));
+
+  const limit = Number(state.limit ?? 100);
+  let offset = 0;
+  const load = async () => {
+    const q = new URLSearchParams({ ...state, limit: String(limit), offset: String(offset) });
+    const data = await api(`/api/${sport}/cards?${q}`);
+    if (offset === 0) {
+      const byOrigin = {};
+      for (const s of data.stats) byOrigin[s.origin] = (byOrigin[s.origin] ?? 0) + s.n;
+      summary.replaceChildren(el('span', {}, `${data.total.toLocaleString('pt-BR')} cartas encontradas`),
+        ...Object.entries(byOrigin).map(([o, n]) => el('span', {}, `${ORIGIN_NAME[o] ?? o}: ${n.toLocaleString('pt-BR')}`)));
+      if (!data.total) grid.replaceChildren(el('div', { class: 'empty' }, 'Nenhuma carta com esses filtros.'));
+    }
+    const frag = document.createDocumentFragment();
+    for (const c of data.cards) {
+      const card = renderCard(c, profiles.for(c.rarity), { size: 180 });
+      frag.append(el('a', { class: 'card-cell', href: `#/carta/${c.id}` }, card,
+        el('span', { class: 'cap' }, `${c.player_name} · ${c.rarity?.name ?? ''}${c.version_label ? ` · ${c.version_label}` : ''}`)));
+    }
+    grid.append(frag);
+    offset += data.cards.length;
+    more.replaceChildren(offset < data.total ? el('button', { class: 'btn ghost', onclick: (e) => { e.target.disabled = true; load(); } }, `Carregar mais (${(data.total - offset).toLocaleString('pt-BR')} restantes)`) : '');
+  };
+  await load();
+}
+
+async function raritiesView(sport) {
+  frame(sport, 'raridades');
+  const rars = await rarities(sport);
+  const groups = sport === 'football'
+    ? [['base', 'Base'], ['legend', 'Lendas'], ['performance', 'Desempenho'], ['event', 'Eventos']].map(([k, t]) => [t, rars.filter((r) => (r.category ?? 'event') === k)])
+    : [['Tiers (do menor ao maior)', [...rars].sort((a, b) => (a.tier_order ?? 99) - (b.tier_order ?? 99))]];
+  const known = new Set(groups.flatMap(([, list]) => list.map((r) => r.id)));
+  const rest = rars.filter((r) => !known.has(r.id));
+  if (rest.length) groups.push(['Criadas por você', rest]);
+  const wrap = el('div', {}, el('p', { class: 'muted' }, `${rars.length} raridades. As cartas abaixo são amostras do visual (sem jogador). Clique para ver a vitrine com efeitos.`));
+  for (const [title, list] of groups) {
+    if (!list.length) continue;
+    const grid = el('div', { class: 'card-grid', style: '--cw:170px' });
+    for (const r of list) {
+      const prof = profiles.for(r);
+      const card = renderCard(specimenOf(sport, r), prof, { size: 170 });
+      grid.append(el('button', { class: 'rarity-cell', 'data-rarity': r.id, onclick: () => showcase(sport, r) }, card,
+        el('span', { class: 'cap small muted' }, el('b', {}, r.name), `${rarityRange(r)} · ${prof.background}${prof.own ? '' : ' (perfil padrão do material)'}`)));
+    }
+    cleanup.push(attachTilt(grid));
+    wrap.append(el('section', { class: 'gallery-group' }, el('h2', {}, title), grid));
+  }
+  $view.replaceChildren(wrap);
+}
+
+function showcase(sport, r) {
+  const prof = profiles.for(r);
+  const card = renderCard(specimenOf(sport, r), prof, { size: 300, enter: true });
+  card.classList.add('live');
+  const stage = el('div', { class: 'stage' });
+  const close = () => { fx.stop(); ov.remove(); document.removeEventListener('keydown', onKey); };
+  const replay = () => {
+    card.classList.remove(`enter-${prof.enterAnimation}`);
+    void card.offsetWidth;
+    card.classList.add(`enter-${prof.enterAnimation}`);
+    const b = card.getBoundingClientRect();
+    fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height });
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replay(); } };
+  const info = el('div', { class: 'info panel' },
+    el('h2', {}, r.name), el('p', { class: 'muted' }, `${SPORT_NAME[sport]} · ${rarityRange(r)}`),
+    r.description ? el('p', {}, r.description) : null,
+    el('p', { class: 'small' }, `Padrão: ${prof.background} · entrada: ${prof.enterAnimation} · partículas: ${prof.particles?.shape} · intensidade ${prof.intensity}/5`),
+    el('div', { class: 'row' },
+      el('button', { class: 'btn', onclick: replay }, 'Rever entrada'),
+      el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas?rarity=${encodeURIComponent(r.id)}`, onclick: close }, 'Ver cartas desta raridade'),
+      el('button', { class: 'btn ghost', onclick: close }, 'Fechar')));
+  stage.append(card, info);
+  const ov = el('div', { class: 'showcase', role: 'dialog', 'aria-label': `Vitrine ${r.name}`, onclick: (e) => { if (e.target === ov) close(); } }, stage);
+  document.body.append(ov);
+  document.addEventListener('keydown', onKey);
+  cleanup.push(attachTilt(stage));
+  requestAnimationFrame(() => {
+    const b = card.getBoundingClientRect();
+    fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height });
+    fx.emit({ ...prof.particles, count: Math.round((prof.particles?.count ?? 0) / 3) }, { x: b.left, y: b.top, w: b.width, h: b.height });
+  });
+  cleanup.push(close);
+}
+
+async function cardDetailView(id) {
+  const c = await api(`/api/cards/${encodeURIComponent(id)}`);
+  const sport = c.sport;
+  frame(sport, 'cartas');
+  const [cat] = await Promise.all([attributes(sport)]);
+  const names = attrNames(cat);
+  const prof = profiles.for(c.rarity);
+  const card = renderCard(c, prof, { size: 340, enter: true });
+  card.classList.add('live');
+  const stage = el('div', { class: 'stage' }, card,
+    el('div', { class: 'row' }, el('button', { class: 'btn ghost', onclick: () => { card.classList.remove(`enter-${prof.enterAnimation}`); void card.offsetWidth; card.classList.add(`enter-${prof.enterAnimation}`); burst(); } }, 'Rever entrada'),
+      el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas` }, 'Voltar às cartas')));
+  cleanup.push(attachTilt(stage));
+  const burst = () => { const b = card.getBoundingClientRect(); fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height }); };
+
+  const info = el('div', {});
+  const o = c.origin_info ?? {};
+  info.append(el('h1', {}, c.player?.name ?? c.player_name),
+    el('p', { class: 'muted' }, [c.rarity?.name, KIND_NAME[c.kind] ?? c.kind, c.version_label].filter(Boolean).join(' · ')),
+    el('div', { class: 'panel origin-box', 'data-o': c.origin },
+      el('b', {}, o.label ?? ORIGIN_NAME[c.origin]), o.note ? el('p', { class: 'small' }, o.note) : null,
+      el('p', { class: 'small muted' }, [o.source && `Fonte: ${o.source}`, c.game_version && `Versão do jogo: ${c.game_version}`, c.source_updated_at && `Atualizado na fonte: ${c.source_updated_at}`, c.imported_at && `Importado em: ${c.imported_at.slice(0, 10)}`].filter(Boolean).join(' · ')),
+      c.evidence?.url ? el('p', { class: 'small' }, 'Evidência: ', el('a', { href: c.evidence.url, target: '_blank', rel: 'noopener noreferrer' }, c.evidence.url)) : null,
+      c.evidence?.note ? el('p', { class: 'small' }, `Nota: ${c.evidence.note}`) : null,
+      !c.is_obtainable ? el('p', { class: 'small' }, c.superseded_by ? 'Versão substituída: fica na coleção de quem já tem, mas não sai mais em pacotes.' : 'Fora dos pacotes.') : null));
+
+  const facts = [c.position && `Posição: ${[c.position, ...(c.alt_positions ?? [])].join(' / ')}`, c.team && `Time: ${c.team.name}`, c.league && `Liga: ${c.league.name}`,
+    c.nation && `Nação: ${c.nation.name}`, c.player?.birth_date && `Nascimento: ${c.player.birth_date}`, c.player?.height_cm && `Altura: ${c.player.height_cm} cm`,
+    c.player?.weight_kg && `Peso: ${c.player.weight_kg} kg`].filter(Boolean);
+  info.append(el('div', { class: 'panel' }, el('h3', {}, 'Jogador'), el('p', {}, facts.join(' · ') || 'Sem dados adicionais na fonte.')));
+
+  const table = el('table', { class: 'attrs' });
+  const row = (label, v) => table.append(el('tr', {}, el('td', {}, label), el('td', { style: 'width:40%' }, el('div', { class: 'bar' }, el('i', { style: `transform:scaleX(${(v ?? 0) / 99})` }))), el('td', {}, v ?? '—')));
+  if (sport === 'basketball') {
+    for (const [abbr, label, keys] of BK_GROUPS) {
+      table.append(el('tr', { class: 'group' }, el('td', { colspan: 3 }, el('b', {}, `${label} (${abbr})`))));
+      for (const k of keys) row(names[k] ?? k, c.attributes?.[k]);
+    }
+  } else {
+    const set = c.position === 'GOL' ? cat.attribute_sets.goalkeeper : cat.attribute_sets.outfield;
+    for (const a of set) row(a.name, c.attributes?.[a.key]);
+  }
+  const extra = Object.entries(c.extra_attributes ?? {}).filter(([k]) => k !== 'source_tier' && k !== 'source_player_id');
+  info.append(el('div', { class: 'panel' }, el('h3', {}, 'Atributos'), !c.attributes_complete ? el('p', { class: 'small muted' }, 'Carta importada com atributos parciais: o que a fonte não trouxe aparece como —.') : null, table,
+    extra.length ? el('details', {}, el('summary', {}, `Outros atributos da fonte (${extra.length})`), el('p', { class: 'small' }, extra.map(([k, v]) => `${k}: ${v}`).join(' · '))) : null,
+    c.extra_attributes?.source_tier ? el('p', { class: 'small muted' }, `Tier na fonte: ${c.extra_attributes.source_tier} (sem correspondência documentada; a raridade veio do overall).`) : null));
+  if (c.badges?.length) {
+    info.append(el('div', { class: 'panel' }, el('h3', {}, `Badges (${c.badges.length})`),
+      el('div', { class: 'badge-list' }, c.badges.map((b) => el('span', {}, `${b.name} — ${b.level_name ?? b.level}`)))));
+  }
+  if (c.image) {
+    info.append(el('div', { class: 'panel' }, el('h3', {}, 'Crédito da foto'),
+      el('p', { class: 'small' }, `Autor: ${c.image.author ?? 'desconhecido'} · Licença: `, c.image.license_url ? el('a', { href: c.image.license_url, target: '_blank', rel: 'noopener noreferrer' }, c.image.license) : c.image.license,
+        c.image.description_url ? [' · ', el('a', { href: c.image.description_url, target: '_blank', rel: 'noopener noreferrer' }, 'Página no Wikimedia Commons')] : null)));
+  } else info.append(el('p', { class: 'small muted' }, 'Sem foto com licença livre baixada para este jogador: a carta usa a silhueta.'));
+  if (c.origin === 'project' && c.rating_inputs) {
+    const ri = c.rating_inputs;
+    info.append(el('details', { class: 'panel' }, el('summary', {}, 'Como esta carta foi estimada (modelo KJH)'),
+      el('p', { class: 'small' }, Object.entries(ri).map(([k, v]) => `${k}: ${v}`).join(' · ')),
+      el('p', { class: 'small muted' }, 'Fórmula em docs/RATING_MODEL.md. Não é rating oficial.')));
+  }
+  const versions = [...(c.previous_versions ?? []).map((v) => ['Anterior', v]), ...(c.derived_cards ?? []).map((v) => ['Derivada', v])];
+  if (c.superseded_by) versions.unshift(['Versão atual', { id: c.superseded_by }]);
+  if (versions.length) {
+    info.append(el('div', { class: 'panel versions' }, el('h3', {}, 'Versões'),
+      versions.map(([t, v]) => el('a', { href: `#/carta/${v.id}` }, `${t}: ${v.overall != null ? `${v.overall} · ` : ''}${v.version_label ?? v.id}${v.kind ? ` · ${KIND_NAME[v.kind] ?? v.kind}` : ''}`))));
+  }
+  const others = el('div', { class: 'mini-row' });
+  info.append(el('div', { class: 'panel' }, el('h3', {}, 'Todas as cartas deste jogador'), others));
+  $view.replaceChildren(el('div', { class: 'detail' }, stage, info));
+  requestAnimationFrame(() => { burst(); });
+  api(`/api/players/${encodeURIComponent(c.player_id)}`).then((p) => {
+    for (const x of p.cards) others.append(el('a', { class: 'card-cell', href: `#/carta/${x.id}` }, renderCard(x, profiles.for(x.rarity), { size: 120 }), el('span', { class: 'cap' }, `${x.overall} · ${x.rarity?.name ?? ''}`)));
+    cleanup.push(attachTilt(others));
+  }).catch(() => {});
+}
+
+function playerPicker(sport, onPick) {
+  const input = el('input', { type: 'search', placeholder: 'Buscar jogador pelo nome' });
+  const list = el('div', { class: 'pick-list' });
+  let timer;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (input.value.trim().length < 2) { list.replaceChildren(); return; }
+      const r = await api(`/api/${sport}/players?q=${encodeURIComponent(input.value.trim())}&limit=8&active=all`);
+      list.replaceChildren(...r.players.map((p) => el('button', { type: 'button', onclick: () => { onPick(p); list.replaceChildren(); input.value = p.display_name; } },
+        `${p.display_name}${p.birth_date ? ` · ${p.birth_date}` : ''}${p.height_cm ? ` · ${p.height_cm} cm` : ''}${p.is_legend ? ' · lenda' : ''}${p.is_active ? '' : ' · inativo'}`)));
+      if (!r.players.length) list.replaceChildren(el('span', { class: 'muted small' }, 'Nenhum jogador encontrado.'));
+    }, 220);
+  });
+  return el('div', {}, input, list);
+}
+
+async function importView(sport) {
+  frame(sport, 'importar');
+  const [rars, cat] = await Promise.all([rarities(sport), attributes(sport)]);
+  // ---- importação de arquivo
+  const file = el('input', { type: 'file', accept: '.csv,.json,text/csv,application/json', required: true });
+  const inp = (name, attrs = {}) => el('input', { name, ...attrs });
+  const fields = {
+    source_id: inp('source_id', { placeholder: 'user_minhas_cartas', required: true, pattern: 'user_[a-z0-9_]{2,60}' }),
+    source_name: inp('source_name', { placeholder: 'Minhas cartas', required: true }),
+    license: inp('license', { placeholder: 'Ex.: digitado por mim / termos da fonte', required: true }),
+    url: inp('url', { type: 'url', placeholder: 'https://… (opcional)' }),
+    kind: el('select', {}, el('option', { value: 'user' }, 'Digitado por mim'), el('option', { value: 'community' }, 'Base comunitária'), el('option', { value: 'official' }, 'Oficial (exige URL oficial)')),
+    preset: el('select', {}, el('option', { value: 'generic' }, 'Genérico (CSV/JSON)'), el('option', { value: '2kcn' }, '2kcn (JSON)'), el('option', { value: '2kratings_csv' }, '2kratings / Kaggle (CSV)')),
+    game_version: inp('game_version', { placeholder: 'Ex.: NBA 2K27' }),
+    evidence_url: inp('evidence_url', { type: 'url', placeholder: 'URL da evidência' }),
+    evidence_note: inp('evidence_note', { placeholder: 'Nota da evidência' }),
+    columns: inp('columns', { placeholder: 'Nome Completo=name,OVR=overall' }),
+    allow_partial: el('input', { type: 'checkbox' }),
+  };
+  const out1 = el('div');
+  const submit1 = async (e) => {
+    e.preventDefault();
+    const f = file.files[0];
+    if (!f) return;
+    out1.replaceChildren(el('p', { class: 'muted' }, 'Importando…'));
+    try {
+      const content = await f.text();
+      const r = await api('/api/admin/cards/import', { body: {
+        sport, content, format: f.name.toLowerCase().endsWith('.json') ? 'json' : 'csv', preset: fields.preset.value,
+        source: { id: fields.source_id.value.trim(), name: fields.source_name.value.trim(), license: fields.license.value.trim(), kind: fields.kind.value, url: fields.url.value || null },
+        game_version: fields.game_version.value || null, allow_partial: fields.allow_partial.checked, columns: fields.columns.value || null,
+        evidence: fields.evidence_url.value || fields.evidence_note.value ? { url: fields.evidence_url.value || null, note: fields.evidence_note.value || null } : null,
+      } });
+      const s = r.stats;
+      out1.replaceChildren(el('div', { class: 'msg ok' }, `${s.rows} linhas: ${s.created} criadas, ${s.versioned} novas versões, ${s.unchanged} sem mudança, ${s.review} para revisão${s.downgraded ? `, ${s.downgraded} rebaixadas para "usuário" (sem evidência oficial)` : ''}.`),
+        s.review ? el('a', { href: `#/${SLUG[sport]}/revisao` }, 'Abrir a fila de revisão') : null,
+        el('details', {}, el('summary', {}, 'Detalhes'), el('div', { class: 'result' }, JSON.stringify(s, null, 2))));
+      cache.rarities = {};
+    } catch (err) { out1.replaceChildren(errorBox(err)); }
+  };
+  const form1 = el('form', { class: 'panel', onsubmit: submit1 },
+    el('h2', {}, 'Importar cartas (CSV ou JSON)'),
+    el('p', { class: 'small muted' }, 'Os valores do arquivo são gravados como vieram. "Oficial" só vale com URL de evidência de um domínio oficial; sem ela a carta fica como "digitada pelo usuário". Linhas que não podem ser ligadas com segurança a um jogador vão para a revisão.'),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'f' }, 'Arquivo', file), el('label', { class: 'f' }, 'Formato', fields.preset),
+      el('label', { class: 'f' }, 'Id da fonte (user_…)', fields.source_id), el('label', { class: 'f' }, 'Nome da fonte', fields.source_name),
+      el('label', { class: 'f' }, 'Licença / permissão', fields.license), el('label', { class: 'f' }, 'Classe', fields.kind),
+      el('label', { class: 'f' }, 'Site da fonte', fields.url), el('label', { class: 'f' }, 'Versão do jogo', fields.game_version),
+      el('label', { class: 'f' }, 'URL de evidência', fields.evidence_url), el('label', { class: 'f' }, 'Nota da evidência', fields.evidence_note),
+      el('label', { class: 'f' }, 'Mapa de colunas (opcional)', fields.columns),
+      el('label', { class: 'f' }, 'Gravar linhas válidas mesmo com erros', fields.allow_partial)),
+    el('div', { class: 'row', style: 'margin-top:.8rem' }, el('button', { class: 'btn', type: 'submit' }, 'Importar')), out1);
+
+  // ---- cadastro manual
+  let picked = null;
+  const pickedLabel = el('span', { class: 'muted small' }, 'Nenhum jogador escolhido');
+  const m = {
+    overall: el('input', { type: 'number', min: 1, max: 100, required: true }),
+    position: el('select', {}, cat.positions.map((p) => el('option', { value: p.code }, `${p.code} — ${p.name}`))),
+    rarity: el('select', {}, el('option', { value: '' }, 'Pelo overall'), rars.map((r) => el('option', { value: r.id }, r.name))),
+    series: el('input', { placeholder: 'Série / promoção (opcional)' }),
+    kind: el('select', {}, el('option', { value: 'user' }, 'Digitado por mim'), el('option', { value: 'community' }, 'Base comunitária'), el('option', { value: 'official' }, 'Oficial (exige URL oficial)')),
+    game_version: el('input', { placeholder: 'Ex.: NBA 2K27' }),
+    evidence_url: el('input', { type: 'url', placeholder: 'URL da evidência' }),
+    evidence_note: el('input', { placeholder: 'Nota' }),
+  };
+  const attrSet = sport === 'football' ? null : cat.attribute_sets.all;
+  const attrInputs = {};
+  const attrGrid = el('div', { class: 'attr-grid' });
+  const drawAttrs = () => {
+    const set = attrSet ?? (m.position.value === 'GOL' ? cat.attribute_sets.goalkeeper : cat.attribute_sets.outfield);
+    attrGrid.replaceChildren(...set.map((a) => el('label', { class: 'f' }, a.name, (attrInputs[a.key] = el('input', { type: 'number', min: 1, max: 100 })))));
+  };
+  m.position.addEventListener('change', () => { if (!attrSet) drawAttrs(); });
+  drawAttrs();
+  const out2 = el('div');
+  const submit2 = async (e) => {
+    e.preventDefault();
+    if (!picked) { out2.replaceChildren(el('div', { class: 'msg err' }, 'Escolha o jogador.')); return; }
+    const attrs = {};
+    for (const [k, i] of Object.entries(attrInputs)) if (i.value) attrs[k] = Number(i.value);
+    try {
+      const r = await api('/api/admin/cards/manual', { body: {
+        sport, player_id: picked.id, overall: Number(m.overall.value), position: m.position.value, rarity: m.rarity.value || null, series: m.series.value || null,
+        kind: m.kind.value, game_version: m.game_version.value || null, attributes: attrs,
+        evidence: m.evidence_url.value || m.evidence_note.value ? { url: m.evidence_url.value || null, note: m.evidence_note.value || null } : null,
+      } });
+      out2.replaceChildren(el('div', { class: 'msg ok' }, `Carta gravada como "${ORIGIN_NAME[r.card?.origin] ?? r.card?.origin}".${r.card?.evidence?.downgrade_reason ? ` ${r.card.evidence.downgrade_reason}` : ''} `,
+        r.card ? el('a', { href: `#/carta/${r.card.id}` }, 'Ver carta') : null));
+    } catch (err) { out2.replaceChildren(errorBox(err)); }
+  };
+  const form2 = el('form', { class: 'panel', onsubmit: submit2 },
+    el('h2', {}, 'Cadastrar uma carta'),
+    el('p', { class: 'small muted' }, 'Para quem quer digitar uma carta específica. Os atributos são opcionais; o que ficar em branco aparece como "—".'),
+    el('label', { class: 'f' }, 'Jogador', playerPicker(sport, (p) => { picked = p; pickedLabel.textContent = `Escolhido: ${p.display_name} (${p.id})`; })), pickedLabel,
+    el('div', { class: 'form-grid', style: 'margin-top:.6rem' },
+      el('label', { class: 'f' }, 'Overall', m.overall), el('label', { class: 'f' }, 'Posição', m.position), el('label', { class: 'f' }, 'Raridade', m.rarity),
+      el('label', { class: 'f' }, 'Série', m.series), el('label', { class: 'f' }, 'Classe', m.kind), el('label', { class: 'f' }, 'Versão do jogo', m.game_version),
+      el('label', { class: 'f' }, 'URL de evidência', m.evidence_url), el('label', { class: 'f' }, 'Nota', m.evidence_note)),
+    el('details', { style: 'margin-top:.6rem' }, el('summary', {}, 'Atributos (opcional)'), attrGrid),
+    el('div', { class: 'row', style: 'margin-top:.8rem' }, el('button', { class: 'btn', type: 'submit' }, 'Cadastrar')), out2);
+
+  // ---- gerar cartas do modelo
+  const out3 = el('div');
+  const gen = el('div', { class: 'panel' }, el('h2', {}, 'Cartas estimadas (modelo KJH)'),
+    el('p', { class: 'small muted' }, 'Recalcula as cartas base da temporada atual. Mudança relevante cria uma nova versão; nada é sobrescrito.'),
+    el('button', { class: 'btn ghost', onclick: async (e) => {
+      e.target.disabled = true;
+      out3.replaceChildren(el('p', { class: 'muted' }, 'Gerando…'));
+      try { const r = await api('/api/admin/cards/generate', { body: { sport } }); const s = r.stats; out3.replaceChildren(el('div', { class: 'msg ok' }, `${s.created} novas, ${s.revised} novas versões, ${s.unchanged} sem mudança, ${s.retired} retiradas dos pacotes, ${s.skipped} sem posição na fonte.`)); }
+      catch (err) { out3.replaceChildren(errorBox(err)); }
+      e.target.disabled = false;
+    } }, 'Gerar / atualizar agora'), out3);
+  $view.replaceChildren(el('div', { class: 'grid2' }, form1, el('div', {}, form2, gen)));
+}
+
+async function reviewView(sport, params) {
+  frame(sport, 'revisao');
+  const status = params.get('status') ?? 'pending';
+  const statusSel = el('select', { onchange: (e) => { location.hash = `#/${SLUG[sport]}/revisao?status=${e.target.value}`; } },
+    [['pending', 'Pendentes'], ['linked', 'Ligadas'], ['ignored', 'Ignoradas']].map(([v, t]) => el('option', { value: v, selected: v === status ? true : null }, t)));
+  const list = el('div');
+  $view.replaceChildren(el('div', { class: 'filters' }, el('label', { class: 'f' }, 'Situação', statusSel),
+    el('span', { class: 'muted small' }, 'Cartas importadas que não puderam ser ligadas com segurança a um jogador. Nenhuma carta é ligada só pelo nome.')), list);
+  let items;
+  try { items = await api(`/api/admin/cards/reviews?sport=${sport}&status=${status}&limit=200`); } catch (err) { list.replaceChildren(errorBox(err)); return; }
+  if (!items.length) { list.replaceChildren(el('div', { class: 'empty' }, 'Nada aqui.')); return; }
+  const act = async (id, body, box) => {
+    try { await api(`/api/admin/cards/reviews/${id}`, { body }); toast(body.action === 'link' ? 'Carta ligada e criada.' : 'Ignorada.'); box.remove(); }
+    catch (err) { box.append(errorBox(err)); }
+  };
+  for (const r of items) {
+    const row = r.row ?? {};
+    const box = el('div', { class: 'review' });
+    box.append(el('b', {}, `${row.name ?? '(sem nome)'} · ${row.overall ?? '?'} · ${row.position ?? ''}`),
+      el('div', { class: 'small muted' }, [REASON_NAME[r.reason] ?? r.reason, row.team && `time na fonte: ${row.team}`, row.birth_date && `nascimento: ${row.birth_date}`,
+        row.physical?.height_cm && `altura: ${row.physical.height_cm} cm`, row.series && `série: ${row.series}`, `fonte: ${r.source_id}`].filter(Boolean).join(' · ')));
+    if (status === 'pending') {
+      if (r.candidates?.length) {
+        box.append(el('div', { class: 'cands' }, el('span', { class: 'small' }, 'Candidatos:'),
+          r.candidates.map((c) => el('div', { class: 'row' }, el('span', {}, `${c.name}${c.birth_date ? ` · ${c.birth_date}` : ''}${c.height_cm ? ` · ${c.height_cm} cm` : ''}${c.team ? ` · ${c.team}` : ''}`),
+            el('button', { class: 'btn', onclick: () => act(r.id, { action: 'link', player_id: c.id }, box) }, 'Ligar a este')))));
+      }
+      box.append(el('details', {}, el('summary', {}, 'Procurar outro jogador'), playerPicker(sport, (p) => act(r.id, { action: 'link', player_id: p.id }, box))),
+        el('div', { class: 'row', style: 'margin-top:.5rem' }, el('button', { class: 'btn danger', onclick: () => act(r.id, { action: 'ignore' }, box) }, 'Ignorar')));
+    } else if (r.card_id) box.append(el('a', { href: `#/carta/${r.card_id}` }, 'Ver carta criada'));
+    list.append(box);
+  }
+}
+
+// ---------------------------------------------------------------- roteador
+async function route() {
+  for (const fn of cleanup.splice(0)) { try { fn(); } catch { /* já removido */ } }
+  fx.stop();
+  document.querySelectorAll('.showcase').forEach((n) => n.remove());
+  const [path, query = ''] = location.hash.replace(/^#/, '').split('?');
+  const parts = path.split('/').filter(Boolean);
+  const params = new URLSearchParams(query);
+  try {
+    if (!parts.length) await homeView();
+    else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
+    else if (SPORTS[parts[0]]) {
+      const sport = SPORTS[parts[0]];
+      const tab = parts[1] ?? 'cartas';
+      if (tab === 'raridades') await raritiesView(sport);
+      else if (tab === 'importar') await importView(sport);
+      else if (tab === 'revisao') await reviewView(sport, params);
+      else await cardsView(sport, params);
+    } else { location.hash = '#/'; return; }
+    document.body.dataset.ready = '1';
+  } catch (err) {
+    $view.replaceChildren(errorBox(err), el('a', { href: '#/' }, 'Voltar ao início'));
+  }
+}
+
+(async () => {
+  profiles = await ProfileBook.load();
+  window.addEventListener('hashchange', () => { document.body.dataset.ready = '0'; route(); });
+  route();
+})();

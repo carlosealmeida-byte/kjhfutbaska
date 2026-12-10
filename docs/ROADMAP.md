@@ -63,7 +63,7 @@ Critérios:
 - [x] Evolução cria uma nova carta, preserva a original e registra o histórico (teste).
 - [x] Importação de cartas por CSV e JSON preserva overall, atributos e badges originais, com fonte, classe, data e versão do jogo (teste).
 - [x] Mesmo jogador com várias cartas importadas (raridades/séries diferentes) e reimportação que versiona sem sobrescrever (teste).
-- [x] Dado oficial, comunitário e estimado aparecem separados na API (teste). *Na carta visual: Fase 4.*
+- [x] Dado oficial, comunitário e estimado aparecem separados na API (teste). *Na carta visual: feito na Fase 4 (selo na carta e quadro de origem no detalhe).*
 
 Fora desta fase (registrado no status): imagem da carta importada (não importamos imagens da 2K/EA), interface de revisão e cadastro (Fase 4), métricas reais das Evoluções (Fases 6–8), rotas de Evolução do usuário (junto com login na interface, Fase 5).
 
@@ -71,9 +71,9 @@ Fora desta fase (registrado no status): imagem da carta importada (não importam
 Entregas: componente de carta com materiais por raridade e tier (metal, holográfico, gema, cósmico, pixel, magma, pérola, kintsugi...), efeitos (brilho que segue o mouse, partículas, animação de entrada), foto integrada à composição (máscara, duotone, camadas; avaliar remoção de fundo offline — ver [PACK_OPENING_SPEC.md §5.3](PACK_OPENING_SPEC.md)), fallback sem foto, crédito da imagem, layouts distintos para futebol e basquete. Perfis de efeito por raridade (`reveal-profiles.json`) usados depois pela abertura de pacotes. Tela de seleção de esporte. Galeria de raridades.
 
 Critérios:
-- [ ] Todas as 58 raridades/tiers com visual próprio (capturas por teste Playwright).
-- [ ] 60 fps na coleção com 200 cartas (medição).
-- [ ] Nenhum arquivo gráfico de terceiros.
+- [x] Todas as 58 raridades/tiers com visual próprio (capturas por teste Playwright). *`npm run test:visual`: 58 capturas, 58 perfis próprios, nenhuma imagem idêntica.*
+- [ ] 60 fps na coleção com 200 cartas (medição). *Medido sem GPU (SwiftShader): 60 parado, 59–60 com mouse, 49–56 rolando uma tela por vez. Refazer no Windows com GPU.*
+- [x] Nenhum arquivo gráfico de terceiros. *Teste: `public/` só com html/css/js/json/svg próprios, sem fontes ou imagens externas; fotos só do Commons com crédito.*
 
 ### Fase 5 — Pacotes e coleções
 Entregas: pacotes de futebol (9) e de basquete (11) configuráveis, probabilidades públicas na interface, garantias, regras de duplicata, histórico, cartas novas destacadas, moedas, venda rápida, coleção com filtros, faltantes e % por raridade. **Abertura cinematográfica** conforme [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md): apresentação → antecipação na cor da raridade → ruptura → raridade → pistas (nação/liga/clube) → jogador → grade de resultado; perfis de efeito independentes por raridade/tier; pular, abertura rápida e rever; pacote de escolha ("pick").

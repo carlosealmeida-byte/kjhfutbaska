@@ -13,18 +13,39 @@ import { fileURLToPath } from 'node:url';
 import { openDatabase, DEFAULT_DB_FILE } from './db/index.js';
 import { SyncService } from './import/service.js';
 import { generateBaseCards } from './cards/generate.js';
-import { importCards, createManualCard, resolveReview, describeOrigin } from './cards/import.js';
+import { importCards, createManualCard, resolveReview } from './cards/import.js';
 import { applyPromotion } from './cards/promotions.js';
+import { cardViewer } from './cards/view.js';
+import { attributeCatalog } from './db/catalog.js';
 import { importPlayersTable } from './import/tabular.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
+const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
+const STATIC_TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+};
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
 
 function send(res, status, body) {
   const json = JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(json);
+}
+
+/** Interface (public/). Só arquivos dentro da pasta; SPA: caminhos sem extensão abrem o index.html. */
+function serveStatic(res, pathname) {
+  let rel;
+  try { rel = decodeURIComponent(pathname); } catch { throw new HttpError(400, 'Caminho inválido'); }
+  if (rel.includes('\0')) throw new HttpError(400, 'Caminho inválido');
+  if (rel === '/' || !path.extname(rel)) rel = '/index.html';
+  const abs = path.resolve(PUBLIC_DIR, `.${rel}`);
+  if (!abs.startsWith(PUBLIC_DIR) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new HttpError(404, 'Arquivo não encontrado');
+  const type = STATIC_TYPES[path.extname(abs).toLowerCase()];
+  if (!type) throw new HttpError(404, 'Arquivo não encontrado');
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+  return fs.createReadStream(abs).pipe(res);
 }
 
 class HttpError extends Error {
@@ -212,15 +233,20 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (parts[2] === 'seasons') return send(res, 200, repos.catalog.listSeasons(sport));
       if (parts[2] === 'teams') return send(res, 200, repos.players.listTeams(sport));
       if (parts[2] === 'evolutions') return send(res, 200, repos.evolutions.list(sport));
+      if (parts[2] === 'attributes') return send(res, 200, attributeCatalog()[sport]);
+      if (parts[2] === 'leagues') return send(res, 200, db.all('SELECT id, name, short_name FROM leagues WHERE sport = ? ORDER BY name', [sport]));
       if (parts[2] === 'cards') {
         const q = url.searchParams;
+        const num = (k) => (q.get(k) != null && q.get(k) !== '' && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : null);
+        const str = (k) => q.get(k) || null;
         const out = repos.cards.search(sport, {
-          rarityId: q.get('rarity'), seasonId: q.get('season'), origin: q.get('origin'), kind: q.get('kind'), playerId: q.get('player'),
-          minOverall: q.get('min') != null ? Number(q.get('min')) : null, maxOverall: q.get('max') != null ? Number(q.get('max')) : null,
+          rarityId: str('rarity'), seasonId: str('season'), origin: str('origin'), kind: str('kind'), playerId: str('player'),
+          teamId: str('team'), leagueId: str('league'), nationId: str('nation'), position: str('position'), q: str('q'),
+          sort: str('sort') ?? 'overall', minOverall: num('min'), maxOverall: num('max'),
           currentOnly: q.get('versions') !== 'all', limit: intParam(q.get('limit'), 50, 1, 500), offset: intParam(q.get('offset'), 0, 0, 1e7),
         });
-        const sources = new Map(repos.catalog.listDataSources().map((d) => [d.id, d]));
-        return send(res, 200, { ...out, cards: out.cards.map((c) => ({ ...c, origin_info: describeOrigin(c, sources.get(c.source_id)) })), stats: repos.cards.stats(sport) });
+        const view = cardViewer(repos, db);
+        return send(res, 200, { total: out.total, cards: out.cards.map(view), stats: repos.cards.stats(sport) });
       }
       if (parts[2] === 'players') {
         const q = url.searchParams;
@@ -244,20 +270,29 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         source: repos.catalog.getDataSource(p.source_id),
         image: image && { id: image.id, url: `/api/images/${image.id}`, author: image.author, license: image.license, license_url: image.license_url, attribution: image.attribution, description_url: image.description_url, version: image.version },
         history: repos.players.history(p.id),
-        cards: repos.cards.search(p.sport, { playerId: p.id, limit: 100 }).cards.map((c) => ({ ...c, origin_info: describeOrigin(c, repos.catalog.getDataSource(c.source_id)) })),
+        cards: repos.cards.search(p.sport, { playerId: p.id, limit: 100 }).cards.map(cardViewer(repos, db)),
       });
     }
     if (parts[0] === 'api' && parts[1] === 'cards' && parts[2] && parts.length === 3) {
       const c = repos.cards.get(parts[2]);
       if (!c) throw new HttpError(404, 'Carta não encontrada');
       const lineage = repos.cards.lineage(c.id).slice(1).map((x) => ({ id: x.id, overall: x.overall, kind: x.kind, origin: x.origin, version_label: x.version_label, created_at: x.created_at }));
+      const later = db.all('SELECT id, overall, kind, origin, version_label, created_at FROM cards WHERE parent_card_id = ? ORDER BY created_at, id', [c.id]);
+      const season = repos.catalog.getSeason(c.season_id);
       return send(res, 200, {
-        ...c,
-        origin_info: describeOrigin(c, repos.catalog.getDataSource(c.source_id)),
+        ...cardViewer(repos, db)(c),
         rarity: repos.catalog.getRarity(c.rarity_id),
-        player: repos.players.get(c.player_id),
-        superseded_by: c.superseded_by,
+        season: season && { id: season.id, label: season.label },
+        evidence: c.evidence ?? {},
+        rating_model: c.rating_model,
+        rating_inputs: c.rating_inputs ?? null,
+        physical: c.physical ?? {},
+        source: repos.catalog.getDataSource(c.source_id),
+        source_record_id: c.source_record_id ?? null,
+        source_updated_at: c.source_updated_at ?? null,
+        imported_at: c.imported_at ?? null,
         previous_versions: lineage,
+        derived_cards: later,
       });
     }
     if (parts[0] === 'api' && parts[1] === 'images' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
@@ -274,6 +309,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       return fs.createReadStream(abs).pipe(res);
     }
     if (url.pathname === '/api/sources') return send(res, 200, repos.catalog.listDataSources());
+    if (parts[0] !== 'api') return serveStatic(res, url.pathname);
     throw new HttpError(404, 'Rota não encontrada');
   }
 

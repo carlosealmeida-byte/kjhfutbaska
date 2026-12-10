@@ -1,0 +1,314 @@
+/* Carta KJH FUT BASKA — composição e materiais 100% originais (CSS + SVG gerado).
+   Sem imagens, fontes ou artes de terceiros.
+   Medidas em em: a carta tem 16em × 22.4em; o tamanho real vem de --w. */
+
+.kcard {
+  --w: 220px;
+  --c1: #3a4152; --c2: #1c2029; --c3: #c9d1e0; --ink: #f4f6fb;
+  --mx: 50%; --my: 35%; --rx: 0deg; --ry: 0deg;
+  --glow: 0px;
+  position: relative;
+  width: 16em; height: 22.4em;
+  font-size: calc(var(--w) / 16);
+  color: var(--ink);
+  font-family: Bahnschrift, "Arial Narrow", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+  font-stretch: condensed;
+  user-select: none;
+  transform: perspective(60em) rotateX(var(--ry)) rotateY(var(--rx));
+  transform-style: preserve-3d;
+  transition: transform .25s ease-out;
+  contain: layout style;
+  flex: none;
+}
+.kcard.is-hover { transition: none; }
+.kcard[data-glow="1"] { filter: drop-shadow(0 0 var(--glow) color-mix(in srgb, var(--c3) 70%, transparent)); }
+
+/* ---------- moldura e face ---------- */
+.kcard .k-edge, .kcard .k-face { position: absolute; inset: 0; overflow: hidden; }
+.kcard .k-edge {
+  background: linear-gradient(150deg, var(--c3), var(--c1) 30%, var(--c2) 55%, var(--c3) 75%, var(--c1));
+}
+.kcard .k-face { inset: .32em; background: var(--c2); }
+
+/* Futebol: octógono alongado (cantos chanfrados). */
+.kcard.fb .k-edge { clip-path: polygon(14% 0, 86% 0, 100% 8%, 100% 92%, 86% 100%, 14% 100%, 0 92%, 0 8%); }
+.kcard.fb .k-face { clip-path: polygon(14% 0, 86% 0, 100% 7.6%, 100% 92.4%, 86% 100%, 14% 100%, 0 92.4%, 0 7.6%); }
+/* Basquete: retângulo com corte diagonal no canto superior direito. */
+.kcard.bk .k-edge { clip-path: polygon(0 3%, 3% 0, 74% 0, 100% 15%, 100% 97%, 97% 100%, 3% 100%, 0 97%); }
+.kcard.bk .k-face { clip-path: polygon(0 2.6%, 2.6% 0, 73.8% 0, 100% 15.2%, 100% 97.4%, 97.4% 100%, 2.6% 100%, 0 97.4%); }
+
+/* ---------- camadas ---------- */
+.k-bg, .k-bg::before, .k-bg::after, .k-light, .k-photo, .k-tint, .k-shade { position: absolute; inset: 0; }
+.k-bg::before, .k-bg::after { content: ""; }
+.k-bg::after { inset: -50%; opacity: 0; } /* camada animada (só com .live) */
+.kcard.live .k-bg::after { opacity: 1; }
+/* fora de .live a camada animada nem existe: 200 cartas na grade não podem manter 200 animações invisíveis */
+.kcard:not(.live) .k-bg::after { display: none; animation: none; }
+.k-light { background: radial-gradient(ellipse 70% 45% at 60% 34%, color-mix(in srgb, var(--c3) 55%, transparent), transparent 70%); opacity: .55; }
+.k-photo { display: flex; align-items: flex-end; justify-content: center; }
+.k-photo img, .k-photo svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.kcard.fb .k-photo { left: 30%; right: -4%; top: 4%; bottom: 40%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%); mask-image: linear-gradient(to bottom, #000 62%, transparent 98%); }
+.kcard.bk .k-photo { left: 9%; right: 0; top: 0; bottom: 34%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.k-photo .k-sil { opacity: .55; color: var(--c3); }
+.k-tint { mix-blend-mode: color; opacity: 0; }
+.kcard[data-duotone] .k-tint { opacity: .35; background: var(--duo); }
+.k-shade { background: linear-gradient(to top, color-mix(in srgb, var(--c2) 92%, transparent) 0, color-mix(in srgb, var(--c2) 70%, transparent) 30%, transparent 52%); }
+
+/* brilho especular que segue o mouse (só transform/opacity) */
+.k-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+.k-shine::before { content: ""; position: absolute; width: 200%; height: 200%; left: -50%; top: -50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.75), rgba(255,255,255,.18) 18%, transparent 36%);
+  transform: translate(calc(var(--mx) - 50%), calc(var(--my) - 50%)); }
+.kcard.is-hover .k-shine, .kcard.live .k-shine { opacity: 1; visibility: visible; mix-blend-mode: overlay; }
+
+/* ---------- conteúdo: futebol ---------- */
+.k-top { position: absolute; left: 1.15em; top: 1.6em; display: flex; flex-direction: column; align-items: center; gap: .25em; width: 3.6em; }
+.k-ovr { font-size: 3.4em; font-weight: 800; line-height: .9; letter-spacing: -.02em; text-shadow: 0 .04em 0 rgba(0,0,0,.25); }
+.k-pos { font-size: 1.25em; font-weight: 700; letter-spacing: .04em; }
+.k-chip { min-width: 2.6em; padding: .12em .3em; border-radius: .25em; font-size: .78em; font-weight: 700; text-align: center;
+  letter-spacing: .05em; background: color-mix(in srgb, var(--ink) 14%, transparent); border: .06em solid color-mix(in srgb, var(--ink) 35%, transparent); white-space: nowrap; }
+.k-chip.team { background: hsl(var(--team-h, 210) 45% 35% / .85); color: #fff; border-color: rgba(255,255,255,.35); }
+.k-divider { width: 2.6em; height: .08em; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.k-name { position: absolute; left: .8em; right: .8em; top: 13.3em; height: 1.9em; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; }
+.k-name span { font-size: 1.32em; overflow: hidden; text-overflow: ellipsis; }
+.k-name.long span { font-size: 1.08em; }
+.k-name.xlong span { font-size: .9em; }
+.k-stats { position: absolute; left: 1.3em; right: 1.3em; top: 15.3em; display: grid; grid-template-columns: repeat(3, 1fr); gap: .2em .5em;
+  border-top: .07em solid color-mix(in srgb, var(--ink) 35%, transparent); padding-top: .45em; }
+.k-stat { display: flex; justify-content: center; gap: .3em; align-items: baseline; }
+.k-stat b { font-size: 1.15em; font-weight: 800; }
+.k-stat span { font-size: .8em; opacity: .85; letter-spacing: .05em; }
+.k-stat.na b { opacity: .45; }
+.k-foot { position: absolute; left: 0; right: 0; bottom: 1.05em; display: flex; justify-content: center; gap: .4em; align-items: center; font-size: .66em;
+  letter-spacing: .08em; text-transform: uppercase; opacity: .92; }
+.k-origin { padding: .05em .45em; border-radius: 1em; font-weight: 700; border: .08em solid currentColor; }
+.k-origin[data-o="project"] { opacity: .8; }
+.k-origin[data-o="official"] { background: #0f9d58; color: #fff; border-color: #0f9d58; }
+.k-origin[data-o="community"] { background: #2f6fde; color: #fff; border-color: #2f6fde; }
+.k-origin[data-o="user"] { background: #7a5af0; color: #fff; border-color: #7a5af0; }
+.k-credit { position: absolute; left: 1em; right: 1em; bottom: .35em; font-size: .42em; text-align: center; opacity: .92;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em;
+  color: #f2f2f2; background: rgba(0,0,0,.55); padding: .15em .5em; border-radius: .4em; } /* crédito exigido pela licença: sempre legível */
+
+/* ---------- conteúdo: basquete ---------- */
+.kcard.bk .k-hex { position: absolute; right: .55em; top: .7em; width: 4.2em; height: 4.6em; display: grid; place-items: center;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, var(--c3), var(--c1)); }
+.kcard.bk .k-hex .k-ovr { font-size: 2.5em; color: color-mix(in srgb, var(--c2) 65%, #000); text-shadow: none; }
+.kcard.bk .k-ribbon { position: absolute; left: 0; top: 0; bottom: 34%; width: 1.7em; display: grid; place-items: center;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--c3) 85%, transparent), color-mix(in srgb, var(--c1) 60%, transparent)); }
+.kcard.bk .k-ribbon span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .78em; font-weight: 800; letter-spacing: .25em; text-transform: uppercase; color: var(--c2); white-space: nowrap; }
+.kcard.bk .k-band { position: absolute; left: -3%; right: -3%; top: 63%; height: 4.1em; transform: skewY(-6deg); transform-origin: left;
+  background: linear-gradient(90deg, var(--c2), color-mix(in srgb, var(--c1) 85%, var(--c2))); border-top: .15em solid var(--c3); }
+.kcard.bk .k-name { top: 14.35em; justify-content: flex-start; left: .9em; right: 1.2em; transform: rotate(-6deg); transform-origin: left; }
+.kcard.bk .k-name span { font-size: 1.25em; }
+.kcard.bk .k-name.long span { font-size: 1.02em; }
+.kcard.bk .k-name.xlong span { font-size: .86em; }
+.kcard.bk .k-meta { position: absolute; left: 1.1em; top: 15.85em; display: flex; gap: .35em; align-items: center; }
+.kcard.bk .k-pos { font-size: 1em; }
+.kcard.bk .k-keys { position: absolute; left: .9em; right: .9em; top: 17.6em; line-height: 1.1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .25em; text-align: center; }
+.kcard.bk .k-key b { display: block; font-size: 1.1em; font-weight: 800; }
+.kcard.bk .k-key span { display: block; font-size: .58em; letter-spacing: .06em; opacity: .85; text-transform: uppercase; }
+.kcard.bk .k-key.na b { opacity: .45; }
+.kcard.bk .k-badges { position: absolute; right: 1em; top: 16.05em; display: flex; gap: .22em; }
+.k-gem { width: .7em; height: .7em; transform: rotate(45deg); border: .07em solid rgba(255,255,255,.7); }
+.k-gem[data-l="bronze"] { background: #b9773f; } .k-gem[data-l="prata"] { background: #c7d0da; } .k-gem[data-l="ouro"] { background: #f0c64a; }
+.k-gem[data-l="hall_fama"] { background: #a55cff; } .k-gem[data-l="lendario"] { background: linear-gradient(135deg, #ff5f6d, #ffc371, #47e5bc, #6a8bff); }
+.kcard.bk .k-foot { bottom: 1em; }
+.kcard.bk .k-credit { bottom: auto; top: .8em; left: 2.4em; right: auto; max-width: calc(100% - 7.8em); text-align: left; }
+
+/* ---------- materiais (padrões de fundo) ---------- */
+.k-bg { background: linear-gradient(160deg, var(--c1), var(--c2)); }
+[data-bg="plain"] .k-bg { background: radial-gradient(120% 80% at 30% 10%, var(--c1), var(--c2)); }
+[data-bg="brushed"] .k-bg { background: linear-gradient(125deg, var(--c2) 0, var(--c1) 35%, color-mix(in srgb, var(--c3) 70%, var(--c1)) 48%, var(--c1) 58%, var(--c2) 100%); }
+[data-bg="brushed"] .k-bg::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 1px, transparent 1px 4px); }
+[data-bg="brushed"] .k-bg::after { background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.35) 50%, transparent 58%); animation: k-sweep 3.2s ease-in-out infinite; }
+
+[data-bg="holographic"] .k-bg::before { background: repeating-linear-gradient(115deg, rgba(255,0,128,.18) 0, rgba(255,200,0,.18) 6%, rgba(0,255,170,.18) 12%, rgba(0,170,255,.18) 18%, rgba(170,0,255,.18) 24%); }
+[data-bg="holographic"] .k-bg::after { background: conic-gradient(from 0deg, rgba(255,0,150,.25), rgba(255,230,0,.25), rgba(0,255,200,.25), rgba(0,140,255,.25), rgba(255,0,150,.25)); animation: k-rot 8s linear infinite; mix-blend-mode: screen; }
+
+[data-bg="prism"] .k-bg { background: linear-gradient(135deg, var(--c1), var(--c2)); }
+[data-bg="prism"] .k-bg::before { background: conic-gradient(from 30deg at 70% 30%, rgba(255,255,255,.35) 0 8%, transparent 8% 16%, rgba(255,120,200,.3) 16% 24%, transparent 24% 33%, rgba(120,220,255,.3) 33% 41%, transparent 41% 50%, rgba(255,240,140,.3) 50% 58%, transparent 58% 66%, rgba(160,255,190,.3) 66% 74%, transparent 74% 83%, rgba(200,150,255,.3) 83% 91%, transparent 91%); }
+[data-bg="prism"] .k-bg::after { background: linear-gradient(100deg, transparent 30%, rgba(255,0,100,.25), rgba(255,220,0,.25), rgba(0,255,180,.25), rgba(0,120,255,.25), transparent 70%); animation: k-sweep 4s linear infinite; mix-blend-mode: screen; }
+
+[data-bg="halftone"] .k-bg { background: repeating-conic-gradient(from 0deg at 62% 34%, var(--c1) 0 18deg, color-mix(in srgb, var(--c1) 70%, var(--c3)) 18deg 36deg); }
+[data-bg="halftone"] .k-bg::before { background: radial-gradient(circle, color-mix(in srgb, var(--c2) 55%, transparent) 28%, transparent 30%) 0 0 / .7em .7em; -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000); mask-image: linear-gradient(to bottom, transparent 30%, #000); }
+[data-bg="halftone"] .k-bg::after { background: radial-gradient(circle at 62% 34%, rgba(255,255,255,.5), transparent 25%); animation: k-pulse 1.4s ease-in-out infinite; }
+
+[data-bg="marble"] .k-bg::before { background:
+  linear-gradient(28deg, transparent 47%, color-mix(in srgb, var(--c3) 55%, transparent) 48%, transparent 50%),
+  linear-gradient(-36deg, transparent 60%, rgba(120,110,95,.28) 61%, transparent 62.5%),
+  linear-gradient(64deg, transparent 20%, rgba(120,110,95,.22) 21%, transparent 22%),
+  linear-gradient(-12deg, transparent 75%, color-mix(in srgb, var(--c3) 40%, transparent) 76%, transparent 77%),
+  radial-gradient(80% 60% at 20% 80%, rgba(255,255,255,.18), transparent); }
+[data-bg="marble"] .k-bg::after { background: linear-gradient(180deg, color-mix(in srgb, var(--c3) 45%, transparent), transparent 40%); animation: k-breathe 4s ease-in-out infinite; }
+
+[data-bg="carbon"] .k-bg { background:
+  linear-gradient(27deg, var(--c2) 5px, transparent 5px) 0 5px, linear-gradient(207deg, var(--c2) 5px, transparent 5px) 10px 0,
+  linear-gradient(27deg, var(--c1) 5px, transparent 5px) 0 10px, linear-gradient(207deg, var(--c1) 5px, transparent 5px) 10px 5px,
+  linear-gradient(90deg, #1b1b1d 10px, transparent 10px), linear-gradient(#1d1d1f 25%, #1a1a1c 25%, #1a1a1c 50%, transparent 50%, transparent 75%, #242426 75%, #242426);
+  background-color: #131315; background-size: 20px 20px; }
+[data-bg="carbon"] .k-bg::before { background: linear-gradient(118deg, transparent 54%, var(--c3) 54.4%, var(--c3) 55.4%, transparent 55.8%), linear-gradient(118deg, transparent 60%, color-mix(in srgb, var(--c3) 60%, transparent) 60.3%, transparent 61%); }
+[data-bg="carbon"] .k-bg::after { background: linear-gradient(118deg, transparent 45%, rgba(255,255,255,.18) 50%, transparent 55%); animation: k-sweep 2.6s ease-in-out infinite; }
+
+[data-bg="foil"] .k-bg { background: linear-gradient(150deg, var(--c1), var(--c2) 70%); }
+[data-bg="foil"] .k-bg::before { background: repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 .5em, transparent .5em 1.6em), radial-gradient(70% 50% at 70% 25%, color-mix(in srgb, var(--c3) 45%, transparent), transparent); }
+[data-bg="foil"] .k-bg::after { background: linear-gradient(120deg, transparent 40%, color-mix(in srgb, var(--c3) 55%, transparent) 50%, transparent 60%); animation: k-sweep 3s ease-in-out infinite; }
+
+[data-bg="split"] .k-bg { background: linear-gradient(112deg, var(--c1) 0 49.6%, var(--c3) 49.6% 50.4%, var(--c2) 50.4%); }
+[data-bg="split"] .k-bg::before { background: repeating-linear-gradient(22deg, rgba(255,255,255,.06) 0 .3em, transparent .3em 1em); }
+[data-bg="split"] .k-bg::after { background: linear-gradient(112deg, transparent 47%, rgba(255,255,255,.6) 50%, transparent 53%); animation: k-pulse 1.6s ease-in-out infinite; }
+
+[data-bg="sepia"] .k-bg { background: radial-gradient(110% 90% at 50% 35%, color-mix(in srgb, var(--c3) 80%, var(--c1)), var(--c1) 60%, var(--c2)); }
+[data-bg="sepia"] .k-bg::before { background: repeating-linear-gradient(0deg, rgba(60,40,20,.06) 0 1px, transparent 1px 3px), radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(40,25,10,.45)); }
+[data-bg="sepia"] .k-bg::after { background: linear-gradient(90deg, transparent 49.7%, rgba(60,40,20,.25) 50%, transparent 50.3%) 0 0 / 7em 100%; animation: k-flicker 3s steps(6) infinite; }
+
+[data-bg="circuit"] .k-bg { background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 25%, var(--c2)), var(--c2)); }
+[data-bg="circuit"] .k-bg::before { background:
+  radial-gradient(circle, var(--c3) 0 .12em, transparent .14em) 0 0 / 2em 2em,
+  linear-gradient(90deg, color-mix(in srgb, var(--c1) 45%, transparent) .06em, transparent .06em) 0 0 / 2em 2em,
+  linear-gradient(0deg, color-mix(in srgb, var(--c1) 30%, transparent) .06em, transparent .06em) 0 0 / 4em 4em; }
+[data-bg="circuit"] .k-bg::after { background: linear-gradient(0deg, transparent 45%, color-mix(in srgb, var(--c3) 40%, transparent) 50%, transparent 55%); animation: k-scan 2.4s linear infinite; }
+
+[data-bg="fabric"] .k-bg::before { background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,.12) 0 2px, transparent 2px 6px),
+  linear-gradient(90deg, transparent 8%, var(--c3) 8% 9%, transparent 9% 91%, var(--c3) 91% 92%, transparent 92%); }
+[data-bg="fabric"] .k-bg::after { background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,.14) 50%, transparent 60%); animation: k-sweep 5s ease-in-out infinite; }
+
+[data-bg="stars"] .k-bg { background: radial-gradient(90% 70% at 50% 20%, var(--c1), var(--c2) 75%); }
+[data-bg="stars"] .k-bg::before { background:
+  radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent),
+  radial-gradient(1px 1px at 85% 60%, #fff, transparent), radial-gradient(1px 1px at 10% 85%, #fff, transparent), radial-gradient(1.5px 1.5px at 55% 45%, #fff, transparent);
+  background-size: 5em 5em; }
+[data-bg="stars"] .k-bg::after { background: radial-gradient(2px 2px at 30% 40%, var(--c3), transparent), radial-gradient(2px 2px at 75% 75%, var(--c3), transparent); background-size: 7em 7em; animation: k-drift 12s linear infinite; }
+
+[data-bg="neon"] .k-bg { background: linear-gradient(170deg, var(--c2), #000 90%); }
+[data-bg="neon"] .k-bg::before { background: linear-gradient(90deg, color-mix(in srgb, var(--c3) 30%, transparent) .06em, transparent .06em) 0 0 / 1.6em 1.6em,
+  linear-gradient(0deg, color-mix(in srgb, var(--c1) 30%, transparent) .06em, transparent .06em) 0 0 / 1.6em 1.6em;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 70%); mask-image: linear-gradient(to top, #000, transparent 70%); }
+[data-bg="neon"] .k-bg::after { inset: 0; box-shadow: inset 0 0 1.2em var(--c1), inset 0 0 .3em var(--c3); animation: k-flicker 2.2s steps(4) infinite; }
+
+[data-bg="lightning"] .k-bg { background: radial-gradient(100% 70% at 50% 0, var(--c1), var(--c2) 70%); }
+[data-bg="lightning"] .k-bg::before { background:
+  linear-gradient(70deg, transparent 48%, var(--c3) 49%, transparent 50%) 0 0 / 3em 5em,
+  linear-gradient(-70deg, transparent 48%, color-mix(in srgb, var(--c3) 60%, transparent) 49%, transparent 50%) 1.5em 2.5em / 3em 5em;
+  opacity: .35; }
+[data-bg="lightning"] .k-bg::after { background: radial-gradient(60% 40% at 55% 20%, rgba(255,255,255,.55), transparent); animation: k-strike 2.8s steps(1) infinite; }
+
+[data-bg="ice"] .k-bg { background: linear-gradient(160deg, #fff, var(--c1) 35%, var(--c2)); }
+[data-bg="ice"] .k-bg::before { background: conic-gradient(from 200deg at 30% 70%, rgba(255,255,255,.4) 0 12%, transparent 12% 30%, rgba(255,255,255,.25) 30% 38%, transparent 38%),
+  conic-gradient(from 20deg at 80% 30%, rgba(255,255,255,.35) 0 10%, transparent 10% 50%, rgba(255,255,255,.2) 50% 58%, transparent 58%); }
+[data-bg="ice"] .k-bg::after { background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.6) 50%, transparent 58%); animation: k-sweep 3.6s ease-in-out infinite; }
+
+[data-bg="galaxy"] .k-bg { background: radial-gradient(60% 45% at 30% 30%, color-mix(in srgb, var(--c3) 40%, transparent), transparent),
+  radial-gradient(70% 50% at 75% 65%, color-mix(in srgb, var(--c1) 90%, #ff4fd8 10%), transparent), radial-gradient(var(--c2), #000); }
+[data-bg="galaxy"] .k-bg::before { background: radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1.5px 1.5px at 62% 12%, #fff, transparent),
+  radial-gradient(1px 1px at 82% 48%, #fff, transparent), radial-gradient(1.5px 1.5px at 33% 78%, #fff, transparent), radial-gradient(1px 1px at 52% 58%, #fff, transparent); background-size: 4.5em 4.5em; }
+[data-bg="galaxy"] .k-bg::after { background: conic-gradient(from 0deg at 50% 50%, transparent, color-mix(in srgb, var(--c3) 25%, transparent), transparent 30%, color-mix(in srgb, var(--c1) 30%, transparent), transparent 60%); animation: k-rot 20s linear infinite; mix-blend-mode: screen; }
+
+[data-bg="aurora"] .k-bg { background: linear-gradient(180deg, var(--c2), #02050c); }
+[data-bg="aurora"] .k-bg::before { background: radial-gradient(80% 25% at 30% 30%, color-mix(in srgb, var(--c1) 70%, transparent), transparent), radial-gradient(70% 20% at 70% 42%, color-mix(in srgb, var(--c3) 55%, transparent), transparent), radial-gradient(90% 18% at 40% 55%, rgba(160,90,255,.35), transparent); }
+[data-bg="aurora"] .k-bg::after { background: radial-gradient(60% 15% at 50% 40%, color-mix(in srgb, var(--c3) 45%, transparent), transparent); animation: k-wave 6s ease-in-out infinite; }
+
+[data-bg="confetti"] .k-bg::before { background:
+  linear-gradient(30deg, var(--c3) .25em, transparent .25em) 0 0 / 2.3em 2.1em, linear-gradient(-40deg, #4ff2c8 .22em, transparent .22em) 1em .6em / 2.7em 2.4em,
+  linear-gradient(80deg, #ff6b9a .2em, transparent .2em) .4em 1.3em / 3.1em 2.9em, radial-gradient(circle, #fff .12em, transparent .14em) .8em .2em / 2.2em 2.6em; opacity: .7; }
+[data-bg="confetti"] .k-bg::after { background: radial-gradient(circle, var(--c3) .14em, transparent .16em) 0 0 / 2.6em 3em, radial-gradient(circle, #4ff2c8 .12em, transparent .14em) 1.2em 1.4em / 3.4em 2.8em; animation: k-fall 5s linear infinite; }
+
+[data-bg="tropical"] .k-bg { background: linear-gradient(180deg, var(--c1), color-mix(in srgb, var(--c1) 50%, #ffcf5a) 45%, var(--c2)); }
+[data-bg="tropical"] .k-bg::before { background: radial-gradient(40% 60% at -5% 70%, color-mix(in srgb, var(--c2) 80%, #063) 60%, transparent 61%), radial-gradient(35% 55% at 105% 80%, color-mix(in srgb, var(--c2) 70%, #063) 60%, transparent 61%), radial-gradient(circle at 70% 28%, #fff6b0 0 9%, transparent 10%); }
+[data-bg="tropical"] .k-bg::after { background: repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 .2em, transparent .2em 1.2em); animation: k-wave 5s ease-in-out infinite; }
+
+[data-bg="facets"] .k-bg { background: conic-gradient(from 45deg at 50% 40%, var(--c1), var(--c2) 12%, color-mix(in srgb, var(--c3) 50%, var(--c1)) 25%, var(--c2) 37%, var(--c1) 50%, var(--c2) 62%, color-mix(in srgb, var(--c3) 50%, var(--c1)) 75%, var(--c2) 87%, var(--c1)); }
+[data-bg="facets"] .k-bg::before { background: linear-gradient(30deg, transparent 49.5%, rgba(255,255,255,.25) 50%, transparent 50.5%) 0 0 / 3em 3em, linear-gradient(-30deg, transparent 49.5%, rgba(0,0,0,.2) 50%, transparent 50.5%) 0 0 / 3em 3em; }
+[data-bg="facets"] .k-bg::after { background: linear-gradient(115deg, transparent 44%, rgba(255,255,255,.4) 50%, transparent 56%); animation: k-sweep 3s ease-in-out infinite; }
+
+[data-bg="diamond"] .k-bg { background: repeating-conic-gradient(from 0deg at 50% 38%, var(--c1) 0 8deg, color-mix(in srgb, var(--c1) 50%, #fff) 8deg 14deg, var(--c2) 14deg 22deg, color-mix(in srgb, var(--c3) 70%, var(--c1)) 22deg 30deg); }
+[data-bg="diamond"] .k-bg::before { background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.55), transparent 35%), linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--c2) 70%, transparent)); }
+[data-bg="diamond"] .k-bg::after { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.22) 0 6deg, transparent 6deg 30deg); animation: k-rot 14s linear infinite; mix-blend-mode: screen; }
+
+[data-bg="void"] .k-bg { background: radial-gradient(circle at 50% 38%, #000 0 22%, var(--c1) 45%, var(--c2)); }
+[data-bg="void"] .k-bg::before { background: repeating-radial-gradient(circle at 50% 38%, transparent 0 .8em, color-mix(in srgb, var(--c3) 22%, transparent) .85em .95em); -webkit-mask-image: radial-gradient(circle at 50% 38%, transparent 20%, #000 60%); mask-image: radial-gradient(circle at 50% 38%, transparent 20%, #000 60%); }
+[data-bg="void"] .k-bg::after { background: radial-gradient(circle at 50% 50%, transparent 20%, color-mix(in srgb, var(--c3) 35%, transparent) 26%, transparent 34%); animation: k-implode 2.4s ease-in infinite; }
+
+[data-bg="pixel"] .k-bg { background: linear-gradient(180deg, var(--c2), color-mix(in srgb, var(--c1) 40%, var(--c2))); }
+[data-bg="pixel"] .k-bg::before { background: conic-gradient(color-mix(in srgb, var(--c1) 55%, transparent) 25%, transparent 0 50%, color-mix(in srgb, var(--c3) 40%, transparent) 0 75%, transparent 0) 0 0 / 1.2em 1.2em;
+  -webkit-mask-image: linear-gradient(to top, #000 0, transparent 75%); mask-image: linear-gradient(to top, #000 0, transparent 75%); }
+[data-bg="pixel"] .k-bg::after { background: linear-gradient(0deg, transparent 0 46%, color-mix(in srgb, var(--c3) 40%, transparent) 46% 54%, transparent 54%) 0 0 / 100% 2.4em; animation: k-steps 1.6s steps(8) infinite; }
+
+[data-bg="lava"] .k-bg { background: radial-gradient(90% 60% at 50% 110%, var(--c1), var(--c2) 70%); }
+[data-bg="lava"] .k-bg::before { background:
+  linear-gradient(62deg, transparent 47%, var(--c3) 49%, var(--c1) 50%, transparent 52%) 0 0 / 5em 6em,
+  linear-gradient(-48deg, transparent 47%, var(--c1) 49.5%, transparent 52%) 2em 3em / 6em 5em; opacity: .6;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 85%); mask-image: linear-gradient(to top, #000, transparent 85%); }
+[data-bg="lava"] .k-bg::after { background: radial-gradient(.5em .5em at 30% 80%, var(--c3), transparent), radial-gradient(.4em .4em at 70% 70%, var(--c1), transparent); background-size: 6em 6em; animation: k-rise 4s linear infinite; }
+
+[data-bg="pearl"] .k-bg { background: linear-gradient(140deg, #fff, var(--c1) 30%, #f3d9ee 50%, #d8ecf6 70%, var(--c2)); }
+[data-bg="pearl"] .k-bg::before { background: radial-gradient(70% 50% at 35% 25%, rgba(255,255,255,.8), transparent 60%), radial-gradient(60% 40% at 70% 70%, rgba(205,230,255,.5), transparent); }
+[data-bg="pearl"] .k-bg::after { background: conic-gradient(from 0deg, rgba(255,210,240,.35), rgba(210,240,255,.35), rgba(240,255,220,.35), rgba(255,210,240,.35)); animation: k-rot 16s linear infinite; mix-blend-mode: soft-light; }
+
+[data-bg="energy"] .k-bg { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c1) 60%, #fff) 0, var(--c1) 12%, var(--c2) 60%); }
+[data-bg="energy"] .k-bg::before { background: repeating-radial-gradient(circle at 50% 38%, transparent 0 1em, color-mix(in srgb, var(--c1) 45%, transparent) 1.05em 1.15em), repeating-conic-gradient(from 0deg at 50% 38%, color-mix(in srgb, var(--c3) 18%, transparent) 0 4deg, transparent 4deg 18deg); }
+[data-bg="energy"] .k-bg::after { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c1) 45%, transparent), transparent 35%); animation: k-pulse 1.2s ease-in-out infinite; }
+
+[data-bg="cracks"] .k-bg { background: radial-gradient(100% 80% at 50% 30%, color-mix(in srgb, var(--c1) 85%, #444), var(--c2)); }
+[data-bg="cracks"] .k-bg::before { background:
+  linear-gradient(58deg, transparent 49.2%, var(--c3) 49.6%, var(--c3) 50.4%, transparent 50.8%),
+  linear-gradient(-22deg, transparent 33%, var(--c3) 33.3%, var(--c3) 33.8%, transparent 34.1%),
+  linear-gradient(104deg, transparent 70%, var(--c3) 70.25%, var(--c3) 70.7%, transparent 71%),
+  linear-gradient(12deg, transparent 80%, color-mix(in srgb, var(--c3) 70%, transparent) 80.3%, transparent 80.7%); }
+[data-bg="cracks"] .k-bg::after { background: linear-gradient(120deg, transparent 45%, color-mix(in srgb, var(--c3) 45%, transparent) 50%, transparent 55%); animation: k-sweep 3.4s ease-in-out infinite; }
+
+[data-bg="royal"] .k-bg { background: radial-gradient(90% 60% at 50% 25%, color-mix(in srgb, var(--c1) 80%, var(--c3)), var(--c1) 40%, var(--c2)); }
+[data-bg="royal"] .k-bg::before { background:
+  radial-gradient(circle at 50% 50%, transparent .45em, color-mix(in srgb, var(--c3) 30%, transparent) .5em .58em, transparent .62em) 0 0 / 2.2em 2.2em,
+  repeating-conic-gradient(from 0deg at 50% 22%, color-mix(in srgb, var(--c3) 22%, transparent) 0 5deg, transparent 5deg 15deg); }
+[data-bg="royal"] .k-bg::after { background: radial-gradient(.25em .25em at 20% 20%, var(--c3), transparent), radial-gradient(.2em .2em at 70% 60%, #fff, transparent); background-size: 4em 4em; animation: k-fall 4s linear infinite; }
+
+/* ---------- animações (só transform/opacity) ---------- */
+@keyframes k-sweep { 0% { transform: translateX(-40%); } 50% { transform: translateX(40%); } 100% { transform: translateX(-40%); } }
+@keyframes k-rot { to { transform: rotate(1turn); } }
+@keyframes k-pulse { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes k-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+@keyframes k-flicker { 0%, 100% { opacity: 1; } 30% { opacity: .55; } 33% { opacity: 1; } 70% { opacity: .8; } }
+@keyframes k-scan { from { transform: translateY(-30%); } to { transform: translateY(30%); } }
+@keyframes k-drift { from { transform: translate(0, 0); } to { transform: translate(-7em, 3.5em); } }
+@keyframes k-strike { 0%, 100% { opacity: 0; } 8% { opacity: 1; } 10% { opacity: .2; } 12% { opacity: .9; } 16% { opacity: 0; } }
+@keyframes k-wave { 0%, 100% { transform: translateX(-8%) scaleY(1); } 50% { transform: translateX(8%) scaleY(1.15); } }
+@keyframes k-fall { from { transform: translateY(-3em); } to { transform: translateY(3em); } }
+@keyframes k-rise { from { transform: translateY(6em); } to { transform: translateY(-6em); } }
+@keyframes k-implode { from { transform: scale(1.6); opacity: 0; } 60% { opacity: 1; } to { transform: scale(.3); opacity: 0; } }
+@keyframes k-steps { from { transform: translateY(0); } to { transform: translateY(-2.4em); } }
+
+/* animações de entrada (enterAnimation dos perfis) */
+.kcard.enter-rise { animation: k-in-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.kcard.enter-zoom { animation: k-in-zoom .6s cubic-bezier(.2,.8,.2,1.2) both; }
+.kcard.enter-flip { animation: k-in-flip .7s cubic-bezier(.2,.8,.2,1) both; }
+.kcard.enter-spin { animation: k-in-spin .8s cubic-bezier(.2,.8,.2,1) both; }
+.kcard.enter-slam { animation: k-in-slam .5s cubic-bezier(.3,1.4,.4,1) both; }
+.kcard.enter-descend { animation: k-in-descend 1s cubic-bezier(.2,.7,.2,1) both; }
+.kcard.enter-fade { animation: k-in-fade .9s ease-out both; }
+.kcard.enter-glitch { animation: k-in-glitch .6s steps(6) both; }
+.kcard.enter-shake { animation: k-in-shake .6s ease-out both; }
+.kcard.enter-drop { animation: k-in-drop .7s cubic-bezier(.3,1.3,.5,1) both; }
+.kcard.enter-pop { animation: k-in-pop .5s cubic-bezier(.3,1.6,.5,1) both; }
+.kcard.enter-split { animation: k-in-split .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes k-in-rise { from { opacity: 0; transform: translateY(2em) scale(.96); } }
+@keyframes k-in-zoom { from { opacity: 0; transform: scale(.6); } }
+@keyframes k-in-flip { from { opacity: 0; transform: perspective(60em) rotateY(-100deg); } }
+@keyframes k-in-spin { from { opacity: 0; transform: perspective(60em) rotateY(-360deg) scale(.7); } }
+@keyframes k-in-slam { from { opacity: 0; transform: scale(1.6); } }
+@keyframes k-in-descend { from { opacity: 0; transform: translateY(-3em); } }
+@keyframes k-in-fade { from { opacity: 0; } }
+@keyframes k-in-glitch { 0% { opacity: 0; transform: translateX(-.6em); } 20% { opacity: 1; transform: translateX(.5em); } 40% { transform: translateX(-.3em); } 60% { opacity: .6; transform: translateX(.2em); } 80% { opacity: 1; transform: none; } }
+@keyframes k-in-shake { 0% { opacity: 0; } 20% { opacity: 1; transform: translateX(-.4em); } 40% { transform: translateX(.4em); } 60% { transform: translateX(-.2em); } 80% { transform: translateX(.1em); } }
+@keyframes k-in-drop { from { opacity: 0; transform: translateY(-4em); } }
+@keyframes k-in-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes k-in-split { from { opacity: 0; transform: scaleX(.05); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kcard, .kcard *, .kcard *::before, .kcard *::after { animation: none !important; transition: none !important; }
+  .kcard { transform: none !important; }
+}

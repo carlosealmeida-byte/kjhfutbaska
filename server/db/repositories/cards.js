@@ -189,7 +189,8 @@ export function cardsRepository(db) {
 
     /** Listagem com filtros para a API. */
     search(sport, { rarityId = null, seasonId = null, origin = null, kind = null, playerId = null, minOverall = null,
-      maxOverall = null, currentOnly = true, obtainableOnly = false, limit = 50, offset = 0 } = {}) {
+      maxOverall = null, currentOnly = true, obtainableOnly = false, q = null, teamId = null, leagueId = null, nationId = null,
+      position = null, sort = 'overall', limit = 50, offset = 0 } = {}) {
       const where = ['c.sport = :sport'];
       const params = { sport, limit, offset };
       const add = (cond, key, val) => { if (val != null) { where.push(cond); params[key] = val; } };
@@ -200,14 +201,20 @@ export function cardsRepository(db) {
       add('c.player_id = :playerId', 'playerId', playerId);
       add('c.overall >= :minOverall', 'minOverall', minOverall);
       add('c.overall <= :maxOverall', 'maxOverall', maxOverall);
+      add('c.team_id = :teamId', 'teamId', teamId);
+      add('c.league_id = :leagueId', 'leagueId', leagueId);
+      add('c.nation_id = :nationId', 'nationId', nationId);
+      add('c.position = :position', 'position', position);
+      if (q) { where.push('(kjh_norm(p.display_name) LIKE kjh_norm(:q) OR kjh_norm(p.full_name) LIKE kjh_norm(:q))'); params.q = `%${q}%`; }
       if (currentOnly) where.push('c.superseded_by IS NULL');
       if (obtainableOnly) where.push('c.is_obtainable = 1');
       const w = where.join(' AND ');
-      const total = db.get(`SELECT COUNT(*) AS n FROM cards c WHERE ${w}`, params).n;
+      const order = { overall: 'c.overall DESC, c.id', name: 'p.display_name, c.overall DESC, c.id', recent: 'c.created_at DESC, c.id' }[sort] ?? 'c.overall DESC, c.id';
+      const total = db.get(`SELECT COUNT(*) AS n FROM cards c JOIN players p ON p.id = c.player_id WHERE ${w}`, params).n;
       const rows = db
         .all(
           `SELECT c.*, p.display_name AS player_name FROM cards c JOIN players p ON p.id = c.player_id
-           WHERE ${w} ORDER BY c.overall DESC, c.id LIMIT :limit OFFSET :offset`,
+           WHERE ${w} ORDER BY ${order} LIMIT :limit OFFSET :offset`,
           params,
         )
         .map(parseJsonColumns);
