@@ -1,0 +1,21 @@
+# dependências
+node_modules/
+
+# banco local, cache de fotos e dados de usuários (nunca versionar)
+data/
+*.sqlite
+*.sqlite.tmp-*
+
+# mídias de referência (vídeos/gravações de outros jogos não entram no repositório)
+*.mp4
+*.mov
+*.webm
+
+# build / empacotamento
+dist/
+out/
+
+# sistema
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,72 @@
+{
+  "_comment": "Definição dos atributos e posições de cada esporte. Usado na validação de cartas (repositório de cartas) e, a partir da Fase 3, no cálculo de overall.",
+  "football": {
+    "positions": [
+      { "code": "GOL", "name": "Goleiro", "group": "gk" },
+      { "code": "ZAG", "name": "Zagueiro", "group": "def" },
+      { "code": "LD", "name": "Lateral-direito", "group": "def" },
+      { "code": "LE", "name": "Lateral-esquerdo", "group": "def" },
+      { "code": "VOL", "name": "Volante", "group": "mid" },
+      { "code": "MC", "name": "Meio-campista", "group": "mid" },
+      { "code": "MEI", "name": "Meia ofensivo", "group": "mid" },
+      { "code": "MD", "name": "Meia-direita", "group": "mid" },
+      { "code": "ME", "name": "Meia-esquerda", "group": "mid" },
+      { "code": "PD", "name": "Ponta-direita", "group": "att" },
+      { "code": "PE", "name": "Ponta-esquerda", "group": "att" },
+      { "code": "SA", "name": "Segundo atacante", "group": "att" },
+      { "code": "ATA", "name": "Centroavante", "group": "att" }
+    ],
+    "attribute_sets": {
+      "outfield": [
+        { "key": "pace", "short": "RIT", "name": "Ritmo" },
+        { "key": "shooting", "short": "FIN", "name": "Finalização" },
+        { "key": "passing", "short": "PAS", "name": "Passe" },
+        { "key": "dribbling", "short": "DRI", "name": "Drible" },
+        { "key": "defending", "short": "DEF", "name": "Defesa" },
+        { "key": "physical", "short": "FIS", "name": "Físico" }
+      ],
+      "goalkeeper": [
+        { "key": "diving", "short": "ELA", "name": "Elasticidade" },
+        { "key": "handling", "short": "MAN", "name": "Manejo" },
+        { "key": "kicking", "short": "CHU", "name": "Chute/Reposição" },
+        { "key": "reflexes", "short": "REF", "name": "Reflexos" },
+        { "key": "speed", "short": "VEL", "name": "Velocidade" },
+        { "key": "positioning", "short": "POS", "name": "Posicionamento" }
+      ]
+    }
+  },
+  "basketball": {
+    "positions": [
+      { "code": "PG", "name": "Armador", "group": "guard" },
+      { "code": "SG", "name": "Ala-armador", "group": "guard" },
+      { "code": "SF", "name": "Ala", "group": "wing" },
+      { "code": "PF", "name": "Ala-pivô", "group": "big" },
+      { "code": "C", "name": "Pivô", "group": "big" }
+    ],
+    "attribute_sets": {
+      "all": [
+        { "key": "close_shot", "short": "CSH", "name": "Arremesso curto", "group": "finishing" },
+        { "key": "driving_layup", "short": "BAN", "name": "Bandeja em infiltração", "group": "finishing" },
+        { "key": "driving_dunk", "short": "ENT", "name": "Enterrada em infiltração", "group": "finishing" },
+        { "key": "standing_dunk", "short": "EPA", "name": "Enterrada parada", "group": "finishing" },
+        { "key": "post_control", "short": "POS", "name": "Jogo de costas", "group": "finishing" },
+        { "key": "mid_range", "short": "MED", "name": "Média distância", "group": "shooting" },
+        { "key": "three_point", "short": "3PT", "name": "Arremesso de três", "group": "shooting" },
+        { "key": "free_throw", "short": "LL", "name": "Lance livre", "group": "shooting" },
+        { "key": "ball_handle", "short": "DRB", "name": "Controle de bola", "group": "playmaking" },
+        { "key": "speed_with_ball", "short": "VCB", "name": "Velocidade com bola", "group": "playmaking" },
+        { "key": "pass_accuracy", "short": "PAS", "name": "Precisão de passe", "group": "playmaking" },
+        { "key": "perimeter_defense", "short": "DPE", "name": "Defesa de perímetro", "group": "defense" },
+        { "key": "interior_defense", "short": "DIN", "name": "Defesa interior", "group": "defense" },
+        { "key": "steal", "short": "ROU", "name": "Roubo", "group": "defense" },
+        { "key": "block", "short": "TOC", "name": "Toco", "group": "defense" },
+        { "key": "offensive_rebound", "short": "ROF", "name": "Rebote ofensivo", "group": "rebounding" },
+        { "key": "defensive_rebound", "short": "RDE", "name": "Rebote defensivo", "group": "rebounding" },
+        { "key": "speed", "short": "VEL", "name": "Velocidade", "group": "athleticism" },
+        { "key": "agility", "short": "AGI", "name": "Agilidade", "group": "athleticism" },
+        { "key": "strength", "short": "FOR", "name": "Força", "group": "athleticism" },
+        { "key": "vertical", "short": "IMP", "name": "Impulsão", "group": "athleticism" }
+      ]
+    }
+  }
+}

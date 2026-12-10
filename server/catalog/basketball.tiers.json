@@ -1,0 +1,21 @@
+{
+  "_comment": "Tiers padrão do basquete (16 níveis). Nomes originais do KJH FUT BASKA; 'reference' documenta o conceito de inspiração. Os overalls de referência seguem a tabela do projeto e são configuráveis por temporada (seasons.config_json.tier_overrides) e por carta. Tiers 1-4 usam faixas; 5-16 usam um overall de referência.",
+  "tiers": [
+    { "id": "bk_t01_ouro",          "tier_order": 1,  "name": "Ouro",          "ovr_min": 1,  "ovr_max": 79, "reference": "Gold",     "visual": { "theme": "ouro",          "material": "metal" } },
+    { "id": "bk_t02_esmeralda",     "tier_order": 2,  "name": "Esmeralda",     "ovr_min": 80, "ovr_max": 83, "reference": "Emerald",  "visual": { "theme": "esmeralda",     "material": "gem" } },
+    { "id": "bk_t03_safira",        "tier_order": 3,  "name": "Safira",        "ovr_min": 84, "ovr_max": 86, "reference": "Sapphire", "visual": { "theme": "safira",        "material": "gem" } },
+    { "id": "bk_t04_rubi",          "tier_order": 4,  "name": "Rubi",          "ovr_min": 87, "ovr_max": 89, "reference": "Ruby",     "visual": { "theme": "rubi",          "material": "gem" } },
+    { "id": "bk_t05_ametista",      "tier_order": 5,  "name": "Ametista",      "ovr_reference": 90,  "reference": "Amethyst",     "visual": { "theme": "ametista",      "material": "gem" } },
+    { "id": "bk_t06_diamante",      "tier_order": 6,  "name": "Diamante",      "ovr_reference": 91,  "reference": "Diamond",      "visual": { "theme": "diamante",      "material": "diamond" } },
+    { "id": "bk_t07_diamante_rosa", "tier_order": 7,  "name": "Diamante Rosa", "ovr_reference": 92,  "reference": "Pink Diamond", "visual": { "theme": "diamante_rosa", "material": "diamond" } },
+    { "id": "bk_t08_nebulosa",      "tier_order": 8,  "name": "Nebulosa",      "ovr_reference": 93,  "reference": "Galaxy Opal",  "visual": { "theme": "nebulosa",      "material": "cosmic" } },
+    { "id": "bk_t09_antimateria",   "tier_order": 9,  "name": "Antimatéria",   "ovr_reference": 94,  "reference": "Dark Matter",  "visual": { "theme": "antimateria",   "material": "void" } },
+    { "id": "bk_t10_pixel",         "tier_order": 10, "name": "Pixel",         "ovr_reference": 95,  "reference": "Pixel Cut",    "visual": { "theme": "pixel",         "material": "pixel" } },
+    { "id": "bk_t11_magma",         "tier_order": 11, "name": "Magma",         "ovr_reference": 96,  "reference": "Magma",        "visual": { "theme": "magma",         "material": "lava" } },
+    { "id": "bk_t12_perola",        "tier_order": 12, "name": "Pérola",        "ovr_reference": 97,  "reference": "Pearl / Pearlescent", "visual": { "theme": "perola", "material": "pearl" } },
+    { "id": "bk_t13_gama",          "tier_order": 13, "name": "Gama",          "ovr_reference": 98,  "reference": "Gamma",        "visual": { "theme": "gama",          "material": "energy" } },
+    { "id": "bk_t14_kintsugi",      "tier_order": 14, "name": "Kintsugi",      "ovr_reference": 99,  "reference": "Kintsugi",     "visual": { "theme": "kintsugi",      "material": "gold_crack" } },
+    { "id": "bk_t15_invicto",       "tier_order": 15, "name": "Invicto",       "ovr_reference": 100, "reference": "Invincible",   "visual": { "theme": "invicto",       "material": "prism" } },
+    { "id": "bk_t16_goat",          "tier_order": 16, "name": "GOAT",          "ovr_reference": 100, "reference": "GOAT",         "visual": { "theme": "goat",          "material": "royal" } }
+  ]
+}

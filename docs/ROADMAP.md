@@ -1,0 +1,110 @@
+# Roadmap técnico
+
+Cada fase só termina quando **todos** os critérios de conclusão estiverem atendidos, os testes automatizados passarem e o `DEVELOPMENT_STATUS.md` estiver atualizado. Interface pronta não conta como funcionalidade pronta.
+
+## Viabilidade por funcionalidade
+
+| Funcionalidade | Viável? | Observação |
+|---|---|---|
+| Jogadores reais de futebol e NBA (milhares) | Sim | Wikidata (CC0). Ver [DATA_SOURCES.md](DATA_SOURCES.md). |
+| Fotos autorizadas | Sim, parcial | Commons cobre cerca de 90% dos jogadores testados. Os demais usam o visual sem foto, nunca a foto de outra pessoa. |
+| Overall/atributos **oficiais** EA/2K | **Não** | Não há fonte autorizada gratuita. Alternativa: modelo KJH derivado de dados reais, mais importação CSV pelo usuário. |
+| Estatísticas reais de temporada | Opcional | Exige chave grátis do usuário (API-Football / balldontlie). |
+| Catálogo de raridades e tiers configurável | Sim | Pronto na Fase 1. |
+| Visual próprio das cartas | Sim | CSS/SVG original, sem arquivos dos jogos. |
+| Multiplayer LAN/internet sem serviço pago | Sim | Servidor próprio + WebSocket. A internet depende de VPN grátis ou porta aberta no roteador. |
+| Instalador Windows | Sim | GitHub Actions com runner Windows. |
+
+## Fases
+
+### Fase 1 — Arquitetura e banco de dados ✅
+Entregas: decisão de stack, schema com todas as entidades, migrations, adaptador SQLite com persistência atômica, catálogos configuráveis, repositórios base, servidor HTTP mínimo, testes e documentação.
+
+Critérios de conclusão:
+- [x] Todas as entidades da seção 12 existem no schema.
+- [x] Migrations versionadas e idempotentes.
+- [x] Dados persistem em disco entre execuções (teste).
+- [x] Cartas imutáveis, vários cards por jogador e esportes isolados (testes).
+- [x] 42 raridades de futebol e 16 tiers de basquete configuráveis, sem sobrescrever edições (testes).
+- [x] Origem e histórico de alterações dos jogadores (testes).
+- [x] Usuários com PIN em hash e progressão separada por esporte (testes).
+- [x] Servidor responde `/api/health` usando o banco (teste).
+
+### Fase 2 — Importadores e atualização
+Entregas: importador Wikidata (futebol: ligas configuráveis; NBA: 30 franquias; lendas), nações, ligas e times, importação incremental com `change_log`, detecção de novos jogadores e de transferências, desativação de quem saiu, download de fotos do Commons com licença, autor, versão, hash, cache e miniatura, importador CSV/JSON, atualização manual (comando/API) e automática (agendada, configurável), seed offline empacotado (snapshot CC0 versionado no repositório, **sem fotos**).
+
+Critérios:
+- [ ] Importação real de pelo menos 8 ligas de futebol e de toda a NBA, com contagens registradas em `sync_runs`.
+- [ ] Reimportar sem mudanças gera 0 alterações. Uma alteração simulada aparece no `change_log`.
+- [ ] Jogador que sumiu da fonte é desativado, não apagado. As cartas continuam.
+- [ ] Toda foto tem licença e autor gravados. Foto sem licença reconhecida é rejeitada (teste).
+- [ ] Funciona offline com o seed versionado.
+- [ ] Testes com respostas gravadas (fixtures) da API, sem depender da internet na CI.
+
+### Fase 3 — Sistema de cartas e raridades
+Entregas: modelo KJH de overall (futebol e basquete) com pesos configuráveis por posição, atributos estimados (21 no basquete) e badges, geração das cartas base por temporada, geração de versões especiais por promoção (regras configuráveis: elegibilidade, bônus, quantidade), lendas (Ídolo/Herói), versões de tier no basquete, Evoluções (elegibilidade, requisitos, níveis, histórico).
+
+Critérios:
+- [ ] Fórmula documentada e reproduzível (mesma entrada = mesma carta).
+- [ ] Distribuição de overall validada por teste (percentis).
+- [ ] Jogador pode ter várias versões, e nem todo jogador tem todas.
+- [ ] Nova temporada não altera as cartas antigas (teste).
+- [ ] Evolução cria uma nova carta, preserva a original e registra o histórico (teste).
+
+### Fase 4 — Visual das cartas
+Entregas: componente de carta com materiais por raridade e tier (metal, holográfico, gema, cósmico, pixel, magma, pérola, kintsugi...), efeitos (brilho que segue o mouse, partículas, animação de entrada), foto integrada à composição (máscara, duotone, camadas; avaliar remoção de fundo offline — ver [PACK_OPENING_SPEC.md §5.3](PACK_OPENING_SPEC.md)), fallback sem foto, crédito da imagem, layouts distintos para futebol e basquete. Perfis de efeito por raridade (`reveal-profiles.json`) usados depois pela abertura de pacotes. Tela de seleção de esporte. Galeria de raridades.
+
+Critérios:
+- [ ] Todas as 58 raridades/tiers com visual próprio (capturas por teste Playwright).
+- [ ] 60 fps na coleção com 200 cartas (medição).
+- [ ] Nenhum arquivo gráfico de terceiros.
+
+### Fase 5 — Pacotes e coleções
+Entregas: pacotes de futebol (9) e de basquete (11) configuráveis, probabilidades públicas na interface, garantias, regras de duplicata, histórico, cartas novas destacadas, moedas, venda rápida, coleção com filtros, faltantes e % por raridade. **Abertura cinematográfica** conforme [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md): apresentação → antecipação na cor da raridade → ruptura → raridade → pistas (nação/liga/clube) → jogador → grade de resultado; perfis de efeito independentes por raridade/tier; pular, abertura rápida e rever; pacote de escolha ("pick").
+
+Critérios:
+- [ ] Teste estatístico: 10.000 aberturas dentro de ±2% das probabilidades declaradas.
+- [ ] Garantias respeitadas em 100% das aberturas (teste).
+- [ ] Abertura é atômica (moedas + cartas + histórico) e acontece no servidor antes da animação.
+- [ ] Todos os critérios da seção 7 de [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md).
+
+### Fase 6 — Draft de futebol e Squad Builder
+Formações, escolha de capitão e de jogadores, química (clube/liga/nação, com bônus de lendas configurável), overall do time, reservas, simulação de partidas contra IA e pontuação. Fluxo de referência observado no vídeo: [PACK_OPENING_SPEC.md §6](PACK_OPENING_SPEC.md).
+
+### Fase 7 — Draft de basquete e Squad Builder
+Quinteto + reservas por posição, equilíbrio (perímetro/garrafão/defesa), química, simulação e pontuação.
+
+### Fase 8 — Fatal e Desafios
+Fatal (comparação de atributos) para futebol e basquete (pontos, rebotes, assistências, roubos, tocos, 3PT). Desafios (SBC) com requisitos de clube/franquia, temporada, nacionalidade, limite de overall e atributos. Recompensas.
+
+### Fase 9 — Multiplayer
+Servidor WebSocket: salas com código, participantes, limite, prontidão, início. Draft multiplayer com seed comum e ranking. Fatal multiplayer. Trocas (oferta, aceite, recusa, confirmação, histórico, transação atômica). Reconexão com `state_version`, tolerância a desconexão e persistência das partidas. Documentação LAN/internet.
+
+Critérios:
+- [ ] Teste com 4 clientes simultâneos: criar sala, entrar, pronto, jogar, terminar.
+- [ ] Cliente desconectado reconecta e recebe o estado correto.
+- [ ] Troca concorrente não duplica nem perde cartas (teste).
+- [ ] Jogada inválida é rejeitada pelo servidor (teste).
+
+### Fase 10 — Progressão
+XP, níveis, missões diárias/semanais, conquistas, coleções temáticas, estatísticas e histórico de partidas.
+
+### Fase 11 — Testes
+Cobertura de ponta a ponta (Playwright) dos fluxos principais, testes de carga nas salas e revisão de segurança (entrada de dados, rede local).
+
+### Fase 12 — Empacotamento Windows
+Electron + electron-builder no GitHub Actions: instalador NSIS e versão portátil. Dados do usuário em `%APPDATA%`. Atalho "Hospedar para amigos".
+
+## Riscos
+
+| # | Risco | Impacto | Mitigação |
+|---|---|---|---|
+| R1 | Não há ratings oficiais licenciados | Overalls diferentes dos jogos oficiais | Modelo KJH transparente + importação CSV pelo usuário |
+| R2 | Commons limita requisições; fotos ausentes ou com licença ambígua | Cartas sem foto | Download lento com cache, só licenças reconhecidas, fallback visual |
+| R3 | Vínculos no Wikidata desatualizados ou sem data de término | Jogador no clube errado | Filtros por data de início, vínculo mais recente, `change_log` para auditoria, revisão manual |
+| R4 | sql.js mantém o banco em memória e grava o arquivo inteiro | Uso de memória e lentidão com bancos enormes | Adequado até dezenas de MB (dezenas de milhares de cartas). O adaptador é isolado e pode virar `node:sqlite` |
+| R5 | Internet exige NAT/porta | Amigos fora da rede não conectam | VPN grátis (Tailscale/ZeroTier) documentada e redirecionamento de porta como alternativa |
+| R6 | Instalador Windows gerado a partir do Linux | Executável não testado | Build e teste rápido no runner Windows do GitHub Actions |
+| R7 | Nomes de promoções e tiers são marcas de terceiros | Problema de identidade/marca | Nomes originais configuráveis. O campo `reference` só documenta o conceito |
+| R8 | Escopo muito grande | Fases incompletas | Critérios objetivos por fase, status sempre atualizado |
+| R9 | O repositório no GitHub está **público** | Exposição do projeto | Fotos e dados de usuário nunca são versionados. Recomendado tornar o repositório privado |

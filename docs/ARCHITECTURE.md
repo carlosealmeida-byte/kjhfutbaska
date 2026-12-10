@@ -1,0 +1,97 @@
+# Arquitetura — KJH FUT BASKA
+
+## Visão geral
+
+```
+┌──────────────────────── Computador do anfitrião (Windows) ────────────────────────┐
+│                                                                                    │
+│  App desktop (Electron)                                                            │
+│   ├─ janela = interface do jogo (HTML/CSS/JS servidos pelo servidor local)         │
+│   └─ inicia o Servidor KJH no mesmo processo                                       │
+│                                                                                    │
+│  Servidor KJH (Node.js)                                                            │
+│   ├─ HTTP: API REST + arquivos da interface                                        │
+│   ├─ WebSocket: salas, Draft/Fatal multiplayer, trocas em tempo real (Fase 9)      │
+│   ├─ Regras do jogo (pacotes, química, desafios, evoluções) — sempre no servidor   │
+│   ├─ Importadores (Wikidata, Commons, CSV, APIs opcionais)                         │
+│   └─ Banco SQLite (sql.js) ── data/kjh.sqlite  +  data/images/ (cache de fotos)    │
+└────────────────────────────────────────────────────────────────────────────────────┘
+        ▲  rede local (http://IP:7777)          ▲  internet (VPN grátis ou porta aberta)
+        │                                       │
+  Amigo com o app (modo "conectar")       Amigo pelo navegador
+```
+
+- **Offline / solo:** o app sobe o próprio servidor em `localhost`, e tudo funciona sem internet depois que os dados e as fotos estão no cache.
+- **Com amigos:** um computador é o anfitrião (o banco dele guarda as contas, coleções e salas do grupo). Os outros conectam pelo app ou pelo navegador. Na rede local, o acesso é direto pelo IP. Pela internet, o caminho recomendado é uma VPN gratuita (Tailscale/ZeroTier) ou um redirecionamento de porta, sem serviço pago obrigatório.
+- **O servidor é a autoridade:** o cliente nunca decide resultado de pacote, troca ou partida. Isso garante as "mesmas condições para todos" e a validação das jogadas.
+
+## Escolha de tecnologias
+
+| Item | Escolha | Alternativas consideradas e motivo |
+|---|---|---|
+| Desktop | **Electron** | Tauri exigiria Rust e um processo Node separado para o servidor de partidas, o que complica sem ganho. O Electron já embute Node, então app e servidor viram um só executável. |
+| Backend | **Node.js 20+ (ESM)** | O mesmo runtime do Electron e dos testes. Roda sozinho (`npm start`) para quem quer só o servidor. |
+| Banco | **SQLite via sql.js (WebAssembly)** | `better-sqlite3` é nativo e precisa ser recompilado para cada Electron/Windows, um risco no empacotamento. O `node:sqlite` ainda é experimental no Node 22. O sql.js não tem dependência nativa. A troca futura afeta só `server/db/adapter.js`. |
+| Tempo real | **WebSocket (`ws`)** | Padrão, sem serviço externo, com reconexão controlada pelo app. |
+| Interface | **HTML/CSS/JS com módulos ES, sem bundler** (a confirmar na Fase 4: Preact+htm vendorizados se a interface crescer) | React+TypeScript exigiria build (Vite/tsc) e mais configuração para o Electron. Para um jogo com muitas animações CSS, menos camadas significam menos atrito. |
+| Linguagem | **JavaScript + JSDoc** | Sem passo de build. A validação de tipos pode ser ligada depois com `tsc --checkJs` sem reescrever nada. |
+| Testes | **`node:test`** (unidade/integração) + **Playwright** (interface, a partir da Fase 4) | Sem dependências extras. |
+| Instalador Windows | **electron-builder no GitHub Actions (windows-latest)** | Gera NSIS + portátil numa máquina Windows de verdade, sem Wine. |
+
+## Estrutura de pastas
+
+```
+server/
+  index.js              servidor HTTP (entrada do `npm start`)
+  db/
+    adapter.js          SQLite (sql.js) com escrita atômica e transações
+    migrate.js          executor de migrations versionadas
+    migrations/*.sql    schema
+    catalog.js          sincroniza catálogos padrão (só insere o que falta)
+    repositories/*.js   acesso a dados por entidade
+    cli.js              npm run db:migrate | db:status
+  catalog/*.json        raridades, tiers, atributos, fontes e temporadas padrão
+  lib/                  ids, hash de PIN, utilidades
+  (Fase 2+) import/     importadores
+  (Fase 3+) game/       regras: cartas, pacotes, química, draft, fatal, evoluções
+  (Fase 9)  realtime/   salas e protocolo WebSocket
+public/                 (Fase 4+) interface
+electron/               (Fase 12) app desktop
+tests/                  testes automatizados
+docs/                   documentação
+```
+
+## Modelo de dados
+
+Convenções: datas em ISO-8601 UTC (TEXT), colunas `*_json` validadas com `json_valid`, chaves estrangeiras ativas e coluna `sport` em toda entidade esportiva (`football` | `basketball`).
+
+| Entidade pedida | Tabela(s) | Observações |
+|---|---|---|
+| FootballPlayer / BasketballPlayer | `players` + `football_player_details` / `basketball_player_details` | Identidade comum + detalhes por esporte. `source_id` + `external_id` são únicos. `is_demo` marca dado de demonstração. |
+| FootballCard / BasketballCard | `cards` | Uma linha por versão. **Imutável** (trigger): nova temporada ou evolução gera uma nova linha com `parent_card_id`. Não pode ser apagada. Grava `rating_model`. |
+| CardRarity | `card_rarities` | Catálogo configurável: raridades do futebol (42) e tiers do basquete (16). Edições do usuário nunca são sobrescritas. |
+| Promotion | `promotions` | Evento que gera cartas de uma raridade numa temporada. |
+| Season | `seasons` | Uma atual por esporte (índice único parcial). `config_json.tier_overrides` ajusta os overalls de tier por temporada. |
+| Collection | `user_cards` + `user_card_discoveries` | Cópias possuídas + histórico do que já foi obtido (% de conclusão). |
+| Pack | `pack_definitions`, `user_packs`, `pack_openings` | Probabilidades em `slots_json`, abertura com seed e histórico completo. |
+| Draft | `drafts` | Solo ou em sala, com seed (mesmas condições para todos). |
+| Squad | `squads` | Formação, titulares e reservas. Uma ativa por esporte. |
+| Challenge | `challenges`, `challenge_completions` | Requisitos e recompensas em JSON. |
+| User | `users`, `sessions`, `user_progress` | PIN com hash scrypt. O token de sessão é guardado só como hash. Moedas, XP e nível são **separados por esporte**. |
+| Room | `rooms`, `room_members` | Código curto, limite de jogadores, prontidão, conexão e `state_version` para reconexão. |
+| Match | `matches` | Participantes, resultado e seed (reprodutível). |
+| Trade | `trades` | Oferta e pedido (cartas + moedas), status e histórico. |
+| Statistics | `user_statistics` (do app), `player_season_stats` (reais, por fonte) | |
+| Atualização | `sync_runs`, `change_log`, `data_sources` | Cada importação registra início/fim/estatísticas e cada campo alterado (valor antigo → novo, fonte). |
+| Imagens | `player_images` | Versão, licença, autor, crédito, hash e caminho local. Uma versão atual por jogador. |
+| Progressão | `missions`, `user_missions`, `achievements`, `user_achievements` | |
+| Evoluções | `card_evolutions`, `user_evolutions`, `evolution_history` | A carta original é preservada. |
+
+## Regras garantidas pelo banco (testadas)
+
+- Cartas são imutáveis e não podem ser apagadas.
+- Carta, jogador, raridade e temporada precisam ser do mesmo esporte.
+- Moedas nunca ficam negativas.
+- Só uma temporada atual por esporte e um elenco ativo por usuário e esporte.
+- Toda carta recebida é registrada em "descobertas" (base do % de coleção).
+- Usuário de troca ≠ usuário de destino.
