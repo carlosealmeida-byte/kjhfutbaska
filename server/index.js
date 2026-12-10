@@ -1,12 +1,22 @@
-// Servidor KJH FUT BASKA. Fase 1: API mínima de saúde e catálogo, para
-// validar a integração servidor <-> banco. As rotas de jogo entram nas
-// próximas fases (ver docs/ROADMAP.md).
+// Servidor KJH FUT BASKA.
+// Fase 1: saúde e catálogo. Fase 2: jogadores, fotos (com crédito/licença),
+// histórico de alterações e administração das atualizações de dados.
+// As rotas de jogo entram nas próximas fases (ver docs/ROADMAP.md).
+//
+// Rotas /api/admin/* só aceitam conexões do próprio computador (localhost):
+// os amigos na rede local jogam, mas não disparam importações.
 
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDatabase } from './db/index.js';
+import { openDatabase, DEFAULT_DB_FILE } from './db/index.js';
+import { SyncService } from './import/service.js';
+import { importPlayersTable } from './import/tabular.js';
 
 const SPORTS = new Set(['football', 'basketball']);
+const MAX_BODY = 20 * 1024 * 1024;
+const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
 
 function send(res, status, body) {
   const json = JSON.stringify(body);
@@ -14,35 +24,181 @@ function send(res, status, body) {
   res.end(json);
 }
 
-/** Cria o servidor HTTP sobre um conjunto de repositórios já aberto. */
-export function createServer({ db, repos }) {
-  return http.createServer((req, res) => {
-    try {
-      const url = new URL(req.url, 'http://localhost');
-      const parts = url.pathname.split('/').filter(Boolean);
-      if (req.method !== 'GET') return send(res, 405, { error: 'Método não suportado' });
+class HttpError extends Error {
+  constructor(status, message, details) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
 
-      if (url.pathname === '/api/health') {
-        const schema = db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0;
+export function isLocalRequest(req) {
+  const a = req.socket.remoteAddress ?? '';
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new HttpError(413, 'Corpo da requisição grande demais'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req) {
+  const text = await readBody(req);
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, 'JSON inválido');
+  }
+}
+
+const intParam = (v, def, min, max) => {
+  const n = v == null ? def : Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) throw new HttpError(400, `Parâmetro fora do intervalo ${min}–${max}`);
+  return n;
+};
+
+/**
+ * Cria o servidor HTTP.
+ * @param {{db: object, repos: object, sync?: SyncService, imagesDir?: string}} ctx
+ */
+export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null }) {
+  async function handle(req, res) {
+    const url = new URL(req.url, 'http://localhost');
+    const parts = url.pathname.split('/').filter(Boolean);
+    const method = req.method;
+
+    // ------------------------------------------------------------ administração
+    if (parts[0] === 'api' && parts[1] === 'admin') {
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Administração disponível apenas no computador que hospeda o servidor');
+      const route = `${method} /${parts.slice(2).join('/')}`;
+      if (route === 'GET /sync/status') {
+        if (!sync) throw new HttpError(503, 'Serviço de atualização desativado');
+        return send(res, 200, sync.status());
+      }
+      if (route === 'GET /sync/runs') return send(res, 200, repos.sync.list({ limit: intParam(url.searchParams.get('limit'), 50, 1, 500) }));
+      if (method === 'GET' && parts[2] === 'sync' && parts[3] === 'runs' && parts[4] && parts[5] === 'changes') {
+        const run = repos.sync.get(parts[4]);
+        if (!run) throw new HttpError(404, 'Execução não encontrada');
+        return send(res, 200, { run, changes: repos.sync.changes(parts[4]) });
+      }
+      if (route === 'POST /sync') {
+        if (!sync) throw new HttpError(503, 'Serviço de atualização desativado');
+        const body = await readJson(req);
+        if (!SPORTS.has(body.sport)) throw new HttpError(400, 'Informe sport: football ou basketball');
+        if (sync.current) throw new HttpError(409, `Já existe uma atualização em andamento (${sync.current.sport})`);
+        // Roda em segundo plano; o andamento é consultado em /sync/status e /sync/runs.
+        sync.run({ sport: body.sport, images: body.images !== false, trigger: 'manual' }).catch((e) => console.error('[sync]', e.message));
+        return send(res, 202, { started: true, sport: body.sport });
+      }
+      if (route === 'GET /auto-update') {
+        if (!sync) throw new HttpError(503, 'Serviço de atualização desativado');
+        return send(res, 200, sync.getAuto());
+      }
+      if (route === 'PUT /auto-update') {
+        if (!sync) throw new HttpError(503, 'Serviço de atualização desativado');
+        try {
+          return send(res, 200, sync.setAuto(await readJson(req)));
+        } catch (e) {
+          if (e instanceof HttpError) throw e;
+          throw new HttpError(400, e.message);
+        }
+      }
+      if (route === 'POST /import/players') {
+        const body = await readJson(req);
+        if (!SPORTS.has(body.sport)) throw new HttpError(400, 'Informe sport: football ou basketball');
+        if (typeof body.content !== 'string' && !Array.isArray(body.content)) throw new HttpError(400, 'Envie o conteúdo CSV/JSON em "content"');
+        try {
+          const out = importPlayersTable(db, repos, body.content, {
+            sport: body.sport, source: body.source ?? {}, format: body.format ?? null,
+            allowPartial: !!body.allow_partial, deactivateMissing: !!body.deactivate_missing,
+          });
+          db.flush();
+          return send(res, 200, out);
+        } catch (e) {
+          throw new HttpError(400, e.message, e.details);
+        }
+      }
+      if (route === 'GET /images/rejections') return send(res, 200, repos.images.rejections({ limit: intParam(url.searchParams.get('limit'), 200, 1, 2000) }));
+      throw new HttpError(404, 'Rota de administração não encontrada');
+    }
+
+    if (method !== 'GET') throw new HttpError(405, 'Método não suportado');
+
+    if (url.pathname === '/api/health') {
+      const schema = db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0;
+      return send(res, 200, {
+        ok: true,
+        schemaVersion: schema,
+        sports: Object.fromEntries(
+          [...SPORTS].map((s) => [s, { players: repos.players.count(s), cards: repos.cards.count(s), season: repos.catalog.currentSeason(s)?.label ?? null }]),
+        ),
+      });
+    }
+    // /api/:sport/rarities | seasons | players | teams
+    if (parts[0] === 'api' && SPORTS.has(parts[1]) && parts.length === 3) {
+      const sport = parts[1];
+      if (parts[2] === 'rarities') return send(res, 200, repos.catalog.listRarities(sport));
+      if (parts[2] === 'seasons') return send(res, 200, repos.catalog.listSeasons(sport));
+      if (parts[2] === 'teams') return send(res, 200, repos.players.listTeams(sport));
+      if (parts[2] === 'players') {
+        const q = url.searchParams;
         return send(res, 200, {
-          ok: true,
-          schemaVersion: schema,
-          sports: Object.fromEntries(
-            [...SPORTS].map((s) => [s, { players: repos.players.count(s), cards: repos.cards.count(s), season: repos.catalog.currentSeason(s)?.label ?? null }]),
-          ),
+          total: repos.players.count(sport),
+          players: repos.players.list(sport, {
+            activeOnly: q.get('active') !== 'all',
+            search: q.get('q') || null,
+            limit: intParam(q.get('limit'), 50, 1, 500),
+            offset: intParam(q.get('offset'), 0, 0, 1e7),
+          }),
         });
       }
-      // /api/:sport/rarities  |  /api/:sport/seasons
-      if (parts[0] === 'api' && SPORTS.has(parts[1]) && parts.length === 3) {
-        if (parts[2] === 'rarities') return send(res, 200, repos.catalog.listRarities(parts[1]));
-        if (parts[2] === 'seasons') return send(res, 200, repos.catalog.listSeasons(parts[1]));
-      }
-      if (url.pathname === '/api/sources') return send(res, 200, repos.catalog.listDataSources());
-      return send(res, 404, { error: 'Rota não encontrada' });
-    } catch (err) {
+    }
+    if (parts[0] === 'api' && parts[1] === 'players' && parts[2] && parts.length === 3) {
+      const p = repos.players.get(parts[2]);
+      if (!p) throw new HttpError(404, 'Jogador não encontrado');
+      const image = repos.images.current(p.id);
+      return send(res, 200, {
+        ...p,
+        source: repos.catalog.getDataSource(p.source_id),
+        image: image && { id: image.id, url: `/api/images/${image.id}`, author: image.author, license: image.license, license_url: image.license_url, attribution: image.attribution, description_url: image.description_url, version: image.version },
+        history: repos.players.history(p.id),
+      });
+    }
+    if (parts[0] === 'api' && parts[1] === 'images' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
+      const img = repos.images.get(Number(parts[2]));
+      if (!img?.local_path || !imagesDir) throw new HttpError(404, 'Imagem não encontrada');
+      const abs = path.resolve(imagesDir, img.local_path);
+      if (!abs.startsWith(path.resolve(imagesDir) + path.sep) || !fs.existsSync(abs)) throw new HttpError(404, 'Imagem não encontrada');
+      res.writeHead(200, {
+        'Content-Type': IMAGE_TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream',
+        'Cache-Control': 'public, max-age=86400',
+        'X-Image-License': encodeURIComponent(img.license ?? ''),
+        'X-Image-Author': encodeURIComponent(img.author ?? ''),
+      });
+      return fs.createReadStream(abs).pipe(res);
+    }
+    if (url.pathname === '/api/sources') return send(res, 200, repos.catalog.listDataSources());
+    throw new HttpError(404, 'Rota não encontrada');
+  }
+
+  return http.createServer((req, res) => {
+    handle(req, res).catch((err) => {
+      if (err instanceof HttpError) return send(res, err.status, { error: err.message, ...(err.details ? { details: err.details } : {}) });
       console.error('[http]', err);
       return send(res, 500, { error: 'Erro interno' });
-    }
+    });
   });
 }
 
@@ -50,9 +206,13 @@ async function main() {
   const port = Number(process.env.PORT || 7777);
   const host = process.env.HOST || '0.0.0.0';
   const { db, repos } = await openDatabase();
-  const server = createServer({ db, repos });
+  const sync = new SyncService({ db, repos, dataDir: path.dirname(DEFAULT_DB_FILE) });
+  sync.applySeedsIfEmpty(); // funciona offline: dados reais do seed embutido
+  sync.startAuto();
+  const server = createServer({ db, repos, sync });
   server.listen(port, host, () => console.log(`KJH FUT BASKA rodando em http://${host}:${port}`));
   const shutdown = () => {
+    sync.stopAuto();
     server.close();
     db.close(); // grava o banco em disco antes de sair
     process.exit(0);

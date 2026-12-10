@@ -1,0 +1,49 @@
+{
+  "_comment": "Configuração dos importadores. IDs são itens do Wikidata (licença CC0). 'strength' é usado pelo modelo de overall na Fase 3. Adicionar uma liga = adicionar uma linha aqui e rodar a atualização.",
+  "wikidata": {
+    "endpoint": "https://query.wikidata.org/sparql",
+    "min_interval_ms": 1500,
+    "batch_size": 250,
+    "club_batch_size": 12,
+    "born_after": "1981-01-01",
+    "min_current_players_per_club": 8,
+    "undated_min_sitelinks": 25,
+    "stale_after_years": 9,
+    "season_since": "2026-06-01"
+  },
+  "football": {
+    "occupation": "Q937857",
+    "club_class": "Q476028",
+    "_roster_source": "Elenco atual pela seção 'Current squad' do artigo do clube na Wikipédia em inglês; se falhar, usa os vínculos do Wikidata para aquele clube.",
+    "roster_source": "enwiki_squad",
+    "leagues": [
+      { "qid": "Q9448",     "name": "Premier League",          "short": "PL",  "nation": "Q145", "strength": 1.00 },
+      { "qid": "Q324867",   "name": "LaLiga",                  "short": "LL",  "nation": "Q29",  "strength": 0.96 },
+      { "qid": "Q15804",    "name": "Serie A",                 "short": "SA",  "nation": "Q38",  "strength": 0.93 },
+      { "qid": "Q82595",    "name": "Bundesliga",              "short": "BL",  "nation": "Q183", "strength": 0.93 },
+      { "qid": "Q13394",    "name": "Ligue 1",                 "short": "L1",  "nation": "Q142", "strength": 0.88 },
+      { "qid": "Q182994",   "name": "Liga Portugal",           "short": "LP",  "nation": "Q45",  "strength": 0.80 },
+      { "qid": "Q167541",   "name": "Eredivisie",              "short": "ERE", "nation": "Q55",  "strength": 0.79 },
+      { "qid": "Q206813",   "name": "Brasileirão Série A",     "short": "BRA", "nation": "Q155", "strength": 0.78 },
+      { "qid": "Q216022",   "name": "Pro League (Bélgica)",    "short": "BPL", "nation": "Q31",  "strength": 0.74 },
+      { "qid": "Q485568",   "name": "Süper Lig",               "short": "SL",  "nation": "Q43",  "strength": 0.74 },
+      { "qid": "Q223170",   "name": "Primera División (ARG)",  "short": "ARG", "nation": "Q414", "strength": 0.74, "enwiki_aliases": ["Argentine Primera División", "Liga Profesional de Fútbol"] },
+      { "qid": "Q255633",   "name": "Saudi Pro League",        "short": "SPL", "nation": "Q851", "strength": 0.72 },
+      { "qid": "Q18543",    "name": "MLS",                     "short": "MLS", "nation": "Q30",  "strength": 0.70 },
+      { "qid": "Q764690",   "name": "Liga MX",                 "short": "LMX", "nation": "Q96",  "strength": 0.70, "enwiki_aliases": ["Mexican Primera División"] },
+      { "qid": "Q19510",    "name": "EFL Championship",        "short": "EFL", "nation": "Q145", "strength": 0.72 },
+      { "qid": "Q14377162", "name": "Scottish Premiership",    "short": "SPF", "nation": "Q22",  "strength": 0.66 }
+    ],
+    "legends": { "min_sitelinks": 70, "born_before": "1988-01-01", "inactive_since": "2021-01-01", "limit": 400 }
+  },
+  "basketball": {
+    "occupation": "Q3665646",
+    "team_class": "Q13393265",
+    "_undated_recent_years": "Vínculos de franquia NBA quase nunca têm data no Wikidata: aceita o vínculo sem data se o último evento datado da carreira for dos últimos N anos.",
+    "undated_recent_years": 3,
+    "leagues": [
+      { "qid": "Q155223", "name": "NBA", "short": "NBA", "nation": "Q30", "strength": 1.00, "roster_source": "enwiki_nba" }
+    ],
+    "legends": { "min_sitelinks": 35, "born_before": "1990-01-01", "inactive_since": "2021-01-01", "limit": 250 }
+  }
+}

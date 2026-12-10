@@ -26,12 +26,25 @@ Pesquisa feita em 10/12/2026. Regra do projeto: **só usar dados e imagens com p
 - Acesso pelo SPARQL público (`query.wikidata.org`), sem chave. Precisa de User-Agent identificável e respeitar o limite de uso. O importador fará cache e importação incremental.
 - Limitações: não tem rating de jogo. As estatísticas de carreira (jogos/gols nos vínculos) são incompletas. Alguns vínculos não têm data de término.
 
+### Wikipédia em inglês — ESCOLHIDA (elenco atual)
+Adicionada na Fase 2, depois de medir a qualidade dos vínculos do Wikidata:
+- Na NBA, quase nenhum vínculo jogador–franquia tem data no Wikidata, e veteranos aparecem "em aberto" em todos os times por onde passaram. Só com o Wikidata saíram **79** jogadores atuais confiáveis, contra cerca de 520 reais.
+- No futebol, ligas inteiras pararam de ser atualizadas no Wikidata por volta de 2015/2016 (ex.: elencos de clubes brasileiros). A lista de clubes de cada liga também inclui clubes rebaixados.
+
+Como é usada:
+- **NBA:** predefinição de elenco de cada franquia (`Template:<Franquia> roster`, campos `{{player2}}`).
+- **Futebol:** seção "Current squad"/"First-team squad" do artigo do clube (`{{Fs player}}`), ignorando emprestados a outros clubes, base e time feminino. A liga atual do clube vem da infobox (predefinição "football updater" do país). Clube que não está mais na liga fica de fora.
+- Lida como wikitexto bruto (`index.php?action=raw`), uma página por clube, com intervalo entre requisições. Desta máquina esse endereço respondeu normalmente, enquanto a API (`api.php`) respondeu 429.
+- A Wikipédia diz **quem está em qual elenco hoje** e completa número da camisa, altura e peso quando o Wikidata não tem. Cada jogador é ligado ao item do Wikidata pelo título do artigo. Sem artigo, não há ligação: ninguém é ligado só pelo nome.
+- Licença do texto: CC BY-SA 4.0. A página de origem fica gravada em cada jogador (`extra.roster_source`), e a fonte `wikipedia_en` aparece em `/api/sources`. A tela de créditos (Fase 4) lista essa atribuição.
+- Se a página falhar ou não tiver elenco reconhecível, aquele clube usa o método do Wikidata (com os filtros de vínculo desatualizado).
+
 ### Wikimedia Commons — ESCOLHIDA (fotos)
 - A licença varia por arquivo e é lida pela API `imageinfo` com `extmetadata` (campos License, LicenseShortName, Artist, UsageTerms) ([CommonsMetadata](https://www.mediawiki.org/wiki/Extension:CommonsMetadata/en)).
 - CC BY e CC BY-SA **exigem crédito** com autor e licença ([Commons:Credit line](https://commons.wikimedia.org/wiki/Commons:Credit_line/en)). O app mostrará o crédito no detalhe da carta e numa tela de créditos.
 - Os metadados são texto livre e podem ser imperfeitos. Arquivos sem licença reconhecida não são usados (a carta usa o visual de fallback, sem foto).
 - Redimensionamento: o próprio Commons gera miniaturas (`thumburl` com `iiurlwidth`), então o app não precisa de biblioteca nativa de imagens.
-- Desta máquina o Commons respondeu 429 (limite de requisições). O download será feito no computador do usuário, com intervalo entre requisições e cache local. **As fotos não são versionadas no repositório.**
+- Desta máquina a API do Commons respondeu 429 nos primeiros testes. Num teste posterior (10/12/2026) baixou 5 fotos de jogadores da NBA, todas com licença reconhecida (CC BY-SA 2.0/4.0), autor gravado e hash; a segunda execução marcou as 5 como "sem mudança". O download completo roda no computador do usuário, com intervalo entre requisições e cache local. **As fotos não são versionadas no repositório.**
 
 ### API-Football (api-sports.io) — OPCIONAL (estatísticas)
 - Plano grátis: 100 requisições/dia, acesso a todos os endpoints, sem cartão ([pricing](https://www.api-football.com/pricing)). Pago a partir de cerca de US$ 19/mês.
@@ -52,10 +65,26 @@ Pesquisa feita em 10/12/2026. Regra do projeto: **só usar dados e imagens com p
 ### NBA.com / stats.nba.com — NÃO USADA
 - API não documentada, sem licença de reuso. Daqui a conexão nem completou. Serve só como referência humana.
 
+### NBA 2K MyTEAM — bases avaliadas
+Verificação feita em 10/12/2026, com acesso simples (uma requisição por página, User-Agent identificado), **sem tentar contornar proteções**.
+
+| Fonte | Classe | API / exportação documentada | Acesso automatizado | Conclusão |
+|---|---|---|---|---|
+| [nba.2k.com/2k27/ratings](https://nba.2k.com/2k27/ratings/) | **Oficial (2K)** | Não encontrada. É uma página web ("the official source for all news and updates regarding in-game ratings") sob os termos da Take-Two ([legal](https://www.take2games.com/legal/en-US/)). | Respondeu 200. | Ratings oficiais dos jogadores (não das cartas MyTEAM). Pode ser fonte de importação **manual** (CSV/JSON preparado pelo usuário, para uso privado). Não fazemos coleta automática sem permissão nos termos. |
+| [2kdb.net](https://2kdb.net/) | Comunitária | Não encontrada. | **Bloqueado:** desafio anti-robô da Cloudflare ("Just a moment…", HTTP 403) até no `robots.txt`. | Sem integração automática. Proteção não será contornada. |
+| [2kfilmroom.com/myteam/cards](https://2kfilmroom.com/myteam/cards) | Comunitária | Não encontrada. | **Bloqueado:** "Vercel Security Checkpoint" (HTTP 429) até no `robots.txt`. | Sem integração automática. Proteção não será contornada. |
+| [2kmtkaku.com](https://2kmtkaku.com/) | Comunitária (site chinês não oficial) | Não há API pública documentada nem exportação. A página usa rotas internas `/api/...` não documentadas. | Respondeu 200. O `robots.txt` permite rastreamento geral (bloqueia `/preview-` e `/compare?`). | A página "关于本站与数据来源" diz que é um site **não oficial**, que os dados são compilados de informações do jogo e de anúncios oficiais, e que **imagens das cartas e marcas pertencem aos detentores dos direitos** (2K/NBA). Rotas internas não documentadas não serão usadas como API. Imagens das cartas **não** são usadas. |
+
+**Decisão (detalhes em [ROADMAP.md](ROADMAP.md), Fase 3):**
+- Nenhuma das quatro tem API pública documentada. Por isso, a integração é por **importação CSV/JSON** de cartas, preenchida pelo próprio usuário a partir de dados que ele tem direito de usar no computador dele.
+- Os valores originais (overall, atributos, badges, tier, série) são preservados, com fonte, classe (oficial × comunitária), data de atualização e versão do jogo.
+- Se alguma dessas fontes publicar API ou exportação com permissão de uso, o importador ganha um adaptador próprio. O formato interno das cartas já é o mesmo.
+- Imagens das cartas MyTEAM (artes da 2K) não entram no app. A carta usa o visual próprio do jogo e a foto livre do Commons.
+
 ### FUT.GG, FUTBIN, 2K Film Room — SÓ REFERÊNCIA DE MECÂNICA
 - Esses sites republicam ratings, atributos e artes que pertencem à EA e à 2K. Não há licença para copiar esses dados nem as artes. Não encontramos permissão de coleta automatizada.
 - **Uso no projeto:** só como referência para entender mecânicas (raridades, estrutura de pacotes, tiers, química). Nenhum dado, imagem ou arte desses sites entra no app.
-- Se o usuário quiser os números oficiais, ele pode importá-los por CSV no próprio computador, sob responsabilidade dele. O app marca a origem como "importação manual".
+- Se o usuário quiser os números oficiais, ele pode importá-los por CSV/JSON no próprio computador, sob responsabilidade dele. O app registra a fonte declarada e a classe dela (oficial ou comunitária) e nunca os mistura com valores estimados.
 
 ## Como o overall é calculado (resumo; detalhado na Fase 3)
 

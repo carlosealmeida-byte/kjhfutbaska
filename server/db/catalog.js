@@ -58,9 +58,11 @@ export function syncCatalog(db) {
   db.transaction(() => {
     for (const s of base.data_sources) {
       inserted.sources += db.run(
-        'INSERT OR IGNORE INTO data_sources (id, name, url, license, notes) VALUES (?, ?, ?, ?, ?)',
-        [s.id, s.name, s.url, s.license, s.notes],
+        'INSERT OR IGNORE INTO data_sources (id, name, url, license, notes, kind) VALUES (?, ?, ?, ?, ?, ?)',
+        [s.id, s.name, s.url, s.license, s.notes, s.kind ?? 'open_data'],
       ).changes;
+      // A classe das fontes embutidas segue sempre o catálogo.
+      db.run('UPDATE data_sources SET kind = ? WHERE id = ? AND kind <> ?', [s.kind ?? 'open_data', s.id, s.kind ?? 'open_data']);
     }
     for (const s of base.seasons) {
       // Só marca como atual se ainda não houver temporada atual para o esporte.

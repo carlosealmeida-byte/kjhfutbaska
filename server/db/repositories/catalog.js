@@ -106,5 +106,28 @@ export function catalogRepository(db) {
     listDataSources() {
       return db.all('SELECT * FROM data_sources ORDER BY id');
     },
+
+    getDataSource(id) {
+      return db.get('SELECT * FROM data_sources WHERE id = ?', [id]);
+    },
+
+    /**
+     * Registra (ou atualiza) uma fonte declarada pelo usuário em uma importação
+     * manual. O id sempre começa com "user_" para nunca colidir com as fontes
+     * embutidas. A licença/permissão declarada é obrigatória.
+     */
+    ensureUserDataSource({ id, name, url = null, license, kind = 'user', notes = null }) {
+      if (!/^user_[a-z0-9_]{2,40}$/.test(id ?? '')) throw new Error('id de fonte inválido (use user_ + letras minúsculas/números/_)');
+      if (!name) throw new Error('Nome da fonte é obrigatório');
+      if (!license || String(license).trim().length < 3) throw new Error('Declare a licença ou permissão de uso dos dados');
+      if (!['user', 'official', 'community', 'commercial_api', 'open_data'].includes(kind)) throw new Error(`Classe de fonte inválida: ${kind}`);
+      db.run(
+        `INSERT INTO data_sources (id, name, url, license, notes, kind) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, url = excluded.url, license = excluded.license,
+           notes = excluded.notes, kind = excluded.kind`,
+        [id, name, url, license, notes, kind],
+      );
+      return this.getDataSource(id);
+    },
   };
 }

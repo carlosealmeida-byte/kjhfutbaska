@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../server/index.js';
 import { memoryDb } from './helpers.js';
+import { listMigrations } from '../server/db/migrate.js';
 
 async function withServer(fn) {
   const ctx = await memoryDb();
@@ -22,7 +23,7 @@ test('GET /api/health informa schema e temporadas', async () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
-    assert.equal(body.schemaVersion, 1);
+    assert.equal(body.schemaVersion, listMigrations().at(-1).version);
     assert.equal(body.sports.football.season, '2026/27');
     assert.equal(body.sports.basketball.season, '2026-27');
   });

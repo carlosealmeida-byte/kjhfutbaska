@@ -1,11 +1,12 @@
 {
   "_comment": "Fontes de dados e temporadas padrão. Lido por server/db/catalog.js.",
   "data_sources": [
-    { "id": "wikidata", "name": "Wikidata", "url": "https://www.wikidata.org/", "license": "CC0-1.0", "notes": "Identidade dos jogadores, clubes, ligas, nacionalidade, posição, altura, data de nascimento. Dados estruturados sob CC0." },
-    { "id": "wikimedia_commons", "name": "Wikimedia Commons", "url": "https://commons.wikimedia.org/", "license": "per-file", "notes": "Fotografias. A licença e a autoria de CADA arquivo são gravadas em player_images e exibidas como crédito." },
-    { "id": "kjh_model", "name": "Modelo de rating KJH", "url": null, "license": "project", "notes": "Overall e atributos DERIVADOS por fórmula documentada a partir de dados reais importados. Não é rating oficial da EA nem da 2K." },
-    { "id": "manual_import", "name": "Importação manual (CSV/JSON)", "url": null, "license": "user-declared", "notes": "Dados fornecidos pelo próprio usuário; a licença é declarada no momento da importação." },
-    { "id": "demo", "name": "Dados de demonstração", "url": null, "license": "project", "notes": "Somente para testes. Registros marcados com is_demo = 1 e nunca apresentados como reais." }
+    { "id": "wikidata", "kind": "open_data", "name": "Wikidata", "url": "https://www.wikidata.org/", "license": "CC0-1.0", "notes": "Identidade dos jogadores, clubes, ligas, nacionalidade, posição, altura, data de nascimento. Dados estruturados sob CC0." },
+    { "id": "wikimedia_commons", "kind": "open_data", "name": "Wikimedia Commons", "url": "https://commons.wikimedia.org/", "license": "per-file", "notes": "Fotografias. A licença e a autoria de CADA arquivo são gravadas em player_images e exibidas como crédito." },
+    { "id": "wikipedia_en", "kind": "open_data", "name": "Wikipédia em inglês (predefinições de elenco)", "url": "https://en.wikipedia.org/", "license": "CC BY-SA 4.0", "notes": "Usada só para saber o elenco atual das franquias da NBA (quem está em qual time) e completar número, altura e peso quando o Wikidata não tem. A página de origem fica em extra.roster_source de cada jogador." },
+    { "id": "kjh_model", "kind": "project", "name": "Modelo de rating KJH", "url": null, "license": "project", "notes": "Overall e atributos DERIVADOS por fórmula documentada a partir de dados reais importados. Não é rating oficial da EA nem da 2K." },
+    { "id": "manual_import", "kind": "user", "name": "Importação manual (CSV/JSON)", "url": null, "license": "user-declared", "notes": "Dados fornecidos pelo próprio usuário; a licença é declarada no momento da importação." },
+    { "id": "demo", "kind": "project", "name": "Dados de demonstração", "url": null, "license": "project", "notes": "Somente para testes. Registros marcados com is_demo = 1 e nunca apresentados como reais." }
   ],
   "seasons": [
     { "id": "fb_2026_27", "sport": "football", "label": "2026/27", "starts_on": "2026-07-01", "ends_on": "2027-06-30", "is_current": true },

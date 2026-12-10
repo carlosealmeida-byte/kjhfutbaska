@@ -52,10 +52,18 @@ server/
     cli.js              npm run db:migrate | db:status
   catalog/*.json        raridades, tiers, atributos, fontes e temporadas padrão
   lib/                  ids, hash de PIN, utilidades
-  (Fase 2+) import/     importadores
+  import/
+    http.js             cliente HTTP: User-Agent, intervalo mínimo, retry/backoff, cache
+    wikidata.js         consultas SPARQL + normalização -> snapshot
+    apply.js            aplica snapshot no banco (change_log, desativação) e lê/grava arquivos
+    commons.js          fotos do Commons: lista branca de licenças, download, versões
+    tabular.js          importação manual CSV/JSON com fonte e licença declaradas
+    service.js          orquestração: seed offline, atualização manual e automática
+    cli.js              npm run import -- <comando>
   (Fase 3+) game/       regras: cartas, pacotes, química, draft, fatal, evoluções
   (Fase 9)  realtime/   salas e protocolo WebSocket
 public/                 (Fase 4+) interface
+seed/                   snapshots CC0 do Wikidata (sem fotos) para funcionar offline
 electron/               (Fase 12) app desktop
 tests/                  testes automatizados
 docs/                   documentação
@@ -82,8 +90,8 @@ Convenções: datas em ISO-8601 UTC (TEXT), colunas `*_json` validadas com `json
 | Match | `matches` | Participantes, resultado e seed (reprodutível). |
 | Trade | `trades` | Oferta e pedido (cartas + moedas), status e histórico. |
 | Statistics | `user_statistics` (do app), `player_season_stats` (reais, por fonte) | |
-| Atualização | `sync_runs`, `change_log`, `data_sources` | Cada importação registra início/fim/estatísticas e cada campo alterado (valor antigo → novo, fonte). |
-| Imagens | `player_images` | Versão, licença, autor, crédito, hash e caminho local. Uma versão atual por jogador. |
+| Atualização | `sync_runs`, `change_log`, `data_sources` | Cada importação registra início/fim/estatísticas e cada campo alterado (valor antigo → novo, fonte). `data_sources.kind` separa dados abertos, oficiais, comunitários, de API comercial, do projeto (estimados) e do usuário. |
+| Imagens | `player_images`, `image_rejections` | Versão, licença (nome, código, URL), autor, crédito, SHA-1 da fonte, SHA-256 local e caminho. Uma versão atual por jogador. Arquivos recusados ficam registrados com o motivo. |
 | Progressão | `missions`, `user_missions`, `achievements`, `user_achievements` | |
 | Evoluções | `card_evolutions`, `user_evolutions`, `evolution_history` | A carta original é preservada. |
 

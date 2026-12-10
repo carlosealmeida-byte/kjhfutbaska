@@ -12,7 +12,8 @@
     "start": "node server/index.js",
     "db:migrate": "node server/db/cli.js migrate",
     "db:status": "node server/db/cli.js status",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "import": "node server/import/cli.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

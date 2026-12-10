@@ -8,7 +8,8 @@ Cada fase só termina quando **todos** os critérios de conclusão estiverem ate
 |---|---|---|
 | Jogadores reais de futebol e NBA (milhares) | Sim | Wikidata (CC0). Ver [DATA_SOURCES.md](DATA_SOURCES.md). |
 | Fotos autorizadas | Sim, parcial | Commons cobre cerca de 90% dos jogadores testados. Os demais usam o visual sem foto, nunca a foto de outra pessoa. |
-| Overall/atributos **oficiais** EA/2K | **Não** | Não há fonte autorizada gratuita. Alternativa: modelo KJH derivado de dados reais, mais importação CSV pelo usuário. |
+| Overall/atributos **oficiais** EA/2K por coleta automática | **Não** | Nenhuma fonte tem API pública documentada. As bases comunitárias bloqueiam robôs (ver [DATA_SOURCES.md](DATA_SOURCES.md#nba-2k-myteam--bases-avaliadas)). Não contornamos proteções. |
+| Cartas 2K MyTEAM com overall, atributos e badges **originais**, por importação CSV/JSON | **Sim** (Fase 3) | Os valores importados são preservados sem alteração, com fonte, classe (oficial 2K × comunitária), data e versão do jogo. Vários registros por jogador. O modelo KJH só cobre quem não tem carta importada e é sempre marcado como estimado. |
 | Estatísticas reais de temporada | Opcional | Exige chave grátis do usuário (API-Football / balldontlie). |
 | Catálogo de raridades e tiers configurável | Sim | Pronto na Fase 1. |
 | Visual próprio das cartas | Sim | CSS/SVG original, sem arquivos dos jogos. |
@@ -34,15 +35,25 @@ Critérios de conclusão:
 Entregas: importador Wikidata (futebol: ligas configuráveis; NBA: 30 franquias; lendas), nações, ligas e times, importação incremental com `change_log`, detecção de novos jogadores e de transferências, desativação de quem saiu, download de fotos do Commons com licença, autor, versão, hash, cache e miniatura, importador CSV/JSON, atualização manual (comando/API) e automática (agendada, configurável), seed offline empacotado (snapshot CC0 versionado no repositório, **sem fotos**).
 
 Critérios:
-- [ ] Importação real de pelo menos 8 ligas de futebol e de toda a NBA, com contagens registradas em `sync_runs`.
-- [ ] Reimportar sem mudanças gera 0 alterações. Uma alteração simulada aparece no `change_log`.
-- [ ] Jogador que sumiu da fonte é desativado, não apagado. As cartas continuam.
-- [ ] Toda foto tem licença e autor gravados. Foto sem licença reconhecida é rejeitada (teste).
-- [ ] Funciona offline com o seed versionado.
-- [ ] Testes com respostas gravadas (fixtures) da API, sem depender da internet na CI.
+- [x] Importação real de pelo menos 8 ligas de futebol e de toda a NBA, com contagens registradas em `sync_runs`. *(Futebol: 16 ligas, 304 times, 7.540 jogadores atuais + 126 lendas. NBA: 30/30 elencos, 524 atuais + 128 lendas. 10/12/2026.)*
+- [x] Reimportar sem mudanças gera 0 alterações. Uma alteração simulada aparece no `change_log`. *(Seed reaplicado: 7.666 inalterados; teste de transferência.)*
+- [x] Jogador que sumiu da fonte é desativado, não apagado. As cartas continuam. *(Teste.)*
+- [x] Toda foto tem licença e autor gravados. Foto sem licença reconhecida é rejeitada (teste).
+- [x] Funciona offline com o seed versionado. *(Banco vazio + `npm start` sem rede aplica `seed/`.)*
+- [x] Testes com respostas simuladas da API (fixtures sintéticas no formato do SPARQL, do Commons e do wikitexto), sem depender da internet na CI.
 
 ### Fase 3 — Sistema de cartas e raridades
 Entregas: modelo KJH de overall (futebol e basquete) com pesos configuráveis por posição, atributos estimados (21 no basquete) e badges, geração das cartas base por temporada, geração de versões especiais por promoção (regras configuráveis: elegibilidade, bônus, quantidade), lendas (Ídolo/Herói), versões de tier no basquete, Evoluções (elegibilidade, requisitos, níveis, histórico).
+
+**Importação de cartas com ratings originais (prioridade no basquete).** Pedido de 10/12/2026: não limitar o basquete a atributos calculados.
+- Importador de **cartas** por CSV e JSON (o de jogadores da Fase 2 só traz identidade): nome, overall original, posição principal e secundária, tier/raridade, série ou promoção, os 21 atributos, badges com nível, altura/peso/envergadura e a imagem da carta (só com permissão declarada).
+- Mapeamento configurável de colunas, para aceitar exportações de formatos diferentes sem mudar código.
+- Valores importados de fonte identificada são **gravados como vieram**: nada é recalculado nem "corrigido" pelo modelo.
+- Cada carta registra a fonte (`data_sources`), a classe da fonte (`official`: publicado pela 2K; `community`: bases de fãs; `user`: digitado pelo usuário; `project`: estimado pelo modelo KJH), a data de atualização na fonte, a data de importação, a versão do jogo (ex.: `2K27`) e o id do registro na fonte.
+- Várias cartas do mesmo jogador (raridades, séries e atributos diferentes) convivem. Uma reimportação cria nova versão quando os valores mudam e nunca sobrescreve a carta antiga.
+- Ligação carta → jogador real por nome + data de nascimento/altura/franquia, com fila de revisão para casos ambíguos. Nunca se liga uma carta à pessoa errada só pelo nome.
+- A interface mostra a origem em toda carta ("Oficial 2K", "Comunidade: <fonte>", "Estimado pelo modelo KJH"). Dado estimado nunca aparece como rating oficial.
+- Futebol: o mesmo importador atende cartas no formato EA FC (quando o usuário tiver os dados), com os 6 atributos principais.
 
 Critérios:
 - [ ] Fórmula documentada e reproduzível (mesma entrada = mesma carta).
@@ -50,6 +61,9 @@ Critérios:
 - [ ] Jogador pode ter várias versões, e nem todo jogador tem todas.
 - [ ] Nova temporada não altera as cartas antigas (teste).
 - [ ] Evolução cria uma nova carta, preserva a original e registra o histórico (teste).
+- [ ] Importação de cartas por CSV e JSON preserva overall, atributos e badges originais, com fonte, classe, data e versão do jogo (teste).
+- [ ] Mesmo jogador com várias cartas importadas (raridades/séries diferentes) e reimportação que versiona sem sobrescrever (teste).
+- [ ] Dado oficial, comunitário e estimado aparecem separados na API e na carta (teste).
 
 ### Fase 4 — Visual das cartas
 Entregas: componente de carta com materiais por raridade e tier (metal, holográfico, gema, cósmico, pixel, magma, pérola, kintsugi...), efeitos (brilho que segue o mouse, partículas, animação de entrada), foto integrada à composição (máscara, duotone, camadas; avaliar remoção de fundo offline — ver [PACK_OPENING_SPEC.md §5.3](PACK_OPENING_SPEC.md)), fallback sem foto, crédito da imagem, layouts distintos para futebol e basquete. Perfis de efeito por raridade (`reveal-profiles.json`) usados depois pela abertura de pacotes. Tela de seleção de esporte. Galeria de raridades.
@@ -99,9 +113,9 @@ Electron + electron-builder no GitHub Actions: instalador NSIS e versão portát
 
 | # | Risco | Impacto | Mitigação |
 |---|---|---|---|
-| R1 | Não há ratings oficiais licenciados | Overalls diferentes dos jogos oficiais | Modelo KJH transparente + importação CSV pelo usuário |
-| R2 | Commons limita requisições; fotos ausentes ou com licença ambígua | Cartas sem foto | Download lento com cache, só licenças reconhecidas, fallback visual |
-| R3 | Vínculos no Wikidata desatualizados ou sem data de término | Jogador no clube errado | Filtros por data de início, vínculo mais recente, `change_log` para auditoria, revisão manual |
+| R1 | Não há ratings oficiais com API livre; bases comunitárias bloqueiam robôs | Sem coleta automática dos ratings 2K/EA | Importação CSV/JSON de cartas preservando os valores originais e a origem (Fase 3); modelo KJH, marcado como estimado, só para quem não tiver carta importada |
+| R2 | Commons limita requisições; fotos ausentes ou com licença ambígua | Cartas sem foto | Download lento com cache e SHA-1, só licenças reconhecidas (rejeições registradas), fallback visual |
+| R3 | Vínculos no Wikidata desatualizados ou sem data de término | Jogador no clube errado | Elenco atual lido da Wikipédia em inglês (NBA e clubes de futebol), Wikidata como reserva com filtros de data/empréstimo/base; liga atual conferida na infobox só quando ela já está na temporada vigente; `change_log` para auditoria |
 | R4 | sql.js mantém o banco em memória e grava o arquivo inteiro | Uso de memória e lentidão com bancos enormes | Adequado até dezenas de MB (dezenas de milhares de cartas). O adaptador é isolado e pode virar `node:sqlite` |
 | R5 | Internet exige NAT/porta | Amigos fora da rede não conectam | VPN grátis (Tailscale/ZeroTier) documentada e redirecionamento de porta como alternativa |
 | R6 | Instalador Windows gerado a partir do Linux | Executável não testado | Build e teste rápido no runner Windows do GitHub Actions |
