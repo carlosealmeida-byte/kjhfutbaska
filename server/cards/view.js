@@ -3,7 +3,17 @@
 // Nada é inventado: campo ausente na fonte volta como null e a interface
 // mostra o fallback (silhueta, sigla em texto).
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { describeOrigin } from './import.js';
+import { cutoutPath } from '../images/cutout.js';
+
+/** O recorte (fundo removido) existe ao lado da foto original? */
+export function hasCutout(imagesDir, localPath) {
+  if (!imagesDir || !localPath) return false;
+  const abs = path.resolve(imagesDir, localPath);
+  return abs.startsWith(path.resolve(imagesDir) + path.sep) && fs.existsSync(cutoutPath(abs));
+}
 
 /** Sigla do time a partir do nome (sem logotipos de terceiros). */
 export function teamAbbr(name) {
@@ -17,7 +27,7 @@ export function teamAbbr(name) {
 }
 
 /** Cria um montador com cache por requisição (listas de até 500 cartas). */
-export function cardViewer(repos, db) {
+export function cardViewer(repos, db, imagesDir = null) {
   const cache = { team: new Map(), league: new Map(), nation: new Map(), rarity: new Map(), source: new Map(), image: new Map(), player: new Map() };
   const memo = (kind, id, fn) => {
     if (id == null) return null;
@@ -44,7 +54,8 @@ export function cardViewer(repos, db) {
   const image = (playerId) => memo('image', playerId, () => {
     const img = repos.images.current(playerId);
     if (!img?.local_path) return null;
-    return { id: img.id, url: `/api/images/${img.id}`, author: img.author, license: img.license, license_url: img.license_url,
+    const cut = hasCutout(imagesDir, img.local_path);
+    return { id: img.id, url: `/api/images/${img.id}`, cutout_url: cut ? `/api/images/${img.id}/cut` : null, author: img.author, license: img.license, license_url: img.license_url,
       attribution: img.attribution, description_url: img.description_url };
   });
   const player = (id) => memo('player', id, () => {

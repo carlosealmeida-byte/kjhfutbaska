@@ -122,7 +122,7 @@ export class CommonsSource {
  * - foto nova ou alterada => nova versão (a antiga é preservada).
  * @returns {Promise<{syncRunId: string, stats: object}>}
  */
-export async function syncPlayerImages(db, repos, { sport, source = new CommonsSource(), imagesDir, limit = Infinity, trigger = 'manual', log = () => {} }) {
+export async function syncPlayerImages(db, repos, { sport, source = new CommonsSource(), imagesDir, limit = Infinity, order = 'id', trigger = 'manual', log = () => {} }) {
   if (!imagesDir) throw new Error('imagesDir é obrigatório');
   const syncRunId = repos.sync.start({ sourceId: 'wikimedia_commons', sport, trigger });
   const stats = { candidates: 0, checked: 0, downloaded: 0, unchanged: 0, rejected: 0, missing: 0, errors: 0, licenses: {} };
@@ -130,7 +130,8 @@ export async function syncPlayerImages(db, repos, { sport, source = new CommonsS
     const players = db
       .all(
         `SELECT id, json_extract(extra_json, '$.image_file') AS file FROM players
-          WHERE sport = ? AND is_active = 1 AND json_extract(extra_json, '$.image_file') IS NOT NULL ORDER BY id`,
+          WHERE sport = ? AND is_active = 1 AND json_extract(extra_json, '$.image_file') IS NOT NULL
+          ORDER BY ${order === 'overall' ? '(SELECT MAX(c.overall) FROM cards c WHERE c.player_id = players.id) DESC, id' : 'id'}`,
         [sport],
       )
       .slice(0, limit);

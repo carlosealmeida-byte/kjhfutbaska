@@ -1,0 +1,168 @@
+/* Família MyTEAM (basquete) — composição própria do KJH, na linguagem visual do gênero:
+   arte de fundo por tier (SVG gerado em js/art.js), jogador recortado ocupando a carta,
+   overall grande no alto à esquerda, placa de nome embaixo. Sem arte, logotipo ou fonte da 2K.
+   Fonte: Barlow Condensed (SIL OFL 1.1, arquivos em /fonts com a licença). */
+
+@font-face { font-family: "KJH Cond"; font-weight: 500; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-condensed-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 600; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; src: url("../fonts/barlow-condensed-latin-ext-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 700; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; src: url("../fonts/barlow-condensed-latin-ext-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 800; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; src: url("../fonts/barlow-condensed-latin-ext-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "KJH Cond"; font-weight: 900; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; src: url("../fonts/barlow-condensed-latin-ext-900-normal.woff2") format("woff2"); }
+
+.kcard.mt {
+  --a0: #111; --a1: #444; --a2: #aaa; --a3: #fff;
+  font-family: "KJH Cond", "Arial Narrow", sans-serif;
+  font-stretch: normal;
+}
+
+/* ---------------------------------------------------------------- moldura */
+.kcard.mt .k-edge {
+  clip-path: polygon(5% 0, 95% 0, 100% 3.6%, 100% 96.4%, 95% 100%, 5% 100%, 0 96.4%, 0 3.6%);
+  background: var(--a2);
+}
+.kcard.mt .mt-edge-art { position: absolute; inset: 0; background: var(--art) center / cover; filter: saturate(1.25) brightness(1.15); }
+/* chanfro: luz no alto à esquerda, sombra embaixo à direita */
+.kcard.mt .k-edge::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.08) 28%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45)); }
+.kcard.mt .k-face {
+  inset: .38em;
+  clip-path: polygon(4.6% 0, 95.4% 0, 100% 3.2%, 100% 96.8%, 95.4% 100%, 4.6% 100%, 0 96.8%, 0 3.2%);
+  background: var(--a0);
+}
+.kcard.mt .k-face::after { content: ""; position: absolute; inset: .28em; pointer-events: none; z-index: 6;
+  border: .06em solid color-mix(in srgb, var(--a3) 55%, transparent); border-radius: .2em; }
+.kcard.mt .mt-art { position: absolute; inset: 0; background: var(--art) center / cover; }
+.kcard.mt .k-light { opacity: .25; }
+
+/* ---------------------------------------------------------------- foto */
+.kcard.mt .mt-photo { position: absolute; left: 2%; right: -6%; top: 6%; bottom: 20%; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
+.kcard.mt .mt-photo img { width: 100%; height: 100%; object-fit: contain; object-position: 60% 100%; }
+.kcard.mt .mt-photo[data-cut="1"] img { filter: drop-shadow(0 .25em .35em rgba(0,0,0,.55)) drop-shadow(0 0 .08em color-mix(in srgb, var(--a3) 60%, transparent)); }
+/* foto sem recorte: janela com fundo esmaecido nas bordas */
+.kcard.mt .mt-photo[data-cut="0"] { left: 8%; right: 0; top: 4%; bottom: 20%; }
+.kcard.mt .mt-photo[data-cut="0"] img { object-fit: cover; object-position: 50% 15%;
+  -webkit-mask-image: radial-gradient(75% 70% at 55% 42%, #000 55%, transparent 100%); mask-image: radial-gradient(75% 70% at 55% 42%, #000 55%, transparent 100%); }
+.kcard.mt .mt-mono { font-weight: 900; font-size: 9em; line-height: 1; letter-spacing: -.04em; margin-bottom: .1em; color: transparent;
+  -webkit-text-stroke: .012em color-mix(in srgb, var(--a3) 70%, transparent); opacity: .6; }
+.kcard.mt .mt-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(45% 22% at 0 0, rgba(0,0,0,.55), transparent),
+    linear-gradient(to top, rgba(0,0,0,.65) 0, rgba(0,0,0,.2) 24%, transparent 36%); }
+
+/* ---------------------------------------------------------------- overall / time */
+.kcard.mt .mt-ovr { position: absolute; z-index: 4; left: .75em; top: .55em; display: flex; flex-direction: column; align-items: center; color: #fff; line-height: 1; }
+.kcard.mt .mt-ovr b { font-weight: 900; font-size: 3.5em; line-height: .86; letter-spacing: -.02em;
+  text-shadow: 0 .04em 0 rgba(0,0,0,.35), 0 0 .2em rgba(0,0,0,.45); }
+.kcard.mt .mt-pos { font-weight: 800; font-size: .95em; letter-spacing: .08em; margin-top: .1em; text-shadow: 0 0 .3em rgba(0,0,0,.7); }
+.kcard.mt .mt-tier { width: 1.05em; height: 1.05em; margin-top: .4em; transform: rotate(45deg);
+  background: linear-gradient(135deg, var(--a3), var(--a2) 40%, var(--a1) 70%, var(--a0));
+  box-shadow: 0 0 0 .1em rgba(255,255,255,.85), 0 0 .5em color-mix(in srgb, var(--a2) 80%, transparent); }
+.kcard.mt .mt-team { position: absolute; z-index: 4; right: .8em; top: .8em; display: flex; flex-direction: column; align-items: center; gap: .25em; }
+.kcard.mt .mt-team b { display: grid; place-items: center; min-width: 2.6em; height: 2.6em; padding: 0 .2em; font-weight: 900; font-size: .8em; letter-spacing: .02em; color: #fff;
+  background: radial-gradient(circle at 35% 30%, hsl(var(--team-h, 210) 55% 52%), hsl(var(--team-h, 210) 55% 26%));
+  clip-path: polygon(50% 0, 100% 22%, 100% 70%, 50% 100%, 0 70%, 0 22%); }
+.kcard.mt .mt-team span { font-weight: 800; font-size: .62em; letter-spacing: .1em; color: #fff; padding: .1em .45em; background: rgba(0,0,0,.55); border-radius: .2em; }
+
+/* ---------------------------------------------------------------- placa de nome */
+.kcard.mt .mt-plate { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 6.1em; padding: 1.15em .9em 0; color: #fff;
+  clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--a0) 60%, rgba(0,0,0,.55)) 0, rgba(8,8,12,.94) 45%, rgba(4,4,6,.98)); }
+.kcard.mt .mt-plate::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18%; clip-path: polygon(0 100%, 100% 0, 100% 22%, 0 122%);
+  background: linear-gradient(90deg, var(--a1), var(--a3) 45%, var(--a2)); }
+.kcard.mt .mt-name { display: flex; flex-direction: column; line-height: .92; min-width: 0; }
+.kcard.mt .mt-first { font-weight: 600; font-size: .78em; letter-spacing: .22em; text-transform: uppercase; opacity: .82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard.mt .mt-last { font-weight: 900; font-size: 2.05em; text-transform: uppercase; letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard.mt .mt-last.long { font-size: 1.7em; }
+.kcard.mt .mt-last.xlong { font-size: 1.4em; }
+.kcard.mt .mt-meta { display: flex; align-items: center; gap: .6em; margin-top: .3em; font-weight: 700; font-size: .56em; letter-spacing: .16em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--a3) 65%, #fff); }
+.kcard.mt .mt-meta .mt-series { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard.mt .mt-meta .k-origin { position: static; flex: none; font-size: .9em; letter-spacing: .04em; padding: .05em .4em; }
+.kcard.mt .mt-meta .k-origin[data-o="sample"] { opacity: .75; }
+.kcard.mt .k-foot { display: none; }
+.kcard.mt .k-credit { z-index: 5; top: auto; bottom: .5em; left: 1.6em; right: 1.6em; max-width: none; text-align: center; font-family: system-ui, sans-serif;
+  color: rgba(255,255,255,.62); background: none; text-shadow: none; }
+
+/* materiais claros: overall escuro */
+.kcard.mt[data-art="pearl"] .mt-ovr { color: #1b1b22; }
+.kcard.mt[data-art="pearl"] .mt-ovr b, .kcard.mt[data-art="pearl"] .mt-pos { text-shadow: 0 0 .15em #fff, 0 0 .4em #fff; }
+.kcard.mt[data-art="pearl"] .mt-shade { background: linear-gradient(to top, rgba(0,0,0,.5) 0, transparent 30%); }
+
+/* ================================================================ placa lateral (Joias) */
+.kcard.mt[data-tpl="myteam-plate"] .mt-rail { position: absolute; z-index: 3; left: 0; top: 0; bottom: 0; width: 3.7em;
+  background: linear-gradient(90deg, rgba(4,4,8,.92), rgba(4,4,8,.78)); border-right: .14em solid var(--a2);
+  box-shadow: .1em 0 .6em color-mix(in srgb, var(--a2) 60%, transparent); }
+.kcard.mt[data-tpl="myteam-plate"] .mt-photo { left: 16%; right: -10%; bottom: 3%; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-shade { background: linear-gradient(to top, rgba(0,0,0,.45), transparent 25%); }
+.kcard.mt[data-tpl="myteam-plate"] .mt-ovr { left: auto; right: .8em; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-team { right: auto; left: .55em; top: auto; bottom: 1.4em; z-index: 4; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-plate { left: 0; top: 0; bottom: 0; right: auto; width: 3.7em; height: auto; padding: .9em 0 3.6em; clip-path: none; background: none;
+  display: flex; flex-direction: column; align-items: center; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-plate::before { display: none; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-name { writing-mode: vertical-rl; transform: rotate(180deg); flex: 1; min-height: 0; flex-direction: row-reverse; gap: .2em; align-items: center; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-last { font-size: 2.3em; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-last.long { font-size: 1.9em; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-last.xlong { font-size: 1.55em; }
+.kcard.mt[data-tpl="myteam-plate"] .mt-meta { position: absolute; z-index: 4; left: 4.3em; right: .6em; bottom: 1.5em; margin: 0; padding: .35em .6em;
+  font-size: .5em; background: rgba(0,0,0,.6); border-left: .3em solid var(--a2); }
+.kcard.mt[data-tpl="myteam-plate"] .mt-plate { padding-bottom: 4.6em; }
+.kcard.mt[data-tpl="myteam-plate"] .k-credit { left: 4.4em; }
+
+/* ================================================================ momento (foto inteira) */
+.kcard.mt[data-tpl="myteam-moment"] .mt-art { filter: brightness(.45) saturate(.8); }
+.kcard.mt[data-tpl="myteam-moment"] .mt-photo { left: -14%; right: -14%; top: 2%; bottom: 0; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-photo img { object-position: 50% 0; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-photo[data-cut="0"] img { -webkit-mask-image: none; mask-image: none; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-shade { background:
+  radial-gradient(120% 80% at 50% 40%, transparent 50%, rgba(0,0,0,.7)), linear-gradient(to top, rgba(0,0,0,.92) 0, rgba(0,0,0,.4) 26%, transparent 42%); }
+.kcard.mt[data-tpl="myteam-moment"] .mt-ovr { padding: .2em .35em .4em; border: .1em solid color-mix(in srgb, var(--a3) 80%, transparent); background: rgba(0,0,0,.35); }
+.kcard.mt[data-tpl="myteam-moment"] .mt-plate { background: none; clip-path: none; height: 5.7em; padding-top: .6em; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-plate::before { display: none; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-name { transform: skewX(-8deg); transform-origin: left bottom; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-last { font-size: 2.5em; text-shadow: 0 .05em .25em rgba(0,0,0,.8); }
+.kcard.mt[data-tpl="myteam-moment"] .mt-last.long { font-size: 2em; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-last.xlong { font-size: 1.6em; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-name::after { content: ""; display: block; height: .22em; width: 62%; margin-top: .25em;
+  background: linear-gradient(90deg, var(--a2), transparent); }
+.kcard.mt[data-tpl="myteam-moment"] .mt-meta .mt-series, .kcard.mt[data-tpl="myteam-moment"] .mt-meta .mt-season { display: none; }
+.kcard.mt[data-tpl="myteam-moment"] .mt-tag { position: absolute; z-index: 4; right: 0; top: 6.6em; padding: .3em .6em .3em .9em; font-weight: 800; font-size: .6em;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--a0); background: linear-gradient(90deg, var(--a2), var(--a3));
+  clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); }
+
+/* ================================================================ retrô impresso */
+.kcard.mt[data-tpl="myteam-retro"] .mt-window { position: absolute; z-index: 1; left: .9em; right: .9em; top: .9em; bottom: 6.1em; border-radius: .5em;
+  background: radial-gradient(90% 70% at 60% 35%, hsl(var(--team-h, 220) 45% 55%), hsl(var(--team-h, 220) 50% 22%));
+  box-shadow: 0 0 0 .22em var(--a3), 0 0 0 .3em var(--a0); }
+.kcard.mt[data-tpl="myteam-retro"] .mt-photo { left: .9em; right: .9em; top: 1.4em; bottom: 6.1em; overflow: hidden; border-radius: .5em; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-photo[data-cut="0"] { top: .9em; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-photo[data-cut="0"] img { -webkit-mask-image: none; mask-image: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-photo img { filter: contrast(1.08) saturate(.85) sepia(.12); }
+.kcard.mt[data-tpl="myteam-retro"] .mt-shade { display: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-ovr { left: .45em; top: .45em; width: 3.4em; height: 3.4em; justify-content: center; border-radius: 50%;
+  background: var(--a2); color: #fff; box-shadow: 0 0 0 .18em var(--a0), 0 .15em .3em rgba(0,0,0,.35); }
+.kcard.mt[data-tpl="myteam-retro"] .mt-ovr b { font-size: 2em; text-shadow: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-pos { font-size: .6em; margin: 0; text-shadow: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-tier { display: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-team { top: 1.3em; right: 1.3em; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-plate { background: none; clip-path: none; color: var(--a3); height: 5.9em; padding: .45em 1em 0; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-plate::before { display: none; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-first { opacity: 1; color: var(--a2); }
+.kcard.mt[data-tpl="myteam-retro"] .mt-last { font-style: italic; }
+.kcard.mt[data-tpl="myteam-retro"] .mt-meta { color: var(--a3); border-top: .12em solid var(--a2); padding-top: .35em; }
+.kcard.mt[data-tpl="myteam-retro"] .k-credit { color: color-mix(in srgb, var(--a3) 70%, transparent); }
+
+/* ================================================================ holofote dividido */
+.kcard.mt[data-tpl="myteam-spot"] .mt-ghost { position: absolute; z-index: 1; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-90deg);
+  font-weight: 900; font-size: 6em; line-height: 1; text-transform: uppercase; white-space: nowrap; color: transparent;
+  -webkit-text-stroke: .015em color-mix(in srgb, var(--a3) 55%, transparent); opacity: .7; }
+.kcard.mt[data-tpl="myteam-spot"] .mt-photo { left: 10%; right: -14%; top: 4%; }
+.kcard.mt[data-tpl="myteam-spot"] .mt-ovr b { font-size: 4.3em; }
+.kcard.mt[data-tpl="myteam-spot"] .mt-plate { clip-path: polygon(0 0, 100% 30%, 100% 100%, 0 100%); }
+.kcard.mt[data-tpl="myteam-spot"] .mt-plate::before { clip-path: polygon(0 0, 100% 100%, 100% 125%, 0 25%); }
+
+/* ================================================================ detalhes por matéria */
+.kcard.mt[data-art="burst"] .mt-ovr b, .kcard.mt[data-art="kintsugi"] .mt-ovr b { color: var(--a3); }

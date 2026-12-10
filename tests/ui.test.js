@@ -80,8 +80,9 @@ test('resolveProfile herda por extends, filhos sobrescrevem e ciclos não travam
   assert.equal('extends' in cyc, false);
 });
 
-test('public/ só tem código e configuração próprios (sem imagens, fontes ou mídia de terceiros)', () => {
+test('public/ só tem código e configuração próprios (sem imagens ou mídia de terceiros; fontes só OFL locais)', () => {
   const allowed = new Set(['.html', '.css', '.js', '.json', '.svg']);
+  const fontsDir = path.join(PUB, 'fonts');
   const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -91,10 +92,16 @@ test('public/ só tem código e configuração próprios (sem imagens, fontes ou
   };
   walk(PUB);
   assert.ok(files.length > 5);
-  for (const f of files) assert.ok(allowed.has(path.extname(f)), `tipo não permitido em public/: ${path.relative(ROOT, f)}`);
+  for (const f of files) {
+    // Exceção única: fontes com licença SIL OFL, copiadas para public/fonts junto com a licença.
+    if (path.dirname(f) === fontsDir && /\.(woff2|txt)$/.test(f)) continue;
+    assert.ok(allowed.has(path.extname(f)), `tipo não permitido em public/: ${path.relative(ROOT, f)}`);
+  }
+  const fonts = files.filter((f) => f.endsWith('.woff2'));
+  if (fonts.length) assert.match(fs.readFileSync(path.join(fontsDir, 'OFL-BarlowCondensed.txt'), 'utf8'), /SIL Open Font License/);
   for (const f of files.filter((x) => x.endsWith('.css') || x.endsWith('.html'))) {
     const src = fs.readFileSync(f, 'utf8');
-    assert.doesNotMatch(src, /@font-face|@import\s+url|fonts\.googleapis|https?:\/\/[^"')\s]+\.(png|jpe?g|webp|gif|woff2?)/i, `recurso externo em ${path.relative(ROOT, f)}`);
+    assert.doesNotMatch(src, /@import\s+url|fonts\.googleapis|url\(\s*["']?https?:|https?:\/\/[^"')\s]+\.(png|jpe?g|webp|gif|woff2?)/i, `recurso externo em ${path.relative(ROOT, f)}`);
   }
 });
 
@@ -187,7 +194,8 @@ test('teamAbbr gera siglas de exibição sem logotipos', () => {
 
 // ------------------------------------------------ catálogo visual (galeria de estilos)
 const STYLES = json('server/catalog/card-styles.json');
-const TEMPLATES_CSS = read('public/css/templates.css');
+const TEMPLATES_CSS = read('public/css/templates.css') + read('public/css/myteam.css');
+const ART_JS = read('public/js/art.js');
 const CARD_JS = read('public/js/card.js');
 
 test('catálogo de estilos: ids únicos, conceitos separados e todas as raridades jogáveis cobertas', () => {
@@ -235,7 +243,9 @@ test('templates: cada template e decoração usados têm CSS e montador', () => 
   for (const id of Object.keys(PROFILES)) {
     const p = resolveProfile(PROFILES, id);
     if (p.deco && p.deco !== 'none') assert.ok(TEMPLATES_CSS.includes(`[data-deco="${p.deco}"]`), `decoração sem CSS: ${p.deco}`);
-    if (p.series?.motif) assert.ok(TEMPLATES_CSS.includes(`[data-motif="${p.series.motif}"]`), `motivo sem CSS: ${p.series.motif}`);
+    // Família MyTEAM: a identidade vem da arte do tier (art.js), não de motivos CSS.
+    if (p.art) assert.ok(ART_JS.includes(`${p.art.kind}`) && /^[a-zA-Z]+$/.test(p.art.kind), `arte desconhecida: ${p.art.kind}`);
+    if (p.series?.motif && !String(p.template ?? '').startsWith('myteam')) assert.ok(TEMPLATES_CSS.includes(`[data-motif="${p.series.motif}"]`), `motivo sem CSS: ${p.series.motif}`);
   }
 });
 

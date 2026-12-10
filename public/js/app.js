@@ -161,8 +161,32 @@ async function styleCatalog(sport) { return (cache.styles ??= {})[sport] ??= awa
 function styleProfile(st) {
   return profiles.for({ id: st.profile, visual: st.rarity?.visual });
 }
-/** Amostra: sem jogador, overall e atributos de exemplo (marcada "Amostra" na carta). */
-function sampleOf(sport, st) {
+/** Cartas reais com foto (de preferência recortada) usadas para mostrar cada estilo. */
+async function photoCards(sport) {
+  return ((cache.photoCards ??= {})[sport] ??= await api(`/api/${sport}/cards?photo=1&limit=120`)
+    .then((r) => [...r.cards].sort((a, b) => Number(!!b.image?.cutout_url) - Number(!!a.image?.cutout_url)))
+    .catch(() => []));
+}
+function hashIdx(str, n) { let x = 0; for (const ch of str) x = (x * 33 + ch.codePointAt(0)) >>> 0; return n ? x % n : 0; }
+/**
+ * Amostra do estilo. Com cartas reais com foto disponíveis, usa uma delas SEM alterar seus dados
+ * (overall, posição e atributos são os da carta real); só o visual é o do estilo, e a carta leva a
+ * etiqueta "Amostra de estilo". Sem fotos baixadas, cai na amostra sem jogador.
+ */
+function sampleOf(sport, st, pool = []) {
+  if (pool.length) {
+    // Prefere cartas cujo overall cabe na faixa do tier/raridade (nada é alterado na carta).
+    const r = st.rarity ?? {};
+    const ref0 = r.ovr_reference ?? null;
+    const lo = r.ovr_min ?? (ref0 != null ? ref0 - 2 : 0), hi = r.ovr_max ?? (ref0 != null ? ref0 + 3 : 100), ref = ref0 ?? (lo + hi) / 2;
+    const fit = pool.filter((c) => c.overall >= lo && c.overall <= hi);
+    const near = fit.length ? fit : [...pool].sort((x, y) => Math.abs(x.overall - ref) - Math.abs(y.overall - ref)).slice(0, 6);
+    const real = near[hashIdx(st.id, near.length)];
+    return { ...real, styleSample: true, rarity: { ...(st.rarity ?? {}), id: st.rarity?.id ?? st.id, name: st.name } };
+  }
+  return specimenOf(sport, st);
+}
+function specimenOf(sport, st) {
   const r = st.rarity ?? {};
   const base = r.ovr_reference ?? (r.ovr_min > 1 ? r.ovr_min : r.ovr_max) ?? (sport === 'football' ? 88 : 92);
   const ovr = Math.min(99, base);
@@ -182,6 +206,7 @@ function effectText(st, prof) {
 async function raritiesView(sport, params = new URLSearchParams()) {
   frame(sport, 'raridades');
   const cat = await styleCatalog(sport);
+  const pool = await photoCards(sport);
   const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
   const f = { cat: params.get('cat') ?? '', tier: params.get('tier') ?? '', serie: params.get('serie') ?? '', ed: params.get('ed') ?? '', tipo: params.get('tipo') ?? '' };
   const setF = (k, v) => { f[k] = v; const q = new URLSearchParams(Object.entries(f).filter(([, x]) => x)); history.replaceState(null, '', `#/${SLUG[sport]}/raridades${q.size ? `?${q}` : ''}`); draw(); };
@@ -216,13 +241,13 @@ async function raritiesView(sport, params = new URLSearchParams()) {
       && (!f.tier || (sport === 'basketball' ? String(s.tier) === f.tier : s.rarity?.id === f.tier))
       && (!f.serie || s.id === f.serie) && (!f.ed || s.editions.includes(f.ed))
       && (!f.tipo || s.kind === f.tipo || s.status === f.tipo));
-    count.textContent = `${list.length} de ${cat.styles.length} modelos. As cartas são amostras do visual (sem jogador real). Clique para ampliar.`;
+    count.textContent = `${list.length} de ${cat.styles.length} modelos. ${pool.length ? 'As amostras usam cartas reais com foto livre (Commons), só com o visual do estilo trocado.' : 'As cartas são amostras do visual (sem jogador real).'} Clique para ampliar.`;
     const groups = cats.map((c) => [c, list.filter((s) => s.category === c)]).filter(([, l]) => l.length);
     body.replaceChildren(...groups.map(([c, l]) => {
       const grid = el('div', { class: 'card-grid', style: '--cw:170px' });
       for (const st of l) {
         const prof = styleProfile(st);
-        const card = renderCard(sampleOf(sport, st), prof, { size: 170 });
+        const card = renderCard(sampleOf(sport, st, pool), prof, { size: 170 });
         const eds = st.editions.map((e) => ed[e]?.game.replace(/^EA SPORTS /, '') ?? e).join(', ');
         grid.append(el('button', { class: 'rarity-cell', 'data-rarity': st.id, 'data-style': st.id, onclick: () => showcase(sport, st, cat) }, card,
           el('span', { class: 'cap small muted' }, el('b', {}, st.name),
@@ -239,7 +264,7 @@ async function raritiesView(sport, params = new URLSearchParams()) {
 
 function showcase(sport, st, cat) {
   const prof = styleProfile(st);
-  const sample = sampleOf(sport, st);
+  const sample = sampleOf(sport, st, cache.photoCards?.[sport] ?? []);
   const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
   const tplName = Object.fromEntries(cat.templates.map((t) => [t.id, t.name]));
   let tpl = prof.template ?? st.template ?? st.options[0];
@@ -253,7 +278,7 @@ function showcase(sport, st, cat) {
     const list = [main];
     if (other) {
       const op = styleProfile(other);
-      const c2 = renderCard(sampleOf(sport, other), op, { size: 300, still });
+      const c2 = renderCard(sampleOf(sport, other, cache.photoCards?.[sport] ?? []), op, { size: 300, still });
       c2.classList.add('live');
       list.push(c2);
     }

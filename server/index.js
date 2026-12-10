@@ -16,6 +16,7 @@ import { generateBaseCards } from './cards/generate.js';
 import { importCards, createManualCard, resolveReview } from './cards/import.js';
 import { applyPromotion } from './cards/promotions.js';
 import { cardViewer } from './cards/view.js';
+import { cutoutPath } from './images/cutout.js';
 import { attributeCatalog } from './db/catalog.js';
 import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
@@ -25,7 +26,7 @@ const MAX_BODY = 20 * 1024 * 1024;
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const STATIC_TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon',
 };
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
 
@@ -243,11 +244,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         const str = (k) => q.get(k) || null;
         const out = repos.cards.search(sport, {
           rarityId: str('rarity'), seasonId: str('season'), origin: str('origin'), kind: str('kind'), playerId: str('player'),
-          teamId: str('team'), leagueId: str('league'), nationId: str('nation'), position: str('position'), q: str('q'),
+          teamId: str('team'), leagueId: str('league'), nationId: str('nation'), position: str('position'), q: str('q'), withPhoto: q.get('photo') === '1',
           sort: str('sort') ?? 'overall', minOverall: num('min'), maxOverall: num('max'),
           currentOnly: q.get('versions') !== 'all', limit: intParam(q.get('limit'), 50, 1, 500), offset: intParam(q.get('offset'), 0, 0, 1e7),
         });
-        const view = cardViewer(repos, db);
+        const view = cardViewer(repos, db, imagesDir);
         return send(res, 200, { total: out.total, cards: out.cards.map(view), stats: repos.cards.stats(sport) });
       }
       if (parts[2] === 'players') {
@@ -272,7 +273,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         source: repos.catalog.getDataSource(p.source_id),
         image: image && { id: image.id, url: `/api/images/${image.id}`, author: image.author, license: image.license, license_url: image.license_url, attribution: image.attribution, description_url: image.description_url, version: image.version },
         history: repos.players.history(p.id),
-        cards: repos.cards.search(p.sport, { playerId: p.id, limit: 100 }).cards.map(cardViewer(repos, db)),
+        cards: repos.cards.search(p.sport, { playerId: p.id, limit: 100 }).cards.map(cardViewer(repos, db, imagesDir)),
       });
     }
     if (parts[0] === 'api' && parts[1] === 'cards' && parts[2] && parts.length === 3) {
@@ -282,7 +283,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const later = db.all('SELECT id, overall, kind, origin, version_label, created_at FROM cards WHERE parent_card_id = ? ORDER BY created_at, id', [c.id]);
       const season = repos.catalog.getSeason(c.season_id);
       return send(res, 200, {
-        ...cardViewer(repos, db)(c),
+        ...cardViewer(repos, db, imagesDir)(c),
         rarity: repos.catalog.getRarity(c.rarity_id),
         season: season && { id: season.id, label: season.label },
         evidence: c.evidence ?? {},
@@ -297,16 +298,18 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         derived_cards: later,
       });
     }
-    if (parts[0] === 'api' && parts[1] === 'images' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
+    if (parts[0] === 'api' && parts[1] === 'images' && /^\d+$/.test(parts[2] ?? '') && (parts.length === 3 || (parts.length === 4 && parts[3] === 'cut'))) {
       const img = repos.images.get(Number(parts[2]));
       if (!img?.local_path || !imagesDir) throw new HttpError(404, 'Imagem não encontrada');
-      const abs = path.resolve(imagesDir, img.local_path);
+      const orig = path.resolve(imagesDir, img.local_path);
+      const abs = parts[3] === 'cut' ? cutoutPath(orig) : orig;
       if (!abs.startsWith(path.resolve(imagesDir) + path.sep) || !fs.existsSync(abs)) throw new HttpError(404, 'Imagem não encontrada');
       res.writeHead(200, {
         'Content-Type': IMAGE_TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream',
         'Cache-Control': 'public, max-age=86400',
         'X-Image-License': encodeURIComponent(img.license ?? ''),
         'X-Image-Author': encodeURIComponent(img.author ?? ''),
+        ...(parts[3] === 'cut' ? { 'X-Image-Modified': 'background-removed' } : {}),
       });
       return fs.createReadStream(abs).pipe(res);
     }

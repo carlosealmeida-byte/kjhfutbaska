@@ -795,7 +795,16 @@
     "color": "#fff0b3"
    },
    "intensity": 1,
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "metal",
+    "colors": [
+     "#5a3d0c",
+     "#b8862b",
+     "#f3d27a",
+     "#fff4c8"
+    ]
+   }
   },
   "bk_t02_esmeralda": {
    "extends": "_metal",
@@ -810,7 +819,16 @@
    },
    "intensity": 2,
    "background": "facets",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#03261a",
+     "#0b6b45",
+     "#2fcf8a",
+     "#c8ffe6"
+    ]
+   }
   },
   "bk_t03_safira": {
    "extends": "_metal",
@@ -825,7 +843,16 @@
    },
    "intensity": 2,
    "background": "facets",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#04122e",
+     "#0d3f9c",
+     "#3c8cff",
+     "#d6e8ff"
+    ]
+   }
   },
   "bk_t04_rubi": {
    "extends": "_special",
@@ -843,7 +870,16 @@
    "walkout": {
     "minOverall": 89
    },
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#2a0308",
+     "#8a0d1f",
+     "#ff3b54",
+     "#ffd3da"
+    ]
+   }
   },
   "bk_t05_ametista": {
    "extends": "_special",
@@ -859,7 +895,16 @@
    "intensity": 3,
    "background": "facets",
    "walkout": true,
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#1a0630",
+     "#5a1a9c",
+     "#b66cff",
+     "#f0dcff"
+    ]
+   }
   },
   "bk_t06_diamante": {
    "extends": "_tier_high",
@@ -875,7 +920,16 @@
    "intensity": 3,
    "enterAnimation": "spin",
    "background": "diamond",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#0a2a3c",
+     "#3fa7d6",
+     "#bdeeff",
+     "#ffffff"
+    ]
+   }
   },
   "bk_t07_diamante_rosa": {
    "extends": "_tier_high",
@@ -891,7 +945,16 @@
    "intensity": 4,
    "enterAnimation": "spin",
    "background": "diamond",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#3a0a24",
+     "#c2407e",
+     "#ffa6d2",
+     "#fff0f8"
+    ]
+   }
   },
   "bk_t08_nebulosa": {
    "extends": "_tier_high",
@@ -907,7 +970,16 @@
    "intensity": 4,
    "enterAnimation": "zoom",
    "background": "galaxy",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "nebula",
+    "colors": [
+     "#05030f",
+     "#5b2a9e",
+     "#1fb5c9",
+     "#ff5fb0"
+    ]
+   }
   },
   "bk_t09_antimateria": {
    "extends": "_tier_high",
@@ -923,7 +995,17 @@
    "intensity": 4,
    "enterAnimation": "glitch",
    "background": "void",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "darkMatter",
+    "colors": [
+     "#020204",
+     "#ff3df0",
+     "#3dfcff",
+     "#fffb3d",
+     "#7a3dff"
+    ]
+   }
   },
   "bk_t10_pixel": {
    "extends": "_tier_high",
@@ -939,7 +1021,16 @@
    "intensity": 4,
    "enterAnimation": "glitch",
    "background": "pixel",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "pixels",
+    "colors": [
+     "#0b0f2a",
+     "#2b3bbf",
+     "#27d5ff",
+     "#ff4fd8"
+    ]
+   }
   },
   "bk_t11_magma": {
    "extends": "_tier_high",
@@ -955,7 +1046,16 @@
    "intensity": 4,
    "enterAnimation": "rise",
    "background": "lava",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "magma",
+    "colors": [
+     "#0d0402",
+     "#ff5a00",
+     "#ffb347",
+     "#fff1c0"
+    ]
+   }
   },
   "bk_t12_perola": {
    "extends": "_tier_high",
@@ -971,7 +1071,16 @@
    "intensity": 4,
    "enterAnimation": "fade",
    "background": "pearl",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "pearl",
+    "colors": [
+     "#f3efe9",
+     "#ffd6ec",
+     "#cdefff",
+     "#fff1bf"
+    ]
+   }
   },
   "bk_t13_gama": {
    "extends": "_tier_high",
@@ -987,7 +1096,16 @@
    "intensity": 5,
    "enterAnimation": "zoom",
    "background": "energy",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "gamma",
+    "colors": [
+     "#021208",
+     "#0c4a22",
+     "#3dff7a",
+     "#e8ffe0"
+    ]
+   }
   },
   "bk_t14_kintsugi": {
    "extends": "_tier_high",
@@ -1003,7 +1121,16 @@
    "intensity": 5,
    "enterAnimation": "descend",
    "background": "cracks",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "kintsugi",
+    "colors": [
+     "#14171f",
+     "#2c3242",
+     "#b8892c",
+     "#ffe08a"
+    ]
+   }
   },
   "bk_t15_invicto": {
    "extends": "_tier_high",
@@ -1019,7 +1146,16 @@
    "intensity": 5,
    "enterAnimation": "spin",
    "background": "prism",
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "shards",
+    "colors": [
+     "#090203",
+     "#4a0610",
+     "#e0122e",
+     "#ff9aa8"
+    ]
+   }
   },
   "bk_t16_goat": {
    "extends": "_tier_high",
@@ -1046,7 +1182,16 @@
     "radius": 34,
     "pulse": true
    },
-   "template": "myteam"
+   "template": "myteam",
+   "art": {
+    "kind": "burst",
+    "colors": [
+     "#050505",
+     "#2a2209",
+     "#d8b04a",
+     "#ffe9a6"
+    ]
+   }
   },
   "fb_rumo_gloria": {
    "extends": "_event",
@@ -1399,7 +1544,7 @@
   },
   "bk_s_momentos": {
    "extends": "bk_t06_diamante",
-   "template": "myteam",
+   "template": "myteam-moment",
    "series": {
     "label": "MOMENTOS",
     "motif": "flash",
@@ -1409,11 +1554,20 @@
     "shape": "spark",
     "count": 60,
     "color": "#ffffff"
+   },
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#06141e",
+     "#1d5f80",
+     "#8fd3f0",
+     "#ffffff"
+    ]
    }
   },
   "bk_s_reescrito": {
    "extends": "bk_t07_diamante_rosa",
-   "template": "myteam",
+   "template": "myteam-retro",
    "series": {
     "label": "REESCRITO",
     "motif": "script",
@@ -1423,11 +1577,20 @@
     "shape": "dust",
     "count": 60,
     "color": "#ffd8a8"
+   },
+   "art": {
+    "kind": "paper",
+    "colors": [
+     "#efe6d2",
+     "#d9cbb0",
+     "#b0233a",
+     "#1d2b4f"
+    ]
    }
   },
   "bk_s_espetaculo": {
    "extends": "bk_t04_rubi",
-   "template": "myteam",
+   "template": "myteam-spot",
    "series": {
     "label": "ESPETÁCULO",
     "motif": "spot",
@@ -1437,6 +1600,15 @@
     "shape": "star",
     "count": 60,
     "color": "#ffe066"
+   },
+   "art": {
+    "kind": "split",
+    "colors": [
+     "#14040a",
+     "#8a0d1f",
+     "#ff3b54",
+     "#ffffff"
+    ]
    }
   },
   "bk_s_mitico": {
@@ -1451,6 +1623,16 @@
     "shape": "ember",
     "count": 60,
     "color": "#ff6a00"
+   },
+   "art": {
+    "kind": "darkMatter",
+    "colors": [
+     "#03020a",
+     "#9d4dff",
+     "#ff4fd8",
+     "#4fd8ff",
+     "#ffffff"
+    ]
    }
   },
   "bk_s_serie_goat": {
@@ -1465,11 +1647,20 @@
     "shape": "spark",
     "count": 60,
     "color": "#ffd76a"
+   },
+   "art": {
+    "kind": "burst",
+    "colors": [
+     "#000000",
+     "#1c1606",
+     "#f0c75e",
+     "#fff3c4"
+    ]
    }
   },
   "bk_s_concentrado": {
    "extends": "bk_t08_nebulosa",
-   "template": "myteam",
+   "template": "myteam-spot",
    "series": {
     "label": "CONCENTRADO",
     "motif": "lock",
@@ -1479,11 +1670,20 @@
     "shape": "dust",
     "count": 60,
     "color": "#7df9ff"
+   },
+   "art": {
+    "kind": "split",
+    "colors": [
+     "#05030f",
+     "#3a1a6e",
+     "#1fb5c9",
+     "#ffffff"
+    ]
    }
   },
   "bk_s_joias_escondidas": {
    "extends": "bk_t05_ametista",
-   "template": "myteam",
+   "template": "myteam-plate",
    "series": {
     "label": "JOIAS ESCONDIDAS",
     "motif": "veil",
@@ -1493,11 +1693,20 @@
     "shape": "dust",
     "count": 60,
     "color": "#d9b3ff"
+   },
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#12041f",
+     "#4a1580",
+     "#b66cff",
+     "#f0dcff"
+    ]
    }
   },
   "bk_s_joias_selvagens": {
    "extends": "bk_t03_safira",
-   "template": "myteam",
+   "template": "myteam-plate",
    "series": {
     "label": "JOIAS SELVAGENS",
     "motif": "claws",
@@ -1507,11 +1716,20 @@
     "shape": "spark",
     "count": 60,
     "color": "#7ab8ff"
+   },
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#030d22",
+     "#0d3f9c",
+     "#3c8cff",
+     "#d6e8ff"
+    ]
    }
   },
   "bk_s_joias_jogo": {
    "extends": "bk_t02_esmeralda",
-   "template": "myteam",
+   "template": "myteam-plate",
    "series": {
     "label": "JOIAS DO JOGO",
     "motif": "court",
@@ -1521,11 +1739,20 @@
     "shape": "star",
     "count": 60,
     "color": "#7dffb0"
+   },
+   "art": {
+    "kind": "facets",
+    "colors": [
+     "#021a12",
+     "#0b6b45",
+     "#2fcf8a",
+     "#c8ffe6"
+    ]
    }
   },
   "bk_s_grandeza": {
    "extends": "bk_t07_diamante_rosa",
-   "template": "myteam",
+   "template": "myteam-retro",
    "series": {
     "label": "GRANDEZA",
     "motif": "crown",
@@ -1535,11 +1762,20 @@
     "shape": "star",
     "count": 60,
     "color": "#ff9de0"
+   },
+   "art": {
+    "kind": "paper",
+    "colors": [
+     "#f2e9dc",
+     "#dccbb5",
+     "#c2407e",
+     "#2a1030"
+    ]
    }
   },
   "bk_s_agente_livre": {
    "extends": "bk_t01_ouro",
-   "template": "myteam",
+   "template": "myteam-retro",
    "series": {
     "label": "AGENTE LIVRE",
     "motif": "stamp",
@@ -1549,11 +1785,20 @@
     "shape": "dot",
     "count": 60,
     "color": "#ffe7a0"
+   },
+   "art": {
+    "kind": "paper",
+    "colors": [
+     "#efe6d2",
+     "#d6c6a4",
+     "#b8862b",
+     "#2b2b2b"
+    ]
    }
   },
   "bk_s_recompensa": {
    "extends": "bk_t06_diamante",
-   "template": "myteam",
+   "template": "myteam-spot",
    "series": {
     "label": "RECOMPENSA",
     "motif": "ribbon",
@@ -1563,6 +1808,15 @@
     "shape": "spark",
     "count": 60,
     "color": "#c8f0ff"
+   },
+   "art": {
+    "kind": "split",
+    "colors": [
+     "#06121c",
+     "#0d3f5c",
+     "#3fa7d6",
+     "#ffffff"
+    ]
    }
   }
  }

@@ -190,7 +190,7 @@ export function cardsRepository(db) {
     /** Listagem com filtros para a API. */
     search(sport, { rarityId = null, seasonId = null, origin = null, kind = null, playerId = null, minOverall = null,
       maxOverall = null, currentOnly = true, obtainableOnly = false, q = null, teamId = null, leagueId = null, nationId = null,
-      position = null, sort = 'overall', limit = 50, offset = 0 } = {}) {
+      position = null, withPhoto = false, sort = 'overall', limit = 50, offset = 0 } = {}) {
       const where = ['c.sport = :sport'];
       const params = { sport, limit, offset };
       const add = (cond, key, val) => { if (val != null) { where.push(cond); params[key] = val; } };
@@ -206,6 +206,7 @@ export function cardsRepository(db) {
       add('c.nation_id = :nationId', 'nationId', nationId);
       add('c.position = :position', 'position', position);
       if (q) { where.push('(kjh_norm(p.display_name) LIKE kjh_norm(:q) OR kjh_norm(p.full_name) LIKE kjh_norm(:q))'); params.q = `%${q}%`; }
+      if (withPhoto) where.push('EXISTS (SELECT 1 FROM player_images pi WHERE pi.player_id = c.player_id AND pi.is_current = 1 AND pi.local_path IS NOT NULL)');
       if (currentOnly) where.push('c.superseded_by IS NULL');
       if (obtainableOnly) where.push('c.is_obtainable = 1');
       const w = where.join(' AND ');

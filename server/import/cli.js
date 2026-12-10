@@ -5,6 +5,8 @@
 //   npm run import -- sync basketball --no-images
 //   npm run import -- sync football --leagues Q9448,Q324867 --no-legends
 //   npm run import -- images football --limit 200
+//   npm run import -- images basketball --limit 80 --top   (melhores overall primeiro)
+//   npm run import -- cutout basketball                    (remove o fundo das fotos, offline)
 //   npm run import -- seed-build football       gera seed/football.wikidata.json
 //   npm run import -- seed-apply                aplica o seed se o banco estiver vazio
 //   npm run import -- snapshot-apply arquivo.json[.gz]
@@ -78,9 +80,17 @@ async function main() {
       case 'images': {
         const out = await syncPlayerImages(db, repos, {
           sport: needSport(arg), source: new CommonsSource(), imagesDir: sync.imagesDir,
-          limit: flags.limit ? Number(flags.limit) : Infinity, log: console.log,
+          limit: flags.limit ? Number(flags.limit) : Infinity, order: flags.top ? 'overall' : 'id', log: console.log,
         });
         print(out);
+        break;
+      }
+      case 'cutout': {
+        const { cutoutPlayerImages } = await import('../images/cutout.js');
+        print(await cutoutPlayerImages(db, {
+          sport: needSport(arg), imagesDir: sync.imagesDir, modelsDir: path.join(path.dirname(sync.imagesDir), 'models'),
+          limit: flags.limit ? Number(flags.limit) : Infinity, force: !!flags.force, log: console.log,
+        }));
         break;
       }
       case 'seed-build': {

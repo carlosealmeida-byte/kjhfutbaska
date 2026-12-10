@@ -149,88 +149,9 @@
   linear-gradient(95deg, transparent 49.4%, color-mix(in srgb, var(--c3) 40%, transparent) 49.7% 50.3%, transparent 50.6%) 50% 100% / 30% 70% no-repeat,
   radial-gradient(60% 30% at 50% 100%, color-mix(in srgb, var(--c3) 25%, transparent), transparent); }
 
-/* =================================================================== BASQUETE */
-.kcard.bk[data-tpl^="myteam"] .k-edge { clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); }
-.kcard.bk[data-tpl="myteam"] .k-face { inset: .8em; clip-path: polygon(3% 0, 97% 0, 100% 2.2%, 100% 97.8%, 97% 100%, 3% 100%, 0 97.8%, 0 2.2%);
-  box-shadow: inset 0 0 0 .12em color-mix(in srgb, var(--c3) 85%, #fff); background: #07080b; }
-.kcard.bk[data-tpl="myteam-plate"] .k-face { inset: .18em; clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); }
-/* moldura no material da gema: o padrão do material vive na moldura */
-.kcard.bk[data-tpl="myteam"] .k-edge { background: linear-gradient(150deg, var(--c3), var(--c1) 35%, color-mix(in srgb, var(--c1) 55%, #000) 60%, var(--c3) 85%, var(--c1)); }
-.kcard.bk[data-tpl="myteam"] .k-edge .k-bg { opacity: .9; }
-.kcard.bk[data-tpl="myteam"] .k-edge::after { content: ""; position: absolute; inset: .18em; border: .06em solid rgba(255,255,255,.45);
-  clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); pointer-events: none; }
-/* palco da foto: escuro com halo na cor do tier */
-.kcard.bk[data-tpl="myteam"] .k-stage { position: absolute; inset: 0;
-  background: radial-gradient(70% 55% at 55% 34%, color-mix(in srgb, var(--c1) 70%, transparent), transparent 72%),
-              linear-gradient(180deg, color-mix(in srgb, var(--c2) 60%, #000), #050608 80%); }
-.kcard.bk[data-tpl^="myteam"] .k-light { opacity: .35; }
-.kcard.bk[data-tpl^="myteam"] .k-photo { left: 0; right: 0; top: 0; bottom: 24%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); }
-.kcard.bk[data-tpl^="myteam"] .k-shade { background: linear-gradient(to top, rgba(0,0,0,.85) 0, rgba(0,0,0,.4) 26%, transparent 42%); }
 
-.kcard.bk .k-ovrbox { position: absolute; left: .5em; top: .5em; width: 3.4em; padding: .2em 0 .25em; display: flex; flex-direction: column; align-items: center;
-  background: linear-gradient(180deg, rgba(0,0,0,.78), rgba(0,0,0,.55)); border: .08em solid color-mix(in srgb, var(--c3) 80%, #fff);
-  clip-path: polygon(0 0, 100% 0, 100% 84%, 84% 100%, 0 100%); }
-.kcard.bk .k-ovrbox .k-ovr { font-size: 2.35em; color: #fff; text-shadow: 0 0 .25em color-mix(in srgb, var(--c3) 70%, transparent); }
-.kcard.bk .k-ovrbox .k-pos { font-size: .72em; color: color-mix(in srgb, var(--c3) 60%, #fff); letter-spacing: .06em; }
-.kcard.bk .k-gemtier { position: absolute; right: .55em; top: .55em; width: 2.2em; height: 2.2em; display: grid; place-items: center; }
-.kcard.bk .k-gemtier i { width: 1.45em; height: 1.45em; transform: rotate(45deg);
-  background: conic-gradient(from 45deg, color-mix(in srgb, var(--c3) 80%, #fff), var(--c1), color-mix(in srgb, var(--c1) 50%, #000), var(--c3), color-mix(in srgb, var(--c3) 80%, #fff));
-  border: .08em solid rgba(255,255,255,.8); box-shadow: 0 0 .5em color-mix(in srgb, var(--c3) 70%, transparent); }
-.kcard.bk[data-tpl^="myteam"] .k-badges { right: .7em; top: 3em; left: auto; flex-direction: column; }
-.kcard.bk .k-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 6.4em; padding: .5em .7em 0;
-  background: linear-gradient(180deg, rgba(8,9,12,.25), rgba(8,9,12,.92) 30%);
-  border-top: .12em solid color-mix(in srgb, var(--c3) 85%, #fff); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: .4em; }
-.kcard.bk .k-nm { display: flex; flex-direction: column; line-height: 1; min-width: 0; color: #fff; }
-.kcard.bk .k-first { font-size: .72em; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kcard.bk .k-last { font-size: 1.45em; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kcard.bk .k-last.long { font-size: 1.15em; }
-.kcard.bk .k-side { display: flex; gap: .25em; align-items: center; align-self: center; }
-.kcard.bk .k-plate .k-keys { position: static; grid-column: 1 / -1; margin-top: .35em; color: #fff; }
-.kcard.bk .k-plate .k-foot { position: static; grid-column: 1 / -1; margin-top: .25em; color: color-mix(in srgb, var(--c3) 70%, #fff); }
-/* placa lateral: barra da gema à esquerda e placa inclinada */
-.kcard.bk[data-tpl="myteam-plate"] .k-face { background: linear-gradient(170deg, var(--c1), var(--c2)); }
-.kcard.bk[data-tpl="myteam-plate"] .k-photo { left: 12%; }
-.kcard.bk[data-tpl="myteam-plate"] .k-face::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12%; z-index: 0;
-  background: linear-gradient(180deg, var(--c3), var(--c1) 50%, var(--c3)); }
-.kcard.bk[data-tpl="myteam-plate"] .k-ovrbox { left: 1.2em; }
-.kcard.bk[data-tpl="myteam-plate"] .k-plate { transform: skewY(-4deg); transform-origin: left bottom; bottom: -.4em; height: 6.8em; }
-.kcard.bk[data-tpl="myteam-plate"] .k-plate > * { transform: skewY(4deg); }
-
-/* ---------- séries (camada sobre o tier) ---------- */
-.kcard.bk .k-series { position: absolute; right: 0; top: 34%; height: 1.4em; padding: 0 .55em 0 .9em; display: flex; align-items: center;
-  background: var(--sx); color: #0b0b0e; clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); }
-.kcard.bk .k-series span { font-size: .62em; font-weight: 900; letter-spacing: .14em; white-space: nowrap; }
-.kcard[data-motif="flash"] .k-deco { background: repeating-conic-gradient(from 0deg at 50% 30%, color-mix(in srgb, var(--sx) 30%, transparent) 0 4deg, transparent 4deg 22deg);
-  -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 70%); mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 70%); }
-.kcard[data-motif="script"] .k-deco { background: repeating-linear-gradient(-8deg, transparent 0 1.1em, color-mix(in srgb, var(--sx) 35%, transparent) 1.1em 1.16em); }
-.kcard[data-motif="spot"] .k-deco { background: conic-gradient(from 160deg at 50% -10%, transparent 0 8deg, color-mix(in srgb, var(--sx) 40%, transparent) 8deg 32deg, transparent 32deg); }
-.kcard[data-motif="flames"] .k-deco { background:
-  radial-gradient(30% 50% at 15% 78%, color-mix(in srgb, var(--sx) 75%, transparent), transparent 70%),
-  radial-gradient(28% 60% at 50% 80%, color-mix(in srgb, #ffcf3a 60%, transparent), transparent 70%),
-  radial-gradient(30% 50% at 86% 76%, color-mix(in srgb, var(--sx) 75%, transparent), transparent 70%),
-  radial-gradient(70% 30% at 50% 0, color-mix(in srgb, var(--sx) 30%, transparent), transparent); }
-.kcard[data-motif="crown"] .k-deco::before { content: ""; position: absolute; left: 38%; width: 24%; top: 3%; height: 5%;
-  background: linear-gradient(var(--sx), color-mix(in srgb, var(--sx) 50%, #000)); clip-path: polygon(0 100%, 0 25%, 22% 60%, 50% 0, 78% 60%, 100% 25%, 100% 100%); }
-.kcard[data-motif="crown"] .k-deco { background: radial-gradient(60% 35% at 50% 0, color-mix(in srgb, var(--sx) 35%, transparent), transparent); }
-.kcard[data-motif="lock"] .k-deco { background: repeating-linear-gradient(45deg, transparent 0 .8em, color-mix(in srgb, var(--sx) 18%, transparent) .8em .86em),
-  repeating-linear-gradient(-45deg, transparent 0 .8em, color-mix(in srgb, var(--sx) 18%, transparent) .8em .86em); }
-.kcard[data-motif="veil"] .k-deco { background: linear-gradient(180deg, color-mix(in srgb, var(--sx) 35%, transparent), transparent 40%),
-  repeating-linear-gradient(90deg, transparent 0 1.6em, color-mix(in srgb, var(--sx) 14%, transparent) 1.6em 2.4em); }
-.kcard[data-motif="claws"] .k-deco { background:
-  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 60% 10% / 40% 40% no-repeat,
-  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 75% 12% / 40% 40% no-repeat,
-  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 90% 14% / 40% 40% no-repeat; }
-.kcard[data-motif="court"] .k-deco { background:
-  radial-gradient(circle at 50% 100%, transparent 6em, color-mix(in srgb, var(--sx) 45%, transparent) 6.05em 6.15em, transparent 6.2em),
-  linear-gradient(90deg, transparent 49.7%, color-mix(in srgb, var(--sx) 35%, transparent) 49.7% 50.3%, transparent 50.3%); }
-.kcard[data-motif="stamp"] .k-deco::before { content: ""; position: absolute; right: 8%; top: 10%; width: 4.4em; height: 4.4em; border-radius: 50%;
-  border: .2em double color-mix(in srgb, var(--sx) 70%, transparent); transform: rotate(-14deg); }
-.kcard[data-motif="ribbon"] .k-deco { background: linear-gradient(135deg, transparent 0 12%, color-mix(in srgb, var(--sx) 55%, transparent) 12% 20%, transparent 20%); }
-
-/* ajustes de legibilidade (basquete) */
-.kcard.bk[data-tpl="myteam-plate"] .k-face::before { z-index: 1; pointer-events: none; }
-.kcard.bk[data-tpl="myteam-plate"] .k-ovrbox, .kcard.bk[data-tpl="myteam-plate"] .k-plate { z-index: 2; }
-.kcard.bk .k-plate .k-chip { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }
-.kcard.bk .k-plate .k-chip.team { background: hsl(var(--team-h, 210) 45% 35% / .9); }
-.kcard.bk[data-tpl^="myteam"] .k-credit { top: auto; bottom: 6.6em; left: .6em; right: .6em; max-width: none; text-align: center; }
+/* foto recortada (fundo removido): jogador inteiro, sem máscara de degradê */
+.kcard.fb .k-photo[data-cut="1"] { -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); mask-image: linear-gradient(to bottom, #000 80%, transparent 100%); }
+.kcard.fb .k-photo[data-cut="1"] img { object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 .2em .3em rgba(0,0,0,.5)); }
+/* mesma fonte condensada (Barlow Condensed, OFL) também no futebol */
+.kcard.fb { font-family: "KJH Cond", Bahnschrift, "Arial Narrow", sans-serif; font-stretch: normal; }

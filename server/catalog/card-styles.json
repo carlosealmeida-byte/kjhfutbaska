@@ -65,22 +65,40 @@
    "description": "Desenho original da Fase 4, mantido como opção."
   },
   {
-   "id": "myteam",
-   "sport": "basketball",
-   "name": "Moldura de gema (padrão)",
-   "description": "Foto ocupando a carta, moldura grossa no material da gema, caixa de overall no alto à esquerda e placa de nome em duas linhas."
-  },
-  {
-   "id": "myteam-plate",
-   "sport": "basketball",
-   "name": "Placa lateral",
-   "description": "Foto sangrada sem moldura; gema numa barra lateral e placa de nome inclinada: segunda opção de desenho próprio."
-  },
-  {
    "id": "kjh-diag",
    "sport": "basketball",
    "name": "Diagonal KJH (Fase 4)",
    "description": "Desenho original da Fase 4, mantido como opção."
+  },
+  {
+   "id": "myteam",
+   "sport": "basketball",
+   "name": "MyTEAM padrão",
+   "description": "Arte de fundo do tier (gema facetada, metal, nebulosa...) com o jogador recortado ocupando a carta; overall grande e posição no alto à esquerda, time no alto à direita, placa de nome (prenome pequeno, SOBRENOME grande) e faixa da série/temporada embaixo."
+  },
+  {
+   "id": "myteam-plate",
+   "sport": "basketball",
+   "name": "Placa lateral (Joias)",
+   "description": "Usada nas séries de \"joias\": coluna lateral com o nome na vertical, overall no alto à direita e jogador recortado à direita."
+  },
+  {
+   "id": "myteam-moment",
+   "sport": "basketball",
+   "name": "Momento (foto inteira)",
+   "description": "Para \"momentos\": foto ocupando a carta inteira, escurecida nas bordas, nome grande inclinado embaixo e etiqueta da temporada."
+  },
+  {
+   "id": "myteam-retro",
+   "sport": "basketball",
+   "name": "Retrô impresso",
+   "description": "Visual de carta impressa: borda de papel, retícula de pontos na cor da série, janela da foto e selo redondo do overall."
+  },
+  {
+   "id": "myteam-spot",
+   "sport": "basketball",
+   "name": "Holofote dividido",
+   "description": "Fundo dividido em blocos de cor com feixe de luz, sobrenome gigante vazado atrás do jogador e overall grande à esquerda."
   }
  ],
  "styles": [
@@ -2189,6 +2207,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2232,6 +2253,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2275,6 +2299,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2318,6 +2345,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2361,6 +2391,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2404,6 +2437,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2447,6 +2483,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2491,6 +2530,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2541,6 +2583,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2587,6 +2632,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2614,6 +2662,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2641,6 +2692,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2668,6 +2722,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2695,6 +2752,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2724,6 +2784,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2762,6 +2825,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2803,10 +2869,13 @@
     "2k23",
     "2k24"
    ],
-   "template": "myteam",
+   "template": "myteam-moment",
    "options": [
+    "myteam-moment",
     "myteam",
     "myteam-plate",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2847,10 +2916,13 @@
    "editions": [
     "2k24"
    ],
-   "template": "myteam",
+   "template": "myteam-retro",
    "options": [
+    "myteam-retro",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2885,10 +2957,13 @@
    "editions": [
     "2k24"
    ],
-   "template": "myteam",
+   "template": "myteam-spot",
    "options": [
+    "myteam-spot",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
     "kjh-diag"
    ],
    "deco": null,
@@ -2927,6 +3002,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2965,6 +3043,9 @@
    "options": [
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -2999,10 +3080,13 @@
    "editions": [
     "2k25"
    ],
-   "template": "myteam",
+   "template": "myteam-spot",
    "options": [
+    "myteam-spot",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
     "kjh-diag"
    ],
    "deco": null,
@@ -3031,10 +3115,13 @@
    "editions": [
     "2k26"
    ],
-   "template": "myteam",
+   "template": "myteam-plate",
    "options": [
-    "myteam",
     "myteam-plate",
+    "myteam",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -3069,10 +3156,13 @@
    "editions": [
     "2k26"
    ],
-   "template": "myteam",
+   "template": "myteam-plate",
    "options": [
-    "myteam",
     "myteam-plate",
+    "myteam",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -3107,10 +3197,13 @@
    "editions": [
     "2k26"
    ],
-   "template": "myteam",
+   "template": "myteam-plate",
    "options": [
-    "myteam",
     "myteam-plate",
+    "myteam",
+    "myteam-moment",
+    "myteam-retro",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -3145,10 +3238,13 @@
    "editions": [
     "2k26"
    ],
-   "template": "myteam",
+   "template": "myteam-retro",
    "options": [
+    "myteam-retro",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -3183,10 +3279,13 @@
    "editions": [
     "2k24"
    ],
-   "template": "myteam",
+   "template": "myteam-retro",
    "options": [
+    "myteam-retro",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-spot",
     "kjh-diag"
    ],
    "deco": null,
@@ -3221,10 +3320,13 @@
    "editions": [
     "2k24"
    ],
-   "template": "myteam",
+   "template": "myteam-spot",
    "options": [
+    "myteam-spot",
     "myteam",
     "myteam-plate",
+    "myteam-moment",
+    "myteam-retro",
     "kjh-diag"
    ],
    "deco": null,

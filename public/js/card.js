@@ -3,6 +3,7 @@
 // ou silhueta própria.
 
 import { applyProfile } from './profiles.js';
+import { artUrl } from './art.js';
 
 export const FB_LABELS = {
   outfield: [['pace', 'RIT'], ['shooting', 'FIN'], ['passing', 'PAS'], ['dribbling', 'DRI'], ['defending', 'DEF'], ['physical', 'FÍS']],
@@ -57,7 +58,8 @@ function photoLayer(card, sport) {
     img.decoding = 'async';
     img.loading = 'lazy';
     img.alt = '';
-    img.src = card.image.url;
+    img.src = card.image.cutout_url ?? card.image.url;
+    if (card.image.cutout_url) ph.dataset.cut = '1';
     img.onerror = () => { ph.innerHTML = SIL[sport]; };
     ph.append(img);
   } else ph.innerHTML = SIL[sport];
@@ -71,8 +73,11 @@ export const TEMPLATES = {
   fut: { sport: 'football', name: 'Escudo', build: buildFut },
   'fut-arc': { sport: 'football', name: 'Escudo em arco', build: buildFut },
   'kjh-octo': { sport: 'football', name: 'Octógono KJH', build: buildOcto },
-  myteam: { sport: 'basketball', name: 'Moldura de gema', build: buildMyteam },
-  'myteam-plate': { sport: 'basketball', name: 'Placa lateral', build: buildMyteam },
+  myteam: { sport: 'basketball', name: 'MyTEAM padrão', build: (f, c, x) => buildMT(f, c, x, 'std') },
+  'myteam-plate': { sport: 'basketball', name: 'Placa lateral (Joias)', build: (f, c, x) => buildMT(f, c, x, 'plate') },
+  'myteam-moment': { sport: 'basketball', name: 'Momento', build: (f, c, x) => buildMT(f, c, x, 'moment') },
+  'myteam-retro': { sport: 'basketball', name: 'Retrô impresso', build: (f, c, x) => buildMT(f, c, x, 'retro') },
+  'myteam-spot': { sport: 'basketball', name: 'Holofote dividido', build: (f, c, x) => buildMT(f, c, x, 'spot') },
   'kjh-diag': { sport: 'basketball', name: 'Diagonal KJH', build: buildDiag },
 };
 const DEFAULT_TPL = { football: 'fut', basketball: 'myteam' };
@@ -160,25 +165,60 @@ function buildDiag(face, card, ctx) {
   face.append(ribbon, h('div', 'k-band'), hex, nameEl(ctx.playerName), meta, bkBadges(card), bkKeys(card), ctx.foot);
 }
 
-function buildMyteam(face, card, ctx) {
-  const box = h('div', 'k-ovrbox');
-  box.append(h('div', 'k-ovr', ctx.ovrText), h('div', 'k-pos', [card.position, ...(card.alt_positions ?? [])].filter(Boolean).slice(0, 2).join('/')));
-  const gem = h('div', 'k-gemtier');
-  gem.title = card.rarity?.name ?? '';
-  gem.append(h('i'));
-  const plate = h('div', 'k-plate');
-  const [first, last] = splitName(ctx.playerName);
-  const nm = h('div', 'k-nm');
-  nm.append(h('span', 'k-first', first), h('span', `k-last${last.length > 11 ? ' long' : ''}`, last));
-  const side = h('div', 'k-side');
-  side.append(...chips(card).reverse());
-  plate.append(nm, side, bkKeys(card), ctx.foot);
-  face.append(box, gem, bkBadges(card), plate);
-  if (ctx.profile.series?.label) {
-    const s = h('div', 'k-series');
-    s.append(h('span', null, ctx.profile.series.label));
-    face.append(s);
-  }
+/** "2026-27" a partir de "bk_2026_27". */
+export function seasonLabel(seasonId) {
+  const m = /(\d{4})_(\d{2})/.exec(String(seasonId ?? ''));
+  return m ? `${m[1]}-${m[2]}` : '';
+}
+function initials(name) {
+  return String(name ?? '').split(/\s+/).filter((w) => w && !SUFFIX.test(w)).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+}
+
+/** Foto da família MyTEAM: recorte (fundo removido) quando existe; senão a foto original; sem foto, monograma. */
+function mtPhoto(card, playerName) {
+  const ph = h('div', 'mt-photo');
+  const src = card.image?.cutout_url ?? card.image?.url;
+  const mono = () => { ph.replaceChildren(h('div', 'mt-mono', initials(playerName) || '?')); ph.dataset.cut = 'none'; };
+  if (!src) { mono(); return ph; }
+  ph.dataset.cut = card.image?.cutout_url ? '1' : '0';
+  const img = new Image();
+  img.decoding = 'async';
+  img.loading = 'lazy';
+  img.alt = '';
+  img.src = src;
+  img.onerror = mono;
+  ph.append(img);
+  return ph;
+}
+
+function buildMT(face, card, ctx, layout) {
+  const { profile, playerName } = ctx;
+  const [first, last] = splitName(playerName);
+  const ovr = h('div', 'mt-ovr');
+  ovr.append(h('b', null, ctx.ovrText), h('span', 'mt-pos', [card.position, ...(card.alt_positions ?? [])].filter(Boolean).slice(0, 2).join(' / ')));
+  const tier = h('i', 'mt-tier');
+  tier.title = card.rarity?.name ?? '';
+  ovr.append(tier);
+  const team = h('div', 'mt-team');
+  if (card.team?.abbr) { const t = h('b', null, card.team.abbr); t.title = card.team.name ?? ''; team.append(t); team.style.setProperty('--team-h', hueOf(card.team.id)); }
+  if (card.nation?.iso3) { const n = h('span', null, card.nation.iso3); n.title = card.nation.name ?? ''; team.append(n); }
+
+  const plate = h('div', 'mt-plate');
+  const nm = h('div', 'mt-name');
+  nm.append(h('span', 'mt-first', first), h('span', `mt-last${last.length > 10 ? ' long' : ''}${last.length > 13 ? ' xlong' : ''}`, last));
+  const meta = h('div', 'mt-meta');
+  meta.append(h('span', 'mt-series', profile.series?.label ?? card.rarity?.name ?? ''), h('span', 'mt-season', seasonLabel(card.season_id)), ctx.foot.querySelector('.k-origin') ?? h('span'));
+  plate.append(nm, meta);
+
+  const photo = mtPhoto(card, playerName);
+  const parts = [];
+  if (layout === 'spot') { const g = h('div', 'mt-ghost', last); g.setAttribute('aria-hidden', 'true'); parts.push(g); }
+  if (layout === 'retro') parts.push(h('div', 'mt-window'));
+  parts.push(photo, h('div', 'mt-shade'));
+  if (layout === 'plate') parts.push(h('div', 'mt-rail'));
+  if (layout === 'plate') { plate.removeChild(meta); parts.push(ovr, team, plate, meta); } else parts.push(ovr, team, plate);
+  if (layout === 'moment') parts.push(h('div', 'mt-tag', `${profile.series?.label ?? 'Momento'} · ${seasonLabel(card.season_id)}`));
+  face.append(...parts);
 }
 
 /**
@@ -205,16 +245,26 @@ export function renderCard(card, profile, { size = 220, enter = false, template 
 
   const edge = h('div', 'k-edge');
   const face = h('div', 'k-face');
-  const bg = h('div', 'k-bg');
-  // na moldura de gema o material fica na própria moldura; a face é o "palco" da foto
-  if (tpl === 'myteam') { edge.append(bg); face.append(h('div', 'k-stage')); } else face.append(bg);
-  face.append(h('div', 'k-light'), h('div', 'k-deco'), photoLayer(card, sport), h('div', 'k-tint'), h('div', 'k-shade'));
+  const mt = tpl.startsWith('myteam');
+  if (mt) {
+    // Família MyTEAM: arte própria do tier (SVG gerado em art.js) na face e na moldura.
+    const art = profile.art ?? { kind: 'facets', colors: [profile.secondaryColor ?? '#111', profile.primaryColor ?? '#444', profile.accentColor ?? '#aaa'] };
+    el.classList.add('mt');
+    el.dataset.art = art.kind;
+    el.style.setProperty('--art', artUrl(art));
+    art.colors.slice(0, 4).forEach((col, i) => el.style.setProperty(`--a${i}`, col));
+    edge.append(h('div', 'mt-edge-art'));
+    face.append(h('div', 'mt-art'), h('div', 'k-light'));
+  } else {
+    face.append(h('div', 'k-bg'), h('div', 'k-light'), h('div', 'k-deco'), photoLayer(card, sport), h('div', 'k-tint'), h('div', 'k-shade'));
+  }
   el.append(edge, face);
 
   const playerName = card.specimen ? 'Amostra do visual' : card.player?.name ?? card.player_name ?? '';
   const foot = h('div', 'k-foot');
   foot.append(h('span', 'k-rarity', card.rarity?.name ?? ''));
   if (card.specimen) foot.append(h('span', 'k-origin', 'Amostra'));
+  else if (card.styleSample) { const o = h('span', 'k-origin', 'Amostra de estilo'); o.dataset.o = 'sample'; o.title = 'Carta real com o visual deste estilo, só para mostrar o desenho.'; foot.append(o); }
   else if (card.origin) {
     const o = h('span', 'k-origin', ORIGIN_TAG[card.origin] ?? card.origin);
     o.dataset.o = card.origin;
@@ -223,7 +273,8 @@ export function renderCard(card, profile, { size = 220, enter = false, template 
   }
   TEMPLATES[tpl].build(face, card, { playerName, ovrText: card.overall == null ? '—' : String(card.overall), foot, profile });
   if (card.image?.url) {
-    face.append(h('div', 'k-credit', `Foto: ${card.image.author ?? 'autor desconhecido'} · ${card.image.license ?? ''} · Commons`));
+    const cut = card.image.cutout_url ? ' · fundo removido' : '';
+    face.append(h('div', 'k-credit', `Foto: ${card.image.author ?? 'autor desconhecido'} · ${card.image.license ?? ''} · Commons${cut}`));
   }
   face.append(h('div', 'k-shine'));
   return el;
