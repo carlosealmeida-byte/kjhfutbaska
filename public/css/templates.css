@@ -1,0 +1,236 @@
+/* Templates de carta por modalidade (desenho próprio do KJH FUT BASKA).
+   Futebol: linguagem de carta de futebol colecionável (escudo, overall/posição no alto à
+   esquerda, foto em destaque, nome e 6 atributos). Basquete: foto ocupando a carta, moldura
+   no material da gema, caixa de overall e placa de nome. Nada de arte, logotipo ou fonte de
+   terceiros: tudo é CSS gerado aqui.
+   Os templates antigos da Fase 4 continuam em card.css como "kjh-octo" e "kjh-diag". */
+
+.kcard .k-deco { position: absolute; inset: 0; pointer-events: none; }
+.kcard.still, .kcard.still * , .kcard.still *::before, .kcard.still *::after { animation-play-state: paused !important; }
+
+/* =================================================================== FUTEBOL */
+.kcard.fb[data-tpl="fut"] .k-edge {
+  clip-path: polygon(0% 10.5%, 3.34% 10.24%, 6.51% 9.46%, 9.35% 8.21%, 11.73% 6.55%, 13.51% 4.56%, 14.62% 2.34%, 15% 0%, 85% 0%, 85.38% 2.34%, 86.49% 4.56%, 88.27% 6.55%, 90.65% 8.21%, 93.49% 9.46%, 96.66% 10.24%, 100% 10.5%, 100% 90%, 92.86% 91.22%, 85.71% 93.11%, 78.57% 95.16%, 71.43% 97.09%, 64.29% 98.64%, 57.14% 99.65%, 50% 100%, 42.86% 99.65%, 35.71% 98.64%, 28.57% 97.09%, 21.43% 95.16%, 14.29% 93.11%, 7.14% 91.22%, 0% 90%); }
+.kcard.fb[data-tpl="fut"] .k-face { inset: .38em;
+  clip-path: polygon(0% 10.5%, 3.34% 10.24%, 6.51% 9.46%, 9.35% 8.21%, 11.73% 6.55%, 13.51% 4.56%, 14.62% 2.34%, 15% 0%, 85% 0%, 85.38% 2.34%, 86.49% 4.56%, 88.27% 6.55%, 90.65% 8.21%, 93.49% 9.46%, 96.66% 10.24%, 100% 10.5%, 100% 90%, 92.86% 91.22%, 85.71% 93.11%, 78.57% 95.16%, 71.43% 97.09%, 64.29% 98.64%, 57.14% 99.65%, 50% 100%, 42.86% 99.65%, 35.71% 98.64%, 28.57% 97.09%, 21.43% 95.16%, 14.29% 93.11%, 7.14% 91.22%, 0% 90%); }
+.kcard.fb[data-tpl="fut-arc"] .k-edge {
+  clip-path: polygon(0% 11%, 0.62% 9.28%, 2.45% 7.6%, 5.45% 6.01%, 9.55% 4.53%, 14.64% 3.22%, 20.61% 2.1%, 27.3% 1.2%, 34.55% .54%, 42.18% .14%, 50% 0%, 57.82% .14%, 65.45% .54%, 72.7% 1.2%, 79.39% 2.1%, 85.36% 3.22%, 90.45% 4.53%, 94.55% 6.01%, 97.55% 7.6%, 99.38% 9.28%, 100% 11%, 100% 97%, 97% 100%, 3% 100%, 0% 97%); }
+.kcard.fb[data-tpl="fut-arc"] .k-face { inset: .38em;
+  clip-path: polygon(0% 11%, 0.62% 9.28%, 2.45% 7.6%, 5.45% 6.01%, 9.55% 4.53%, 14.64% 3.22%, 20.61% 2.1%, 27.3% 1.2%, 34.55% .54%, 42.18% .14%, 50% 0%, 57.82% .14%, 65.45% .54%, 72.7% 1.2%, 79.39% 2.1%, 85.36% 3.22%, 90.45% 4.53%, 94.55% 6.01%, 97.55% 7.6%, 99.38% 9.28%, 100% 11%, 100% 97%, 97% 100%, 3% 100%, 0% 97%); }
+
+/* moldura metálica: claro-escuro-claro como uma borda estampada */
+.kcard.fb[data-tpl^="fut"] .k-edge {
+  background: linear-gradient(160deg, var(--c3) 0%, color-mix(in srgb, var(--c1) 70%, #000) 22%, var(--c3) 45%, color-mix(in srgb, var(--c1) 60%, #000) 70%, var(--c3) 100%); }
+.kcard.fb[data-tpl^="fut"][data-finish="common"] .k-edge { background: color-mix(in srgb, var(--c1) 80%, #000); }
+
+/* hierarquia: overall/posição à esquerda, foto à direita, nome, linha de 6 atributos */
+.kcard.fb[data-tpl^="fut"] .k-top { left: 1.55em; top: 2.55em; width: 3.4em; gap: .18em; }
+.kcard.fb[data-tpl^="fut"] .k-ovr { font-size: 3.5em; }
+.kcard.fb[data-tpl^="fut"] .k-pos { font-size: 1.2em; }
+.kcard.fb[data-tpl^="fut"] .k-chip { font-size: .7em; min-width: 2.9em; }
+.kcard.fb[data-tpl^="fut"] .k-photo { left: 24%; right: 3%; top: 6%; bottom: 41%; }
+.kcard.fb[data-tpl^="fut"] .k-name { top: 13.25em; height: 1.9em; }
+.kcard.fb[data-tpl^="fut"] .k-name::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 0; height: .07em; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.kcard.fb[data-tpl^="fut"] .k-stats { top: 15.45em; left: .9em; right: .9em; grid-template-columns: repeat(6, 1fr); gap: 0; border-top: 0; padding-top: 0; }
+.kcard.fb[data-tpl^="fut"] .k-stat { flex-direction: column; align-items: center; gap: 0; line-height: 1.05; }
+.kcard.fb[data-tpl^="fut"] .k-stat span { order: -1; font-size: .62em; font-weight: 700; }
+.kcard.fb[data-tpl^="fut"] .k-stat b { font-size: 1.22em; }
+.kcard.fb[data-tpl^="fut"] .k-foot { bottom: 2.15em; font-size: .6em; }
+.kcard.fb[data-tpl="fut-arc"] .k-foot { bottom: 1.3em; }
+.kcard.fb[data-tpl="fut-arc"] .k-top { top: 2.1em; }
+.kcard.fb[data-tpl^="fut"] .k-shade { background: linear-gradient(to top, color-mix(in srgb, var(--c2) 88%, transparent) 0, color-mix(in srgb, var(--c2) 55%, transparent) 36%, transparent 50%); }
+.kcard.fb[data-tpl^="fut"][data-finish="common"] .k-light { opacity: .2; }
+
+/* ---------- decorações por família de promoção (camada .k-deco, estática) ---------- */
+/* raro: duas linhas finas no alto e faixas de brilho diagonais */
+.kcard[data-deco="rare"] .k-deco { background:
+  linear-gradient(90deg, transparent 6%, color-mix(in srgb, var(--c3) 80%, transparent) 6% 94%, transparent 94%) 0 9.5% / 100% .07em no-repeat,
+  linear-gradient(90deg, transparent 10%, color-mix(in srgb, var(--c3) 55%, transparent) 10% 90%, transparent 90%) 0 10.4% / 100% .05em no-repeat,
+  repeating-linear-gradient(120deg, transparent 0 3.2em, rgba(255,255,255,.14) 3.2em 3.5em, transparent 3.5em 4.4em); }
+/* estilhaços: triângulos facetados */
+.kcard[data-deco="shards"] .k-deco { background:
+  conic-gradient(from 200deg at 30% 30%, rgba(255,255,255,.28) 0 12%, transparent 12% 30%, rgba(255,255,255,.12) 30% 41%, transparent 41%),
+  conic-gradient(from 20deg at 75% 55%, transparent 0 20%, color-mix(in srgb, var(--c3) 30%, transparent) 20% 31%, transparent 31% 70%, rgba(255,255,255,.18) 70% 78%, transparent 78%),
+  linear-gradient(135deg, transparent 48%, rgba(255,255,255,.35) 48.4%, transparent 48.9%),
+  linear-gradient(60deg, transparent 63%, rgba(255,255,255,.25) 63.3%, transparent 63.8%); }
+/* explosão de quadrinho: raios a partir do jogador */
+.kcard[data-deco="burst"] .k-deco { background:
+  repeating-conic-gradient(from 0deg at 62% 30%, color-mix(in srgb, var(--c3) 38%, transparent) 0 6deg, transparent 6deg 14deg);
+  -webkit-mask-image: radial-gradient(circle at 62% 30%, transparent 14%, #000 16%, #000 62%, transparent 75%); mask-image: radial-gradient(circle at 62% 30%, transparent 14%, #000 16%, #000 62%, transparent 75%); }
+/* ornamentada: filete duplo interno e florões nos cantos */
+.kcard[data-deco="ornate"] .k-deco { inset: .45em; border: .07em solid color-mix(in srgb, var(--c3) 75%, transparent);
+  box-shadow: inset 0 0 0 .22em transparent, inset 0 0 0 .29em color-mix(in srgb, var(--c3) 45%, transparent);
+  background:
+    radial-gradient(circle at 0 100%, transparent 1.4em, color-mix(in srgb, var(--c3) 60%, transparent) 1.45em 1.55em, transparent 1.6em),
+    radial-gradient(circle at 100% 100%, transparent 1.4em, color-mix(in srgb, var(--c3) 60%, transparent) 1.45em 1.55em, transparent 1.6em),
+    radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--c3) 50%, transparent) 0 .25em, transparent .3em); }
+/* louros: dois arcos de folhas abraçando a parte de baixo */
+.kcard[data-deco="laurel"] .k-deco { background:
+  repeating-radial-gradient(ellipse at 50% 74%, transparent 0 5.6em, color-mix(in srgb, var(--c3) 55%, transparent) 5.6em 5.75em, transparent 5.75em 6.2em, color-mix(in srgb, var(--c3) 35%, transparent) 6.2em 6.3em, transparent 6.3em 30em);
+  -webkit-mask-image: linear-gradient(90deg, #000 0 30%, transparent 30% 70%, #000 70%); mask-image: linear-gradient(90deg, #000 0 30%, transparent 30% 70%, #000 70%); }
+/* incrustação: grafismo geométrico dourado sobre escuro */
+.kcard[data-deco="inlay"] .k-deco { background:
+  linear-gradient(32deg, transparent 49.6%, var(--c3) 49.8% 50.2%, transparent 50.4%) 0 0 / 100% 100%,
+  linear-gradient(-58deg, transparent 69.6%, var(--c3) 69.8% 70.2%, transparent 70.4%),
+  linear-gradient(80deg, transparent 19.7%, color-mix(in srgb, var(--c3) 70%, transparent) 19.85% 20.15%, transparent 20.3%),
+  linear-gradient(-14deg, transparent 84.7%, color-mix(in srgb, var(--c3) 60%, transparent) 84.85% 85.15%, transparent 85.3%),
+  conic-gradient(from 140deg at 70% 22%, color-mix(in srgb, var(--c3) 22%, transparent) 0 18%, transparent 18%); opacity: .8; }
+/* raios: leque de luz vindo do alto */
+.kcard[data-deco="rays"] .k-deco { background: repeating-conic-gradient(from 150deg at 50% -6%, color-mix(in srgb, var(--c3) 30%, transparent) 0 3deg, transparent 3deg 9deg);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent 70%); mask-image: linear-gradient(to bottom, #000 0, transparent 70%); }
+/* coroa no topo */
+.kcard[data-deco="crown"] .k-deco::before { content: ""; position: absolute; left: 41%; width: 18%; top: 2.6%; height: 4.2%;
+  background: linear-gradient(var(--c3), color-mix(in srgb, var(--c3) 60%, #000));
+  clip-path: polygon(0 100%, 0 25%, 22% 60%, 50% 0, 78% 60%, 100% 25%, 100% 100%); }
+.kcard[data-deco="crown"] .k-deco { background: radial-gradient(60% 30% at 50% 0, color-mix(in srgb, var(--c3) 30%, transparent), transparent); }
+/* cantoneiras */
+.kcard[data-deco="corners"] .k-deco { inset: .9em; background:
+  linear-gradient(var(--c3), var(--c3)) 0 0 / 1.6em .12em no-repeat, linear-gradient(var(--c3), var(--c3)) 0 0 / .12em 1.6em no-repeat,
+  linear-gradient(var(--c3), var(--c3)) 100% 0 / 1.6em .12em no-repeat, linear-gradient(var(--c3), var(--c3)) 100% 0 / .12em 1.6em no-repeat,
+  linear-gradient(var(--c3), var(--c3)) 0 100% / 1.6em .12em no-repeat, linear-gradient(var(--c3), var(--c3)) 0 100% / .12em 1.6em no-repeat,
+  linear-gradient(var(--c3), var(--c3)) 100% 100% / 1.6em .12em no-repeat, linear-gradient(var(--c3), var(--c3)) 100% 100% / .12em 1.6em no-repeat;
+  top: 2.2em; bottom: 2.6em; }
+/* estrelas */
+.kcard[data-deco="stars"] .k-deco { background:
+  radial-gradient(circle, var(--c3) 0 .09em, transparent .11em) 0 0 / 2.3em 2.1em,
+  radial-gradient(circle, #fff 0 .06em, transparent .08em) 1.1em .9em / 3.1em 2.7em,
+  radial-gradient(80% 40% at 50% 0, color-mix(in srgb, var(--c3) 28%, transparent), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 70%); mask-image: linear-gradient(to bottom, #000 0, #000 45%, transparent 70%); }
+/* dividida: metade em diagonal com a cor de destaque */
+.kcard[data-deco="split"] .k-deco { background: linear-gradient(118deg, transparent 54%, color-mix(in srgb, var(--c3) 55%, transparent) 54.2% 54.8%, color-mix(in srgb, var(--c3) 24%, transparent) 55%); }
+/* retrô: grão, faixas e vinheta */
+.kcard[data-deco="vintage"] .k-deco { background:
+  repeating-linear-gradient(0deg, rgba(60,40,20,.08) 0 .1em, transparent .1em .3em),
+  linear-gradient(90deg, transparent 0 8%, color-mix(in srgb, var(--c3) 40%, transparent) 8% 9%, transparent 9% 91%, color-mix(in srgb, var(--c3) 40%, transparent) 91% 92%, transparent 92%),
+  radial-gradient(ellipse at 50% 40%, transparent 50%, rgba(40,25,10,.45)); }
+/* números: número da camisa gigante ao fundo */
+.kcard[data-deco="numbers"] .k-deco::before { content: "10"; position: absolute; right: .05em; top: .35em; font-size: 7.4em; font-weight: 900; line-height: 1;
+  color: transparent; -webkit-text-stroke: .02em color-mix(in srgb, var(--c3) 55%, transparent); letter-spacing: -.05em; }
+/* tecnológica: grade de pontos e trilhas */
+.kcard[data-deco="tech"] .k-deco { background:
+  radial-gradient(circle, color-mix(in srgb, var(--c3) 60%, transparent) 0 .06em, transparent .08em) 0 0 / 1em 1em,
+  linear-gradient(90deg, transparent 0 70%, color-mix(in srgb, var(--c3) 45%, transparent) 70% 70.6%, transparent 70.6%) 0 0 / 100% 100%,
+  linear-gradient(0deg, transparent 0 34%, color-mix(in srgb, var(--c3) 45%, transparent) 34% 34.4%, transparent 34.4%) 0 0 / 70.6% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 72%); mask-image: linear-gradient(to bottom, #000, transparent 72%); }
+/* fitas diagonais */
+.kcard[data-deco="ribbons"] .k-deco { background:
+  linear-gradient(140deg, transparent 18%, color-mix(in srgb, var(--c3) 45%, transparent) 18% 24%, transparent 24% 30%, color-mix(in srgb, var(--c1) 55%, transparent) 30% 33%, transparent 33%); }
+/* ondas */
+.kcard[data-deco="waves"] .k-deco { background:
+  radial-gradient(circle at 50% 0, transparent .9em, color-mix(in srgb, var(--c3) 30%, transparent) .95em 1.05em, transparent 1.1em) 0 0 / 2em 1.3em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0 8%, rgba(0,0,0,.7) 14% 30%, transparent 52%); mask-image: linear-gradient(to bottom, transparent 0 8%, rgba(0,0,0,.7) 14% 30%, transparent 52%); }
+/* chamas na base */
+.kcard[data-deco="flames"] .k-deco { background:
+  radial-gradient(45% 60% at 20% 100%, color-mix(in srgb, var(--c3) 65%, transparent), transparent 70%),
+  radial-gradient(35% 75% at 55% 100%, color-mix(in srgb, var(--c1) 75%, transparent), transparent 70%),
+  radial-gradient(40% 55% at 88% 100%, color-mix(in srgb, var(--c3) 55%, transparent), transparent 70%); }
+/* raios elétricos */
+.kcard[data-deco="bolts"] .k-deco::before, .kcard[data-deco="bolts"] .k-deco::after { content: ""; position: absolute; width: 22%; height: 38%;
+  background: linear-gradient(var(--c3), color-mix(in srgb, var(--c3) 40%, transparent));
+  clip-path: polygon(55% 0, 20% 52%, 45% 52%, 30% 100%, 80% 40%, 54% 40%, 72% 0); opacity: .75; }
+.kcard[data-deco="bolts"] .k-deco::before { left: 2%; top: 37%; width: 16%; height: 24%; }
+.kcard[data-deco="bolts"] .k-deco::after { right: 2%; top: 6%; transform: scaleX(-1) rotate(-12deg); }
+/* asas */
+.kcard[data-deco="wings"] .k-deco::before, .kcard[data-deco="wings"] .k-deco::after { content: ""; position: absolute; top: 16%; width: 38%; height: 32%;
+  background: repeating-linear-gradient(160deg, color-mix(in srgb, var(--c3) 50%, transparent) 0 .2em, transparent .2em .55em);
+  clip-path: polygon(100% 100%, 0 0, 30% 18%, 18% 30%, 48% 42%, 36% 56%, 70% 64%); }
+.kcard[data-deco="wings"] .k-deco::before { left: 0; }
+.kcard[data-deco="wings"] .k-deco::after { right: 0; transform: scaleX(-1); }
+/* globo: meridianos atrás do jogador */
+.kcard[data-deco="globe"] .k-deco { background:
+  radial-gradient(circle at 62% 30%, transparent 5.1em, color-mix(in srgb, var(--c3) 55%, transparent) 5.15em 5.3em, transparent 5.35em),
+  repeating-linear-gradient(90deg, transparent 0 1.2em, color-mix(in srgb, var(--c3) 22%, transparent) 1.2em 1.27em),
+  repeating-linear-gradient(0deg, transparent 0 1.2em, color-mix(in srgb, var(--c3) 22%, transparent) 1.2em 1.27em);
+  -webkit-mask-image: radial-gradient(circle at 62% 30%, #000 5.3em, transparent 5.4em); mask-image: radial-gradient(circle at 62% 30%, #000 5.3em, transparent 5.4em); }
+/* raízes: ramos subindo da base */
+.kcard[data-deco="roots"] .k-deco { background:
+  linear-gradient(75deg, transparent 49.5%, color-mix(in srgb, var(--c3) 55%, transparent) 49.7% 50.3%, transparent 50.5%) 0 100% / 50% 60% no-repeat,
+  linear-gradient(-70deg, transparent 49.5%, color-mix(in srgb, var(--c3) 55%, transparent) 49.7% 50.3%, transparent 50.5%) 100% 100% / 50% 55% no-repeat,
+  linear-gradient(95deg, transparent 49.4%, color-mix(in srgb, var(--c3) 40%, transparent) 49.7% 50.3%, transparent 50.6%) 50% 100% / 30% 70% no-repeat,
+  radial-gradient(60% 30% at 50% 100%, color-mix(in srgb, var(--c3) 25%, transparent), transparent); }
+
+/* =================================================================== BASQUETE */
+.kcard.bk[data-tpl^="myteam"] .k-edge { clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); }
+.kcard.bk[data-tpl="myteam"] .k-face { inset: .8em; clip-path: polygon(3% 0, 97% 0, 100% 2.2%, 100% 97.8%, 97% 100%, 3% 100%, 0 97.8%, 0 2.2%);
+  box-shadow: inset 0 0 0 .12em color-mix(in srgb, var(--c3) 85%, #fff); background: #07080b; }
+.kcard.bk[data-tpl="myteam-plate"] .k-face { inset: .18em; clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); }
+/* moldura no material da gema: o padrão do material vive na moldura */
+.kcard.bk[data-tpl="myteam"] .k-edge { background: linear-gradient(150deg, var(--c3), var(--c1) 35%, color-mix(in srgb, var(--c1) 55%, #000) 60%, var(--c3) 85%, var(--c1)); }
+.kcard.bk[data-tpl="myteam"] .k-edge .k-bg { opacity: .9; }
+.kcard.bk[data-tpl="myteam"] .k-edge::after { content: ""; position: absolute; inset: .18em; border: .06em solid rgba(255,255,255,.45);
+  clip-path: polygon(4% 0, 96% 0, 100% 3%, 100% 97%, 96% 100%, 4% 100%, 0 97%, 0 3%); pointer-events: none; }
+/* palco da foto: escuro com halo na cor do tier */
+.kcard.bk[data-tpl="myteam"] .k-stage { position: absolute; inset: 0;
+  background: radial-gradient(70% 55% at 55% 34%, color-mix(in srgb, var(--c1) 70%, transparent), transparent 72%),
+              linear-gradient(180deg, color-mix(in srgb, var(--c2) 60%, #000), #050608 80%); }
+.kcard.bk[data-tpl^="myteam"] .k-light { opacity: .35; }
+.kcard.bk[data-tpl^="myteam"] .k-photo { left: 0; right: 0; top: 0; bottom: 24%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); }
+.kcard.bk[data-tpl^="myteam"] .k-shade { background: linear-gradient(to top, rgba(0,0,0,.85) 0, rgba(0,0,0,.4) 26%, transparent 42%); }
+
+.kcard.bk .k-ovrbox { position: absolute; left: .5em; top: .5em; width: 3.4em; padding: .2em 0 .25em; display: flex; flex-direction: column; align-items: center;
+  background: linear-gradient(180deg, rgba(0,0,0,.78), rgba(0,0,0,.55)); border: .08em solid color-mix(in srgb, var(--c3) 80%, #fff);
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 84% 100%, 0 100%); }
+.kcard.bk .k-ovrbox .k-ovr { font-size: 2.35em; color: #fff; text-shadow: 0 0 .25em color-mix(in srgb, var(--c3) 70%, transparent); }
+.kcard.bk .k-ovrbox .k-pos { font-size: .72em; color: color-mix(in srgb, var(--c3) 60%, #fff); letter-spacing: .06em; }
+.kcard.bk .k-gemtier { position: absolute; right: .55em; top: .55em; width: 2.2em; height: 2.2em; display: grid; place-items: center; }
+.kcard.bk .k-gemtier i { width: 1.45em; height: 1.45em; transform: rotate(45deg);
+  background: conic-gradient(from 45deg, color-mix(in srgb, var(--c3) 80%, #fff), var(--c1), color-mix(in srgb, var(--c1) 50%, #000), var(--c3), color-mix(in srgb, var(--c3) 80%, #fff));
+  border: .08em solid rgba(255,255,255,.8); box-shadow: 0 0 .5em color-mix(in srgb, var(--c3) 70%, transparent); }
+.kcard.bk[data-tpl^="myteam"] .k-badges { right: .7em; top: 3em; left: auto; flex-direction: column; }
+.kcard.bk .k-plate { position: absolute; left: 0; right: 0; bottom: 0; height: 6.4em; padding: .5em .7em 0;
+  background: linear-gradient(180deg, rgba(8,9,12,.25), rgba(8,9,12,.92) 30%);
+  border-top: .12em solid color-mix(in srgb, var(--c3) 85%, #fff); display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: .4em; }
+.kcard.bk .k-nm { display: flex; flex-direction: column; line-height: 1; min-width: 0; color: #fff; }
+.kcard.bk .k-first { font-size: .72em; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard.bk .k-last { font-size: 1.45em; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcard.bk .k-last.long { font-size: 1.15em; }
+.kcard.bk .k-side { display: flex; gap: .25em; align-items: center; align-self: center; }
+.kcard.bk .k-plate .k-keys { position: static; grid-column: 1 / -1; margin-top: .35em; color: #fff; }
+.kcard.bk .k-plate .k-foot { position: static; grid-column: 1 / -1; margin-top: .25em; color: color-mix(in srgb, var(--c3) 70%, #fff); }
+/* placa lateral: barra da gema à esquerda e placa inclinada */
+.kcard.bk[data-tpl="myteam-plate"] .k-face { background: linear-gradient(170deg, var(--c1), var(--c2)); }
+.kcard.bk[data-tpl="myteam-plate"] .k-photo { left: 12%; }
+.kcard.bk[data-tpl="myteam-plate"] .k-face::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12%; z-index: 0;
+  background: linear-gradient(180deg, var(--c3), var(--c1) 50%, var(--c3)); }
+.kcard.bk[data-tpl="myteam-plate"] .k-ovrbox { left: 1.2em; }
+.kcard.bk[data-tpl="myteam-plate"] .k-plate { transform: skewY(-4deg); transform-origin: left bottom; bottom: -.4em; height: 6.8em; }
+.kcard.bk[data-tpl="myteam-plate"] .k-plate > * { transform: skewY(4deg); }
+
+/* ---------- séries (camada sobre o tier) ---------- */
+.kcard.bk .k-series { position: absolute; right: 0; top: 34%; height: 1.4em; padding: 0 .55em 0 .9em; display: flex; align-items: center;
+  background: var(--sx); color: #0b0b0e; clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); }
+.kcard.bk .k-series span { font-size: .62em; font-weight: 900; letter-spacing: .14em; white-space: nowrap; }
+.kcard[data-motif="flash"] .k-deco { background: repeating-conic-gradient(from 0deg at 50% 30%, color-mix(in srgb, var(--sx) 30%, transparent) 0 4deg, transparent 4deg 22deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 70%); mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 70%); }
+.kcard[data-motif="script"] .k-deco { background: repeating-linear-gradient(-8deg, transparent 0 1.1em, color-mix(in srgb, var(--sx) 35%, transparent) 1.1em 1.16em); }
+.kcard[data-motif="spot"] .k-deco { background: conic-gradient(from 160deg at 50% -10%, transparent 0 8deg, color-mix(in srgb, var(--sx) 40%, transparent) 8deg 32deg, transparent 32deg); }
+.kcard[data-motif="flames"] .k-deco { background:
+  radial-gradient(30% 50% at 15% 78%, color-mix(in srgb, var(--sx) 75%, transparent), transparent 70%),
+  radial-gradient(28% 60% at 50% 80%, color-mix(in srgb, #ffcf3a 60%, transparent), transparent 70%),
+  radial-gradient(30% 50% at 86% 76%, color-mix(in srgb, var(--sx) 75%, transparent), transparent 70%),
+  radial-gradient(70% 30% at 50% 0, color-mix(in srgb, var(--sx) 30%, transparent), transparent); }
+.kcard[data-motif="crown"] .k-deco::before { content: ""; position: absolute; left: 38%; width: 24%; top: 3%; height: 5%;
+  background: linear-gradient(var(--sx), color-mix(in srgb, var(--sx) 50%, #000)); clip-path: polygon(0 100%, 0 25%, 22% 60%, 50% 0, 78% 60%, 100% 25%, 100% 100%); }
+.kcard[data-motif="crown"] .k-deco { background: radial-gradient(60% 35% at 50% 0, color-mix(in srgb, var(--sx) 35%, transparent), transparent); }
+.kcard[data-motif="lock"] .k-deco { background: repeating-linear-gradient(45deg, transparent 0 .8em, color-mix(in srgb, var(--sx) 18%, transparent) .8em .86em),
+  repeating-linear-gradient(-45deg, transparent 0 .8em, color-mix(in srgb, var(--sx) 18%, transparent) .8em .86em); }
+.kcard[data-motif="veil"] .k-deco { background: linear-gradient(180deg, color-mix(in srgb, var(--sx) 35%, transparent), transparent 40%),
+  repeating-linear-gradient(90deg, transparent 0 1.6em, color-mix(in srgb, var(--sx) 14%, transparent) 1.6em 2.4em); }
+.kcard[data-motif="claws"] .k-deco { background:
+  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 60% 10% / 40% 40% no-repeat,
+  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 75% 12% / 40% 40% no-repeat,
+  linear-gradient(70deg, transparent 47%, color-mix(in srgb, var(--sx) 65%, transparent) 48% 49%, transparent 50%) 90% 14% / 40% 40% no-repeat; }
+.kcard[data-motif="court"] .k-deco { background:
+  radial-gradient(circle at 50% 100%, transparent 6em, color-mix(in srgb, var(--sx) 45%, transparent) 6.05em 6.15em, transparent 6.2em),
+  linear-gradient(90deg, transparent 49.7%, color-mix(in srgb, var(--sx) 35%, transparent) 49.7% 50.3%, transparent 50.3%); }
+.kcard[data-motif="stamp"] .k-deco::before { content: ""; position: absolute; right: 8%; top: 10%; width: 4.4em; height: 4.4em; border-radius: 50%;
+  border: .2em double color-mix(in srgb, var(--sx) 70%, transparent); transform: rotate(-14deg); }
+.kcard[data-motif="ribbon"] .k-deco { background: linear-gradient(135deg, transparent 0 12%, color-mix(in srgb, var(--sx) 55%, transparent) 12% 20%, transparent 20%); }
+
+/* ajustes de legibilidade (basquete) */
+.kcard.bk[data-tpl="myteam-plate"] .k-face::before { z-index: 1; pointer-events: none; }
+.kcard.bk[data-tpl="myteam-plate"] .k-ovrbox, .kcard.bk[data-tpl="myteam-plate"] .k-plate { z-index: 2; }
+.kcard.bk .k-plate .k-chip { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); }
+.kcard.bk .k-plate .k-chip.team { background: hsl(var(--team-h, 210) 45% 35% / .9); }
+.kcard.bk[data-tpl^="myteam"] .k-credit { top: auto; bottom: 6.6em; left: .6em; right: .6em; max-width: none; text-align: center; }

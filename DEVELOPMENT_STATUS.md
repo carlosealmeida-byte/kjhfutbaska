@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 10/12/2026 — **Fases 1 a 4 concluídas** (na Fase 4, o critério de 60 fps está pendente de medição com GPU; ver abaixo). Próxima: Fase 5 (pacotes e coleção).
+Última atualização: 10/12/2026 — **Fases 1 a 4 concluídas** (na Fase 4, o critério de 60 fps está pendente de medição com GPU; ver abaixo). Depois da Fase 4 veio a **expansão da galeria de estilos** (90 modelos, ver abaixo). Próxima: Fase 5 (pacotes e coleção).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -84,8 +84,20 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Arquivos estáticos:** só tipos permitidos (html/css/js/json/svg). Rotas sem extensão caem no `index.html`. Travessia de diretório e byte nulo são recusados; cabeçalho `nosniff`.
 - **Verificação visual automatizada:** `npm run test:visual` (Playwright + Chromium).
 
+**Expansão da galeria de estilos (depois da Fase 4, direção visual de 10/12/2026)**
+- **Direção:** futebol segue a linguagem visual do gênero EA SPORTS FC/FIFA (escudo, overall e posição no canto, foto à direita, 6 atributos em linha); basquete segue a do NBA 2K MyTEAM (moldura de gema, caixa do overall, placa com nome e sobrenome, insígnias). O MADFUT é referência só de mecânica e experiência. As duas identidades não se misturam. **Todos os desenhos são próprios, feitos em CSS**: nenhuma moldura, ornamento, logotipo, fonte ou imagem da EA/2K/MADFUT foi copiada ou traçada. A "cópia igual" do MADFUT foi recusada.
+- **Catálogo de estilos** (`server/catalog/card-styles.json`): 90 modelos (62 futebol, 28 basquete), com os conceitos separados:
+  - `kind`: raridade, lenda, promoção, tier, estilo ou série; `tier`, `rarity_id` (raridade jogável), `series`, `editions` (FC 24–26 e NBA 2K23–2K26), `template`, opções de desenho e `status` (jogável ou só galeria).
+  - `reference`: conceito, fontes (oficial só para ea.com e nba.2k.com; comunidade; imagem do usuário) e evidência. Sem fonte, o texto diz "não verificada".
+  - Os 42 modelos antigos do futebol foram mantidos e melhorados. Novos: raridade jogável Rumo à Glória, 3 variantes de "comum" e 16 promoções pesquisadas (só galeria). Basquete: tiers 1–9 com fonte oficial (nba.2k.com, 2K24) + 2kdb; Pixel, Magma, Pérola, Gama e Kintsugi marcados como estilo não verificado; 12 séries (Momentos, Reescrito, Mítico, GOAT, Joias…), cada uma sobre um tier.
+- **API:** `GET /api/:sport/styles` junta o catálogo às raridades do banco (ativa/inativa) e acrescenta as raridades criadas pelo usuário (tipo "criada", sem referência).
+- **Templates** (`public/css/templates.css` + registro `TEMPLATES` em `public/js/card.js`): futebol `fut` (escudo), `fut-arc` (arco) e `kjh-octo` (o antigo); basquete `myteam` (gema), `myteam-plate` (placa lateral) e `kjh-diag` (o antigo). 21 decorações do futebol e 11 motivos de série do basquete. O perfil de efeito define `template`, `deco`, `series` e `finish`; a Fase 5 usa o mesmo campo na abertura de pacotes.
+- **Galeria:** uma amostra por modelo, agrupada, com filtros por categoria, tier, série, edição e tipo (guardados na URL). A vitrine ampliada tem opções de desenho, "Testar revelação", estática/animada, "Comparar com…", tabela (tier, raridade jogável, edições, template, efeitos) e a referência com links.
+- **Perfis de efeito:** 96 (eram 58).
+
 ## Em desenvolvimento
 - Nada em andamento. A Fase 5 começa na próxima etapa.
+- **Decisões abertas com o usuário:** (1) remoção de fundo das fotos; (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
 - **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Visual das cartas e perfis de efeito (`reveal-profiles.json`) **prontos na Fase 4**. Abertura, pick e integração com a coleção: Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
@@ -114,11 +126,21 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   **A refazer:** medir no Windows com GPU (`npm run test:visual`). O critério do roadmap fica desmarcado até lá.
 - **Escudos e bandeiras** aparecem como siglas em texto (ex.: "HR", "USA"), não como logotipos. Logos de clubes são marcas registradas e não serão baixados. Bandeiras livres (domínio público, no Commons) podem entrar depois, com crédito.
 - **Som (`sfx`), revelação, walkout e tempos** dos perfis estão definidos, mas só são usados na abertura de pacotes (Fase 5). Na Fase 4 a vitrine usa a entrada, as partículas e o brilho.
-- **Remoção de fundo da foto:** avaliada e **não adotada**. Os modelos offline (ex.: U²-Net/rembg) têm centenas de MB, exigem runtime de ML nativo e têm licenças a conferir. A foto usa máscara degradê + duotone, que não alteram a imagem original (a licença BY-SA pede que alterações sejam indicadas).
+- **Remoção de fundo da foto:** avaliada e **não adotada**; aguardando decisão do usuário (opção: u²-netp + onnxruntime, offline). Os modelos offline (ex.: U²-Net/rembg) têm centenas de MB, exigem runtime de ML nativo e têm licenças a conferir. A foto usa máscara degradê + duotone, que não alteram a imagem original (a licença BY-SA pede que alterações sejam indicadas).
 - **Fotos:** só jogadores com foto livre no Commons e já baixada têm foto. Na base de teste desta verificação, 5 fotos baixadas (CC BY-SA 2.0/4.0) e todas exibidas com crédito. O restante usa a silhueta própria. Baixar todas: `npm run import -- images <esporte>`.
 - **Rotas de Evolução do usuário** continuam sem tela, pois dependem do login (Fase 5).
 - **Sem tela de administração das promoções.** Elas continuam pela API/CLI; a tela entra junto com a loja (Fase 5).
 - As telas "Importar / cadastrar" e "Revisão" abrem em qualquer computador da rede, mas as rotas de administração só aceitam pedidos do próprio computador (já testado na Fase 2). Ainda **não verifiquei** como a tela se comporta quando a ação é recusada em outro computador. Esconder essas telas fora do computador local fica para a Fase 5.
+
+## O que ficou de fora da expansão da galeria (para revisar)
+- **Comum/rara ainda não é propriedade da carta.** As variantes "comum" existem só na galeria.
+- **Promoções "só galeria"** (16 do futebol e as séries do basquete) não entram em pacotes. Para virarem jogáveis, precisam de uma promoção criada (API/CLI) ou da Fase 5.
+- **Pixel, Magma, Pérola, Gama e Kintsugi:** não encontrei fonte que os confirme como tiers do MyTEAM; ficam como estilos "não verificados".
+- **Edições:** muitos modelos mostram "edição não registrada", porque a fonte não deixou claro em qual edição apareceram. Nada foi chutado.
+- **"Definir opção padrão"** da vitrine não é gravado: a opção escolhida vale só na tela.
+- **Abertura de pacotes com o template:** o campo `template` do perfil já existe; o uso na abertura é Fase 5.
+- **Nação e clube** continuam como siglas em texto (sem bandeiras ou escudos).
+- Fps da galeria nova medido só com SwiftShader (ver Fase 4).
 
 ## Pendentes
 - Fase 5 — Pacotes e coleção.
@@ -144,7 +166,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **74 testes, 74 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13) e Fase 4 (7):
+`npm test` → **78 testes, 78 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7) e galeria (4):
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -173,10 +195,17 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
   - Busca sem acento e filtros de posição, liga e ordenação.
   - Siglas dos times.
 
-`npm run test:visual` → **19 verificações, 19 OK** (Chromium headless, banco em memória com o seed real; capturas em `artifacts/visual/`, fora do git):
-- 58 raridades/tiers capturadas, todas com perfil próprio e nenhuma imagem idêntica a outra.
+- Galeria de estilos:
+  - Catálogo com os 90 modelos, campos obrigatórios e cobertura de todas as raridades do banco.
+  - Referências: "oficial" só com URL da ea.com/nba.2k.com; sem fonte, texto "não verificada".
+  - Todo template, decoração e motivo citado tem CSS e construtor.
+  - `/api/:sport/styles` com raridade criada pelo usuário, estado ativo e série sobre o tier.
+
+`npm run test:visual` → **23 verificações, 23 OK** (Chromium headless, banco em memória com o seed real; capturas em `artifacts/visual/`, fora do git):
+- Galeria: 90 de 90 modelos capturados, nenhuma imagem idêntica, template certo em cada esporte; filtros (tipo=série → 12; FC 26 → 7).
+- Vitrine: opção de desenho, comparar (2 cartas), estática/animada.
 - Vitrines GOAT e Ídolo abrem e fecham com Esc.
-- 200 cartas na tela de cada esporte, com fps medido parado, com mouse e rolando (números acima).
+- 200 cartas na tela de cada esporte, com fps medido parado, com mouse e rolando (números acima). Com os templates novos: futebol 60/60/56, basquete 60/60/54 (SwiftShader).
 - Pela interface:
   - Importação CSV: 1 carta criada e 1 enviada para revisão.
   - Revisão: ligar remove o item da fila.

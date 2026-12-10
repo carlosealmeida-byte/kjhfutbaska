@@ -51,6 +51,7 @@ server/
     repositories/*.js   acesso a dados por entidade
     cli.js              npm run db:migrate | db:status
   catalog/*.json        raridades, tiers, atributos, fontes e temporadas padrão
+  catalog/card-styles.json  catálogo da galeria: 90 modelos com tipo, tier, raridade jogável, série, edições, template, status e referência (fontes + evidência)
   lib/                  ids, hash de PIN, utilidades
   import/
     http.js             cliente HTTP: User-Agent, intervalo mínimo, retry/backoff, cache
@@ -66,6 +67,7 @@ server/
     import.js           importação de cartas CSV/JSON, classes de origem, fila de revisão, cadastro manual
     promotions.js       promoções (seleção, bônus, idempotência)
     evolutions.js       evoluções (elegibilidade, níveis, histórico)
+    styles.js           catálogo de estilos + raridades do banco (ativa) + raridades do usuário → GET /api/:sport/styles
     view.js             (Fase 4) carta pronta para a interface: raridade/visual, time (sigla, cores), liga, nação, foto e crédito
   (Fase 5+) game/       regras: pacotes, química, draft, fatal
   (Fase 9)  realtime/   salas e protocolo WebSocket
@@ -73,8 +75,9 @@ public/                 (Fase 4) interface servida pelo próprio servidor (sem b
   index.html            casca da SPA (rotas por hash: #/, #/futebol/cartas, #/carta/:id ...)
   css/base.css          telas
   css/card.css          componente de carta: moldura por esporte, 29 materiais, entradas
+  css/templates.css     templates fut/fut-arc (futebol) e myteam/myteam-plate (basquete), 21 decorações, 11 motivos de série
   js/app.js             roteador e telas (coleção, galeria, detalhe, importação, revisão)
-  js/card.js            monta a carta a partir da API + perfil; brilho/inclinação com rAF
+  js/card.js            monta a carta a partir da API + perfil; registro TEMPLATES (um construtor por template); brilho/inclinação com rAF
   js/profiles.js        carrega reveal-profiles.json e resolve "extends"
   js/fx.js              partículas em um único canvas com pool de objetos
   config/reveal-profiles.json  perfil visual/efeito por raridade (usado também na abertura de pacotes)
@@ -90,6 +93,7 @@ docs/                   documentação
 - Animações contínuas usam só `transform`/`opacity`. A camada animada do material e o brilho existem apenas na carta ativa (sob o mouse ou em destaque). Na grade, as outras cartas ficam estáticas, e as células usam `content-visibility: auto`.
 - Um ouvinte delegado de `pointermove` por área de cartas (não um por carta) e no máximo um `requestAnimationFrame` por quadro. As partículas ficam em um só canvas com pool fixo.
 - `prefers-reduced-motion` desliga animações e partículas.
+- Template, tier, série, promoção e raridade são conceitos separados: o catálogo diz o que cada modelo é; o perfil (`template`, `deco`, `series`, `finish`) diz como desenhar; o CSS é escolhido por atributos `data-tpl`/`data-deco`/`data-motif`/`data-finish`. Novo template = um construtor em `TEMPLATES` + regras em `templates.css`.
 - Visual 100% próprio: nenhuma fonte, imagem ou logotipo de terceiros. As únicas imagens externas são as fotos do Commons, com licença verificada e crédito.
 
 ## Modelo de dados

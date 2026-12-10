@@ -64,94 +64,168 @@ function photoLayer(card, sport) {
   return ph;
 }
 
+// ---------------------------------------------------------------- templates
+// Cada template tem modalidade, desenho (CSS em css/templates-*.css, seletor [data-tpl]) e
+// um montador do conteúdo. Para criar um template novo: registrar aqui + CSS do contorno.
+export const TEMPLATES = {
+  fut: { sport: 'football', name: 'Escudo', build: buildFut },
+  'fut-arc': { sport: 'football', name: 'Escudo em arco', build: buildFut },
+  'kjh-octo': { sport: 'football', name: 'Octógono KJH', build: buildOcto },
+  myteam: { sport: 'basketball', name: 'Moldura de gema', build: buildMyteam },
+  'myteam-plate': { sport: 'basketball', name: 'Placa lateral', build: buildMyteam },
+  'kjh-diag': { sport: 'basketball', name: 'Diagonal KJH', build: buildDiag },
+};
+const DEFAULT_TPL = { football: 'fut', basketball: 'myteam' };
+
+/** Template efetivo: pedido explícito > perfil da raridade > padrão da modalidade. */
+export function templateFor(sport, profile, wanted) {
+  for (const t of [wanted, profile?.template]) if (t && TEMPLATES[t]?.sport === sport) return t;
+  return DEFAULT_TPL[sport];
+}
+
+const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
+/** Separa prenome e sobrenome para a placa de nome (basquete). */
+export function splitName(full) {
+  const parts = String(full ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return ['', parts[0] ?? ''];
+  let cut = parts.length - 1;
+  if (SUFFIX.test(parts[cut]) && cut > 1) cut -= 1;
+  return [parts.slice(0, cut).join(' '), parts.slice(cut).join(' ')];
+}
+
+function chips(card) {
+  const out = [];
+  if (card.nation?.iso3) { const n = h('div', 'k-chip', card.nation.iso3); n.title = card.nation.name; out.push(n); }
+  if (card.team?.abbr) {
+    const t = h('div', 'k-chip team', card.team.abbr);
+    t.title = card.team.name;
+    t.style.setProperty('--team-h', hueOf(card.team.id));
+    out.push(t);
+  } else if (card.league?.abbr) { const l = h('div', 'k-chip', card.league.abbr); l.title = card.league.name; out.push(l); }
+  return out;
+}
+
+function fbStats(card) {
+  const stats = h('div', 'k-stats');
+  const set = card.position === 'GOL' ? FB_LABELS.goalkeeper : FB_LABELS.outfield;
+  for (const [key, label] of set) {
+    const v = card.attributes?.[key];
+    const s = h('div', `k-stat${Number.isFinite(v) ? '' : ' na'}`);
+    s.append(h('b', null, Number.isFinite(v) ? String(v) : '—'), h('span', null, label));
+    stats.append(s);
+  }
+  return stats;
+}
+
+function bkKeys(card) {
+  const keys = h('div', 'k-keys');
+  for (const [abbr, label, ks] of BK_GROUPS.slice(0, 4)) {
+    const v = groupValue(card.attributes, ks);
+    const k = h('div', `k-key${v == null ? ' na' : ''}`);
+    k.title = label;
+    k.append(h('b', null, v == null ? '—' : String(v)), h('span', null, abbr));
+    keys.append(k);
+  }
+  return keys;
+}
+
+function bkBadges(card) {
+  const badges = h('div', 'k-badges');
+  const top = [...(card.badges ?? [])].sort((a, b) => (LEVEL_RANK[b.level] ?? 0) - (LEVEL_RANK[a.level] ?? 0)).slice(0, 5);
+  for (const b of top) { const g = h('i', 'k-gem'); g.dataset.l = b.level; g.title = `${b.name} (${b.level_name ?? b.level})`; badges.append(g); }
+  return badges;
+}
+
+function nameEl(playerName) {
+  const name = h('div', nameClass(playerName));
+  name.append(h('span', null, playerName));
+  return name;
+}
+
+function buildFut(face, card, ctx) {
+  const top = h('div', 'k-top');
+  top.append(h('div', 'k-ovr', ctx.ovrText), h('div', 'k-pos', card.position ?? ''), h('div', 'k-divider'), ...chips(card));
+  face.append(top, nameEl(ctx.playerName), fbStats(card), ctx.foot);
+}
+
+function buildOcto(face, card, ctx) { buildFut(face, card, ctx); }
+
+function buildDiag(face, card, ctx) {
+  const ribbon = h('div', 'k-ribbon');
+  ribbon.append(h('span', null, card.rarity?.name ?? ''));
+  const hex = h('div', 'k-hex');
+  hex.append(h('div', 'k-ovr', ctx.ovrText));
+  const meta = h('div', 'k-meta');
+  meta.append(h('div', 'k-pos', [card.position, ...(card.alt_positions ?? [])].filter(Boolean).join('/')), ...chips(card).reverse());
+  face.append(ribbon, h('div', 'k-band'), hex, nameEl(ctx.playerName), meta, bkBadges(card), bkKeys(card), ctx.foot);
+}
+
+function buildMyteam(face, card, ctx) {
+  const box = h('div', 'k-ovrbox');
+  box.append(h('div', 'k-ovr', ctx.ovrText), h('div', 'k-pos', [card.position, ...(card.alt_positions ?? [])].filter(Boolean).slice(0, 2).join('/')));
+  const gem = h('div', 'k-gemtier');
+  gem.title = card.rarity?.name ?? '';
+  gem.append(h('i'));
+  const plate = h('div', 'k-plate');
+  const [first, last] = splitName(ctx.playerName);
+  const nm = h('div', 'k-nm');
+  nm.append(h('span', 'k-first', first), h('span', `k-last${last.length > 11 ? ' long' : ''}`, last));
+  const side = h('div', 'k-side');
+  side.append(...chips(card).reverse());
+  plate.append(nm, side, bkKeys(card), ctx.foot);
+  face.append(box, gem, bkBadges(card), plate);
+  if (ctx.profile.series?.label) {
+    const s = h('div', 'k-series');
+    s.append(h('span', null, ctx.profile.series.label));
+    face.append(s);
+  }
+}
+
 /**
  * Desenha uma carta.
- * @param {object} card  formato de server/cards/view.js (ou amostra de raridade com specimen=true)
- * @param {object} profile perfil resolvido da raridade
- * @param {{size?: number, enter?: boolean}} opts
+ * @param {object} card  formato de server/cards/view.js (ou amostra com specimen=true)
+ * @param {object} profile perfil resolvido (cores, fundo, template, deco, série, efeitos)
+ * @param {{size?: number, enter?: boolean, template?: string, still?: boolean}} opts
  */
-export function renderCard(card, profile, { size = 220, enter = false } = {}) {
+export function renderCard(card, profile, { size = 220, enter = false, template = null, still = false } = {}) {
   const sport = card.sport;
+  const tpl = templateFor(sport, profile, template);
   const el = h('article', `kcard ${sport === 'football' ? 'fb' : 'bk'}`);
   el.style.setProperty('--w', `${size}px`);
+  el.dataset.tpl = tpl;
   el.dataset.rarity = card.rarity?.id ?? '';
   if (card.id) el.dataset.id = card.id;
+  if (still) el.classList.add('still');
   applyProfile(el, profile);
+  if (profile.deco) el.dataset.deco = profile.deco;
+  if (profile.finish) el.dataset.finish = profile.finish;
+  if (profile.series?.motif) { el.dataset.motif = profile.series.motif; el.style.setProperty('--sx', profile.series.accent ?? 'var(--c3)'); }
   if (profile.photoFilter && profile.photoFilter !== 'none') el.style.setProperty('--photo-filter', profile.photoFilter);
   if (enter && profile.enterAnimation) el.classList.add(`enter-${profile.enterAnimation}`);
 
   const edge = h('div', 'k-edge');
   const face = h('div', 'k-face');
-  face.append(h('div', 'k-bg'), h('div', 'k-light'), photoLayer(card, sport), h('div', 'k-tint'), h('div', 'k-shade'));
-  const shine = h('div', 'k-shine');
+  const bg = h('div', 'k-bg');
+  // na moldura de gema o material fica na própria moldura; a face é o "palco" da foto
+  if (tpl === 'myteam') { edge.append(bg); face.append(h('div', 'k-stage')); } else face.append(bg);
+  face.append(h('div', 'k-light'), h('div', 'k-deco'), photoLayer(card, sport), h('div', 'k-tint'), h('div', 'k-shade'));
   el.append(edge, face);
 
   const playerName = card.specimen ? 'Amostra do visual' : card.player?.name ?? card.player_name ?? '';
-  const ovrText = card.overall == null ? '—' : String(card.overall);
   const foot = h('div', 'k-foot');
   foot.append(h('span', 'k-rarity', card.rarity?.name ?? ''));
-  if (!card.specimen && card.origin) {
+  if (card.specimen) foot.append(h('span', 'k-origin', 'Amostra'));
+  else if (card.origin) {
     const o = h('span', 'k-origin', ORIGIN_TAG[card.origin] ?? card.origin);
     o.dataset.o = card.origin;
     o.title = card.origin_info?.label ?? '';
     foot.append(o);
   }
-
-  if (sport === 'football') {
-    const top = h('div', 'k-top');
-    top.append(h('div', 'k-ovr', ovrText), h('div', 'k-pos', card.position ?? ''), h('div', 'k-divider'));
-    if (card.nation?.iso3) { const n = h('div', 'k-chip', card.nation.iso3); n.title = card.nation.name; top.append(n); }
-    if (card.team?.abbr) {
-      const t = h('div', 'k-chip team', card.team.abbr);
-      t.title = card.team.name;
-      t.style.setProperty('--team-h', hueOf(card.team.id));
-      top.append(t);
-    } else if (card.league?.abbr) { const l = h('div', 'k-chip', card.league.abbr); l.title = card.league.name; top.append(l); }
-    const name = h('div', nameClass(playerName));
-    name.append(h('span', null, playerName));
-    const stats = h('div', 'k-stats');
-    const set = card.position === 'GOL' ? FB_LABELS.goalkeeper : FB_LABELS.outfield;
-    for (const [key, label] of set) {
-      const v = card.attributes?.[key];
-      const s = h('div', `k-stat${Number.isFinite(v) ? '' : ' na'}`);
-      s.append(h('b', null, Number.isFinite(v) ? String(v) : '—'), h('span', null, label));
-      stats.append(s);
-    }
-    face.append(top, name, stats, foot);
-  } else {
-    const ribbon = h('div', 'k-ribbon');
-    ribbon.append(h('span', null, card.rarity?.name ?? ''));
-    const hex = h('div', 'k-hex');
-    hex.append(h('div', 'k-ovr', ovrText));
-    const band = h('div', 'k-band');
-    const name = h('div', nameClass(playerName));
-    name.append(h('span', null, playerName));
-    const meta = h('div', 'k-meta');
-    meta.append(h('div', 'k-pos', [card.position, ...(card.alt_positions ?? [])].filter(Boolean).join('/')));
-    if (card.team?.abbr) {
-      const t = h('div', 'k-chip team', card.team.abbr);
-      t.title = card.team.name;
-      t.style.setProperty('--team-h', hueOf(card.team.id));
-      meta.append(t);
-    }
-    if (card.nation?.iso3) { const n = h('div', 'k-chip', card.nation.iso3); n.title = card.nation.name; meta.append(n); }
-    const badges = h('div', 'k-badges');
-    const top = [...(card.badges ?? [])].sort((a, b) => (LEVEL_RANK[b.level] ?? 0) - (LEVEL_RANK[a.level] ?? 0)).slice(0, 5);
-    for (const b of top) { const g = h('i', 'k-gem'); g.dataset.l = b.level; g.title = `${b.name} (${b.level_name ?? b.level})`; badges.append(g); }
-    const keys = h('div', 'k-keys');
-    for (const [abbr, label, ks] of BK_GROUPS.slice(0, 4)) {
-      const v = card.specimen ? null : groupValue(card.attributes, ks);
-      const k = h('div', `k-key${v == null ? ' na' : ''}`);
-      k.title = label;
-      k.append(h('b', null, v == null ? '—' : String(v)), h('span', null, abbr));
-      keys.append(k);
-    }
-    face.append(ribbon, band, hex, name, meta, badges, keys, foot);
-  }
+  TEMPLATES[tpl].build(face, card, { playerName, ovrText: card.overall == null ? '—' : String(card.overall), foot, profile });
   if (card.image?.url) {
     face.append(h('div', 'k-credit', `Foto: ${card.image.author ?? 'autor desconhecido'} · ${card.image.license ?? ''} · Commons`));
   }
-  face.append(shine);
+  face.append(h('div', 'k-shine'));
   return el;
 }
 

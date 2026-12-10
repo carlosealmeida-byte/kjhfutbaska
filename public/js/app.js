@@ -50,16 +50,6 @@ const errorBox = (e) => el('div', { class: 'msg err' }, e.status === 403 ? 'Esta
 async function rarities(sport) { return (cache.rarities[sport] ??= await api(`/api/${sport}/rarities`)); }
 async function attributes(sport) { return (cache.attributes[sport] ??= await api(`/api/${sport}/attributes`)); }
 async function leagues(sport) { return (cache.leagues[sport] ??= await api(`/api/${sport}/leagues`)); }
-function rarityRange(r) {
-  if (r.ovr_reference != null) return `ref. ${r.ovr_reference}`;
-  if (r.ovr_min != null && r.ovr_max != null) return `${r.ovr_min}–${r.ovr_max}`;
-  return r.category ? { base: 'base', legend: 'lenda', performance: 'desempenho', event: 'evento' }[r.category] ?? r.category : '';
-}
-/** Amostra do visual de uma raridade: sem jogador, overall de referência do catálogo. */
-function specimenOf(sport, r) {
-  const ovr = r.ovr_reference ?? (r.ovr_min > 1 ? r.ovr_min : r.ovr_max) ?? null;
-  return { specimen: true, sport, rarity: r, overall: ovr != null ? Math.min(99, ovr) : null, position: sport === 'football' ? 'ATA' : 'PG' };
-}
 function attrNames(cat) {
   const out = {};
   for (const set of Object.values(cat.attribute_sets)) for (const a of set) out[a.key] = a.name;
@@ -159,63 +149,160 @@ async function cardsView(sport, params) {
   await load();
 }
 
-async function raritiesView(sport) {
-  frame(sport, 'raridades');
-  const rars = await rarities(sport);
-  const groups = sport === 'football'
-    ? [['base', 'Base'], ['legend', 'Lendas'], ['performance', 'Desempenho'], ['event', 'Eventos']].map(([k, t]) => [t, rars.filter((r) => (r.category ?? 'event') === k)])
-    : [['Tiers (do menor ao maior)', [...rars].sort((a, b) => (a.tier_order ?? 99) - (b.tier_order ?? 99))]];
-  const known = new Set(groups.flatMap(([, list]) => list.map((r) => r.id)));
-  const rest = rars.filter((r) => !known.has(r.id));
-  if (rest.length) groups.push(['Criadas por você', rest]);
-  const wrap = el('div', {}, el('p', { class: 'muted' }, `${rars.length} raridades. As cartas abaixo são amostras do visual (sem jogador). Clique para ver a vitrine com efeitos.`));
-  for (const [title, list] of groups) {
-    if (!list.length) continue;
-    const grid = el('div', { class: 'card-grid', style: '--cw:170px' });
-    for (const r of list) {
-      const prof = profiles.for(r);
-      const card = renderCard(specimenOf(sport, r), prof, { size: 170 });
-      grid.append(el('button', { class: 'rarity-cell', 'data-rarity': r.id, onclick: () => showcase(sport, r) }, card,
-        el('span', { class: 'cap small muted' }, el('b', {}, r.name), `${rarityRange(r)} · ${prof.background}${prof.own ? '' : ' (perfil padrão do material)'}`)));
-    }
-    cleanup.push(attachTilt(grid));
-    wrap.append(el('section', { class: 'gallery-group' }, el('h2', {}, title), grid));
-  }
-  $view.replaceChildren(wrap);
+// ---------------------------------------------------------------- galeria de estilos
+const CAT_NAME = { base: 'Base', legend: 'Lendas', performance: 'Desempenho e recompensas', event: 'Eventos e promoções', tier: 'Tiers (do menor ao maior)', serie: 'Séries e estilos especiais', custom: 'Criadas por você' };
+const KIND_LABEL = { raridade: 'Raridade', lenda: 'Lenda', promocao: 'Promoção', tier: 'Tier', estilo: 'Estilo especial', serie: 'Série', criada: 'Criada por você' };
+const STATUS_LABEL = { jogavel: 'Jogável', so_galeria: 'Só galeria' };
+const FX_NAME = { rare: 'filetes raros', shards: 'estilhaços', burst: 'explosão', ornate: 'ornamentos', laurel: 'louros', inlay: 'incrustação', rays: 'raios de luz',
+  crown: 'coroa', corners: 'cantoneiras', stars: 'estrelas', split: 'dividida', vintage: 'retrô', numbers: 'número', tech: 'tecnológica', ribbons: 'fitas',
+  waves: 'ondas', flames: 'chamas', bolts: 'raios elétricos', wings: 'asas', globe: 'globo', roots: 'raízes', none: 'sem acabamento' };
+async function styleCatalog(sport) { return (cache.styles ??= {})[sport] ??= await api(`/api/${sport}/styles`); }
+
+function styleProfile(st) {
+  return profiles.for({ id: st.profile, visual: st.rarity?.visual });
+}
+/** Amostra: sem jogador, overall e atributos de exemplo (marcada "Amostra" na carta). */
+function sampleOf(sport, st) {
+  const r = st.rarity ?? {};
+  const base = r.ovr_reference ?? (r.ovr_min > 1 ? r.ovr_min : r.ovr_max) ?? (sport === 'football' ? 88 : 92);
+  const ovr = Math.min(99, base);
+  const c = (v) => Math.max(20, Math.min(99, v));
+  const attributes = sport === 'football'
+    ? { pace: c(ovr + 3), shooting: c(ovr - 2), passing: c(ovr - 5), dribbling: c(ovr + 1), defending: c(ovr - 32), physical: c(ovr - 8) }
+    : Object.fromEntries(BK_GROUPS.flatMap(([, , ks], i) => ks.map((k, j) => [k, c(ovr - 4 + ((i * 3 + j) % 7) - 3)])));
+  return { specimen: true, sport, rarity: { ...r, id: r.id ?? st.id, name: st.name }, overall: ovr, position: sport === 'football' ? 'ATA' : 'SF', alt_positions: sport === 'football' ? [] : ['PF'], attributes };
+}
+function effectText(st, prof) {
+  const parts = [prof.background];
+  if (prof.deco) parts.push(FX_NAME[prof.deco] ?? prof.deco);
+  if (prof.series?.motif) parts.push(`série: ${prof.series.motif}`);
+  return parts.join(' · ');
 }
 
-function showcase(sport, r) {
-  const prof = profiles.for(r);
-  const card = renderCard(specimenOf(sport, r), prof, { size: 300, enter: true });
-  card.classList.add('live');
-  const stage = el('div', { class: 'stage' });
-  const close = () => { fx.stop(); ov.remove(); document.removeEventListener('keydown', onKey); };
-  const replay = () => {
-    card.classList.remove(`enter-${prof.enterAnimation}`);
-    void card.offsetWidth;
-    card.classList.add(`enter-${prof.enterAnimation}`);
-    const b = card.getBoundingClientRect();
-    fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height });
+async function raritiesView(sport, params = new URLSearchParams()) {
+  frame(sport, 'raridades');
+  const cat = await styleCatalog(sport);
+  const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
+  const f = { cat: params.get('cat') ?? '', tier: params.get('tier') ?? '', serie: params.get('serie') ?? '', ed: params.get('ed') ?? '', tipo: params.get('tipo') ?? '' };
+  const setF = (k, v) => { f[k] = v; const q = new URLSearchParams(Object.entries(f).filter(([, x]) => x)); history.replaceState(null, '', `#/${SLUG[sport]}/raridades${q.size ? `?${q}` : ''}`); draw(); };
+  const opts = (list) => list.map(([v, t]) => el('option', { value: v }, t));
+  const sel = (key, label, list) => {
+    const s = el('select', { name: key, onchange: (e) => setF(key, e.target.value) }, el('option', { value: '' }, `${label}: todas`), ...opts(list));
+    s.value = f[key];
+    return el('label', {}, s);
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replay(); } };
+  const cats = [...new Set(cat.styles.map((s) => s.category))];
+  const tiers = sport === 'basketball'
+    ? [...new Map(cat.styles.filter((s) => s.tier != null).sort((a, b) => a.tier - b.tier).map((s) => [String(s.tier), s.rarity?.name ?? s.name])).entries()]
+    : [...new Map(cat.styles.filter((s) => s.rarity).map((s) => [s.rarity.id, s.rarity.name])).entries()];
+  const series = cat.styles.filter((s) => ['promocao', 'serie', 'estilo'].includes(s.kind)).map((s) => [s.id, s.name]);
+  const filters = el('div', { class: 'filters' },
+    sel('cat', 'Categoria', cats.map((c) => [c, CAT_NAME[c] ?? c])),
+    sel('tier', sport === 'basketball' ? 'Tier' : 'Raridade', tiers),
+    sel('serie', 'Série/promoção', series),
+    sel('ed', 'Edição', cat.editions.map((e) => [e.id, e.game])),
+    sel('tipo', 'Tipo', [...Object.entries(KIND_LABEL), ...Object.entries(STATUS_LABEL)]));
+  const count = el('p', { class: 'muted' });
+  const body = el('div');
+  $view.replaceChildren(el('div', {}, el('p', { class: 'muted' },
+    sport === 'football'
+      ? 'Biblioteca de cartas do futebol: linguagem de carta de futebol colecionável, desenho próprio do KJH. Cada modelo indica o conceito de referência e a fonte.'
+      : 'Biblioteca de cartas do basquete: tier (gema) separado de série e template. Desenho próprio do KJH; cada modelo indica a referência e a fonte.'),
+  filters, count, body));
+
+  function draw() {
+    for (const c of cleanup.splice(0)) c();
+    const list = cat.styles.filter((s) => (!f.cat || s.category === f.cat)
+      && (!f.tier || (sport === 'basketball' ? String(s.tier) === f.tier : s.rarity?.id === f.tier))
+      && (!f.serie || s.id === f.serie) && (!f.ed || s.editions.includes(f.ed))
+      && (!f.tipo || s.kind === f.tipo || s.status === f.tipo));
+    count.textContent = `${list.length} de ${cat.styles.length} modelos. As cartas são amostras do visual (sem jogador real). Clique para ampliar.`;
+    const groups = cats.map((c) => [c, list.filter((s) => s.category === c)]).filter(([, l]) => l.length);
+    body.replaceChildren(...groups.map(([c, l]) => {
+      const grid = el('div', { class: 'card-grid', style: '--cw:170px' });
+      for (const st of l) {
+        const prof = styleProfile(st);
+        const card = renderCard(sampleOf(sport, st), prof, { size: 170 });
+        const eds = st.editions.map((e) => ed[e]?.game.replace(/^EA SPORTS /, '') ?? e).join(', ');
+        grid.append(el('button', { class: 'rarity-cell', 'data-rarity': st.id, 'data-style': st.id, onclick: () => showcase(sport, st, cat) }, card,
+          el('span', { class: 'cap small muted' }, el('b', {}, st.name),
+            `${KIND_LABEL[st.kind] ?? st.kind}${st.reference?.concept ? ` · ref. ${st.reference.concept}` : ''}`,
+            el('span', { class: 'cap-line' }, eds || 'edição não registrada'),
+            el('span', { class: 'cap-line' }, `${effectText(st, prof)} · `, el('i', { class: `tag ${st.status}` }, STATUS_LABEL[st.status])))));
+      }
+      cleanup.push(attachTilt(grid));
+      return el('section', { class: 'gallery-group' }, el('h2', {}, CAT_NAME[c] ?? c), grid);
+    }));
+  }
+  draw();
+}
+
+function showcase(sport, st, cat) {
+  const prof = styleProfile(st);
+  const sample = sampleOf(sport, st);
+  const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
+  const tplName = Object.fromEntries(cat.templates.map((t) => [t.id, t.name]));
+  let tpl = prof.template ?? st.template ?? st.options[0];
+  let still = false;
+  let other = null;
+  const stage = el('div', { class: 'stage' });
+  const cards = el('div', { class: 'stage-cards' });
+  const draw = () => {
+    const main = renderCard(sample, prof, { size: 300, enter: !still, template: tpl, still });
+    main.classList.add('live');
+    const list = [main];
+    if (other) {
+      const op = styleProfile(other);
+      const c2 = renderCard(sampleOf(sport, other), op, { size: 300, still });
+      c2.classList.add('live');
+      list.push(c2);
+    }
+    cards.replaceChildren(...list.map((c, i) => el('figure', {}, c, el('figcaption', { class: 'small muted' }, i ? other.name : `${st.name} · ${tplName[tpl] ?? tpl}`))));
+    return main;
+  };
+  const close = () => { fx.stop(); ov.remove(); document.removeEventListener('keydown', onKey); };
+  const reveal = () => {
+    still = false; stillBtn.textContent = 'Ver estática';
+    const card = draw();
+    requestAnimationFrame(() => {
+      const b = card.getBoundingClientRect();
+      fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height });
+      fx.emit({ ...prof.particles, count: Math.round((prof.particles?.count ?? 0) / 3) }, { x: b.left, y: b.top, w: b.width, h: b.height });
+    });
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } };
+  const stillBtn = el('button', { class: 'btn ghost', onclick: () => { still = !still; stillBtn.textContent = still ? 'Ver animada' : 'Ver estática'; if (still) fx.stop(); draw(); } }, 'Ver estática');
+  const optBtns = el('div', { class: 'row opts' }, ...st.options.map((t) => el('button', {
+    class: `btn ghost${t === tpl ? ' on' : ''}`, 'data-tpl': t,
+    onclick: (e) => { tpl = t; for (const b of optBtns.children) b.classList.toggle('on', b === e.currentTarget); draw(); },
+  }, tplName[t] ?? t)));
+  const cmp = el('select', { onchange: (e) => { other = cat.styles.find((x) => x.id === e.target.value) ?? null; draw(); } },
+    el('option', { value: '' }, 'Comparar com…'), ...cat.styles.filter((x) => x.id !== st.id).map((x) => el('option', { value: x.id }, x.name)));
+  const r = st.reference;
   const info = el('div', { class: 'info panel' },
-    el('h2', {}, r.name), el('p', { class: 'muted' }, `${SPORT_NAME[sport]} · ${rarityRange(r)}`),
-    r.description ? el('p', {}, r.description) : null,
-    el('p', { class: 'small' }, `Padrão: ${prof.background} · entrada: ${prof.enterAnimation} · partículas: ${prof.particles?.shape} · intensidade ${prof.intensity}/5`),
+    el('h2', {}, st.name),
+    el('p', { class: 'muted' }, [SPORT_NAME[sport], CAT_NAME[st.category] ?? st.category, KIND_LABEL[st.kind] ?? st.kind, STATUS_LABEL[st.status]].join(' · ')),
+    el('table', { class: 'kv small' },
+      st.tier != null ? el('tr', {}, el('th', {}, 'Tier'), el('td', {}, `${st.tier}${st.rarity ? ` — ${st.rarity.name}` : ''}`)) : null,
+      st.rarity_id ? el('tr', {}, el('th', {}, 'Raridade jogável'), el('td', {}, st.rarity?.name ?? st.rarity_id)) : el('tr', {}, el('th', {}, 'Raridade jogável'), el('td', {}, 'não (só galeria)')),
+      el('tr', {}, el('th', {}, 'Edições'), el('td', {}, st.editions.map((e) => `${ed[e]?.game ?? e} (${ed[e]?.season ?? '?'})`).join(', ') || 'não registrada')),
+      el('tr', {}, el('th', {}, 'Template'), el('td', {}, tplName[tpl] ?? tpl)),
+      el('tr', {}, el('th', {}, 'Efeitos'), el('td', {}, `${effectText(st, prof)} · entrada ${prof.enterAnimation} · partículas ${prof.particles?.shape ?? '—'} · intensidade ${prof.intensity}/5`))),
+    r ? el('div', { class: 'small' }, el('p', {}, el('b', {}, 'Referência: '), `${r.concept} (${r.game}). `, r.evidence),
+      r.note ? el('p', { class: 'muted' }, r.note) : null,
+      r.sources.length ? el('ul', { class: 'src' }, r.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title) : s.title, ` — ${s.type}`))) : null,
+      el('p', { class: 'muted' }, 'Desenho próprio do KJH: nenhuma arte, logotipo ou imagem da referência é usada.')) : el('p', { class: 'small muted' }, 'Raridade criada por você, sem referência externa.'),
+    el('p', { class: 'small' }, el('b', {}, 'Opções de desenho')), optBtns,
+    el('div', { class: 'row' }, el('button', { class: 'btn', onclick: reveal }, 'Testar revelação'), stillBtn, cmp),
     el('div', { class: 'row' },
-      el('button', { class: 'btn', onclick: replay }, 'Rever entrada'),
-      el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas?rarity=${encodeURIComponent(r.id)}`, onclick: close }, 'Ver cartas desta raridade'),
+      st.rarity_id ? el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas?rarity=${encodeURIComponent(st.rarity_id)}`, onclick: close }, 'Ver cartas desta raridade') : null,
       el('button', { class: 'btn ghost', onclick: close }, 'Fechar')));
-  stage.append(card, info);
-  const ov = el('div', { class: 'showcase', role: 'dialog', 'aria-label': `Vitrine ${r.name}`, onclick: (e) => { if (e.target === ov) close(); } }, stage);
+  stage.append(cards, info);
+  const ov = el('div', { class: 'showcase', role: 'dialog', 'aria-label': `Vitrine ${st.name}`, onclick: (e) => { if (e.target === ov) close(); } }, stage);
   document.body.append(ov);
   document.addEventListener('keydown', onKey);
   cleanup.push(attachTilt(stage));
-  requestAnimationFrame(() => {
-    const b = card.getBoundingClientRect();
-    fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height });
-    fx.emit({ ...prof.particles, count: Math.round((prof.particles?.count ?? 0) / 3) }, { x: b.left, y: b.top, w: b.width, h: b.height });
-  });
+  reveal();
   cleanup.push(close);
 }
 
@@ -477,7 +564,7 @@ async function route() {
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];
       const tab = parts[1] ?? 'cartas';
-      if (tab === 'raridades') await raritiesView(sport);
+      if (tab === 'raridades') await raritiesView(sport, params);
       else if (tab === 'importar') await importView(sport);
       else if (tab === 'revisao') await reviewView(sport, params);
       else await cardsView(sport, params);

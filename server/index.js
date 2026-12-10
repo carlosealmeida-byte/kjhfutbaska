@@ -17,6 +17,7 @@ import { importCards, createManualCard, resolveReview } from './cards/import.js'
 import { applyPromotion } from './cards/promotions.js';
 import { cardViewer } from './cards/view.js';
 import { attributeCatalog } from './db/catalog.js';
+import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 
 const SPORTS = new Set(['football', 'basketball']);
@@ -234,6 +235,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (parts[2] === 'teams') return send(res, 200, repos.players.listTeams(sport));
       if (parts[2] === 'evolutions') return send(res, 200, repos.evolutions.list(sport));
       if (parts[2] === 'attributes') return send(res, 200, attributeCatalog()[sport]);
+      if (parts[2] === 'styles') return send(res, 200, stylesFor(sport, repos));
       if (parts[2] === 'leagues') return send(res, 200, db.all('SELECT id, name, short_name FROM leagues WHERE sport = ? ORDER BY name', [sport]));
       if (parts[2] === 'cards') {
         const q = url.searchParams;

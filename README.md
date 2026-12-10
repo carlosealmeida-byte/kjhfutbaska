@@ -32,7 +32,7 @@ npm start
 Abra `http://localhost:7777` no navegador. As telas disponíveis são:
 - Escolha do esporte.
 - **Cartas:** busca e filtros.
-- **Raridades:** galeria das 58, com vitrine animada.
+- **Galeria de estilos:** 90 modelos (futebol no estilo do gênero FC, basquete no estilo do gênero MyTEAM, desenhos próprios em CSS), com filtros, vitrine ampliada, opções de desenho, comparação e a referência de cada um.
 - Detalhe da carta, com a origem do dado e o crédito da foto.
 - **Importar / cadastrar:** CSV/JSON e cadastro manual.
 - **Revisão:** linhas da importação que precisam de confirmação.
@@ -44,7 +44,7 @@ Requer o Playwright com Chromium (`npm i -D playwright` e `npx playwright instal
 ```bash
 npm run test:visual
 ```
-O comando captura as 58 raridades, mede o fps com 200 cartas e testa pela interface a importação, a revisão e o cadastro. As capturas e o `report.json` ficam em `artifacts/visual/`.
+O comando captura os 90 modelos da galeria, mede o fps com 200 cartas e testa pela interface a importação, a revisão e o cadastro. As capturas e o `report.json` ficam em `artifacts/visual/`.
 
 ### Atualizar jogadores e fotos
 Precisa de internet. As fontes são gratuitas e o importador respeita um intervalo entre requisições, então a atualização completa do futebol leva alguns minutos.

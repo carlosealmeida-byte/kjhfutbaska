@@ -71,7 +71,7 @@ Fora desta fase (registrado no status): imagem da carta importada (não importam
 Entregas: componente de carta com materiais por raridade e tier (metal, holográfico, gema, cósmico, pixel, magma, pérola, kintsugi...), efeitos (brilho que segue o mouse, partículas, animação de entrada), foto integrada à composição (máscara, duotone, camadas; avaliar remoção de fundo offline — ver [PACK_OPENING_SPEC.md §5.3](PACK_OPENING_SPEC.md)), fallback sem foto, crédito da imagem, layouts distintos para futebol e basquete. Perfis de efeito por raridade (`reveal-profiles.json`) usados depois pela abertura de pacotes. Tela de seleção de esporte. Galeria de raridades.
 
 Critérios:
-- [x] Todas as 58 raridades/tiers com visual próprio (capturas por teste Playwright). *`npm run test:visual`: 58 capturas, 58 perfis próprios, nenhuma imagem idêntica.*
+- [x] Todas as 58 raridades/tiers com visual próprio (capturas por teste Playwright). *`npm run test:visual`: 58 capturas, 58 perfis próprios, nenhuma imagem idêntica. Depois da Fase 4, a galeria passou a 90 modelos (catálogo `card-styles.json`), também capturados sem duplicatas.*
 - [ ] 60 fps na coleção com 200 cartas (medição). *Medido sem GPU (SwiftShader): 60 parado, 59–60 com mouse, 49–56 rolando uma tela por vez. Refazer no Windows com GPU.*
 - [x] Nenhum arquivo gráfico de terceiros. *Teste: `public/` só com html/css/js/json/svg próprios, sem fontes ou imagens externas; fotos só do Commons com crédito.*
 

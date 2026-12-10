@@ -63,41 +63,58 @@ async function main() {
   };
 
   try {
-    // ---- 1. galeria: uma captura por raridade
+    // ---- 1. galeria: uma captura por modelo (raridade, tier, promoção ou série)
     const hashes = new Map();
     let total = 0;
+    let expected = 0;
     for (const [sport, slug] of [['football', 'futebol'], ['basketball', 'basquete']]) {
       await go(`#/${slug}/raridades`);
+      expected += await page.evaluate(async (s) => (await (await fetch(`/api/${s}/styles`)).json()).styles.length, sport);
       await page.addStyleTag({ content: '*{animation-play-state:paused !important}' });
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(OUT, `gallery-${sport}.png`), fullPage: true });
-      const cells = await page.$$('.rarity-cell[data-rarity]');
+      const cells = await page.$$('.rarity-cell[data-style]');
       for (const cell of cells) {
-        const id = await cell.getAttribute('data-rarity');
-        const cap = await cell.$eval('.cap', (n) => n.textContent);
+        const id = await cell.getAttribute('data-style');
         const file = path.join(OUT, 'rarities', `${id}.png`);
         const card = await cell.$('.kcard');
         await card.scrollIntoViewIfNeeded();
         const png = await card.screenshot({ path: file });
         const h = crypto.createHash('sha1').update(png).digest('hex');
-        report.rarities[id] = { sport, own_profile: !cap.includes('perfil padrão'), sha1: h };
+        report.rarities[id] = { sport, template: await card.getAttribute('data-tpl'), sha1: h };
         hashes.set(h, [...(hashes.get(h) ?? []), id]);
         total++;
       }
     }
-    const missingProfile = Object.entries(report.rarities).filter(([, r]) => !r.own_profile).map(([id]) => id);
     const dupes = [...hashes.values()].filter((ids) => ids.length > 1);
-    check('58 raridades/tiers capturadas', total === 58, `${total} capturas`);
-    check('toda raridade tem perfil visual próprio', !missingProfile.length, missingProfile.length ? missingProfile : null);
-    check('nenhuma raridade com visual idêntico a outra', !dupes.length, dupes.length ? dupes : null);
+    const wrongTpl = Object.entries(report.rarities)
+      .filter(([, r]) => !(r.sport === 'football' ? r.template?.startsWith('fut') : r.template?.startsWith('myteam'))).map(([id]) => id);
+    check('todos os modelos da galeria capturados', total === expected && total >= 90, `${total} de ${expected}`);
+    check('nenhum modelo com visual idêntico a outro', !dupes.length, dupes.length ? dupes : null);
+    check('futebol usa template de futebol e basquete o de basquete', !wrongTpl.length, wrongTpl.length ? wrongTpl : null);
 
-    // ---- 2. vitrine com efeitos (GOAT e Ídolo)
+    // filtros da galeria
+    await go('#/basquete/raridades?tipo=serie');
+    check('filtro por tipo (séries do basquete)', (await page.$$('.rarity-cell')).length === 12);
+    await go('#/futebol/raridades?ed=fc26');
+    const fc26 = await page.$$eval('.rarity-cell', (x) => x.length);
+    check('filtro por edição (FC 26)', fc26 > 0 && fc26 < 62, `${fc26}`);
+
+    // ---- 2. vitrine: efeitos, opções de desenho, comparação e versão estática
     for (const [slug, id] of [['basquete', 'bk_t16_goat'], ['futebol', 'fb_idolo']]) {
       await go(`#/${slug}/raridades`);
-      await page.click(`.rarity-cell[data-rarity="${id}"]`);
+      await page.click(`.rarity-cell[data-style="${id}"]`);
       await page.waitForSelector('.showcase .kcard');
       await page.waitForTimeout(1100);
       await page.screenshot({ path: path.join(OUT, `showcase-${id}.png`) });
+      await (await page.$$('.showcase .opts button'))[1].click();
+      const tpl2 = await page.getAttribute('.showcase .stage-cards .kcard', 'data-tpl');
+      await page.selectOption('.showcase select', { index: 1 });
+      const n = await page.$$eval('.showcase .stage-cards .kcard', (x) => x.length);
+      await page.click('.showcase button:has-text("Ver estática")');
+      const still = await page.$eval('.showcase .stage-cards .kcard', (c) => c.classList.contains('still'));
+      check(`vitrine ${id}: opção de desenho, comparação e versão estática`,
+        tpl2 === (id.startsWith('fb') ? 'fut-arc' : 'myteam-plate') && n === 2 && still, { tpl2, n, still });
       await page.keyboard.press('Escape');
       check(`vitrine ${id} abre e fecha com Esc`, (await page.$('.showcase')) === null);
     }

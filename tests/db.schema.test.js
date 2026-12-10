@@ -34,11 +34,11 @@ test('migrations são idempotentes', async () => {
   db.close();
 });
 
-test('catálogo: 42 raridades de futebol e 16 tiers de basquete em ordem', async () => {
+test('catálogo: 43 raridades de futebol e 16 tiers de basquete em ordem', async () => {
   const { db, repos } = await memoryDb();
   const fb = repos.catalog.listRarities('football');
   const bk = repos.catalog.listRarities('basketball');
-  assert.equal(fb.length, 42);
+  assert.equal(fb.length, 43);
   assert.deepEqual(new Set(fb.map((r) => r.category)), new Set(['base', 'legend', 'performance', 'event']));
   assert.equal(bk.length, 16);
   assert.deepEqual(bk.map((t) => t.tier_order), [...Array(16)].map((_, i) => i + 1));

@@ -106,14 +106,18 @@
    "primaryColor": "#9a6640",
    "secondaryColor": "#4d2f1b",
    "accentColor": "#e7ac7a",
-   "textColor": "#fff4ea"
+   "textColor": "#fff4ea",
+   "template": "fut",
+   "deco": "rare"
   },
   "fb_prata": {
    "extends": "_metal",
    "primaryColor": "#aab3bf",
    "secondaryColor": "#5d6672",
    "accentColor": "#f1f4f8",
-   "textColor": "#10151c"
+   "textColor": "#10151c",
+   "template": "fut",
+   "deco": "rare"
   },
   "fb_ouro": {
    "extends": "_metal",
@@ -126,7 +130,9 @@
     "count": 12,
     "color": "#fff0b3"
    },
-   "intensity": 2
+   "intensity": 2,
+   "template": "fut",
+   "deco": "rare"
   },
   "fb_holo": {
    "extends": "_special",
@@ -141,7 +147,9 @@
    },
    "intensity": 3,
    "enterAnimation": "flip",
-   "background": "holographic"
+   "background": "holographic",
+   "template": "fut",
+   "deco": "shards"
   },
   "fb_holo_prisma": {
    "extends": "_special",
@@ -156,7 +164,9 @@
    },
    "intensity": 4,
    "enterAnimation": "spin",
-   "background": "prism"
+   "background": "prism",
+   "template": "fut",
+   "deco": "shards"
   },
   "fb_heroi": {
    "extends": "_legend",
@@ -171,7 +181,9 @@
    },
    "intensity": 4,
    "enterAnimation": "slam",
-   "background": "halftone"
+   "background": "halftone",
+   "template": "fut",
+   "deco": "burst"
   },
   "fb_heroi_supremo": {
    "extends": "_legend",
@@ -186,7 +198,9 @@
    },
    "intensity": 5,
    "enterAnimation": "slam",
-   "background": "halftone"
+   "background": "halftone",
+   "template": "fut",
+   "deco": "burst"
   },
   "fb_idolo": {
    "extends": "_legend",
@@ -201,7 +215,9 @@
    },
    "intensity": 4,
    "enterAnimation": "descend",
-   "background": "marble"
+   "background": "marble",
+   "template": "fut",
+   "deco": "ornate"
   },
   "fb_hall_fama": {
    "extends": "_legend",
@@ -216,7 +232,9 @@
    },
    "intensity": 5,
    "enterAnimation": "descend",
-   "background": "marble"
+   "background": "marble",
+   "template": "fut",
+   "deco": "laurel"
   },
   "fb_selecao_rodada": {
    "extends": "_special",
@@ -231,7 +249,9 @@
    },
    "intensity": 3,
    "enterAnimation": "zoom",
-   "background": "carbon"
+   "background": "carbon",
+   "template": "fut",
+   "deco": "inlay"
   },
   "fb_craque_mes": {
    "extends": "_special",
@@ -245,7 +265,9 @@
     "color": "#7fd4ff"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "rays"
   },
   "fb_melhor_campo": {
    "extends": "_special",
@@ -259,7 +281,9 @@
     "color": "#b6ff7a"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "rays"
   },
   "fb_campeoes": {
    "extends": "_special",
@@ -273,7 +297,9 @@
     "color": "#f2c94c"
    },
    "intensity": 4,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "crown"
   },
   "fb_base_solida": {
    "extends": "_metal",
@@ -286,7 +312,9 @@
     "count": 16,
     "color": "#a9c6dd"
    },
-   "intensity": 2
+   "intensity": 2,
+   "template": "fut",
+   "deco": "corners"
   },
   "fb_destaque": {
    "extends": "_special",
@@ -300,7 +328,9 @@
     "color": "#ffe08a"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "stars"
   },
   "fb_duelo": {
    "extends": "_special",
@@ -315,7 +345,9 @@
    },
    "intensity": 3,
    "enterAnimation": "split",
-   "background": "split"
+   "background": "split",
+   "template": "fut",
+   "deco": "split"
   },
   "fb_duelo_vencido": {
    "extends": "_special",
@@ -330,7 +362,9 @@
    },
    "intensity": 4,
    "enterAnimation": "split",
-   "background": "split"
+   "background": "split",
+   "template": "fut",
+   "deco": "split"
   },
   "fb_relembre": {
    "extends": "_special",
@@ -346,7 +380,9 @@
    "intensity": 3,
    "enterAnimation": "fade",
    "background": "sepia",
-   "photoFilter": "sepia(0.65) contrast(1.05)"
+   "photoFilter": "sepia(0.65) contrast(1.05)",
+   "template": "fut",
+   "deco": "vintage"
   },
   "fb_fim_era": {
    "extends": "_special",
@@ -362,7 +398,9 @@
    "intensity": 4,
    "enterAnimation": "fade",
    "background": "sepia",
-   "photoFilter": "grayscale(0.6) sepia(0.35)"
+   "photoFilter": "grayscale(0.6) sepia(0.35)",
+   "template": "fut",
+   "deco": "vintage"
   },
   "fb_recordista": {
    "extends": "_special",
@@ -376,7 +414,9 @@
     "color": "#d6fff6"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "numbers"
   },
   "fb_evolucao": {
    "extends": "_special",
@@ -391,7 +431,9 @@
    },
    "intensity": 3,
    "enterAnimation": "glitch",
-   "background": "circuit"
+   "background": "circuit",
+   "template": "fut",
+   "deco": "tech"
   },
   "fb_heranca": {
    "extends": "_event",
@@ -405,7 +447,9 @@
     "color": "#e8c58a"
    },
    "intensity": 3,
-   "background": "fabric"
+   "background": "fabric",
+   "template": "fut",
+   "deco": "ribbons"
   },
   "fb_rumo_mata_mata": {
    "extends": "_event",
@@ -419,7 +463,9 @@
     "color": "#9dc1ff"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "waves"
   },
   "fb_rumo_final": {
    "extends": "_event",
@@ -433,7 +479,9 @@
     "color": "#ffd36b"
    },
    "intensity": 4,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "waves"
   },
   "fb_noite_continental": {
    "extends": "_event",
@@ -448,7 +496,9 @@
    },
    "intensity": 3,
    "enterAnimation": "rise",
-   "background": "stars"
+   "background": "stars",
+   "template": "fut",
+   "deco": "stars"
   },
   "fb_noite_continental_2": {
    "extends": "_event",
@@ -462,7 +512,9 @@
     "color": "#c9b8ff"
    },
    "intensity": 4,
-   "background": "stars"
+   "background": "stars",
+   "template": "fut",
+   "deco": "stars"
   },
   "fb_noite_continental_3": {
    "extends": "_event",
@@ -476,7 +528,9 @@
     "color": "#ffd1f5"
    },
    "intensity": 4,
-   "background": "stars"
+   "background": "stars",
+   "template": "fut",
+   "deco": "stars"
   },
   "fb_noite_continental_fem": {
    "extends": "_event",
@@ -490,7 +544,9 @@
     "color": "#ffc2e8"
    },
    "intensity": 4,
-   "background": "stars"
+   "background": "stars",
+   "template": "fut",
+   "deco": "stars"
   },
   "fb_noite_terror": {
    "extends": "_event",
@@ -505,7 +561,9 @@
    },
    "intensity": 4,
    "enterAnimation": "glitch",
-   "background": "neon"
+   "background": "neon",
+   "template": "fut",
+   "deco": "flames"
   },
   "fb_tempestade": {
    "extends": "_event",
@@ -520,7 +578,9 @@
    },
    "intensity": 4,
    "enterAnimation": "shake",
-   "background": "lightning"
+   "background": "lightning",
+   "template": "fut",
+   "deco": "bolts"
   },
   "fb_tempestade_idolo": {
    "extends": "_event",
@@ -535,7 +595,9 @@
    },
    "intensity": 5,
    "enterAnimation": "shake",
-   "background": "lightning"
+   "background": "lightning",
+   "template": "fut",
+   "deco": "bolts"
   },
   "fb_pro_ao_vivo": {
    "extends": "_event",
@@ -550,7 +612,9 @@
    },
    "intensity": 3,
    "enterAnimation": "glitch",
-   "background": "neon"
+   "background": "neon",
+   "template": "fut",
+   "deco": "tech"
   },
   "fb_inverno": {
    "extends": "_event",
@@ -565,7 +629,9 @@
    },
    "intensity": 3,
    "enterAnimation": "drop",
-   "background": "ice"
+   "background": "ice",
+   "template": "fut",
+   "deco": "shards"
   },
   "fb_selecao_ano": {
    "extends": "_legend",
@@ -580,7 +646,9 @@
    },
    "intensity": 5,
    "enterAnimation": "descend",
-   "background": "galaxy"
+   "background": "galaxy",
+   "template": "fut",
+   "deco": "ornate"
   },
   "fb_selecao_ano_mencao": {
    "extends": "_event",
@@ -594,7 +662,9 @@
     "color": "#bcd0ff"
    },
    "intensity": 4,
-   "background": "galaxy"
+   "background": "galaxy",
+   "template": "fut",
+   "deco": "corners"
   },
   "fb_selecao_ano_idolo": {
    "extends": "_legend",
@@ -609,7 +679,9 @@
    },
    "intensity": 5,
    "enterAnimation": "descend",
-   "background": "galaxy"
+   "background": "galaxy",
+   "template": "fut",
+   "deco": "laurel"
   },
   "fb_promessas": {
    "extends": "_event",
@@ -623,7 +695,9 @@
     "color": "#b5ffe6"
    },
    "intensity": 3,
-   "background": "aurora"
+   "background": "aurora",
+   "template": "fut",
+   "deco": "rays"
   },
   "fb_fantasia": {
    "extends": "_event",
@@ -637,7 +711,9 @@
     "color": "#ffd8ff"
    },
    "intensity": 3,
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "ribbons"
   },
   "fb_aniversario": {
    "extends": "_event",
@@ -652,7 +728,9 @@
    },
    "intensity": 4,
    "enterAnimation": "pop",
-   "background": "confetti"
+   "background": "confetti",
+   "template": "fut",
+   "deco": "ribbons"
   },
   "fb_selecao_temporada": {
    "extends": "_legend",
@@ -667,7 +745,9 @@
    },
    "intensity": 5,
    "enterAnimation": "descend",
-   "background": "foil"
+   "background": "foil",
+   "template": "fut",
+   "deco": "crown"
   },
   "fb_festival": {
    "extends": "_event",
@@ -682,7 +762,9 @@
    },
    "intensity": 4,
    "enterAnimation": "pop",
-   "background": "confetti"
+   "background": "confetti",
+   "template": "fut",
+   "deco": "ribbons"
   },
   "fb_verao": {
    "extends": "_event",
@@ -697,7 +779,9 @@
    },
    "intensity": 3,
    "enterAnimation": "rise",
-   "background": "tropical"
+   "background": "tropical",
+   "template": "fut",
+   "deco": "waves"
   },
   "bk_t01_ouro": {
    "extends": "_metal",
@@ -710,7 +794,8 @@
     "count": 10,
     "color": "#fff0b3"
    },
-   "intensity": 1
+   "intensity": 1,
+   "template": "myteam"
   },
   "bk_t02_esmeralda": {
    "extends": "_metal",
@@ -724,7 +809,8 @@
     "color": "#9dffcb"
    },
    "intensity": 2,
-   "background": "facets"
+   "background": "facets",
+   "template": "myteam"
   },
   "bk_t03_safira": {
    "extends": "_metal",
@@ -738,7 +824,8 @@
     "color": "#a8c8ff"
    },
    "intensity": 2,
-   "background": "facets"
+   "background": "facets",
+   "template": "myteam"
   },
   "bk_t04_rubi": {
    "extends": "_special",
@@ -755,7 +842,8 @@
    "background": "facets",
    "walkout": {
     "minOverall": 89
-   }
+   },
+   "template": "myteam"
   },
   "bk_t05_ametista": {
    "extends": "_special",
@@ -770,7 +858,8 @@
    },
    "intensity": 3,
    "background": "facets",
-   "walkout": true
+   "walkout": true,
+   "template": "myteam"
   },
   "bk_t06_diamante": {
    "extends": "_tier_high",
@@ -785,7 +874,8 @@
    },
    "intensity": 3,
    "enterAnimation": "spin",
-   "background": "diamond"
+   "background": "diamond",
+   "template": "myteam"
   },
   "bk_t07_diamante_rosa": {
    "extends": "_tier_high",
@@ -800,7 +890,8 @@
    },
    "intensity": 4,
    "enterAnimation": "spin",
-   "background": "diamond"
+   "background": "diamond",
+   "template": "myteam"
   },
   "bk_t08_nebulosa": {
    "extends": "_tier_high",
@@ -815,7 +906,8 @@
    },
    "intensity": 4,
    "enterAnimation": "zoom",
-   "background": "galaxy"
+   "background": "galaxy",
+   "template": "myteam"
   },
   "bk_t09_antimateria": {
    "extends": "_tier_high",
@@ -830,7 +922,8 @@
    },
    "intensity": 4,
    "enterAnimation": "glitch",
-   "background": "void"
+   "background": "void",
+   "template": "myteam"
   },
   "bk_t10_pixel": {
    "extends": "_tier_high",
@@ -845,7 +938,8 @@
    },
    "intensity": 4,
    "enterAnimation": "glitch",
-   "background": "pixel"
+   "background": "pixel",
+   "template": "myteam"
   },
   "bk_t11_magma": {
    "extends": "_tier_high",
@@ -860,7 +954,8 @@
    },
    "intensity": 4,
    "enterAnimation": "rise",
-   "background": "lava"
+   "background": "lava",
+   "template": "myteam"
   },
   "bk_t12_perola": {
    "extends": "_tier_high",
@@ -875,7 +970,8 @@
    },
    "intensity": 4,
    "enterAnimation": "fade",
-   "background": "pearl"
+   "background": "pearl",
+   "template": "myteam"
   },
   "bk_t13_gama": {
    "extends": "_tier_high",
@@ -890,7 +986,8 @@
    },
    "intensity": 5,
    "enterAnimation": "zoom",
-   "background": "energy"
+   "background": "energy",
+   "template": "myteam"
   },
   "bk_t14_kintsugi": {
    "extends": "_tier_high",
@@ -905,7 +1002,8 @@
    },
    "intensity": 5,
    "enterAnimation": "descend",
-   "background": "cracks"
+   "background": "cracks",
+   "template": "myteam"
   },
   "bk_t15_invicto": {
    "extends": "_tier_high",
@@ -920,7 +1018,8 @@
    },
    "intensity": 5,
    "enterAnimation": "spin",
-   "background": "prism"
+   "background": "prism",
+   "template": "myteam"
   },
   "bk_t16_goat": {
    "extends": "_tier_high",
@@ -946,6 +1045,524 @@
    "glow": {
     "radius": 34,
     "pulse": true
+   },
+   "template": "myteam"
+  },
+  "fb_rumo_gloria": {
+   "extends": "_event",
+   "background": "foil",
+   "template": "fut",
+   "deco": "rays",
+   "primaryColor": "#0f6b5c",
+   "secondaryColor": "#062b2a",
+   "accentColor": "#ffd36b",
+   "textColor": "#fff8e6",
+   "particles": {
+    "shape": "star",
+    "count": 50,
+    "color": "#ffd36b"
+   },
+   "intensity": 3,
+   "enterAnimation": "rise"
+  },
+  "fb_bronze_comum": {
+   "extends": "fb_bronze",
+   "primaryColor": "#8a5a3a",
+   "secondaryColor": "#4b3020",
+   "accentColor": "#c48a62",
+   "textColor": "#2a1a10",
+   "template": "fut",
+   "deco": "none",
+   "intensity": 1,
+   "particles": {
+    "shape": "dot",
+    "count": 0
+   },
+   "glow": {
+    "radius": 0,
+    "pulse": false
+   },
+   "finish": "common",
+   "background": "plain"
+  },
+  "fb_prata_comum": {
+   "extends": "fb_prata",
+   "primaryColor": "#8d969f",
+   "secondaryColor": "#5d656d",
+   "accentColor": "#cfd6dc",
+   "textColor": "#1d2227",
+   "template": "fut",
+   "deco": "none",
+   "intensity": 1,
+   "particles": {
+    "shape": "dot",
+    "count": 0
+   },
+   "glow": {
+    "radius": 0,
+    "pulse": false
+   },
+   "finish": "common",
+   "background": "plain"
+  },
+  "fb_ouro_comum": {
+   "extends": "fb_ouro",
+   "primaryColor": "#b8963e",
+   "secondaryColor": "#7d6526",
+   "accentColor": "#e2c878",
+   "textColor": "#2b2210",
+   "template": "fut",
+   "deco": "none",
+   "intensity": 1,
+   "particles": {
+    "shape": "dot",
+    "count": 0
+   },
+   "glow": {
+    "radius": 0,
+    "pulse": false
+   },
+   "finish": "common",
+   "background": "plain"
+  },
+  "fb_pura_garra": {
+   "extends": "_event",
+   "primaryColor": "#ff3d00",
+   "secondaryColor": "#111111",
+   "accentColor": "#ffd400",
+   "textColor": "#ffffff",
+   "template": "fut",
+   "deco": "flames",
+   "background": "neon",
+   "intensity": 3,
+   "enterAnimation": "spin",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ffd400"
+   }
+  },
+  "fb_radioativo": {
+   "extends": "_event",
+   "primaryColor": "#7cff3a",
+   "secondaryColor": "#0c1a06",
+   "accentColor": "#e8ff5a",
+   "textColor": "#f1ffe8",
+   "template": "fut",
+   "deco": "tech",
+   "background": "energy",
+   "intensity": 3,
+   "enterAnimation": "shake",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#e8ff5a"
+   }
+  },
+  "fb_dinastias": {
+   "extends": "_event",
+   "primaryColor": "#7a1235",
+   "secondaryColor": "#1e0710",
+   "accentColor": "#f0c36a",
+   "textColor": "#fff1dc",
+   "template": "fut",
+   "deco": "crown",
+   "background": "royal",
+   "intensity": 3,
+   "enterAnimation": "rise",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#f0c36a"
+   }
+  },
+  "fb_frente_frente": {
+   "extends": "_event",
+   "primaryColor": "#ff2e4d",
+   "secondaryColor": "#141a33",
+   "accentColor": "#3fa9ff",
+   "textColor": "#ffffff",
+   "template": "fut",
+   "deco": "split",
+   "background": "split",
+   "intensity": 3,
+   "enterAnimation": "zoom",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#3fa9ff"
+   }
+  },
+  "fb_fase_grupos": {
+   "extends": "_event",
+   "primaryColor": "#103b7a",
+   "secondaryColor": "#050f24",
+   "accentColor": "#7fd0ff",
+   "textColor": "#eaf6ff",
+   "template": "fut",
+   "deco": "stars",
+   "background": "stars",
+   "intensity": 3,
+   "enterAnimation": "flip",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#7fd0ff"
+   }
+  },
+  "fb_golaco": {
+   "extends": "_event",
+   "primaryColor": "#ff6a2b",
+   "secondaryColor": "#5a0f4d",
+   "accentColor": "#ffe14a",
+   "textColor": "#fffaf0",
+   "template": "fut",
+   "deco": "burst",
+   "background": "tropical",
+   "intensity": 3,
+   "enterAnimation": "slam",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ffe14a"
+   }
+  },
+  "fb_comentaristas": {
+   "extends": "_event",
+   "primaryColor": "#2c2f36",
+   "secondaryColor": "#101114",
+   "accentColor": "#ff5a5a",
+   "textColor": "#f5f5f5",
+   "template": "fut",
+   "deco": "corners",
+   "background": "carbon",
+   "intensity": 3,
+   "enterAnimation": "pop",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ff5a5a"
+   }
+  },
+  "fb_sucessao": {
+   "extends": "_event",
+   "primaryColor": "#e9e4d8",
+   "secondaryColor": "#9c8f73",
+   "accentColor": "#b5893b",
+   "textColor": "#2a2418",
+   "template": "fut",
+   "deco": "wings",
+   "background": "marble",
+   "intensity": 3,
+   "enterAnimation": "drop",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#b5893b"
+   }
+  },
+  "fb_giramundo": {
+   "extends": "_event",
+   "primaryColor": "#1aa6a0",
+   "secondaryColor": "#0b2c4a",
+   "accentColor": "#ffcf5c",
+   "textColor": "#f0fffd",
+   "template": "fut",
+   "deco": "globe",
+   "background": "aurora",
+   "intensity": 3,
+   "enterAnimation": "spin",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ffcf5c"
+   }
+  },
+  "fb_desbravadores": {
+   "extends": "_event",
+   "primaryColor": "#4a3cff",
+   "secondaryColor": "#120c3a",
+   "accentColor": "#ff7ad9",
+   "textColor": "#f6f2ff",
+   "template": "fut",
+   "deco": "rays",
+   "background": "fabric",
+   "intensity": 3,
+   "enterAnimation": "shake",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ff7ad9"
+   }
+  },
+  "fb_raizes": {
+   "extends": "_event",
+   "primaryColor": "#5a7a2b",
+   "secondaryColor": "#22300f",
+   "accentColor": "#d9e7a0",
+   "textColor": "#f7fbe8",
+   "template": "fut",
+   "deco": "roots",
+   "background": "fabric",
+   "intensity": 3,
+   "enterAnimation": "rise",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#d9e7a0"
+   }
+  },
+  "fb_camisa_numero": {
+   "extends": "_event",
+   "primaryColor": "#1f1f24",
+   "secondaryColor": "#0a0a0c",
+   "accentColor": "#00e0b0",
+   "textColor": "#ecfff9",
+   "template": "fut",
+   "deco": "numbers",
+   "background": "carbon",
+   "intensity": 3,
+   "enterAnimation": "zoom",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#00e0b0"
+   }
+  },
+  "fb_metamorfose": {
+   "extends": "_event",
+   "primaryColor": "#9b5cff",
+   "secondaryColor": "#1b0f3a",
+   "accentColor": "#5cf2ff",
+   "textColor": "#f5f0ff",
+   "template": "fut",
+   "deco": "shards",
+   "background": "prism",
+   "intensity": 3,
+   "enterAnimation": "flip",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#5cf2ff"
+   }
+  },
+  "fb_alicerces": {
+   "extends": "_event",
+   "primaryColor": "#d8cdb8",
+   "secondaryColor": "#6e5f48",
+   "accentColor": "#3a7bd5",
+   "textColor": "#1e1a14",
+   "template": "fut",
+   "deco": "corners",
+   "background": "marble",
+   "intensity": 3,
+   "enterAnimation": "slam",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#3a7bd5"
+   }
+  },
+  "fb_recarga": {
+   "extends": "_event",
+   "primaryColor": "#00a3ff",
+   "secondaryColor": "#061a2e",
+   "accentColor": "#c6ff3a",
+   "textColor": "#eef9ff",
+   "template": "fut",
+   "deco": "tech",
+   "background": "circuit",
+   "intensity": 3,
+   "enterAnimation": "pop",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#c6ff3a"
+   }
+  },
+  "fb_herois_classicos": {
+   "extends": "_event",
+   "primaryColor": "#ffb000",
+   "secondaryColor": "#3a1a5e",
+   "accentColor": "#ff4f8b",
+   "textColor": "#fff8ea",
+   "template": "fut",
+   "deco": "vintage",
+   "background": "halftone",
+   "intensity": 3,
+   "enterAnimation": "drop",
+   "particles": {
+    "shape": "spark",
+    "count": 45,
+    "color": "#ff4f8b"
+   }
+  },
+  "bk_s_momentos": {
+   "extends": "bk_t06_diamante",
+   "template": "myteam",
+   "series": {
+    "label": "MOMENTOS",
+    "motif": "flash",
+    "accent": "#ffffff"
+   },
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#ffffff"
+   }
+  },
+  "bk_s_reescrito": {
+   "extends": "bk_t07_diamante_rosa",
+   "template": "myteam",
+   "series": {
+    "label": "REESCRITO",
+    "motif": "script",
+    "accent": "#ffd8a8"
+   },
+   "particles": {
+    "shape": "dust",
+    "count": 60,
+    "color": "#ffd8a8"
+   }
+  },
+  "bk_s_espetaculo": {
+   "extends": "bk_t04_rubi",
+   "template": "myteam",
+   "series": {
+    "label": "ESPETÁCULO",
+    "motif": "spot",
+    "accent": "#ffe066"
+   },
+   "particles": {
+    "shape": "star",
+    "count": 60,
+    "color": "#ffe066"
+   }
+  },
+  "bk_s_mitico": {
+   "extends": "bk_t09_antimateria",
+   "template": "myteam",
+   "series": {
+    "label": "MÍTICO",
+    "motif": "flames",
+    "accent": "#ff6a00"
+   },
+   "particles": {
+    "shape": "ember",
+    "count": 60,
+    "color": "#ff6a00"
+   }
+  },
+  "bk_s_serie_goat": {
+   "extends": "bk_t16_goat",
+   "template": "myteam",
+   "series": {
+    "label": "SÉRIE GOAT",
+    "motif": "crown",
+    "accent": "#ffd76a"
+   },
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#ffd76a"
+   }
+  },
+  "bk_s_concentrado": {
+   "extends": "bk_t08_nebulosa",
+   "template": "myteam",
+   "series": {
+    "label": "CONCENTRADO",
+    "motif": "lock",
+    "accent": "#7df9ff"
+   },
+   "particles": {
+    "shape": "dust",
+    "count": 60,
+    "color": "#7df9ff"
+   }
+  },
+  "bk_s_joias_escondidas": {
+   "extends": "bk_t05_ametista",
+   "template": "myteam",
+   "series": {
+    "label": "JOIAS ESCONDIDAS",
+    "motif": "veil",
+    "accent": "#d9b3ff"
+   },
+   "particles": {
+    "shape": "dust",
+    "count": 60,
+    "color": "#d9b3ff"
+   }
+  },
+  "bk_s_joias_selvagens": {
+   "extends": "bk_t03_safira",
+   "template": "myteam",
+   "series": {
+    "label": "JOIAS SELVAGENS",
+    "motif": "claws",
+    "accent": "#7ab8ff"
+   },
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#7ab8ff"
+   }
+  },
+  "bk_s_joias_jogo": {
+   "extends": "bk_t02_esmeralda",
+   "template": "myteam",
+   "series": {
+    "label": "JOIAS DO JOGO",
+    "motif": "court",
+    "accent": "#7dffb0"
+   },
+   "particles": {
+    "shape": "star",
+    "count": 60,
+    "color": "#7dffb0"
+   }
+  },
+  "bk_s_grandeza": {
+   "extends": "bk_t07_diamante_rosa",
+   "template": "myteam",
+   "series": {
+    "label": "GRANDEZA",
+    "motif": "crown",
+    "accent": "#ff9de0"
+   },
+   "particles": {
+    "shape": "star",
+    "count": 60,
+    "color": "#ff9de0"
+   }
+  },
+  "bk_s_agente_livre": {
+   "extends": "bk_t01_ouro",
+   "template": "myteam",
+   "series": {
+    "label": "AGENTE LIVRE",
+    "motif": "stamp",
+    "accent": "#ffe7a0"
+   },
+   "particles": {
+    "shape": "dot",
+    "count": 60,
+    "color": "#ffe7a0"
+   }
+  },
+  "bk_s_recompensa": {
+   "extends": "bk_t06_diamante",
+   "template": "myteam",
+   "series": {
+    "label": "RECOMPENSA",
+    "motif": "ribbon",
+    "accent": "#c8f0ff"
+   },
+   "particles": {
+    "shape": "spark",
+    "count": 60,
+    "color": "#c8f0ff"
    }
   }
  }

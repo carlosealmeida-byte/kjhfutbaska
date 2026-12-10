@@ -1,0 +1,3250 @@
+{
+ "_comment": "Catálogo visual (galeria de raridades). Separa: raridade jogável (rarity_id), tier (basquete), série/promoção, edição, template visual e perfil de efeito. Nomes exibidos são do KJH; reference.concept registra o conceito de origem e suas fontes. Nenhuma arte de terceiros é usada.",
+ "version": 1,
+ "editions": [
+  {
+   "id": "fc24",
+   "sport": "football",
+   "game": "EA SPORTS FC 24",
+   "season": "2023/24"
+  },
+  {
+   "id": "fc25",
+   "sport": "football",
+   "game": "EA SPORTS FC 25",
+   "season": "2024/25"
+  },
+  {
+   "id": "fc26",
+   "sport": "football",
+   "game": "EA SPORTS FC 26",
+   "season": "2025/26"
+  },
+  {
+   "id": "2k23",
+   "sport": "basketball",
+   "game": "NBA 2K23",
+   "season": "2022-23"
+  },
+  {
+   "id": "2k24",
+   "sport": "basketball",
+   "game": "NBA 2K24",
+   "season": "2023-24"
+  },
+  {
+   "id": "2k25",
+   "sport": "basketball",
+   "game": "NBA 2K25",
+   "season": "2024-25"
+  },
+  {
+   "id": "2k26",
+   "sport": "basketball",
+   "game": "NBA 2K26",
+   "season": "2025-26"
+  }
+ ],
+ "templates": [
+  {
+   "id": "fut",
+   "sport": "football",
+   "name": "Escudo (padrão)",
+   "description": "Silhueta de escudo com ombros recortados; overall e posição no alto à esquerda, nação e clube abaixo, foto em destaque, nome e 6 atributos em uma linha."
+  },
+  {
+   "id": "fut-arc",
+   "sport": "football",
+   "name": "Escudo em arco",
+   "description": "Mesma hierarquia do Escudo, com topo em arco e base reta: segunda opção de desenho próprio."
+  },
+  {
+   "id": "kjh-octo",
+   "sport": "football",
+   "name": "Octógono KJH (Fase 4)",
+   "description": "Desenho original da Fase 4, mantido como opção."
+  },
+  {
+   "id": "myteam",
+   "sport": "basketball",
+   "name": "Moldura de gema (padrão)",
+   "description": "Foto ocupando a carta, moldura grossa no material da gema, caixa de overall no alto à esquerda e placa de nome em duas linhas."
+  },
+  {
+   "id": "myteam-plate",
+   "sport": "basketball",
+   "name": "Placa lateral",
+   "description": "Foto sangrada sem moldura; gema numa barra lateral e placa de nome inclinada: segunda opção de desenho próprio."
+  },
+  {
+   "id": "kjh-diag",
+   "sport": "basketball",
+   "name": "Diagonal KJH (Fase 4)",
+   "description": "Desenho original da Fase 4, mantido como opção."
+  }
+ ],
+ "styles": [
+  {
+   "id": "fb_bronze",
+   "sport": "football",
+   "name": "Bronze",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": "fb_bronze",
+   "series": "fb_bronze",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rare",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Bronze",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_prata",
+   "sport": "football",
+   "name": "Prata",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": "fb_prata",
+   "series": "fb_prata",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rare",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Silver",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_ouro",
+   "sport": "football",
+   "name": "Ouro",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": "fb_ouro",
+   "series": "fb_ouro",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rare",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Gold",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_holo",
+   "sport": "football",
+   "name": "Holográfica",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": "fb_holo",
+   "series": "fb_holo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "shards",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Holographic",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_holo_prisma",
+   "sport": "football",
+   "name": "Holo Prisma",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": "fb_holo_prisma",
+   "series": "fb_holo_prisma",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "shards",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Pristine Holographic",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_heroi",
+   "sport": "football",
+   "name": "Herói",
+   "category": "legend",
+   "kind": "lenda",
+   "tier": null,
+   "rarity_id": "fb_heroi",
+   "series": "fb_heroi",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "burst",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Hero",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_heroi_supremo",
+   "sport": "football",
+   "name": "Herói Supremo",
+   "category": "legend",
+   "kind": "lenda",
+   "tier": null,
+   "rarity_id": "fb_heroi_supremo",
+   "series": "fb_heroi_supremo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "burst",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Prime Hero",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_idolo",
+   "sport": "football",
+   "name": "Ídolo",
+   "category": "legend",
+   "kind": "lenda",
+   "tier": null,
+   "rarity_id": "fb_idolo",
+   "series": "fb_idolo",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ornate",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Icon",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_hall_fama",
+   "sport": "football",
+   "name": "Hall da Fama",
+   "category": "legend",
+   "kind": "lenda",
+   "tier": null,
+   "rarity_id": "fb_hall_fama",
+   "series": "fb_hall_fama",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "laurel",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Hall of FUT",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_selecao_rodada",
+   "sport": "football",
+   "name": "Seleção da Rodada",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_selecao_rodada",
+   "series": "fb_selecao_rodada",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "inlay",
+   "status": "jogavel",
+   "reference": {
+    "concept": "TOTW",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://www.videogamer.com/guides/fc-24-ultimate-team-next-promo-release-date-calendar-all-events/",
+      "type": "comunidade",
+      "title": "VideoGamer — calendário FC 24"
+     },
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_craque_mes",
+   "sport": "football",
+   "name": "Craque do Mês",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_craque_mes",
+   "series": "fb_craque_mes",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rays",
+   "status": "jogavel",
+   "reference": {
+    "concept": "POTM",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_melhor_campo",
+   "sport": "football",
+   "name": "Melhor em Campo",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_melhor_campo",
+   "series": "fb_melhor_campo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rays",
+   "status": "jogavel",
+   "reference": {
+    "concept": "MOTM",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_campeoes",
+   "sport": "football",
+   "name": "Campeões",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_campeoes",
+   "series": "fb_campeoes",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "crown",
+   "status": "jogavel",
+   "reference": {
+    "concept": "FUT Champions",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_base_solida",
+   "sport": "football",
+   "name": "Base Sólida",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_base_solida",
+   "series": "fb_base_solida",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "corners",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Squad Foundations",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_destaque",
+   "sport": "football",
+   "name": "Destaque",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_destaque",
+   "series": "fb_destaque",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Star Performer",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_duelo",
+   "sport": "football",
+   "name": "Duelo",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_duelo",
+   "series": "fb_duelo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "split",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Showdown",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_duelo_vencido",
+   "sport": "football",
+   "name": "Duelo Vencido",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_duelo_vencido",
+   "series": "fb_duelo_vencido",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "split",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Showdown Upgraded",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_relembre",
+   "sport": "football",
+   "name": "Relembre",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_relembre",
+   "series": "fb_relembre",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "vintage",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Flashback",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_fim_era",
+   "sport": "football",
+   "name": "Fim de uma Era",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_fim_era",
+   "series": "fb_fim_era",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "vintage",
+   "status": "jogavel",
+   "reference": {
+    "concept": "End of an Era",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_recordista",
+   "sport": "football",
+   "name": "Recordista",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_recordista",
+   "series": "fb_recordista",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "numbers",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Record Breaker",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_evolucao",
+   "sport": "football",
+   "name": "Evolução",
+   "category": "performance",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_evolucao",
+   "series": "fb_evolucao",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "tech",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Evolutions (EVO)",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_heranca",
+   "sport": "football",
+   "name": "Herança",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_heranca",
+   "series": "fb_heranca",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ribbons",
+   "status": "jogavel",
+   "reference": {
+    "concept": "FC Heritage",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_rumo_mata_mata",
+   "sport": "football",
+   "name": "Rumo ao Mata-mata",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_rumo_mata_mata",
+   "series": "fb_rumo_mata_mata",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "waves",
+   "status": "jogavel",
+   "reference": {
+    "concept": "RTTK",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://earlygame.com/fifa/ea-fc-24-next-fut-campaigns-all-promos",
+      "type": "comunidade",
+      "title": "EarlyGame — calendário FC 24"
+     },
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_rumo_final",
+   "sport": "football",
+   "name": "Rumo à Final",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_rumo_final",
+   "series": "fb_rumo_final",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "waves",
+   "status": "jogavel",
+   "reference": {
+    "concept": "RTTF",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://sportskeeda.com/esports/ea-fc-24-road-final-promo-release-date-time-card-upgrades",
+      "type": "comunidade",
+      "title": "Sportskeeda — FC 24 Road to the Final"
+     },
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_noite_continental",
+   "sport": "football",
+   "name": "Noite Continental",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_noite_continental",
+   "series": "fb_noite_continental",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "jogavel",
+   "reference": {
+    "concept": "UCL Primetime",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_noite_continental_2",
+   "sport": "football",
+   "name": "Noite Continental II",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_noite_continental_2",
+   "series": "fb_noite_continental_2",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "jogavel",
+   "reference": {
+    "concept": "UEL Primetime",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_noite_continental_3",
+   "sport": "football",
+   "name": "Noite Continental III",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_noite_continental_3",
+   "series": "fb_noite_continental_3",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "jogavel",
+   "reference": {
+    "concept": "UECL Primetime",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_noite_continental_fem",
+   "sport": "football",
+   "name": "Noite Continental Feminina",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_noite_continental_fem",
+   "series": "fb_noite_continental_fem",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "jogavel",
+   "reference": {
+    "concept": "UWCL Primetime",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_noite_terror",
+   "sport": "football",
+   "name": "Noite do Terror",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_noite_terror",
+   "series": "fb_noite_terror",
+   "editions": [
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "flames",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Ultimate Scream",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.gamesradar.com/games/ea-sports-fc/ea-fc-26-ultimate-scream",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 26 Ultimate Scream"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_tempestade",
+   "sport": "football",
+   "name": "Tempestade",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_tempestade",
+   "series": "fb_tempestade",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "bolts",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Thunderstruck",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://sportskeeda.com/esports/news-ea-fc-24-thunderstruck-promo-release-date-time-across-regions-confirmed",
+      "type": "comunidade",
+      "title": "Sportskeeda — FC 24 Thunderstruck"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_tempestade_idolo",
+   "sport": "football",
+   "name": "Tempestade Ídolo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_tempestade_idolo",
+   "series": "fb_tempestade_idolo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "bolts",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Thunderstruck Icon",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_pro_ao_vivo",
+   "sport": "football",
+   "name": "Pro ao Vivo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_pro_ao_vivo",
+   "series": "fb_pro_ao_vivo",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "tech",
+   "status": "jogavel",
+   "reference": {
+    "concept": "FC Pro Live",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_inverno",
+   "sport": "football",
+   "name": "Inverno Selvagem",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_inverno",
+   "series": "fb_inverno",
+   "editions": [
+    "fc25",
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "shards",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Winter Wildcards",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25",
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.gamesradar.com/games/ea-sports-fc/ea-fc-25-winter-wildcards-sbc-calendar",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Winter Wildcards"
+     },
+     {
+      "url": "https://www.ea.com/games/ea-sports-fc/fc-26/news/fc-26-winter-wildcards",
+      "type": "oficial",
+      "title": "EA SPORTS FC 26 — notícia Winter Wildcards"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_selecao_ano",
+   "sport": "football",
+   "name": "Seleção do Ano",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_selecao_ano",
+   "series": "fb_selecao_ano",
+   "editions": [
+    "fc24",
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ornate",
+   "status": "jogavel",
+   "reference": {
+    "concept": "TOTY",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://sportskeeda.com/esports/full-ea-fc-24-toty-promo-schedule",
+      "type": "comunidade",
+      "title": "Sportskeeda — FC 24 TOTY"
+     },
+     {
+      "url": "https://www.ea.com/games/ea-sports-fc/fc-26/news/fc-26-toty-edition",
+      "type": "oficial",
+      "title": "EA SPORTS FC 26 — TOTY Edition"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_selecao_ano_mencao",
+   "sport": "football",
+   "name": "Seleção do Ano — Menção Honrosa",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_selecao_ano_mencao",
+   "series": "fb_selecao_ano_mencao",
+   "editions": [
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "corners",
+   "status": "jogavel",
+   "reference": {
+    "concept": "TOTY Honourable Mentions",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://beebom.com/ea-fc-26-promo-calendar-events-guide/",
+      "type": "comunidade",
+      "title": "Beebom — calendário FC 26"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_selecao_ano_idolo",
+   "sport": "football",
+   "name": "Seleção do Ano — Ídolo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_selecao_ano_idolo",
+   "series": "fb_selecao_ano_idolo",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "laurel",
+   "status": "jogavel",
+   "reference": {
+    "concept": "TOTY Icon",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_promessas",
+   "sport": "football",
+   "name": "Promessas",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_promessas",
+   "series": "fb_promessas",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rays",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Future Stars",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://charlieintel.com/ea-sports-fc/ea-fc-24-promo-calendar-next-ultimate-team-event-special-cards-262291",
+      "type": "comunidade",
+      "title": "Charlie Intel — calendário FC 24"
+     },
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_fantasia",
+   "sport": "football",
+   "name": "Fantasia",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_fantasia",
+   "series": "fb_fantasia",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ribbons",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Fantasy FC",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://www.sportskeeda.com/esports/news-ea-fc-24-fantasy-fut-promo-release-date-time-all-regions",
+      "type": "comunidade",
+      "title": "Sportskeeda — FC 24 Fantasy FUT"
+     },
+     {
+      "url": "https://www.gamesradar.com/games/ea-sports-fc/ea-fc-25-fut-fantasy-fc-tracker",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Fantasy FC"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_aniversario",
+   "sport": "football",
+   "name": "Aniversário",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_aniversario",
+   "series": "fb_aniversario",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ribbons",
+   "status": "jogavel",
+   "reference": {
+    "concept": "FUT Birthday",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://gamesradar.com/games/ea-sports-fc/ea-fc-25-fut-birthday",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 FUT Birthday"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_selecao_temporada",
+   "sport": "football",
+   "name": "Seleção da Temporada",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_selecao_temporada",
+   "series": "fb_selecao_temporada",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "crown",
+   "status": "jogavel",
+   "reference": {
+    "concept": "TOTS",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://comicbook.com/gaming/news/ea-sports-fc-24-tots-release-schedule-ps5-xbox-pc",
+      "type": "comunidade",
+      "title": "ComicBook — FC 24 TOTS"
+     },
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_festival",
+   "sport": "football",
+   "name": "Festival do Futebol",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_festival",
+   "series": "fb_festival",
+   "editions": [],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "ribbons",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Festival of Football / Path to Glory",
+    "game": "EA SPORTS FC",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário"
+   }
+  },
+  {
+   "id": "fb_verao",
+   "sport": "football",
+   "name": "Verão em Campo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_verao",
+   "series": "fb_verao",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "waves",
+   "status": "jogavel",
+   "reference": {
+    "concept": "FUTTIES",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://ca.news.yahoo.com/ea-fc-24-futties-release-135713783.html",
+      "type": "comunidade",
+      "title": "Yahoo — FC 24 Futties"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_rumo_gloria",
+   "sport": "football",
+   "name": "Rumo à Glória",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": "fb_rumo_gloria",
+   "series": "fb_rumo_gloria",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rays",
+   "status": "jogavel",
+   "reference": {
+    "concept": "Path to Glory",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "Antes estava junto com o Festival do Futebol. Edição a confirmar."
+   }
+  },
+  {
+   "id": "fb_bronze_comum",
+   "sport": "football",
+   "name": "Bronze comum",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_bronze",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "none",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Bronze (non-rare)",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Versão sem acabamento raro. Para virar jogável, o catálogo de cartas precisa da propriedade comum/rara."
+   }
+  },
+  {
+   "id": "fb_prata_comum",
+   "sport": "football",
+   "name": "Prata comum",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_prata",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "none",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Prata (non-rare)",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Versão sem acabamento raro. Para virar jogável, o catálogo de cartas precisa da propriedade comum/rara."
+   }
+  },
+  {
+   "id": "fb_ouro_comum",
+   "sport": "football",
+   "name": "Ouro comum",
+   "category": "base",
+   "kind": "raridade",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_ouro",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "none",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Ouro (non-rare)",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Imagem \"FC25 CARDS\" enviada pelo usuário (Bronze, Silver, Gold, TOTW, Icon, Hero, Evolutions)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Versão sem acabamento raro. Para virar jogável, o catálogo de cartas precisa da propriedade comum/rara."
+   }
+  },
+  {
+   "id": "fb_pura_garra",
+   "sport": "football",
+   "name": "Pura Garra",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_pura_garra",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "flames",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Nike Mad Ready",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://charlieintel.com/ea-sports-fc/ea-fc-24-promo-calendar-next-ultimate-team-event-special-cards-262291",
+      "type": "comunidade",
+      "title": "Charlie Intel — calendário FC 24"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_radioativo",
+   "sport": "football",
+   "name": "Radioativo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_radioativo",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "tech",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Radioactive",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://earlygame.com/fifa/ea-fc-24-next-fut-campaigns-all-promos",
+      "type": "comunidade",
+      "title": "EarlyGame — calendário FC 24"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_dinastias",
+   "sport": "football",
+   "name": "Dinastias",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_dinastias",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "crown",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Ultimate Dynasties",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://earlygame.com/fifa/ea-fc-24-next-fut-campaigns-all-promos",
+      "type": "comunidade",
+      "title": "EarlyGame — calendário FC 24"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_frente_frente",
+   "sport": "football",
+   "name": "Frente a Frente",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_frente_frente",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "split",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "FUT Versus",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://www.sportskeeda.com/esports/news-ea-fc-24-versus-promo-release-date-time-across-regions-confirmed",
+      "type": "comunidade",
+      "title": "Sportskeeda — FC 24 Versus"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_fase_grupos",
+   "sport": "football",
+   "name": "Seleção da Fase de Grupos",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_fase_grupos",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "stars",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Team of the Group Stage",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://earlygame.com/fifa/ea-fc-24-next-fut-campaigns-all-promos",
+      "type": "comunidade",
+      "title": "EarlyGame — calendário FC 24"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_golaco",
+   "sport": "football",
+   "name": "Golaço",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_golaco",
+   "editions": [
+    "fc24",
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "burst",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Golazo",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24",
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://www.videogamer.com/guides/fc-24-ultimate-team-next-promo-release-date-calendar-all-events/",
+      "type": "comunidade",
+      "title": "VideoGamer — calendário FC 24"
+     },
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_comentaristas",
+   "sport": "football",
+   "name": "Escolha dos Comentaristas",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_comentaristas",
+   "editions": [
+    "fc24"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "corners",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Pundit Picks",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc24"
+    ],
+    "sources": [
+     {
+      "url": "https://charlieintel.com/ea-sports-fc/ea-fc-24-promo-calendar-next-ultimate-team-event-special-cards-262291",
+      "type": "comunidade",
+      "title": "Charlie Intel — calendário FC 24"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_sucessao",
+   "sport": "football",
+   "name": "Sucessão",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_sucessao",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "wings",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Ultimate Succession",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://gamesradar.com/games/ea-sports-fc/ea-fc-25-ultimate-succession",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Ultimate Succession"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_giramundo",
+   "sport": "football",
+   "name": "Giramundo",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_giramundo",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "globe",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Globetrotters",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://gamesradar.com/games/ea-sports-fc/ea-fc-25-ultimate-succession",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Ultimate Succession"
+     },
+     {
+      "url": "https://www.gamesradar.com/games/ea-sports-fc/ea-fc-25-winter-wildcards-sbc-calendar",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Winter Wildcards"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_desbravadores",
+   "sport": "football",
+   "name": "Desbravadores",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_desbravadores",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "rays",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Trailblazers",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://gamesradar.com/games/ea-sports-fc/fc-25-trailblazers-guide",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Trailblazers"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_raizes",
+   "sport": "football",
+   "name": "Raízes",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_raizes",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "roots",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Grassroots Greats",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://www.gamesradar.com/games/ea-sports-fc/ea-fc-25-fut-fantasy-fc-tracker",
+      "type": "comunidade",
+      "title": "GamesRadar — FC 25 Fantasy FC"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_camisa_numero",
+   "sport": "football",
+   "name": "Camisa e Número",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_camisa_numero",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "numbers",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "NumeroFUT",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_metamorfose",
+   "sport": "football",
+   "name": "Metamorfose",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_metamorfose",
+   "editions": [
+    "fc25"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "shards",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Shapeshifters",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc25"
+    ],
+    "sources": [
+     {
+      "url": "https://dexerto.com/ea-sports-fc/ea-fc-25-promo-calendar-2900024",
+      "type": "comunidade",
+      "title": "Dexerto — calendário FC 25"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_alicerces",
+   "sport": "football",
+   "name": "Alicerces",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_alicerces",
+   "editions": [
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "corners",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Cornerstones",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://beebom.com/ea-fc-26-promo-calendar-events-guide/",
+      "type": "comunidade",
+      "title": "Beebom — calendário FC 26"
+     },
+     {
+      "url": "https://fifauteam.com/fc-26-promos-events/",
+      "type": "comunidade",
+      "title": "fifauteam — FC 26 promos & events"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_recarga",
+   "sport": "football",
+   "name": "Recarga de Ratings",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_recarga",
+   "editions": [
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "tech",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Ratings Reload",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://beebom.com/ea-fc-26-promo-calendar-events-guide/",
+      "type": "comunidade",
+      "title": "Beebom — calendário FC 26"
+     },
+     {
+      "url": "https://fifauteam.com/fc-26-promos-events/",
+      "type": "comunidade",
+      "title": "fifauteam — FC 26 promos & events"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "fb_herois_classicos",
+   "sport": "football",
+   "name": "Heróis Clássicos",
+   "category": "event",
+   "kind": "promocao",
+   "tier": null,
+   "rarity_id": null,
+   "series": "fb_herois_classicos",
+   "editions": [
+    "fc26"
+   ],
+   "template": "fut",
+   "options": [
+    "fut",
+    "fut-arc",
+    "kjh-octo"
+   ],
+   "deco": "vintage",
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Classic XI Heroes",
+    "game": "EA SPORTS FC",
+    "editions": [
+     "fc26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.ea.com/games/ea-sports-fc/fc-26/news/classic-xi-heroes",
+      "type": "oficial",
+      "title": "EA SPORTS FC 26 — Classic XI Hero Offer"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t01_ouro",
+   "sport": "basketball",
+   "name": "Ouro",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 1,
+   "rarity_id": "bk_t01_ouro",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Gold",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t02_esmeralda",
+   "sport": "basketball",
+   "name": "Esmeralda",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 2,
+   "rarity_id": "bk_t02_esmeralda",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Emerald",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t03_safira",
+   "sport": "basketball",
+   "name": "Safira",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 3,
+   "rarity_id": "bk_t03_safira",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Sapphire",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t04_rubi",
+   "sport": "basketball",
+   "name": "Rubi",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 4,
+   "rarity_id": "bk_t04_rubi",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Ruby",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t05_ametista",
+   "sport": "basketball",
+   "name": "Ametista",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 5,
+   "rarity_id": "bk_t05_ametista",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Amethyst",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t06_diamante",
+   "sport": "basketball",
+   "name": "Diamante",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 6,
+   "rarity_id": "bk_t06_diamante",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Diamond",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t07_diamante_rosa",
+   "sport": "basketball",
+   "name": "Diamante Rosa",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 7,
+   "rarity_id": "bk_t07_diamante_rosa",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Pink Diamond",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t08_nebulosa",
+   "sport": "basketball",
+   "name": "Nebulosa",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 8,
+   "rarity_id": "bk_t08_nebulosa",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k25",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Galaxy Opal",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k25",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://deltiasgaming.com/?p=67857",
+      "type": "comunidade",
+      "title": "Deltia's Gaming — 2K25 REP Rewards (Bronze a Dark Matter, G.O.A.T. Tatum)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t09_antimateria",
+   "sport": "basketball",
+   "name": "Antimatéria",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 9,
+   "rarity_id": "bk_t09_antimateria",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k25",
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Dark Matter",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k25",
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/lineup",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM lineup (9 tiers de gema)"
+     },
+     {
+      "url": "https://deltiasgaming.com/?p=67857",
+      "type": "comunidade",
+      "title": "Deltia's Gaming — 2K25 REP Rewards (Bronze a Dark Matter, G.O.A.T. Tatum)"
+     },
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)"
+   }
+  },
+  {
+   "id": "bk_t10_pixel",
+   "sport": "basketball",
+   "name": "Pixel",
+   "category": "tier",
+   "kind": "estilo",
+   "tier": 10,
+   "rarity_id": "bk_t10_pixel",
+   "series": null,
+   "editions": [],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Pixel Cut",
+    "game": "NBA 2K MyTEAM",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "No KJH funciona como nível acima da Antimatéria (configurável). Não encontrei fonte que o confirme como tier oficial; tratado como estilo/série de referência."
+   }
+  },
+  {
+   "id": "bk_t11_magma",
+   "sport": "basketball",
+   "name": "Magma",
+   "category": "tier",
+   "kind": "estilo",
+   "tier": 11,
+   "rarity_id": "bk_t11_magma",
+   "series": null,
+   "editions": [],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Magma",
+    "game": "NBA 2K MyTEAM",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "No KJH funciona como nível acima da Antimatéria (configurável). Não encontrei fonte que o confirme como tier oficial; tratado como estilo/série de referência."
+   }
+  },
+  {
+   "id": "bk_t12_perola",
+   "sport": "basketball",
+   "name": "Pérola",
+   "category": "tier",
+   "kind": "estilo",
+   "tier": 12,
+   "rarity_id": "bk_t12_perola",
+   "series": null,
+   "editions": [],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Pearl / Pearlescent",
+    "game": "NBA 2K MyTEAM",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "No KJH funciona como nível acima da Antimatéria (configurável). Não encontrei fonte que o confirme como tier oficial; tratado como estilo/série de referência."
+   }
+  },
+  {
+   "id": "bk_t13_gama",
+   "sport": "basketball",
+   "name": "Gama",
+   "category": "tier",
+   "kind": "estilo",
+   "tier": 13,
+   "rarity_id": "bk_t13_gama",
+   "series": null,
+   "editions": [],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Gamma",
+    "game": "NBA 2K MyTEAM",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "No KJH funciona como nível acima da Antimatéria (configurável). Não encontrei fonte que o confirme como tier oficial; tratado como estilo/série de referência."
+   }
+  },
+  {
+   "id": "bk_t14_kintsugi",
+   "sport": "basketball",
+   "name": "Kintsugi",
+   "category": "tier",
+   "kind": "estilo",
+   "tier": 14,
+   "rarity_id": "bk_t14_kintsugi",
+   "series": null,
+   "editions": [],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Kintsugi",
+    "game": "NBA 2K MyTEAM",
+    "editions": [],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "No KJH funciona como nível acima da Antimatéria (configurável). Não encontrei fonte que o confirme como tier oficial; tratado como estilo/série de referência."
+   }
+  },
+  {
+   "id": "bk_t15_invicto",
+   "sport": "basketball",
+   "name": "Invicto",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 15,
+   "rarity_id": "bk_t15_invicto",
+   "series": null,
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "Invincible",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Arte promocional NBA 2K24 enviada pelo usuário (G.O.A.T. Series, Mythical, Invincible)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Rótulo visto na arte promocional enviada; ordem do tier não confirmada."
+   }
+  },
+  {
+   "id": "bk_t16_goat",
+   "sport": "basketball",
+   "name": "GOAT",
+   "category": "tier",
+   "kind": "tier",
+   "tier": 16,
+   "rarity_id": "bk_t16_goat",
+   "series": null,
+   "editions": [
+    "2k24",
+    "2k25"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "jogavel",
+   "reference": {
+    "concept": "GOAT",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24",
+     "2k25"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Arte promocional NBA 2K24 enviada pelo usuário (G.O.A.T. Series, Mythical, Invincible)"
+     },
+     {
+      "url": "https://deltiasgaming.com/?p=67857",
+      "type": "comunidade",
+      "title": "Deltia's Gaming — 2K25 REP Rewards (Bronze a Dark Matter, G.O.A.T. Tatum)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "G.O.A.T. aparece como série (2K24) e como recompensa (2K25)."
+   }
+  },
+  {
+   "id": "bk_s_momentos",
+   "sport": "basketball",
+   "name": "Momentos",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 6,
+   "tier_id": "bk_t06_diamante",
+   "rarity_id": null,
+   "series": "bk_s_momentos",
+   "editions": [
+    "2k23",
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Moments",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k23",
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": "https://NBA.2k.com/2k23/myteam/card-glossary/",
+      "type": "oficial",
+      "title": "NBA 2K23 — MyTEAM card glossary"
+     },
+     {
+      "url": "https://nba.2k.com/2k24/myteam/card-glossary",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM card glossary"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Atuação marcante numa partida."
+   }
+  },
+  {
+   "id": "bk_s_reescrito",
+   "sport": "basketball",
+   "name": "Reescrito",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 7,
+   "tier_id": "bk_t07_diamante_rosa",
+   "rarity_id": null,
+   "series": "bk_s_reescrito",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Rewritten",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": "https://www.videogamer.com/?p=446234",
+      "type": "comunidade",
+      "title": "VideoGamer — 2K24 Rewritten"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "E se a história tivesse sido outra."
+   }
+  },
+  {
+   "id": "bk_s_espetaculo",
+   "sport": "basketball",
+   "name": "Espetáculo",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 4,
+   "tier_id": "bk_t04_rubi",
+   "rarity_id": null,
+   "series": "bk_s_espetaculo",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Showtime",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": "https://www.videogamer.com/?p=412944",
+      "type": "comunidade",
+      "title": "VideoGamer — 2K24 Showtime"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Série de temporada."
+   }
+  },
+  {
+   "id": "bk_s_mitico",
+   "sport": "basketball",
+   "name": "Mítico",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 9,
+   "tier_id": "bk_t09_antimateria",
+   "rarity_id": null,
+   "series": "bk_s_mitico",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Mythical",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Arte promocional NBA 2K24 enviada pelo usuário (G.O.A.T. Series, Mythical, Invincible)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Arte promocional com chamas."
+   }
+  },
+  {
+   "id": "bk_s_serie_goat",
+   "sport": "basketball",
+   "name": "Série GOAT",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 16,
+   "tier_id": "bk_t16_goat",
+   "rarity_id": null,
+   "series": "bk_s_serie_goat",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "G.O.A.T. Series",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": null,
+      "type": "imagem_do_usuario",
+      "title": "Arte promocional NBA 2K24 enviada pelo usuário (G.O.A.T. Series, Mythical, Invincible)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Inserções especiais."
+   }
+  },
+  {
+   "id": "bk_s_concentrado",
+   "sport": "basketball",
+   "name": "Concentrado",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 8,
+   "tier_id": "bk_t08_nebulosa",
+   "rarity_id": null,
+   "series": "bk_s_concentrado",
+   "editions": [
+    "2k25"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Locked In",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k25"
+    ],
+    "sources": [],
+    "evidence": "não verificada: sem fonte encontrada; conceito citado pelo usuário",
+    "note": "Citado junto de uma carta Galaxy Opal; fonte não registrada."
+   }
+  },
+  {
+   "id": "bk_s_joias_escondidas",
+   "sport": "basketball",
+   "name": "Joias Escondidas",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 5,
+   "tier_id": "bk_t05_ametista",
+   "rarity_id": null,
+   "series": "bk_s_joias_escondidas",
+   "editions": [
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Hidden Gems",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Grupo listado no 2KDB."
+   }
+  },
+  {
+   "id": "bk_s_joias_selvagens",
+   "sport": "basketball",
+   "name": "Joias Selvagens",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 3,
+   "tier_id": "bk_t03_safira",
+   "rarity_id": null,
+   "series": "bk_s_joias_selvagens",
+   "editions": [
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Wild Gems",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Grupo listado no 2KDB."
+   }
+  },
+  {
+   "id": "bk_s_joias_jogo",
+   "sport": "basketball",
+   "name": "Joias do Jogo",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 2,
+   "tier_id": "bk_t02_esmeralda",
+   "rarity_id": null,
+   "series": "bk_s_joias_jogo",
+   "editions": [
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Gems of the Game",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Grupo listado no 2KDB."
+   }
+  },
+  {
+   "id": "bk_s_grandeza",
+   "sport": "basketball",
+   "name": "Grandeza",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 7,
+   "tier_id": "bk_t07_diamante_rosa",
+   "rarity_id": null,
+   "series": "bk_s_grandeza",
+   "editions": [
+    "2k26"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Greatness",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k26"
+    ],
+    "sources": [
+     {
+      "url": "https://www.prismnews.com/hobbies/nba-2k/2kdb-feb-6-2026-update-lists-new-nba-2k26-myteam-cards-drafts",
+      "type": "comunidade",
+      "title": "Prism News — atualização do 2KDB (fev/2026)"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Grupo listado no 2KDB."
+   }
+  },
+  {
+   "id": "bk_s_agente_livre",
+   "sport": "basketball",
+   "name": "Agente Livre",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 1,
+   "tier_id": "bk_t01_ouro",
+   "rarity_id": null,
+   "series": "bk_s_agente_livre",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Free Agent",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/card-glossary",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM card glossary"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Carta de uso limitado (5 jogos)."
+   }
+  },
+  {
+   "id": "bk_s_recompensa",
+   "sport": "basketball",
+   "name": "Recompensa",
+   "category": "serie",
+   "kind": "serie",
+   "tier": 6,
+   "tier_id": "bk_t06_diamante",
+   "rarity_id": null,
+   "series": "bk_s_recompensa",
+   "editions": [
+    "2k24"
+   ],
+   "template": "myteam",
+   "options": [
+    "myteam",
+    "myteam-plate",
+    "kjh-diag"
+   ],
+   "deco": null,
+   "status": "so_galeria",
+   "reference": {
+    "concept": "Reward",
+    "game": "NBA 2K MyTEAM",
+    "editions": [
+     "2k24"
+    ],
+    "sources": [
+     {
+      "url": "https://nba.2k.com/2k24/myteam/card-glossary",
+      "type": "oficial",
+      "title": "NBA 2K24 — MyTEAM card glossary"
+     }
+    ],
+    "evidence": "citada nas fontes listadas (consulta de 10/12/2026)",
+    "note": "Obtida jogando."
+   }
+  }
+ ]
+}

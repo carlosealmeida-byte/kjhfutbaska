@@ -1,6 +1,6 @@
 // Fase 4: perfis visuais, componentes estáticos da interface e rotas que a
 // interface consome. Jogadores aqui são SINTÉTICOS (fonte 'demo').
-// A verificação no navegador (capturas das 58 raridades, fps e fluxos) fica em
+// A verificação no navegador (capturas dos 90 modelos da galeria, fps e fluxos) fica em
 // scripts/visual-check.mjs (npm run test:visual).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,8 +37,8 @@ async function withServer(ctx, fn) {
   }
 }
 
-test('reveal-profiles cobre as 58 raridades/tiers do catálogo com todos os campos', () => {
-  assert.equal(RARITIES.length, 58);
+test('reveal-profiles cobre as 59 raridades/tiers do catálogo com todos os campos', () => {
+  assert.equal(RARITIES.length, 59);
   const required = ['primaryColor', 'secondaryColor', 'accentColor', 'textColor', 'background', 'enterAnimation', 'particles', 'intensity'];
   for (const r of RARITIES) {
     const p = resolveProfile(PROFILES, r.id);
@@ -183,4 +183,79 @@ test('teamAbbr gera siglas de exibição sem logotipos', () => {
   assert.equal(teamAbbr('Flamengo'), 'FLA');
   assert.equal(teamAbbr('1. FC Köln'), 'KOL');
   assert.equal(teamAbbr(null), null);
+});
+
+// ------------------------------------------------ catálogo visual (galeria de estilos)
+const STYLES = json('server/catalog/card-styles.json');
+const TEMPLATES_CSS = read('public/css/templates.css');
+const CARD_JS = read('public/js/card.js');
+
+test('catálogo de estilos: ids únicos, conceitos separados e todas as raridades jogáveis cobertas', () => {
+  const ids = STYLES.styles.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length, 'id duplicado');
+  assert.ok(STYLES.styles.length >= 90);
+  const tpl = new Map(STYLES.templates.map((t) => [t.id, t]));
+  const eds = new Set(STYLES.editions.map((e) => e.id));
+  for (const s of STYLES.styles) {
+    // tier, raridade, série, edição e template são campos distintos
+    for (const k of ['sport', 'name', 'category', 'kind', 'tier', 'rarity_id', 'series', 'editions', 'template', 'options', 'status']) assert.ok(k in s, `${s.id}: falta ${k}`);
+    assert.equal(tpl.get(s.template)?.sport, s.sport, `${s.id}: template de outra modalidade`);
+    for (const o of s.options) assert.equal(tpl.get(o)?.sport, s.sport, `${s.id}: opção ${o} inválida`);
+    for (const e of s.editions) assert.ok(eds.has(e), `${s.id}: edição ${e} desconhecida`);
+    assert.ok(['jogavel', 'so_galeria'].includes(s.status));
+    assert.equal(s.status === 'jogavel', !!s.rarity_id, `${s.id}: status x rarity_id`);
+    if (s.sport === 'football') assert.equal(s.tier, null, `${s.id}: futebol não tem tier`);
+    // todo modelo tem perfil visual próprio
+    assert.ok(PROFILES[s.id], `${s.id}: sem perfil`);
+    assert.equal(resolveProfile(PROFILES, s.id).template, s.template, `${s.id}: perfil com outro template`);
+  }
+  const playable = new Set(STYLES.styles.map((s) => s.rarity_id).filter(Boolean));
+  for (const r of RARITIES) assert.ok(playable.has(r.id), `raridade sem modelo na galeria: ${r.id}`);
+});
+
+test('referências: fonte com URL ou marcada "não verificada"; nunca "oficial" sem domínio oficial', () => {
+  const official = /^https:\/\/(www\.)?(ea\.com|nba\.2k\.com)\//i;
+  for (const s of STYLES.styles) {
+    const r = s.reference;
+    assert.ok(r?.concept, `${s.id}: sem conceito de referência`);
+    if (!r.sources.length) assert.match(r.evidence, /não verificada/, `${s.id}: sem fonte e sem aviso`);
+    for (const src of r.sources) {
+      if (src.type === 'oficial') assert.match(src.url, official, `${s.id}: "oficial" fora do domínio oficial`);
+      if (src.url) assert.match(src.url, /^https:\/\//, `${s.id}: URL inválida`);
+      else assert.equal(src.type, 'imagem_do_usuario');
+    }
+  }
+});
+
+test('templates: cada template e decoração usados têm CSS e montador', () => {
+  for (const t of STYLES.templates) {
+    assert.ok(TEMPLATES_CSS.includes(`[data-tpl="${t.id}"]`) || TEMPLATES_CSS.includes(`[data-tpl^="${t.id.split('-')[0]}"]`) || CARD_JS.includes(`'${t.id}'`), `template sem CSS: ${t.id}`);
+    assert.match(CARD_JS, new RegExp(`['"]?${t.id}['"]?: \\{ sport: '${t.sport}'`), `template sem montador: ${t.id}`);
+  }
+  for (const id of Object.keys(PROFILES)) {
+    const p = resolveProfile(PROFILES, id);
+    if (p.deco && p.deco !== 'none') assert.ok(TEMPLATES_CSS.includes(`[data-deco="${p.deco}"]`), `decoração sem CSS: ${p.deco}`);
+    if (p.series?.motif) assert.ok(TEMPLATES_CSS.includes(`[data-motif="${p.series.motif}"]`), `motivo sem CSS: ${p.series.motif}`);
+  }
+});
+
+test('/api/:sport/styles une o catálogo às raridades do banco (inclui as criadas pelo usuário)', async () => {
+  const ctx = await memoryDb();
+  ctx.db.run(`INSERT INTO card_rarities (id, sport, name, category, sort_order, enabled, visual_json) VALUES ('fb_minha', 'football', 'Minha Raridade', 'event', 999, 1, '{"material":"neon"}')`);
+  await withServer(ctx, async (base) => {
+    const fb = await (await fetch(`${base}/api/football/styles`)).json();
+    assert.ok(fb.templates.every((t) => t.sport === 'football'));
+    const ouro = fb.styles.find((s) => s.id === 'fb_ouro');
+    assert.equal(ouro.rarity.id, 'fb_ouro');
+    assert.equal(ouro.status, 'jogavel');
+    assert.equal(ouro.active, true);
+    const mine = fb.styles.find((s) => s.id === 'fb_minha');
+    assert.equal(mine.kind, 'criada');
+    assert.equal(mine.reference, null);
+    const bk = await (await fetch(`${base}/api/basketball/styles`)).json();
+    const mitico = bk.styles.find((s) => s.id === 'bk_s_mitico');
+    assert.equal(mitico.kind, 'serie');
+    assert.equal(mitico.rarity.id, 'bk_t09_antimateria'); // série sobre um tier, sem virar tier
+    assert.equal(mitico.rarity_id, null);
+  });
 });
