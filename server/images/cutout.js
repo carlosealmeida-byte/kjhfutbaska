@@ -61,7 +61,7 @@ export async function createCutter(modelFile) {
   const S = MODELS.u2netp.size;
   const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
 
-  async function cut(inputPath) {
+  async function cut(inputPath, { withMetrics = false } = {}) {
     const { data: rgb, info } = await sharp(inputPath).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
     if (info.channels !== 3) throw new Error(`formato inesperado (${info.channels} canais)`);
     const W = info.width, H = info.height;
@@ -98,13 +98,32 @@ export async function createCutter(modelFile) {
     const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.03);
     const left = Math.max(0, x0 - pad), top = Math.max(0, y0 - pad);
     const width = Math.min(W, x1 + pad + 1) - left, height = Math.min(H, y1 + pad + 1) - top;
-    return sharp(rgba, { raw: { width: W, height: H, channels: 4 } })
+    const png = await sharp(rgba, { raw: { width: W, height: H, channels: 4 } })
       .extract({ left, top, width, height })
-      .resize({ height: Math.min(height, 900), withoutEnlargement: true })
+      .resize({ height: Math.min(height, 1100), withoutEnlargement: true })
       .png({ compressionLevel: 9 })
       .toBuffer();
+    if (!withMetrics) return png;
+    return { png, metrics: framingMetrics({ W, H, x0, y0, x1, y1, count }) };
   }
   return { cut };
+}
+
+/**
+ * Enquadramento ESTIMADO a partir da caixa do jogador na foto original:
+ * - corpo_inteiro: os pés não encostam na borda de baixo e a pessoa é alta (altura/largura ≥ 1,5);
+ * - retrato: encosta embaixo e é larga (cabeça e ombros);
+ * - meio_corpo: o resto.
+ */
+export function framingMetrics({ W, H, x0, y0, x1, y1, count }) {
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const aspect = bh / bw;
+  const touches = { top: y0 <= 2, bottom: y1 >= H - 3, left: x0 <= 2, right: x1 >= W - 3 };
+  const fill = count / (bw * bh);
+  let framing = 'meio_corpo';
+  if (!touches.bottom && aspect >= 1.5) framing = 'corpo_inteiro';
+  else if (touches.bottom && aspect < 1.2 && bh / H > 0.6) framing = 'retrato';
+  return { framing, aspect: +aspect.toFixed(2), fill: +fill.toFixed(2), box: [x0 / W, y0 / H, x1 / W, y1 / H].map((v) => +v.toFixed(3)), touches, source_size: [W, H] };
 }
 
 /** Recorta as fotos atuais de um esporte. Idempotente: pula as que já têm recorte. */
@@ -121,9 +140,11 @@ export async function cutoutPlayerImages(db, { sport, imagesDir, modelsDir, limi
     if (!fs.existsSync(abs)) { stats.errors++; continue; }
     if (!force && fs.existsSync(out)) { stats.skipped++; continue; }
     try {
-      const png = await cutter.cut(abs);
-      if (!png) { stats.no_person++; continue; }
-      fs.writeFileSync(out, png);
+      const res = await cutter.cut(abs, { withMetrics: true });
+      if (!res) { stats.no_person++; db.run("UPDATE player_images SET framing = 'sem_pessoa' WHERE id = ?", [r.id]); continue; }
+      fs.writeFileSync(out, res.png);
+      db.run('UPDATE player_images SET framing = ?, cut_metrics_json = ? WHERE id = ?', [res.metrics.framing, JSON.stringify(res.metrics), r.id]);
+      stats[res.metrics.framing] = (stats[res.metrics.framing] ?? 0) + 1;
       stats.cut++;
     } catch (err) {
       stats.errors++;

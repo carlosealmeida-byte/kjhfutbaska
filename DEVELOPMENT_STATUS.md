@@ -95,9 +95,34 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Galeria:** uma amostra por modelo, agrupada, com filtros por categoria, tier, série, edição e tipo (guardados na URL). A vitrine ampliada tem opções de desenho, "Testar revelação", estática/animada, "Comparar com…", tabela (tier, raridade jogável, edições, template, efeitos) e a referência com links.
 - **Perfis de efeito:** 96 (eram 58).
 
+**Recorte, curadoria de fotos e piloto visual do basquete (pedido "Correção crítica de qualidade visual")**
+- **Recorte de fundo offline:** U²-Netp (Apache-2.0, distribuído pelo rembg/MIT) via `onnxruntime-node` + `sharp` (dependências opcionais). O modelo (~4,6 MB) é baixado uma vez e conferido por SHA-256. A foto original é mantida; o recorte vai para `<arquivo>.cut.png`, e o crédito diz "fundo removido" (exigência da BY-SA de indicar alteração). Comando: `npm run import -- cutout <esporte> [--force]`.
+- **Enquadramento estimado** pela caixa da máscara: corpo inteiro, meio corpo, retrato ou sem pessoa. É uma estimativa e fica marcada assim.
+- **Migração 004:** `player_images` ganhou `selected_by`, `reviewed` (-1 recusada, 0 pendente, 1 aprovada), `review_note`, `framing` e `cut_metrics_json`.
+- **Curadoria (CLI):**
+  - `photos-audit [esporte]`: catálogo de todas as fotos (jogador, origem, licença, autor, resolução, recorte, enquadramento, revisão) em `<dados>/photos-audit[-esporte].json`, com status pronta / revisar / trocar.
+  - `photo-candidates <jogadorId>`: busca no Commons (categoria do jogador + busca por nome e esporte) e lista só arquivos com licença livre aceita, ordenados por indícios de foto de jogo (ação, resolução, formato vertical).
+  - `photo-adopt <jogadorId> --file "Arquivo.jpg" [--by] [--note]`: baixa em 1200 px, recorta e grava como **nova versão**; a foto anterior fica no histórico. Licença fora da lista é recusada.
+  - `photo-review <imagemId> --ok|--reject [--note]`.
+- **Regra das fotos:** só foto livre do jogador certo, jogando. Nenhuma arte/render do 2KDB, da 2K ou da EA. Sem foto revisada, a carta-piloto mostra "Imagem indisponível". Recortes de um esporte não são usados no outro.
+- **Piloto de 5 cartas** (`#/basquete/piloto`, configuração em `public/config/pilot-basketball.json`, template `myteam-pro` em `public/js/mtpro.js`):
+  - Moldura vetorial (SVG) dividida em fundo e frente, para o jogador sair por cima da moldura; selo hexagonal do overall, caixa de posição, placa de nome, marca da série e círculo do time.
+  - Fundo próprio por carta (`public/js/art.js`): Pixel (pontilhado + skyline), Dark Matter (espiral), Galaxy Opal (nebulosa + flocos), Momentos (arena) e GOAT (raios + folha de ouro).
+  - Cartas: Curry (Pixel), LeBron (Dark Matter), Wembanyama (Galaxy Opal), Kobe (Momentos) e Jordan (GOAT). Cada uma com foto de jogo escolhida à mão e revisada, com autor e licença na tela.
+  - A página mostra a carta atual ao lado da nova.
+  - Fonte condensada Barlow Condensed (SIL OFL, incluída com a licença em `public/fonts`).
+
+## O que ficou de fora do recorte/piloto (para revisar)
+- **A direção visual do piloto aguarda aprovação do usuário.** Só depois ela será estendida aos outros tiers e séries do basquete e, em seguida, ao futebol (linguagem EA FC).
+- **Auditoria das fotos do basquete (64 fotos, antes da curadoria):** todas ficaram como "revisar". 64 eram a foto padrão do Wikidata, sem escolha humana; 47 estavam com baixa resolução (< 700 px); 7 eram retratos. Exemplo: o Larry Bird aparece como técnico, de terno, e precisa de uma foto de jogo (`photo-candidates` / `photo-adopt`).
+- **Faltam fotos de jogo revisadas** para os outros 59 jogadores do basquete e para todo o futebol. Nada foi inventado: sem foto revisada, aparece "Imagem indisponível" no template novo.
+- **A curadoria ainda é só por linha de comando.** Uma tela no app para ver candidatas, adotar e revisar fica para depois.
+- **Os recortes são automáticos (U²-Netp).** Cabelo e dedos podem perder detalhe. Não há retoque manual de máscara.
+- **O servidor guarda o banco em memória.** Fotos adotadas pela CLI com o servidor aberto só aparecem depois de reiniciá-lo.
+
 ## Em desenvolvimento
-- Nada em andamento. A Fase 5 começa na próxima etapa.
-- **Decisões abertas com o usuário:** (1) remoção de fundo das fotos; (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
+- Piloto visual do basquete entregue; aguardando aprovação para estender. Depois, a Fase 5.
+- **Decisões abertas com o usuário:** (1) aprovar a direção visual do piloto de 5 cartas (`#/basquete/piloto`); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
 - **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Visual das cartas e perfis de efeito (`reveal-profiles.json`) **prontos na Fase 4**. Abertura, pick e integração com a coleção: Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
@@ -126,7 +151,7 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   **A refazer:** medir no Windows com GPU (`npm run test:visual`). O critério do roadmap fica desmarcado até lá.
 - **Escudos e bandeiras** aparecem como siglas em texto (ex.: "HR", "USA"), não como logotipos. Logos de clubes são marcas registradas e não serão baixados. Bandeiras livres (domínio público, no Commons) podem entrar depois, com crédito.
 - **Som (`sfx`), revelação, walkout e tempos** dos perfis estão definidos, mas só são usados na abertura de pacotes (Fase 5). Na Fase 4 a vitrine usa a entrada, as partículas e o brilho.
-- **Remoção de fundo da foto:** avaliada e **não adotada**; aguardando decisão do usuário (opção: u²-netp + onnxruntime, offline). Os modelos offline (ex.: U²-Net/rembg) têm centenas de MB, exigem runtime de ML nativo e têm licenças a conferir. A foto usa máscara degradê + duotone, que não alteram a imagem original (a licença BY-SA pede que alterações sejam indicadas).
+- **Remoção de fundo da foto:** ~~não adotada~~ adotada depois (U²-Netp offline, ver "Recorte, curadoria de fotos e piloto"). Os modelos offline (ex.: U²-Net/rembg) têm centenas de MB, exigem runtime de ML nativo e têm licenças a conferir. A foto usa máscara degradê + duotone, que não alteram a imagem original (a licença BY-SA pede que alterações sejam indicadas).
 - **Fotos:** só jogadores com foto livre no Commons e já baixada têm foto. Na base de teste desta verificação, 5 fotos baixadas (CC BY-SA 2.0/4.0) e todas exibidas com crédito. O restante usa a silhueta própria. Baixar todas: `npm run import -- images <esporte>`.
 - **Rotas de Evolução do usuário** continuam sem tela, pois dependem do login (Fase 5).
 - **Sem tela de administração das promoções.** Elas continuam pela API/CLI; a tela entra junto com a loja (Fase 5).
@@ -166,7 +191,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **78 testes, 78 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7) e galeria (4):
+`npm test` → **82 testes, 82 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4) e curadoria de fotos (4: enquadramento, pontuação de candidatas, filtro de licença, adoção com histórico/auditoria/revisão). `npm run test:visual` → 23/23. Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.

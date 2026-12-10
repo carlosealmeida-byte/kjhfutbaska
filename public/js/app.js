@@ -65,7 +65,7 @@ function frame(sport, tab) {
   document.getElementById('sport-switch').replaceChildren(
     ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
   );
-  const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Piloto visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
   api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
@@ -201,6 +201,45 @@ function effectText(st, prof) {
   if (prof.deco) parts.push(FX_NAME[prof.deco] ?? prof.deco);
   if (prof.series?.motif) parts.push(`série: ${prof.series.motif}`);
   return parts.join(' · ');
+}
+
+/**
+ * Piloto visual: 5 cartas de basquete reconstruídas, lado a lado com a versão atual.
+ * Cada carta usa a carta real do jogador (dados sem alteração) e a foto de jogo revisada.
+ */
+async function pilotView(sport) {
+  frame(sport, 'piloto');
+  const pilot = await api('/config/pilot-basketball.json');
+  const cat = await styleCatalog(sport);
+  const rows = await Promise.all(pilot.items.map(async (it) => {
+    const st = cat.styles.find((s) => s.id === it.style);
+    const card = (await api(`/api/${sport}/cards?player=${encodeURIComponent(it.player)}&limit=1`)).cards[0] ?? null;
+    return { it, st, card };
+  }));
+  const intro = el('p', { class: 'muted' },
+    'Piloto da nova direção de arte do basquete: 5 cartas, cada uma com foto de jogo escolhida e revisada (Commons, licença livre, fundo removido), ',
+    'arte própria da série e composição em camadas. À esquerda a versão atual; à direita a nova. Aprovando, o padrão é estendido às outras cartas.');
+  const list = el('div', { class: 'pilot' });
+  for (const { it, st, card } of rows) {
+    if (!st || !card) { list.append(el('div', { class: 'pilot-row' }, el('p', { class: 'muted' }, `${it.label}: carta ou estilo não encontrado (${it.player}).`))); continue; }
+    const sample = { ...card, styleSample: true, rarity: { ...(st.rarity ?? {}), id: st.rarity?.id ?? st.id, name: st.name } };
+    const before = renderCard(sample, styleProfile(st), { size: 260, still: true });
+    const prof = { ...styleProfile(st), pilot: it };
+    const after = renderCard(sample, prof, { size: 330, template: 'myteam-pro' });
+    after.classList.add('live');
+    const img = card.image ?? {};
+    const info = el('dl', { class: 'kv' },
+      el('dt', {}, 'Jogador'), el('dd', {}, `${card.player?.name ?? ''} · overall ${card.overall} (dados da carta real, sem alteração)`),
+      el('dt', {}, 'Foto'), el('dd', {}, img.description_url ? el('a', { href: img.description_url, target: '_blank', rel: 'noopener' }, 'página no Commons') : '—',
+        ` · ${img.author ?? ''} · ${img.license ?? ''} · fundo removido`),
+      el('dt', {}, 'Enquadramento'), el('dd', {}, `${(img.framing ?? '—').replace('_', ' ')} (estimado pelo recorte) · revisão: ${img.reviewed === 1 ? 'aprovada' : 'pendente'}`),
+      el('dt', {}, 'Arte'), el('dd', {}, `${it.art.kind} (SVG próprio) · moldura ${it.frame}${it.ornament ? ` + ${it.ornament}` : ''}`));
+    list.append(el('section', { class: 'pilot-row' }, el('h2', {}, it.label),
+      el('div', { class: 'pilot-cards' }, el('figure', {}, before, el('figcaption', { class: 'muted small' }, 'Atual')),
+        el('figure', {}, after, el('figcaption', { class: 'muted small' }, 'Nova (piloto)'))), info));
+  }
+  $view.replaceChildren(el('div', {}, intro, list));
+  cleanup.push(attachTilt(list));
 }
 
 async function raritiesView(sport, params = new URLSearchParams()) {
@@ -590,6 +629,7 @@ async function route() {
       const sport = SPORTS[parts[0]];
       const tab = parts[1] ?? 'cartas';
       if (tab === 'raridades') await raritiesView(sport, params);
+      else if (tab === 'piloto') await pilotView(sport);
       else if (tab === 'importar') await importView(sport);
       else if (tab === 'revisao') await reviewView(sport, params);
       else await cardsView(sport, params);

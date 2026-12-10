@@ -4,6 +4,7 @@
 
 import { applyProfile } from './profiles.js';
 import { artUrl } from './art.js';
+import { buildPro } from './mtpro.js';
 
 export const FB_LABELS = {
   outfield: [['pace', 'RIT'], ['shooting', 'FIN'], ['passing', 'PAS'], ['dribbling', 'DRI'], ['defending', 'DEF'], ['physical', 'FÍS']],
@@ -78,6 +79,7 @@ export const TEMPLATES = {
   'myteam-moment': { sport: 'basketball', name: 'Momento', build: (f, c, x) => buildMT(f, c, x, 'moment') },
   'myteam-retro': { sport: 'basketball', name: 'Retrô impresso', build: (f, c, x) => buildMT(f, c, x, 'retro') },
   'myteam-spot': { sport: 'basketball', name: 'Holofote dividido', build: (f, c, x) => buildMT(f, c, x, 'spot') },
+  'myteam-pro': { sport: 'basketball', name: 'Piloto (nova composição)', build: (f, c, x) => buildPro(f, c, { ...x, spec: x.profile.pilot ?? {}, splitName, seasonLabel }) },
   'kjh-diag': { sport: 'basketball', name: 'Diagonal KJH', build: buildDiag },
 };
 const DEFAULT_TPL = { football: 'fut', basketball: 'myteam' };
@@ -248,8 +250,9 @@ export function renderCard(card, profile, { size = 220, enter = false, template 
   const mt = tpl.startsWith('myteam');
   if (mt) {
     // Família MyTEAM: arte própria do tier (SVG gerado em art.js) na face e na moldura.
-    const art = profile.art ?? { kind: 'facets', colors: [profile.secondaryColor ?? '#111', profile.primaryColor ?? '#444', profile.accentColor ?? '#aaa'] };
+    const art = profile.pilot?.art ?? profile.art ?? { kind: 'facets', colors: [profile.secondaryColor ?? '#111', profile.primaryColor ?? '#444', profile.accentColor ?? '#aaa'] };
     el.classList.add('mt');
+    if (tpl === 'myteam-pro') { el.classList.add('pro'); el.dataset.grade = profile.pilot?.grade ?? ''; }
     el.dataset.art = art.kind;
     el.style.setProperty('--art', artUrl(art));
     art.colors.slice(0, 4).forEach((col, i) => el.style.setProperty(`--a${i}`, col));

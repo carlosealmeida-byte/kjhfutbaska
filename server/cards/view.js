@@ -55,7 +55,8 @@ export function cardViewer(repos, db, imagesDir = null) {
     const img = repos.images.current(playerId);
     if (!img?.local_path) return null;
     const cut = hasCutout(imagesDir, img.local_path);
-    return { id: img.id, url: `/api/images/${img.id}`, cutout_url: cut ? `/api/images/${img.id}/cut` : null, author: img.author, license: img.license, license_url: img.license_url,
+    return { id: img.id, url: `/api/images/${img.id}`, cutout_url: cut ? `/api/images/${img.id}/cut` : null, framing: img.framing ?? null, reviewed: img.reviewed ?? 0,
+      selected_by: img.selected_by ?? null, author: img.author, license: img.license, license_url: img.license_url,
       attribution: img.attribution, description_url: img.description_url };
   });
   const player = (id) => memo('player', id, () => {

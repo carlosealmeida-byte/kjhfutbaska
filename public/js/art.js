@@ -194,7 +194,101 @@ function split(c) {
     + `<path d="M${W * 0.5} -20L${W * 0.05} ${H}H${W * 0.95}Z" fill="url(#cone)" style="mix-blend-mode:screen"/>` + full('fill="url(#vig)"');
 }
 
+// ------------------------------------------------------------------ piloto (composições por série)
+
+/** Pixel: céu em degradê com pontilhado (dithering) de 2 tons, "skyline" de blocos e grade de pixels. */
+function pixelPro(c, r) {
+  const s = 8;
+  let q = '';
+  const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const bands = [c[0], c[1], c[2], c[3]];
+  for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) {
+    const t = Math.pow(y / H, 0.9) * (bands.length - 1);
+    const i = Math.floor(t), f = t - i;
+    const th = (bayer[(y / s) % 4][(x / s) % 4] + 0.5) / 16;
+    const col = f > th ? bands[Math.min(i + 1, bands.length - 1)] : bands[i];
+    q += `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${col}"/>`;
+  }
+  let blocks = '';
+  let x = 0;
+  while (x < W) {
+    const w = (2 + Math.floor(r() * 4)) * s, hgt = (6 + Math.floor(r() * 14)) * s;
+    blocks += `<rect x="${x}" y="${H * 0.78 - hgt}" width="${w}" height="${hgt + H}" fill="${c[0]}" opacity=".55"/>`;
+    for (let wy = H * 0.78 - hgt + s; wy < H * 0.78; wy += 2 * s) for (let wx = x + s / 2; wx < x + w - s; wx += 2 * s) {
+      if (r() < 0.45) blocks += `<rect x="${wx}" y="${wy}" width="${s / 2}" height="${s / 2}" fill="${c[3]}" opacity=".8"/>`;
+    }
+    x += w + s;
+  }
+  let stars = '';
+  for (let i = 0; i < 30; i++) stars += `<rect x="${Math.floor(r() * W / s) * s}" y="${Math.floor(r() * H * 0.45 / s) * s}" width="${s / 2}" height="${s / 2}" fill="#fff" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`;
+  return q + stars + blocks
+    + `<g fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".6">${Array.from({ length: W / s }, (_, i) => `<path d="M${i * s} 0V${H}"/>`).join('')}${Array.from({ length: H / s }, (_, i) => `<path d="M0 ${i * s}H${W}"/>`).join('')}</g>`;
+}
+
+/** Matéria escura: espiral de anéis iridescentes que some no centro (o "vazio"), com poeira de luz. */
+function voidSpiral(c, r, seed) {
+  let rings = '';
+  const cx = W * 0.55, cy = H * 0.38;
+  for (let i = 0; i < 26; i++) {
+    const R = 12 + i * 13, rot = i * 11;
+    rings += `<ellipse cx="${cx}" cy="${cy}" rx="${f1(R * 1.05)}" ry="${f1(R * 0.82)}" transform="rotate(${rot} ${cx} ${cy})" fill="none" stroke="${i % 2 ? 'url(#iri)' : c[1]}" stroke-width="${f1(1.2 + i * 0.35)}" opacity="${(0.12 + (i / 26) * 0.5).toFixed(2)}"/>`;
+  }
+  let dust = '';
+  for (let i = 0; i < 90; i++) { const a = r() * Math.PI * 2, d = 40 + r() * 260; dust += `<circle cx="${f1(cx + Math.cos(a) * d)}" cy="${f1(cy + Math.sin(a) * d * 0.8)}" r="${(0.3 + r() * 1.1).toFixed(2)}" fill="#fff" opacity="${(0.25 + r() * 0.6).toFixed(2)}"/>`; }
+  return `<defs><linearGradient id="iri" x1="0" x2="1" y1="0" y2="1">${c.slice(1).map((col, i, a) => `<stop offset="${(i / (a.length - 1)).toFixed(2)}" stop-color="${col}"/>`).join('')}</linearGradient>`
+    + `<radialGradient id="hole" cx="${cx / W}" cy="${cy / H}" r=".22"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#000" stop-opacity=".85"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+    + `<filter id="sw" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.01" numOctaves="2" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="22"/></filter></defs>`
+    + full(`fill="${c[0]}"`) + `<g filter="url(#sw)" style="mix-blend-mode:screen">${rings}</g>` + full('fill="url(#hole)"') + dust + full('fill="url(#vig)"');
+}
+
+/** Opala galáctica: nebulosa + lascas de opala (polígonos iridescentes) + estrelas de 4 pontas. */
+function opal(c, r, seed) {
+  let flakes = '';
+  const pal = ['#ff7ad9', '#7afcff', '#fff59a', '#b07aff', '#7affb4'];
+  for (let i = 0; i < 70; i++) {
+    const x = r() * W, y = r() * H, s = 2 + r() * 7, a = r() * Math.PI;
+    const pts = Array.from({ length: 4 }, (_, k) => { const t = a + k * Math.PI / 2 + (r() - 0.5) * 0.6; const d = s * (0.6 + r() * 0.6); return `${f1(x + Math.cos(t) * d)},${f1(y + Math.sin(t) * d)}`; }).join(' ');
+    flakes += `<polygon points="${pts}" fill="${pal[Math.floor(r() * pal.length)]}" opacity="${(0.35 + r() * 0.5).toFixed(2)}"/>`;
+  }
+  let sparks = '';
+  for (let i = 0; i < 9; i++) {
+    const x = r() * W, y = r() * H * 0.7, s = 5 + r() * 9;
+    sparks += `<path d="M${f1(x)} ${f1(y - s)}Q${f1(x)} ${f1(y)} ${f1(x + s)} ${f1(y)}Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y + s)}Q${f1(x)} ${f1(y)} ${f1(x - s)} ${f1(y)}Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y - s)}Z" fill="#fff" opacity=".9"/>`;
+  }
+  return nebula(c, r, seed) + `<g style="mix-blend-mode:screen">${flakes}</g>${sparks}`;
+}
+
+/** Arena (série de momentos): luzes de ginásio desfocadas, feixes e retícula na base. */
+function arena(c, r) {
+  let bokeh = '';
+  for (let i = 0; i < 40; i++) { const y = H * (0.05 + r() * 0.45); bokeh += `<circle cx="${f1(r() * W)}" cy="${f1(y)}" r="${f1(4 + r() * 16)}" fill="${r() < 0.7 ? c[3] : c[2]}" opacity="${(0.08 + r() * 0.3).toFixed(2)}"/>`; }
+  let beams = '';
+  for (let i = 0; i < 5; i++) { const x = W * (0.1 + i * 0.2); beams += `<path d="M${f1(x)} -10L${f1(x - 60)} ${H}L${f1(x + 10)} ${H}Z" fill="url(#beam)"/>`; }
+  let dots = '';
+  for (let y = H * 0.62; y < H; y += 7) for (let x = 3; x < W; x += 7) dots += `<circle cx="${x + ((y / 7) % 2) * 3.5}" cy="${f1(y)}" r="${f1(((y - H * 0.62) / (H * 0.38)) * 2.6)}"/>`;
+  return `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset=".65" stop-color="${c[0]}"/></linearGradient>`
+    + `<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="bk" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter></defs>`
+    + full('fill="url(#bg)"') + `<g filter="url(#bk)">${bokeh}</g><g style="mix-blend-mode:screen">${beams}</g><g fill="${c[2]}" opacity=".35">${dots}</g>` + full('fill="url(#vig)"');
+}
+
+/** GOAT: preto profundo, explosão de raios dourados e folha de ouro irregular nas bordas. */
+function goldBurst(c, r, seed) {
+  let rays = '';
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2, a2 = a + 0.025 + (i % 3 === 0 ? 0.03 : 0), R = 700, ox = W * 0.5, oy = H * 0.34;
+    rays += `<path d="M${ox} ${oy}L${f1(ox + Math.cos(a) * R)} ${f1(oy + Math.sin(a) * R)}L${f1(ox + Math.cos(a2) * R)} ${f1(oy + Math.sin(a2) * R)}Z" opacity="${(0.05 + (i % 4 === 0 ? 0.16 : 0.04)).toFixed(2)}"/>`;
+  }
+  const [R1, G1, B1] = rgb01(c[2]);
+  return `<defs><radialGradient id="core" cx=".5" cy=".34" r=".55"><stop offset="0" stop-color="${c[3]}" stop-opacity=".55"/><stop offset=".4" stop-color="${c[2]}" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+    + `<filter id="leaf" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="${seed}"/>`
+    + `<feColorMatrix type="matrix" values="0 0 0 0 ${R1} 0 0 0 0 ${G1} 0 0 0 0 ${B1} 0 0 0 -7 3.1"/></filter>`
+    + `<radialGradient id="edgeMask" cx=".5" cy=".45" r=".7"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient><mask id="edges">${full('fill="url(#edgeMask)"')}</mask></defs>`
+    + full(`fill="${c[0]}"`) + `<g fill="${c[2]}">${rays}</g>` + full('fill="url(#core)"')
+    + `<g mask="url(#edges)">${full('filter="url(#leaf)"')}</g>` + full('fill="url(#vig)" opacity=".6"');
+}
+
 const KINDS = {
+  pixelPro, voidSpiral, opal, arena, goldBurst,
   facets, metal, nebula, darkMatter, pixels, magma, pearl, gamma, kintsugi, burst, paper, split,
   shards: (c, r, s) => facets(c, r, s, { cols: 4, rows: 6, contrast: 1.9, edge: 0.6 }),
 };

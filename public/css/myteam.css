@@ -166,3 +166,60 @@
 
 /* ================================================================ detalhes por matéria */
 .kcard.mt[data-art="burst"] .mt-ovr b, .kcard.mt[data-art="kintsugi"] .mt-ovr b { color: var(--a3); }
+
+/* ================================================================ PILOTO: nova composição em camadas */
+.kcard.mt.pro .k-edge { background: none; clip-path: none; }
+.kcard.mt.pro .k-edge::after, .kcard.mt.pro .mt-edge-art { display: none; }
+.kcard.mt.pro .k-face { inset: 0; clip-path: polygon(5.6% 0, 94.4% 0, 100% 4%, 100% 96%, 94.4% 100%, 5.6% 100%, 0 96%, 0 4%); background: #000; }
+.kcard.mt.pro[data-grade="pixel"] .k-face { clip-path: polygon(5% 0, 95% 0, 95% 1.8%, 97.5% 1.8%, 97.5% 3.6%, 100% 3.6%, 100% 96.4%, 97.5% 96.4%, 97.5% 98.2%, 95% 98.2%, 95% 100%, 5% 100%, 5% 98.2%, 2.5% 98.2%, 2.5% 96.4%, 0 96.4%, 0 3.6%, 2.5% 3.6%, 2.5% 1.8%, 5% 1.8%); }
+.kcard.mt.pro .k-face::after { display: none; }
+.kcard.mt.pro .mt-art { inset: .25em; }
+.kcard.mt.pro .k-light { z-index: 1; opacity: .9; background: radial-gradient(55% 40% at 55% 38%, color-mix(in srgb, var(--a2) 45%, transparent), transparent 70%); mix-blend-mode: screen; }
+.kcard.mt.pro .pro-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kcard.mt.pro .pro-frame.back { z-index: 2; }
+.kcard.mt.pro .pro-frame.front { z-index: 4; }
+
+/* jogador: corpo inteiro fica acima da placa; meio corpo sangra por baixo dela */
+.kcard.mt.pro .pro-photo { position: absolute; z-index: 3; display: flex; align-items: flex-end; justify-content: center; }
+.kcard.mt.pro .pro-photo[data-framing="corpo_inteiro"] { left: 8%; right: 8%; top: 4.5%; bottom: 19%; }
+.kcard.mt.pro .pro-photo[data-framing="meio_corpo"], .kcard.mt.pro .pro-photo[data-framing="retrato"] { left: -2%; right: -2%; top: 3%; bottom: 0; }
+.kcard.mt.pro .pro-photo img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+/* camada sobre o jogador, recortada pela própria silhueta (mesma foto como máscara) */
+.kcard.mt.pro .pro-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--pimg) bottom center / contain no-repeat; mask: var(--pimg) bottom center / contain no-repeat; }
+.kcard.mt.pro .pro-photo[data-framing="none"]::after { display: none; }
+.kcard.mt.pro .pro-na { margin: auto auto 1.2em; padding: 1em 1.2em; border: .1em dashed rgba(255,255,255,.45); border-radius: .4em; text-align: center; color: #fff; background: rgba(0,0,0,.45); }
+.kcard.mt.pro .pro-na b { display: block; font-weight: 800; font-size: 1em; letter-spacing: .06em; text-transform: uppercase; }
+.kcard.mt.pro .pro-na span { font-size: .6em; opacity: .75; }
+
+/* textos (posições batem com a moldura SVG: 1 unidade = 0,1em) */
+.kcard.mt.pro .pro-ovr { position: absolute; z-index: 6; left: .55em; top: 1.05em; width: 3.1em; text-align: center; font-weight: 900; font-size: 1em; color: #fff; }
+.kcard.mt.pro .pro-ovr { font-size: 2.05em; left: .27em; top: .5em; width: 1.5em; line-height: 1; letter-spacing: -.01em; text-shadow: 0 0 .25em color-mix(in srgb, var(--a2) 60%, transparent); }
+.kcard.mt.pro .pro-pos { position: absolute; z-index: 6; left: .9em; top: 19.1em; width: 1.9em; height: 2.1em; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; }
+.kcard.mt.pro .pro-pos span { font-weight: 800; font-size: .62em; letter-spacing: .04em; }
+.kcard.mt.pro .pro-pos span + span { border-top: .08em solid rgba(255,255,255,.35); margin-top: .12em; padding-top: .12em; }
+.kcard.mt.pro .pro-team { position: absolute; z-index: 6; left: 13.1em; top: 19.15em; width: 2em; height: 2em; display: grid; place-items: center; font-weight: 900; font-size: 1em; color: #fff; }
+.kcard.mt.pro .pro-team { font-size: .58em; left: 22.6em; top: 33em; width: 3.45em; height: 3.45em; }
+.kcard.mt.pro .pro-name { position: absolute; z-index: 6; left: 3em; right: 3.2em; top: 18.55em; display: flex; flex-direction: column; align-items: center; color: #fff; line-height: .95; text-align: center; }
+.kcard.mt.pro .pro-first { font-weight: 600; font-size: .68em; letter-spacing: .2em; text-transform: uppercase; opacity: .85; white-space: nowrap; }
+.kcard.mt.pro .pro-last { font-weight: 900; font-size: 1.7em; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kcard.mt.pro .pro-last.long { font-size: 1.3em; }
+.kcard.mt.pro .pro-mark { position: absolute; z-index: 6; right: 1.15em; top: 1.05em; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.kcard.mt.pro .pro-mark b { font-weight: 900; font-style: italic; font-size: .82em; letter-spacing: .04em;
+  background: linear-gradient(90deg, var(--a3), var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .05em .1em rgba(0,0,0,.8)); }
+.kcard.mt.pro .pro-mark span { font-weight: 700; font-size: .42em; letter-spacing: .2em; color: rgba(255,255,255,.75); margin-top: .25em; }
+.kcard.mt.pro .k-credit { z-index: 7; bottom: .3em; left: 3em; right: 3em; font-size: .34em; color: rgba(255,255,255,.55); }
+.kcard.mt.pro .k-foot { display: none; }
+
+/* tratamento da foto por série (luz de contorno + correção de cor + camada sobre o jogador) */
+.kcard.mt.pro[data-grade="pixel"] .pro-photo img { filter: saturate(1.2) contrast(1.06) drop-shadow(0 0 .05em #7cf7ff) drop-shadow(.14em .14em 0 rgba(10,4,40,.75)); }
+.kcard.mt.pro[data-grade="pixel"] .pro-photo::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 .08em, transparent .08em .22em); }
+.kcard.mt.pro[data-grade="void"] .pro-photo img { filter: grayscale(1) contrast(1.22) brightness(1.06) drop-shadow(0 0 .06em #ff4fd8) drop-shadow(0 0 .3em rgba(79,227,255,.55)); }
+.kcard.mt.pro[data-grade="void"] .pro-photo::after { background: linear-gradient(160deg, rgba(255,79,216,.35), transparent 35%, transparent 65%, rgba(79,227,255,.35)); mix-blend-mode: color; }
+.kcard.mt.pro[data-grade="opal"] .pro-photo img { filter: saturate(1.05) drop-shadow(0 0 .05em #fff) drop-shadow(0 0 .35em rgba(255,155,228,.6)); }
+.kcard.mt.pro[data-grade="opal"] .pro-photo::after { background: linear-gradient(120deg, rgba(255,122,217,.22), rgba(122,252,255,.18) 40%, rgba(255,245,154,.16) 70%, rgba(176,122,255,.22)); mix-blend-mode: soft-light; }
+.kcard.mt.pro[data-grade="moment"] .pro-photo img { filter: contrast(1.08) saturate(1.1) drop-shadow(0 0 .05em #fff1c9) drop-shadow(0 .25em .35em rgba(0,0,0,.6)); }
+.kcard.mt.pro[data-grade="moment"] .pro-photo::after { background: linear-gradient(to top, rgba(242,182,50,.28), transparent 35%), radial-gradient(circle, rgba(0,0,0,.25) 28%, transparent 30%) 0 0 / .32em .32em; mix-blend-mode: multiply;
+  -webkit-mask: var(--pimg) bottom center / contain no-repeat, linear-gradient(to top, #000, transparent 30%); -webkit-mask-composite: source-in; mask: var(--pimg) bottom center / contain no-repeat, linear-gradient(to top, #000, transparent 30%); mask-composite: intersect; }
+.kcard.mt.pro[data-grade="goat"] .pro-photo img { filter: contrast(1.1) saturate(1.04) drop-shadow(0 0 .06em #fff0b8) drop-shadow(0 0 .4em rgba(216,169,58,.55)); }
+.kcard.mt.pro[data-grade="goat"] .pro-photo::after { background: linear-gradient(to bottom, rgba(255,226,140,.35), transparent 30%); mix-blend-mode: soft-light; }

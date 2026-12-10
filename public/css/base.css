@@ -129,3 +129,11 @@ details summary { cursor: pointer; color: var(--muted); }
   padding: .6rem 1rem; border-radius: 8px; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #toast.on { opacity: 1; }
 .k-photo img { filter: var(--photo-filter, none); }
+
+/* piloto visual (comparação antes/depois) */
+.pilot { display: grid; gap: 28px; margin-top: 12px; }
+.pilot-row { display: grid; grid-template-columns: auto 1fr; gap: 8px 28px; align-items: center; padding: 18px; border: 1px solid var(--line, #2a2f3a); border-radius: 12px; background: rgba(255,255,255,.02); }
+.pilot-row h2 { grid-column: 1 / -1; margin: 0; font-size: 1.05rem; letter-spacing: .04em; }
+.pilot-cards { display: flex; gap: 26px; align-items: flex-end; }
+.pilot-cards figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+@media (max-width: 900px) { .pilot-row { grid-template-columns: 1fr; } .pilot-cards { flex-wrap: wrap; } }
