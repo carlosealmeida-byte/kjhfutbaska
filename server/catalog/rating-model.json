@@ -1,0 +1,129 @@
+{
+  "_comment": "Modelo KJH v1 de overall ESTIMADO. Não é rating oficial da EA nem da 2K. Usa só dados reais importados: liga/franquia, número de artigos da Wikipédia sobre o jogador (sitelinks do Wikidata, um indicador de notoriedade), idade, posição, altura e peso. Fórmula em docs/RATING_MODEL.md. Mesma entrada = mesma carta.",
+  "model_id": "kjh-v1",
+  "revision_threshold": 2,
+  "football": {
+    "default_league_base": 64,
+    "league_base": {
+      "Q9448": 76, "Q324867": 75, "Q15804": 74, "Q82595": 74, "Q13394": 73,
+      "Q182994": 70, "Q167541": 69, "Q206813": 70, "Q216022": 68, "Q485568": 69,
+      "Q223170": 68, "Q255633": 68, "Q18543": 66, "Q764690": 67, "Q19510": 66, "Q14377162": 63
+    },
+    "_league_base": "Overall típico do jogador mediano (em notoriedade) de cada liga. Chave = QID da liga no Wikidata.",
+    "rank_spread": 18,
+    "star_bonus": 16,
+    "star_quantile": 0.9,
+    "career_weight": 0.35,
+    "career_start_age": 16,
+    "age_decline_from": 33,
+    "age_decline_per_year": 1.0,
+    "young_from": 20,
+    "young_penalty_per_year": 1.5,
+    "soft_cap_from": 82,
+    "soft_cap_range": 13,
+    "min_overall": 45,
+    "max_overall": 95,
+    "legends": { "min": 86, "max": 95, "idolo_from_rank": 0.4, "rarity_top": "fb_idolo", "rarity_rest": "fb_heroi" },
+    "base_rarities": ["fb_bronze", "fb_prata", "fb_ouro"],
+    "position_weights": {
+      "ZAG": { "pace": 0.10, "shooting": 0.02, "passing": 0.08, "dribbling": 0.05, "defending": 0.50, "physical": 0.25 },
+      "LD":  { "pace": 0.22, "shooting": 0.03, "passing": 0.17, "dribbling": 0.13, "defending": 0.30, "physical": 0.15 },
+      "LE":  { "pace": 0.22, "shooting": 0.03, "passing": 0.17, "dribbling": 0.13, "defending": 0.30, "physical": 0.15 },
+      "VOL": { "pace": 0.08, "shooting": 0.05, "passing": 0.22, "dribbling": 0.10, "defending": 0.35, "physical": 0.20 },
+      "MC":  { "pace": 0.08, "shooting": 0.12, "passing": 0.32, "dribbling": 0.23, "defending": 0.15, "physical": 0.10 },
+      "MEI": { "pace": 0.10, "shooting": 0.22, "passing": 0.30, "dribbling": 0.33, "defending": 0.02, "physical": 0.03 },
+      "MD":  { "pace": 0.22, "shooting": 0.15, "passing": 0.25, "dribbling": 0.30, "defending": 0.03, "physical": 0.05 },
+      "ME":  { "pace": 0.22, "shooting": 0.15, "passing": 0.25, "dribbling": 0.30, "defending": 0.03, "physical": 0.05 },
+      "PD":  { "pace": 0.25, "shooting": 0.22, "passing": 0.15, "dribbling": 0.33, "defending": 0.02, "physical": 0.03 },
+      "PE":  { "pace": 0.25, "shooting": 0.22, "passing": 0.15, "dribbling": 0.33, "defending": 0.02, "physical": 0.03 },
+      "SA":  { "pace": 0.18, "shooting": 0.30, "passing": 0.18, "dribbling": 0.30, "defending": 0.01, "physical": 0.03 },
+      "ATA": { "pace": 0.18, "shooting": 0.42, "passing": 0.07, "dribbling": 0.20, "defending": 0.01, "physical": 0.12 },
+      "GOL": { "diving": 0.22, "handling": 0.20, "kicking": 0.08, "reflexes": 0.25, "speed": 0.03, "positioning": 0.22 }
+    },
+    "position_profiles": {
+      "ZAG": { "pace": -8, "shooting": -28, "passing": -10, "dribbling": -14, "defending": 4, "physical": 3 },
+      "LD":  { "pace": 2, "shooting": -22, "passing": -3, "dribbling": -4, "defending": 1, "physical": -4 },
+      "LE":  { "pace": 2, "shooting": -22, "passing": -3, "dribbling": -4, "defending": 1, "physical": -4 },
+      "VOL": { "pace": -7, "shooting": -14, "passing": 0, "dribbling": -6, "defending": 3, "physical": 3 },
+      "MC":  { "pace": -5, "shooting": -4, "passing": 3, "dribbling": 1, "defending": -8, "physical": -3 },
+      "MEI": { "pace": -2, "shooting": 0, "passing": 2, "dribbling": 3, "defending": -32, "physical": -12 },
+      "MD":  { "pace": 3, "shooting": -4, "passing": 0, "dribbling": 2, "defending": -28, "physical": -12 },
+      "ME":  { "pace": 3, "shooting": -4, "passing": 0, "dribbling": 2, "defending": -28, "physical": -12 },
+      "PD":  { "pace": 5, "shooting": -1, "passing": -4, "dribbling": 3, "defending": -38, "physical": -14 },
+      "PE":  { "pace": 5, "shooting": -1, "passing": -4, "dribbling": 3, "defending": -38, "physical": -14 },
+      "SA":  { "pace": 1, "shooting": 1, "passing": -2, "dribbling": 2, "defending": -38, "physical": -10 },
+      "ATA": { "pace": -1, "shooting": 3, "passing": -10, "dribbling": -3, "defending": -42, "physical": 1 },
+      "GOL": { "diving": 1, "handling": -1, "kicking": -10, "reflexes": 2, "speed": -30, "positioning": 0 }
+    },
+    "physique": {
+      "tall_from_cm": 190, "tall": { "physical": 4, "pace": -4, "dribbling": -2 },
+      "short_to_cm": 172, "short": { "pace": 3, "dribbling": 2, "physical": -5 },
+      "pace_decline_from_age": 31, "pace_decline_per_year": 1.5, "pace_decline_max": 10
+    }
+  },
+  "basketball": {
+    "default_league_base": 73,
+    "league_base": { "Q155223": 73 },
+    "rank_spread": 18,
+    "star_bonus": 16,
+    "star_quantile": 0.9,
+    "career_weight": 0.35,
+    "career_start_age": 18,
+    "age_decline_from": 34,
+    "age_decline_per_year": 1.0,
+    "young_from": 20,
+    "young_penalty_per_year": 1.0,
+    "soft_cap_from": 82,
+    "soft_cap_range": 13,
+    "min_overall": 55,
+    "max_overall": 95,
+    "legends": { "min": 86, "max": 96 },
+    "position_avg_height_cm": { "PG": 188, "SG": 196, "SF": 201, "PF": 206, "C": 211 },
+    "position_avg_weight_kg": { "PG": 88, "SG": 95, "SF": 102, "PF": 108, "C": 115 },
+    "attribute_order": ["close_shot","driving_layup","driving_dunk","standing_dunk","post_control","mid_range","three_point","free_throw","ball_handle","speed_with_ball","pass_accuracy","perimeter_defense","interior_defense","steal","block","offensive_rebound","defensive_rebound","speed","agility","strength","vertical"],
+    "position_profiles": {
+      "PG": [-2, 4, -6, -30, -22, 2, 3, 5, 8, 7, 8, 0, -22, 2, -28, -30, -20, 6, 7, -18, -2],
+      "SG": [0, 3, -2, -25, -18, 3, 4, 4, 3, 4, 0, 1, -18, 0, -24, -26, -16, 4, 4, -14, 0],
+      "SF": [1, 2, 1, -12, -10, 1, 1, 0, -3, -1, -4, 2, -8, -1, -12, -14, -6, 1, 1, -6, 1],
+      "PF": [3, -2, 0, 3, -2, -2, -6, -5, -12, -10, -10, -2, 3, -5, 0, 2, 5, -4, -5, 3, -1],
+      "C":  [5, -6, -4, 8, 2, -6, -15, -10, -22, -18, -14, -8, 8, -8, 6, 8, 10, -10, -12, 8, -2]
+    },
+    "position_weights": {
+      "PG": [0.03, 0.05, 0.02, 0.00, 0.00, 0.08, 0.12, 0.05, 0.12, 0.08, 0.10, 0.08, 0.01, 0.05, 0.01, 0.01, 0.01, 0.06, 0.06, 0.02, 0.04],
+      "SG": [0.04, 0.06, 0.03, 0.00, 0.01, 0.10, 0.14, 0.05, 0.08, 0.06, 0.06, 0.09, 0.01, 0.05, 0.01, 0.01, 0.02, 0.06, 0.05, 0.02, 0.05],
+      "SF": [0.05, 0.06, 0.05, 0.02, 0.02, 0.08, 0.10, 0.04, 0.06, 0.05, 0.05, 0.09, 0.04, 0.04, 0.03, 0.02, 0.04, 0.05, 0.04, 0.03, 0.05],
+      "PF": [0.07, 0.04, 0.05, 0.06, 0.05, 0.06, 0.05, 0.03, 0.03, 0.02, 0.04, 0.04, 0.09, 0.03, 0.06, 0.06, 0.08, 0.03, 0.03, 0.05, 0.03],
+      "C":  [0.08, 0.02, 0.03, 0.09, 0.07, 0.03, 0.02, 0.03, 0.01, 0.01, 0.03, 0.02, 0.12, 0.02, 0.10, 0.08, 0.11, 0.02, 0.02, 0.07, 0.02]
+    },
+    "physique": {
+      "height_per_step_cm": 5, "max_steps": 2,
+      "height_effects": { "block": 2, "interior_defense": 1.5, "offensive_rebound": 2, "defensive_rebound": 2, "standing_dunk": 2, "ball_handle": -1.5, "speed": -1.5, "agility": -1.5 },
+      "strength_per_kg": 0.25, "strength_max": 6,
+      "athletic_decline_from_age": 32, "athletic_decline_per_year": 1.5, "athletic_decline_max": 12,
+      "athletic_keys": ["speed", "agility", "vertical"]
+    },
+    "badge_levels": [
+      { "id": "bronze", "name": "Bronze", "min": 72 },
+      { "id": "prata", "name": "Prata", "min": 79 },
+      { "id": "ouro", "name": "Ouro", "min": 86 },
+      { "id": "hall_fama", "name": "Hall da Fama", "min": 92 },
+      { "id": "lendario", "name": "Lendário", "min": 97 }
+    ],
+    "badges": [
+      { "id": "mao_calibrada", "name": "Mão Calibrada", "category": "arremesso", "attributes": ["three_point"] },
+      { "id": "meia_distancia_letal", "name": "Meia-Distância Letal", "category": "arremesso", "attributes": ["mid_range"] },
+      { "id": "linha_fria", "name": "Linha Fria", "category": "arremesso", "attributes": ["free_throw"] },
+      { "id": "maestro", "name": "Maestro", "category": "armação", "attributes": ["pass_accuracy"] },
+      { "id": "drible_hipnotico", "name": "Drible Hipnótico", "category": "armação", "attributes": ["ball_handle", "speed_with_ball"] },
+      { "id": "finalizador_acrobatico", "name": "Finalizador Acrobático", "category": "finalização", "attributes": ["driving_layup", "close_shot"] },
+      { "id": "martelo", "name": "Martelo", "category": "finalização", "attributes": ["driving_dunk", "vertical"] },
+      { "id": "pivo_tecnico", "name": "Pivô Técnico", "category": "finalização", "attributes": ["post_control", "close_shot"] },
+      { "id": "muralha_garrafao", "name": "Muralha do Garrafão", "category": "defesa", "attributes": ["interior_defense", "block"] },
+      { "id": "sombra_perimetro", "name": "Sombra no Perímetro", "category": "defesa", "attributes": ["perimeter_defense", "agility"] },
+      { "id": "maos_leves", "name": "Mãos Leves", "category": "defesa", "attributes": ["steal"] },
+      { "id": "dono_rebote", "name": "Dono do Rebote", "category": "rebote", "attributes": ["defensive_rebound", "offensive_rebound"] },
+      { "id": "motor", "name": "Motor", "category": "físico", "attributes": ["speed", "agility"] },
+      { "id": "rolo_compressor", "name": "Rolo Compressor", "category": "físico", "attributes": ["strength"] }
+    ]
+  }
+}

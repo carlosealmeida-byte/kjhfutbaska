@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WikidataSource } from './wikidata.js';
 import { CommonsSource, syncPlayerImages } from './commons.js';
+import { generateBaseCards } from '../cards/generate.js';
 import { applySnapshot, readSnapshotFile, writeSnapshotFile } from './apply.js';
 
 export const SEED_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'seed');
@@ -57,6 +58,22 @@ export class SyncService {
     return applied;
   }
 
+  /** Gera as cartas base da temporada atual quando ainda não existem (ex.: logo após o seed). */
+  ensureBaseCards() {
+    const out = [];
+    for (const sport of SPORTS) {
+      const season = this.repos.catalog.currentSeason(sport);
+      const players = this.db.get('SELECT COUNT(*) AS n FROM players WHERE sport = ? AND is_active = 1', [sport]).n;
+      const cards = this.db.get("SELECT COUNT(*) AS n FROM cards WHERE sport = ? AND season_id = ? AND origin = 'project' AND kind IN ('base','legend')", [sport, season.id]).n;
+      if (!players || cards) continue;
+      const { syncRunId, stats } = generateBaseCards(this.db, this.repos, sport, { trigger: 'seed' });
+      this.log(`[cartas] ${sport}: ${stats.created} cartas base geradas pelo modelo KJH (${syncRunId})`);
+      out.push({ sport, syncRunId, created: stats.created });
+    }
+    if (out.length) this.db.flush();
+    return out;
+  }
+
   status() {
     const last = (source, sport) => this.repos.sync.lastSuccess(source, sport);
     return {
@@ -102,6 +119,8 @@ export class SyncService {
       writeSnapshotFile(snapFile, snap);
       result.data = applySnapshot(this.db, this.repos, snap, { trigger });
       result.data.snapshot_file = snapFile;
+      // jogadores mudaram: as cartas base acompanham (novas versões, nunca sobrescrita)
+      result.cards = generateBaseCards(this.db, this.repos, sport, { trigger });
       this.db.flush();
       if (images) {
         this.current.step = 'images';

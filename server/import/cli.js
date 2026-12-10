@@ -13,6 +13,12 @@
 //   npm run import -- runs                      últimas execuções
 //   npm run import -- changes <sync_run_id>     alterações de uma execução
 //   npm run import -- auto on|off [--hours 24]  atualização automática
+//   npm run import -- cards generate football     cartas base estimadas pelo modelo KJH (Fase 3)
+//   npm run import -- cards import arquivo.csv --sport basketball --source-id user_x --source-name "X" --license "..." \
+//        [--kind user|community|official] [--preset generic|2kcn|2kratings_csv] [--evidence-url URL] [--game-version "NBA 2K27"] [--partial]
+//        [--map "Nome Completo=name,OVR Final=overall"]   (colunas com outros nomes, sem mudar código)
+//   npm run import -- cards stats basketball | cards reviews basketball | cards review-link <id> <player_id> | cards review-ignore <id>
+//   npm run import -- promo list football | promo apply <promotion_id>
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +29,9 @@ import { CommonsSource, syncPlayerImages } from './commons.js';
 import { applySnapshot, readSnapshotFile, writeSnapshotFile } from './apply.js';
 import { importPlayersTable } from './tabular.js';
 import { HttpClient } from './http.js';
+import { generateBaseCards } from '../cards/generate.js';
+import { importCards, resolveReview } from '../cards/import.js';
+import { applyPromotion } from '../cards/promotions.js';
 
 function parseArgs(argv) {
   const pos = [];
@@ -84,7 +93,7 @@ async function main() {
         break;
       }
       case 'seed-apply':
-        print(sync.applySeedsIfEmpty());
+        print({ seeds: sync.applySeedsIfEmpty(), cards: sync.ensureBaseCards() });
         break;
       case 'snapshot-apply':
         if (!arg) throw new Error('Informe o arquivo do snapshot');
@@ -116,8 +125,36 @@ async function main() {
         if (arg === 'on' || arg === 'off') print(sync.setAuto({ enabled: arg === 'on', ...(flags.hours ? { interval_hours: Number(flags.hours) } : {}) }));
         else print(sync.getAuto());
         break;
+      case 'cards': {
+        const [, sub, a2, a3] = pos;
+        if (sub === 'generate') print(generateBaseCards(db, repos, needSport(a2), { seasonId: flags.season ?? null }));
+        else if (sub === 'stats') print(repos.cards.stats(needSport(a2)));
+        else if (sub === 'reviews') print(repos.cards.listReviews(needSport(a2), { status: flags.status ?? 'pending', limit: Number(flags.limit ?? 50) }));
+        else if (sub === 'review-link') print(resolveReview(db, repos, a2, { action: 'link', playerId: a3 }));
+        else if (sub === 'review-ignore') print(resolveReview(db, repos, a2, { action: 'ignore' }));
+        else if (sub === 'import') {
+          if (!a2) throw new Error('Informe o arquivo CSV ou JSON');
+          const out = importCards(db, repos, fs.readFileSync(a2, 'utf8'), {
+            sport: needSport(flags.sport), format: a2.toLowerCase().endsWith('.json') ? 'json' : 'csv', preset: flags.preset ?? 'generic',
+            allowPartial: !!flags.partial, gameVersion: flags['game-version'] ?? null, columns: flags.map ?? null,
+            evidence: flags['evidence-url'] ? { url: flags['evidence-url'], note: flags['evidence-note'] ?? null, captured_at: flags['captured-at'] ?? null } : null,
+            source: { id: flags['source-id'], name: flags['source-name'], license: flags.license, kind: flags.kind ?? 'user', url: flags.url ?? null, notes: flags.notes ?? null },
+          });
+          print(out);
+        } else throw new Error('Uso: cards generate|import|stats|reviews|review-link|review-ignore');
+        db.flush();
+        break;
+      }
+      case 'promo': {
+        const [, sub, a2] = pos;
+        if (sub === 'list') print(repos.promotions.list(needSport(a2)));
+        else if (sub === 'apply') print(applyPromotion(db, repos, a2));
+        else throw new Error('Uso: promo list <esporte> | promo apply <id>');
+        db.flush();
+        break;
+      }
       default:
-        console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 16).map((l) => l.slice(3)).join('\n'));
+        console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 22).map((l) => l.slice(3)).join('\n'));
         process.exitCode = cmd ? 1 : 0;
     }
   } catch (err) {

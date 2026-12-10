@@ -53,7 +53,8 @@ export function syncCatalog(db) {
   const base = readCatalogFile('base.json');
   const football = readCatalogFile('football.rarities.json');
   const basketball = readCatalogFile('basketball.tiers.json');
-  const inserted = { sources: 0, seasons: 0, rarities: 0 };
+  const evolutions = readCatalogFile('evolutions.json');
+  const inserted = { sources: 0, seasons: 0, rarities: 0, evolutions: 0 };
 
   db.transaction(() => {
     for (const s of base.data_sources) {
@@ -79,6 +80,13 @@ export function syncCatalog(db) {
     basketball.tiers.forEach((r, i) => {
       inserted.rarities += insertRarity(db, 'basketball', { ...r, category: 'tier' }, (i + 1) * 10);
     });
+    for (const e of evolutions.evolutions) {
+      inserted.evolutions += db.run(
+        `INSERT OR IGNORE INTO card_evolutions (id, sport, name, description, requirements_json, levels_json)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [e.id, e.sport, e.name, e.description ?? null, e.requirements, e.levels],
+      ).changes;
+    }
   });
   return inserted;
 }

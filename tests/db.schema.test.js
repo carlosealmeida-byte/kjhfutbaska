@@ -51,7 +51,7 @@ test('catálogo: sync não sobrescreve edições do usuário', async () => {
   const { db, repos } = await memoryDb();
   repos.catalog.updateRarity('fb_selecao_rodada', { name: 'TOTW', enabled: false });
   const inserted = syncCatalog(db);
-  assert.deepEqual(inserted, { sources: 0, seasons: 0, rarities: 0 });
+  assert.deepEqual(inserted, { sources: 0, seasons: 0, rarities: 0, evolutions: 0 });
   const r = repos.catalog.getRarity('fb_selecao_rodada');
   assert.equal(r.name, 'TOTW');
   assert.equal(r.enabled, 0);

@@ -60,7 +60,13 @@ server/
     tabular.js          importação manual CSV/JSON com fonte e licença declaradas
     service.js          orquestração: seed offline, atualização manual e automática
     cli.js              npm run import -- <comando>
-  (Fase 3+) game/       regras: cartas, pacotes, química, draft, fatal, evoluções
+  cards/                (Fase 3)
+    model.js            modelo de rating KJH (overall, atributos, badges) — ver RATING_MODEL.md
+    generate.js         cartas base/lendas da temporada, versionamento, retirada dos pacotes
+    import.js           importação de cartas CSV/JSON, classes de origem, fila de revisão, cadastro manual
+    promotions.js       promoções (seleção, bônus, idempotência)
+    evolutions.js       evoluções (elegibilidade, níveis, histórico)
+  (Fase 5+) game/       regras: pacotes, química, draft, fatal
   (Fase 9)  realtime/   salas e protocolo WebSocket
 public/                 (Fase 4+) interface
 seed/                   snapshots CC0 do Wikidata (sem fotos) para funcionar offline
@@ -76,7 +82,8 @@ Convenções: datas em ISO-8601 UTC (TEXT), colunas `*_json` validadas com `json
 | Entidade pedida | Tabela(s) | Observações |
 |---|---|---|
 | FootballPlayer / BasketballPlayer | `players` + `football_player_details` / `basketball_player_details` | Identidade comum + detalhes por esporte. `source_id` + `external_id` são únicos. `is_demo` marca dado de demonstração. |
-| FootballCard / BasketballCard | `cards` | Uma linha por versão. **Imutável** (trigger): nova temporada ou evolução gera uma nova linha com `parent_card_id`. Não pode ser apagada. Grava `rating_model`. |
+| FootballCard / BasketballCard | `cards` | Uma linha por versão. **Imutável** (trigger): nova temporada, revisão, promoção ou evolução gera uma nova linha com `parent_card_id`; a versão substituída recebe `superseded_by` e sai dos pacotes. Não pode ser apagada. Migration 003: `origin` (`project` estimado · `official` · `community` · `user`), `requested_origin` (o que foi pedido antes do rebaixamento), `kind` (`base`, `legend`, `promotion`, `evolution`, `imported`), fonte e id do registro na fonte, versão do jogo, datas, série, `evidence_json` (URL, nota, SHA-256 do arquivo, motivo de rebaixamento), `rating_inputs_json` (entradas do modelo), atributos extras e `attributes_complete`. |
+| Revisão de importação | `card_import_reviews` | Linhas que não puderam ser ligadas com segurança a um jogador (só nome, ambíguo, não encontrado). Resolvidas por ligação manual ou ignoradas. |
 | CardRarity | `card_rarities` | Catálogo configurável: raridades do futebol (42) e tiers do basquete (16). Edições do usuário nunca são sobrescritas. |
 | Promotion | `promotions` | Evento que gera cartas de uma raridade numa temporada. |
 | Season | `seasons` | Uma atual por esporte (índice único parcial). `config_json.tier_overrides` ajusta os overalls de tier por temporada. |
@@ -103,3 +110,4 @@ Convenções: datas em ISO-8601 UTC (TEXT), colunas `*_json` validadas com `json
 - Só uma temporada atual por esporte e um elenco ativo por usuário e esporte.
 - Toda carta recebida é registrada em "descobertas" (base do % de coleção).
 - Usuário de troca ≠ usuário de destino.
+- Carta `official` exige URL de evidência num domínio oficial (nba.2k.com, 2k.com, take2games.com, ea.com); sem isso o código grava `user` e registra o motivo. Carta `project` exige todos os atributos.

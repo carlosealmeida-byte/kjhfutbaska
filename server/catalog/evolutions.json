@@ -1,0 +1,41 @@
+{
+  "_comment": "Evoluções padrão (nomes originais do KJH FUT BASKA). O sync só insere as que faltam; edições no banco são preservadas. As métricas das tarefas (partidas, vitórias, gols...) passam a ser alimentadas pelos modos de jogo a partir da Fase 6.",
+  "evolutions": [
+    {
+      "id": "evo_fb_arrancada", "sport": "football", "name": "Arrancada",
+      "description": "Para atacantes e meias de até 74: mais velocidade e drible.",
+      "requirements": { "max_overall": 74, "positions": ["ATA", "SA", "PD", "PE", "MEI", "MD", "ME"], "kinds": ["base", "imported"] },
+      "levels": [
+        { "name": "Nível 1", "tasks": [{ "metric": "matches_played", "target": 2, "label": "Jogue 2 partidas" }], "boost": { "attributes": { "pace": 3, "dribbling": 2 } } },
+        { "name": "Nível 2", "tasks": [{ "metric": "goals", "target": 3, "label": "Marque 3 gols" }], "boost": { "attributes": { "shooting": 3, "pace": 2 } } }
+      ]
+    },
+    {
+      "id": "evo_fb_muralha", "sport": "football", "name": "Muralha",
+      "description": "Para defensores e volantes de até 76: mais defesa e físico.",
+      "requirements": { "max_overall": 76, "positions": ["ZAG", "LD", "LE", "VOL"], "kinds": ["base", "imported"] },
+      "levels": [
+        { "name": "Nível 1", "tasks": [{ "metric": "matches_played", "target": 2, "label": "Jogue 2 partidas" }], "boost": { "attributes": { "defending": 3, "physical": 2 } } },
+        { "name": "Nível 2", "tasks": [{ "metric": "wins", "target": 2, "label": "Vença 2 partidas" }], "boost": { "attributes": { "defending": 2, "pace": 2 } } }
+      ]
+    },
+    {
+      "id": "evo_bk_arremessador", "sport": "basketball", "name": "Arremessador",
+      "description": "Para armadores e alas de até 79: arremesso de média e de três.",
+      "requirements": { "max_overall": 79, "positions": ["PG", "SG", "SF"], "kinds": ["base", "imported"] },
+      "levels": [
+        { "name": "Nível 1", "tasks": [{ "metric": "matches_played", "target": 2, "label": "Jogue 2 partidas" }], "boost": { "attributes": { "three_point": 4, "mid_range": 3 } } },
+        { "name": "Nível 2", "tasks": [{ "metric": "points", "target": 40, "label": "Marque 40 pontos" }], "boost": { "attributes": { "three_point": 3, "free_throw": 3, "ball_handle": 2 } } }
+      ]
+    },
+    {
+      "id": "evo_bk_garrafao", "sport": "basketball", "name": "Dono do Garrafão",
+      "description": "Para alas-pivôs e pivôs de até 79: defesa interior, toco e rebote.",
+      "requirements": { "max_overall": 79, "positions": ["PF", "C"], "kinds": ["base", "imported"] },
+      "levels": [
+        { "name": "Nível 1", "tasks": [{ "metric": "matches_played", "target": 2, "label": "Jogue 2 partidas" }], "boost": { "attributes": { "interior_defense": 4, "block": 3 } } },
+        { "name": "Nível 2", "tasks": [{ "metric": "rebounds", "target": 20, "label": "Pegue 20 rebotes" }], "boost": { "attributes": { "defensive_rebound": 3, "offensive_rebound": 3, "standing_dunk": 2 } } }
+      ]
+    }
+  ]
+}

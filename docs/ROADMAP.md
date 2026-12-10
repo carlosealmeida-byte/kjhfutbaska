@@ -31,7 +31,7 @@ Critérios de conclusão:
 - [x] Usuários com PIN em hash e progressão separada por esporte (testes).
 - [x] Servidor responde `/api/health` usando o banco (teste).
 
-### Fase 2 — Importadores e atualização
+### Fase 2 — Importadores e atualização ✅
 Entregas: importador Wikidata (futebol: ligas configuráveis; NBA: 30 franquias; lendas), nações, ligas e times, importação incremental com `change_log`, detecção de novos jogadores e de transferências, desativação de quem saiu, download de fotos do Commons com licença, autor, versão, hash, cache e miniatura, importador CSV/JSON, atualização manual (comando/API) e automática (agendada, configurável), seed offline empacotado (snapshot CC0 versionado no repositório, **sem fotos**).
 
 Critérios:
@@ -42,7 +42,7 @@ Critérios:
 - [x] Funciona offline com o seed versionado. *(Banco vazio + `npm start` sem rede aplica `seed/`.)*
 - [x] Testes com respostas simuladas da API (fixtures sintéticas no formato do SPARQL, do Commons e do wikitexto), sem depender da internet na CI.
 
-### Fase 3 — Sistema de cartas e raridades
+### Fase 3 — Sistema de cartas e raridades ✅
 Entregas: modelo KJH de overall (futebol e basquete) com pesos configuráveis por posição, atributos estimados (21 no basquete) e badges, geração das cartas base por temporada, geração de versões especiais por promoção (regras configuráveis: elegibilidade, bônus, quantidade), lendas (Ídolo/Herói), versões de tier no basquete, Evoluções (elegibilidade, requisitos, níveis, histórico).
 
 **Importação de cartas com ratings originais (prioridade no basquete).** Pedido de 10/12/2026: não limitar o basquete a atributos calculados.
@@ -56,14 +56,16 @@ Entregas: modelo KJH de overall (futebol e basquete) com pesos configuráveis po
 - Futebol: o mesmo importador atende cartas no formato EA FC (quando o usuário tiver os dados), com os 6 atributos principais.
 
 Critérios:
-- [ ] Fórmula documentada e reproduzível (mesma entrada = mesma carta).
-- [ ] Distribuição de overall validada por teste (percentis).
-- [ ] Jogador pode ter várias versões, e nem todo jogador tem todas.
-- [ ] Nova temporada não altera as cartas antigas (teste).
-- [ ] Evolução cria uma nova carta, preserva a original e registra o histórico (teste).
-- [ ] Importação de cartas por CSV e JSON preserva overall, atributos e badges originais, com fonte, classe, data e versão do jogo (teste).
-- [ ] Mesmo jogador com várias cartas importadas (raridades/séries diferentes) e reimportação que versiona sem sobrescrever (teste).
-- [ ] Dado oficial, comunitário e estimado aparecem separados na API e na carta (teste).
+- [x] Fórmula documentada e reproduzível (mesma entrada = mesma carta). *([RATING_MODEL.md](RATING_MODEL.md) + teste.)*
+- [x] Distribuição de overall validada por teste (percentis). *(Seed real do basquete: mediana 73, p99 87. Futebol medido: mediana 70, p99 87.)*
+- [x] Jogador pode ter várias versões, e nem todo jogador tem todas. *(Base, revisão, promoção, evolução e importadas; promoções só para os selecionados.)*
+- [x] Nova temporada não altera as cartas antigas (teste).
+- [x] Evolução cria uma nova carta, preserva a original e registra o histórico (teste).
+- [x] Importação de cartas por CSV e JSON preserva overall, atributos e badges originais, com fonte, classe, data e versão do jogo (teste).
+- [x] Mesmo jogador com várias cartas importadas (raridades/séries diferentes) e reimportação que versiona sem sobrescrever (teste).
+- [x] Dado oficial, comunitário e estimado aparecem separados na API (teste). *Na carta visual: Fase 4.*
+
+Fora desta fase (registrado no status): imagem da carta importada (não importamos imagens da 2K/EA), interface de revisão e cadastro (Fase 4), métricas reais das Evoluções (Fases 6–8), rotas de Evolução do usuário (junto com login na interface, Fase 5).
 
 ### Fase 4 — Visual das cartas
 Entregas: componente de carta com materiais por raridade e tier (metal, holográfico, gema, cósmico, pixel, magma, pérola, kintsugi...), efeitos (brilho que segue o mouse, partículas, animação de entrada), foto integrada à composição (máscara, duotone, camadas; avaliar remoção de fundo offline — ver [PACK_OPENING_SPEC.md §5.3](PACK_OPENING_SPEC.md)), fallback sem foto, crédito da imagem, layouts distintos para futebol e basquete. Perfis de efeito por raridade (`reveal-profiles.json`) usados depois pela abertura de pacotes. Tela de seleção de esporte. Galeria de raridades.

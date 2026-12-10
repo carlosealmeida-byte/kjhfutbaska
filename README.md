@@ -4,7 +4,7 @@ Jogo de cartas colecionáveis de **futebol** e **basquete** para jogar com os am
 
 Projeto de uso privado, sem fins comerciais. Identidade visual e nomes de raridades próprios. Dados de jogadores reais vêm só de fontes com licença aberta: Wikidata (CC0), elencos da Wikipédia em inglês (CC BY-SA 4.0) e fotos do Wikimedia Commons (licença e autor de cada foto). Também é possível importar planilhas próprias com a fonte declarada. Ver [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
-> **Estado atual:** Fases 1 e 2 de 12 concluídas (banco de dados e importação de jogadores reais: 16 ligas de futebol e a NBA inteira). Ainda não há cartas nem interface jogável. Acompanhe em [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> **Estado atual:** Fases 1, 2 e 3 de 12 concluídas (banco de dados, jogadores reais de 16 ligas de futebol e da NBA inteira, e o sistema de cartas). Ainda não há interface jogável. Acompanhe em [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Requisitos (desenvolvimento)
 - Node.js 20 ou superior
@@ -48,6 +48,27 @@ Outros comandos:
 - `auto on --hours 24`: liga a atualização automática.
 - `--cache`: reaproveita respostas baixadas.
 
+### Cartas
+Na primeira execução o servidor gera as cartas base com o **modelo KJH** (estimado, não oficial — ver [docs/RATING_MODEL.md](docs/RATING_MODEL.md)). Depois de cada atualização de jogadores, as cartas acompanham: mudança relevante = nova versão, a antiga é preservada.
+```bash
+npm run import -- cards generate football
+```
+```bash
+npm run import -- cards import minhas_cartas.csv --sport basketball --source-id user_minhas_cartas --source-name "Minhas cartas" --license "digitado por mim" --game-version "NBA 2K27"
+```
+```bash
+npm run import -- cards reviews basketball
+```
+Opções da importação de cartas:
+- `--kind community|user|official`: classe da fonte. `official` só vale com `--evidence-url` de um domínio oficial (ex.: nba.2k.com). Sem isso, a carta fica como "digitada pelo usuário", com o motivo registrado.
+- `--preset 2kcn|2kratings_csv`: formatos comunitários conhecidos.
+- `--map "Nome=name,OVR=overall"`: planilhas com outros nomes de coluna.
+- `--partial`: grava as linhas válidas mesmo se houver erros.
+
+Linhas que não podem ser ligadas com segurança a um jogador (só pelo nome, homônimos) vão para a fila de revisão: `cards review-link <id> <player_id>` ou `cards review-ignore <id>`. Promoções: `promo list football` e `promo apply <id>` (criação pela API).
+
+API pública: `/api/:sport/cards` (filtros `rarity`, `origin`, `kind`, `min`, `max`, `player`, `versions=all`), `/api/cards/:id` (origem, evidência e versões anteriores), `/api/:sport/evolutions`.
+
 As mesmas ações existem na API de administração (`/api/admin/...`), que só aceita conexões do próprio computador.
 
 ## Créditos dos dados
@@ -59,5 +80,6 @@ As mesmas ações existem na API de administração (`/api/admin/...`), que só 
 - [Arquitetura e modelo de dados](docs/ARCHITECTURE.md)
 - [Roadmap, critérios de conclusão e riscos](docs/ROADMAP.md)
 - [Fontes de dados e licenças](docs/DATA_SOURCES.md)
+- [Modelo de rating KJH](docs/RATING_MODEL.md)
 - [Abertura de pacotes — análise e especificação](docs/PACK_OPENING_SPEC.md)
 - [Status de desenvolvimento](DEVELOPMENT_STATUS.md)

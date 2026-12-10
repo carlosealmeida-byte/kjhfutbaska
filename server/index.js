@@ -12,6 +12,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase, DEFAULT_DB_FILE } from './db/index.js';
 import { SyncService } from './import/service.js';
+import { generateBaseCards } from './cards/generate.js';
+import { importCards, createManualCard, resolveReview, describeOrigin } from './cards/import.js';
+import { applyPromotion } from './cards/promotions.js';
 import { importPlayersTable } from './import/tabular.js';
 
 const SPORTS = new Set(['football', 'basketball']);
@@ -130,6 +133,62 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           throw new HttpError(400, e.message, e.details);
         }
       }
+      // ---- cartas (Fase 3) ----
+      const badRequest = (fn) => { try { return fn(); } catch (e) { throw new HttpError(400, e.message, e.stats ? { stats: e.stats } : e.details); } };
+      if (route === 'POST /cards/generate') {
+        const body = await readJson(req);
+        if (!SPORTS.has(body.sport)) throw new HttpError(400, 'Informe sport: football ou basketball');
+        const out = badRequest(() => generateBaseCards(db, repos, body.sport, { seasonId: body.season_id ?? null }));
+        db.flush();
+        return send(res, 200, out);
+      }
+      if (route === 'POST /cards/import') {
+        const body = await readJson(req);
+        if (!SPORTS.has(body.sport)) throw new HttpError(400, 'Informe sport: football ou basketball');
+        if (typeof body.content !== 'string') throw new HttpError(400, 'Envie o conteúdo CSV/JSON em "content"');
+        const out = badRequest(() => importCards(db, repos, body.content, {
+          sport: body.sport, format: body.format ?? null, preset: body.preset ?? 'generic', source: body.source ?? {},
+          evidence: body.evidence ?? null, gameVersion: body.game_version ?? null, seasonId: body.season_id ?? null,
+          allowPartial: !!body.allow_partial, columns: body.columns ?? null,
+        }));
+        db.flush();
+        return send(res, 200, out);
+      }
+      if (route === 'POST /cards/manual') {
+        const body = await readJson(req);
+        if (!SPORTS.has(body.sport)) throw new HttpError(400, 'Informe sport: football ou basketball');
+        const out = badRequest(() => createManualCard(db, repos, body));
+        db.flush();
+        return send(res, 200, out);
+      }
+      if (route === 'GET /cards/reviews') {
+        const sport = url.searchParams.get('sport');
+        if (!SPORTS.has(sport)) throw new HttpError(400, 'Informe sport');
+        return send(res, 200, repos.cards.listReviews(sport, { status: url.searchParams.get('status') ?? 'pending',
+          limit: intParam(url.searchParams.get('limit'), 100, 1, 1000), offset: intParam(url.searchParams.get('offset'), 0, 0, 1e7) }));
+      }
+      if (method === 'POST' && parts[2] === 'cards' && parts[3] === 'reviews' && parts[4] && parts.length === 5) {
+        const body = await readJson(req);
+        const out = badRequest(() => resolveReview(db, repos, parts[4], { action: body.action, playerId: body.player_id ?? null }));
+        db.flush();
+        return send(res, 200, out);
+      }
+      if (route === 'GET /promotions') {
+        const sport = url.searchParams.get('sport');
+        if (!SPORTS.has(sport)) throw new HttpError(400, 'Informe sport');
+        return send(res, 200, repos.promotions.list(sport));
+      }
+      if (route === 'POST /promotions') {
+        const body = await readJson(req);
+        const out = badRequest(() => repos.promotions.create(body));
+        db.flush();
+        return send(res, 201, out);
+      }
+      if (method === 'POST' && parts[2] === 'promotions' && parts[3] && parts[4] === 'apply' && parts.length === 5) {
+        const out = badRequest(() => applyPromotion(db, repos, parts[3]));
+        db.flush();
+        return send(res, 200, out);
+      }
       if (route === 'GET /images/rejections') return send(res, 200, repos.images.rejections({ limit: intParam(url.searchParams.get('limit'), 200, 1, 2000) }));
       throw new HttpError(404, 'Rota de administração não encontrada');
     }
@@ -152,6 +211,17 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (parts[2] === 'rarities') return send(res, 200, repos.catalog.listRarities(sport));
       if (parts[2] === 'seasons') return send(res, 200, repos.catalog.listSeasons(sport));
       if (parts[2] === 'teams') return send(res, 200, repos.players.listTeams(sport));
+      if (parts[2] === 'evolutions') return send(res, 200, repos.evolutions.list(sport));
+      if (parts[2] === 'cards') {
+        const q = url.searchParams;
+        const out = repos.cards.search(sport, {
+          rarityId: q.get('rarity'), seasonId: q.get('season'), origin: q.get('origin'), kind: q.get('kind'), playerId: q.get('player'),
+          minOverall: q.get('min') != null ? Number(q.get('min')) : null, maxOverall: q.get('max') != null ? Number(q.get('max')) : null,
+          currentOnly: q.get('versions') !== 'all', limit: intParam(q.get('limit'), 50, 1, 500), offset: intParam(q.get('offset'), 0, 0, 1e7),
+        });
+        const sources = new Map(repos.catalog.listDataSources().map((d) => [d.id, d]));
+        return send(res, 200, { ...out, cards: out.cards.map((c) => ({ ...c, origin_info: describeOrigin(c, sources.get(c.source_id)) })), stats: repos.cards.stats(sport) });
+      }
       if (parts[2] === 'players') {
         const q = url.searchParams;
         return send(res, 200, {
@@ -174,6 +244,20 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         source: repos.catalog.getDataSource(p.source_id),
         image: image && { id: image.id, url: `/api/images/${image.id}`, author: image.author, license: image.license, license_url: image.license_url, attribution: image.attribution, description_url: image.description_url, version: image.version },
         history: repos.players.history(p.id),
+        cards: repos.cards.search(p.sport, { playerId: p.id, limit: 100 }).cards.map((c) => ({ ...c, origin_info: describeOrigin(c, repos.catalog.getDataSource(c.source_id)) })),
+      });
+    }
+    if (parts[0] === 'api' && parts[1] === 'cards' && parts[2] && parts.length === 3) {
+      const c = repos.cards.get(parts[2]);
+      if (!c) throw new HttpError(404, 'Carta não encontrada');
+      const lineage = repos.cards.lineage(c.id).slice(1).map((x) => ({ id: x.id, overall: x.overall, kind: x.kind, origin: x.origin, version_label: x.version_label, created_at: x.created_at }));
+      return send(res, 200, {
+        ...c,
+        origin_info: describeOrigin(c, repos.catalog.getDataSource(c.source_id)),
+        rarity: repos.catalog.getRarity(c.rarity_id),
+        player: repos.players.get(c.player_id),
+        superseded_by: c.superseded_by,
+        previous_versions: lineage,
       });
     }
     if (parts[0] === 'api' && parts[1] === 'images' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
@@ -208,6 +292,7 @@ async function main() {
   const { db, repos } = await openDatabase();
   const sync = new SyncService({ db, repos, dataDir: path.dirname(DEFAULT_DB_FILE) });
   sync.applySeedsIfEmpty(); // funciona offline: dados reais do seed embutido
+  sync.ensureBaseCards(); // cartas base estimadas (modelo KJH) se ainda não existirem
   sync.startAuto();
   const server = createServer({ db, repos, sync });
   server.listen(port, host, () => console.log(`KJH FUT BASKA rodando em http://${host}:${port}`));
