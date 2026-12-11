@@ -42,7 +42,7 @@ const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'imag
 
 function send(res, status, body) {
   const json = JSON.stringify(body);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(json);
 }
 
@@ -56,7 +56,8 @@ function serveStatic(res, pathname) {
   if (!abs.startsWith(PUBLIC_DIR) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new HttpError(404, 'Arquivo não encontrado');
   const type = STATIC_TYPES[path.extname(abs).toLowerCase()];
   if (!type) throw new HttpError(404, 'Arquivo não encontrado');
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+  // A interface não pode ser embutida em outro site (evita clickjacking quando exposta na internet).
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
   return fs.createReadStream(abs).pipe(res);
 }
 
@@ -92,11 +93,15 @@ function readBody(req) {
 async function readJson(req) {
   const text = await readBody(req);
   if (!text) return {};
+  let value;
   try {
-    return JSON.parse(text);
+    value = JSON.parse(text);
   } catch {
     throw new HttpError(400, 'JSON inválido');
   }
+  // Todas as rotas esperam um objeto: null, listas e valores soltos são recusados aqui.
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, 'O corpo da requisição deve ser um objeto JSON');
+  return value;
 }
 
 const intParam = (v, def, min, max) => {
@@ -111,7 +116,9 @@ const intParam = (v, def, min, max) => {
  */
 export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null, artDir = sync?.imagesDir ? path.join(path.dirname(sync.imagesDir), 'card-art') : null }) {
   const packs = packService(db, repos);
-  const failedLogins = new Map(); // usuário → { n, until }: trava o PIN por 30 s depois de 5 erros
+  // Proteção contra adivinhar o PIN: a cada 5 erros seguidos o perfil trava, e cada nova trava
+  // dura o dobro da anterior (30 s, 1 min, 2 min... até 1 h). Só um acerto zera a contagem.
+  const failedLogins = new Map(); // usuário → { n, strikes, until }
   const viewCards = (ids) => {
     const view = cardViewer(repos, db, imagesDir);
     return ids.map((id) => { const c = repos.cards.get(id); return c ? view(c) : null; });
@@ -165,7 +172,10 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const b = await readJson(req);
       const key = String(b.username ?? '').toLowerCase();
       const f = failedLogins.get(key);
-      if (f && f.until > Date.now()) throw new HttpError(429, 'Muitas tentativas. Espere 30 segundos.');
+      if (f && f.until > Date.now()) {
+        const secs = Math.ceil((f.until - Date.now()) / 1000);
+        throw new HttpError(429, `Muitas tentativas. Espere ${secs >= 120 ? `${Math.ceil(secs / 60)} minutos` : `${secs} segundos`}.`);
+      }
       try {
         const out = repos.users.login(String(b.username ?? ''), String(b.pin ?? ''));
         failedLogins.delete(key);
@@ -173,7 +183,9 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         return { body: out };
       } catch (e) {
         const n = (f?.n ?? 0) + 1;
-        failedLogins.set(key, { n: n >= 5 ? 0 : n, until: n >= 5 ? Date.now() + 30e3 : 0 });
+        const strikes = (f?.strikes ?? 0) + (n >= 5 ? 1 : 0);
+        if (failedLogins.size > 5000) for (const [k, v] of failedLogins) if (v.until < Date.now() && !v.n) failedLogins.delete(k);
+        failedLogins.set(key, { n: n >= 5 ? 0 : n, strikes, until: n >= 5 ? Date.now() + Math.min(3600e3, 30e3 * 2 ** (strikes - 1)) : 0 });
         throw new HttpError(401, e.message);
       }
     }

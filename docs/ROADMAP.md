@@ -136,6 +136,11 @@ Critérios:
 ### Fase 11 — Testes
 Cobertura de ponta a ponta (Playwright) dos fluxos principais, testes de carga nas salas e revisão de segurança (entrada de dados, rede local).
 
+Critérios:
+- [x] Fluxos principais percorridos no navegador, clicando na interface, sem erro no console (`npm run test:e2e`: perfil, PIN, pacotes, coleção, Draft, Fatal, desafios, progresso, sala com dois amigos e troca).
+- [x] Muitas salas ao mesmo tempo terminam sem erro e sem inconsistência (`npm run test:load`, e uma versão leve em `npm test`).
+- [x] Nenhuma rota devolve erro 500 com entrada malformada; não dá para ler arquivos fora de `public/`, mexer em recursos de outro perfil nem usar a administração pela rede (teste).
+
 ### Fase 12 — Empacotamento Windows
 Electron + electron-builder no GitHub Actions: instalador NSIS e versão portátil. Dados do usuário em `%APPDATA%`. Atalho "Hospedar para amigos".
 

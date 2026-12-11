@@ -54,7 +54,8 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Fatal (comparação de atributos contra a IA) e Desafios (entregar cartas por pacotes e moedas) | ✅ (Fase 8) |
 | Jogar com amigos: salas de Draft e Fatal com código, trocas de cartas ([como conectar](docs/MULTIPLAYER.md)) | ✅ (Fase 9) |
 | Progressão: nível por esporte, missões diárias e semanais, conquistas, coleções de time e histórico de partidas | ✅ (Fase 10) |
-| Testes de ponta a ponta, carga e segurança; instalador para Windows | 🔜 próximas fases |
+| Testes de ponta a ponta no navegador, teste de carga das salas e revisão de segurança | ✅ (Fase 11) |
+| Instalador para Windows | 🔜 próxima fase |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
@@ -105,6 +106,16 @@ Requer o Playwright com Chromium (`npm i -D playwright` e `npx playwright instal
 npm run test:visual
 ```
 O comando captura os 90 modelos da galeria, mede o fps com 200 cartas e testa pela interface a importação, a revisão e o cadastro. As capturas e o `report.json` ficam em `artifacts/visual/`.
+
+### Testes de ponta a ponta e de carga
+```bash
+npm run test:e2e
+```
+Abre o jogo no Chromium e joga como uma pessoa faria: cria o perfil, sai e entra com o PIN, pega as moedas do dia, abre pacotes, monta um Draft, joga o Fatal, entrega um desafio, resgata missões e, com uma segunda janela, joga uma sala de Fatal e faz uma troca. Falha se algum passo não acontecer ou se aparecer erro no console. As capturas ficam em `artifacts/e2e/`.
+```bash
+npm run test:load
+```
+Joga 20 salas de Fatal ao mesmo tempo (40 jogadores, 40 conexões WebSocket) e mostra o tempo de cada jogada e quanto a atualização leva para chegar ao outro jogador. Para testar com mais salas: `node scripts/load-rooms.mjs 60`.
 
 ### Atualizar jogadores e fotos
 Precisa de internet. As fontes são gratuitas e o importador respeita um intervalo entre requisições, então a atualização completa do futebol leva alguns minutos.

@@ -1,0 +1,325 @@
+#!/usr/bin/env node
+// Fase 11: testes de ponta a ponta no navegador (Chromium via Playwright).
+//
+//   npm run test:e2e
+//
+// Banco em memória com o seed real (nada é gravado em data/). Percorre os fluxos principais
+// como um jogador faria, clicando na interface:
+//   perfil (criar, sair, entrar com PIN) → moedas do dia → abrir pacote (completo e rápido)
+//   → coleção → Draft contra o computador → Fatal contra a IA → desafios → progresso
+//   → sala de Fatal entre dois amigos (duas janelas) → proposta de troca aceita e confirmada.
+// Falha se algum passo não acontecer ou se houver erro no console da página.
+// Capturas: artifacts/e2e/*.png (fora do git).
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { openDatabase } from '../server/db/index.js';
+import { SyncService } from '../server/import/service.js';
+import { createServer } from '../server/index.js';
+import { syncPackDefinitions } from '../server/packs/engine.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const OUT = path.join(ROOT, 'artifacts', 'e2e');
+const require = createRequire(import.meta.url);
+
+function loadPlaywright() {
+  try { return require('playwright'); } catch { /* tenta o caminho global */ }
+  try { return require(path.join(process.env.NODE_PATH ?? '', 'playwright')); } catch { return null; }
+}
+
+const results = [];
+const consoleErrors = [];
+let base = '';
+
+async function step(name, fn) {
+  const t0 = Date.now();
+  try {
+    await fn();
+    results.push({ name, ok: true, ms: Date.now() - t0 });
+    console.log(`OK    ${name} (${Date.now() - t0} ms)`);
+  } catch (e) {
+    results.push({ name, ok: false, error: String(e?.message ?? e).split('\n')[0] });
+    console.log(`FALHA ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
+    throw e;
+  }
+}
+const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+async function api(method, url, body, token) {
+  const res = await fetch(`${base}/api${url}`, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return res.json();
+}
+
+async function newPage(browser, who) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${who}: ${m.text()}`); });
+  page.on('pageerror', (e) => consoleErrors.push(`${who}: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+  page.setDefaultTimeout(15000);
+  return page;
+}
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
+const go = async (page, hash) => { await page.goto(`${base}/${hash}`); await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 }); };
+const coinsOf = () => Number(document.querySelector('#wallet .pk-coins b')?.textContent.replace(/\D/g, '') || 0);
+
+async function main() {
+  const pw = loadPlaywright();
+  if (!pw) { console.error('Playwright não encontrado. Instale com: npm i -D playwright && npx playwright install chromium'); process.exit(2); }
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+
+  const ctx = await openDatabase({ file: null });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kjh-e2e-'));
+  const sync = new SyncService({ db: ctx.db, repos: ctx.repos, dataDir: tmp, log: () => {} });
+  sync.applySeedsIfEmpty();
+  sync.ensureBaseCards();
+  syncPackDefinitions(ctx.db);
+  const server = createServer({ ...ctx, sync });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await pw.chromium.launch();
+  let failed = false;
+
+  try {
+    const A = await newPage(browser, 'ana');
+
+    await step('perfil: criar pela tela de entrada', async () => {
+      await go(A, '#/futebol/pacotes');
+      await A.fill('input[name=new-username]', 'ana_e2e');
+      await A.fill('input[name=new-display]', 'Ana');
+      await A.fill('input[name=new-pin]', '4321');
+      await A.click('button:has-text("Criar e começar")');
+      await A.waitForSelector('.pk-list .pk-item');
+      expect((await A.getAttribute('#wallet .pk-coins', 'title'))?.includes('Ana'), 'carteira não mostra o perfil');
+    });
+
+    await step('perfil: sair e entrar de novo com o PIN (PIN errado é recusado)', async () => {
+      await A.click('#wallet button:has-text("sair")');
+      const errs0 = consoleErrors.length;
+      await A.waitForSelector('input[name=pin]');
+      await A.fill('input[name=username]', 'ana_e2e');
+      await A.fill('input[name=pin]', '0000');
+      await A.click('form:has(input[name=pin]) button.btn');
+      await A.waitForSelector('.msg.err:not([hidden])');
+      // o 401 do PIN errado é esperado: o navegador o registra no console
+      for (let i = consoleErrors.length - 1; i >= errs0; i--) if (/401/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
+      await A.fill('input[name=pin]', '4321');
+      await A.click('form:has(input[name=pin]) button.btn');
+      await A.waitForSelector('.pk-list .pk-item');
+    });
+
+    await step('loja: moedas do dia somam na carteira', async () => {
+      const before = await A.evaluate(coinsOf);
+      await A.click('button:has-text("Pegar moedas do dia")');
+      await A.waitForFunction(`(${coinsOf})() > ${before}`);
+      await A.waitForSelector('button:has-text("Pegar moedas do dia")', { state: 'hidden' });
+    });
+
+    await step('pacote: abertura completa (apresentação → revelação → grade final)', async () => {
+      const before = await A.evaluate(coinsOf);
+      await A.click('.pk-item button[data-pack]:not([disabled])');
+      await A.waitForSelector('.pk-stage');
+      await A.waitForTimeout(600);
+      await shot(A, '01-pack-stage');
+      for (let i = 0; i < 60 && !(await A.$('.pk-sum')); i++) {
+        await A.mouse.click(640, 450).catch(() => {});
+        await A.waitForTimeout(300);
+      }
+      await A.waitForSelector('.pk-sum .pk-cell');
+      await A.waitForTimeout(1800); // as cartas terminam de virar
+      await shot(A, '02-pack-summary');
+      await A.click('.pk-sum button:has-text("Voltar à loja")');
+      await A.waitForSelector('.pk-stage', { state: 'detached' });
+      await A.waitForFunction(`(${coinsOf})() < ${before}`);
+    });
+
+    await step('pacote: abertura rápida e histórico de pacotes', async () => {
+      await A.check('.pk-opts input[type=checkbox] >> nth=0');
+      await A.click('.pk-item button[data-pack]:not([disabled])');
+      await A.waitForSelector('.pk-sum .pk-cell');
+      await A.click('.pk-sum button:has-text("Voltar à loja")');
+      await A.waitForSelector('.pk-hist .pk-hrow >> nth=1');
+    });
+
+    // cartas suficientes para Draft, Fatal e desafios (pelos mesmos pacotes da loja)
+    const token = await A.evaluate(() => localStorage.getItem('kjh.session'));
+    for (let i = 0; i < 8; i++) { const r = await api('POST', '/football/packs/fb_prata/open', {}, token); if (r.error) break; }
+
+    await step('coleção: cartas abertas aparecem', async () => {
+      await go(A, '#/futebol/colecao');
+      await A.waitForSelector('.kcard');
+      expect((await A.$$('.kcard')).length >= 10, 'poucas cartas na coleção');
+      await shot(A, '03-collection');
+    });
+
+    await step('Draft: formação → capitão → 11 posições → partida', async () => {
+      await go(A, '#/futebol/draft');
+      await A.click('.sq-intro .btn');
+      await A.click('.sq-form');
+      await A.waitForSelector('.sq-opt');
+      await A.click('.sq-opt');
+      await A.waitForSelector('.sq-pitch');
+      for (let k = 0; k < 15; k++) {
+        await A.waitForTimeout(150); // o campo redesenha depois de cada escolha
+        if (!(await A.$('.sq-slot.empty'))) break;
+        await A.locator('.sq-slot.empty').first().click();
+        await A.waitForSelector('.sq-modal .sq-opt');
+        await A.click('.sq-modal .sq-opt');
+        await A.waitForFunction(() => !document.querySelector('.sq-modal'));
+      }
+      await shot(A, '04-draft-pitch');
+      await A.click('text=Time pronto');
+      await A.waitForSelector('.sq-rounds');
+      await A.click('.sq-top .btn');
+      await A.waitForSelector('.mt-stage');
+      await A.waitForTimeout(1500);
+      await A.click('text=Pular');
+      await A.waitForSelector('.mt-foot .btn');
+      await shot(A, '05-draft-match');
+      await A.click('.mt-foot .btn');
+      await A.waitForSelector('.sq-rounds');
+    });
+
+    await step('Fatal contra a IA: partida até o fim', async () => {
+      await go(A, '#/futebol/fatal');
+      await A.click('.ft-diff >> nth=0');
+      await A.waitForSelector('.ft-card');
+      for (let k = 0; k < 40 && !(await A.$('.ft-end')); k++) {
+        if (await A.$('.ft-duel')) { await A.click('.ft-duel'); await A.waitForTimeout(150); continue; }
+        const card = await A.$('.ft-card:not([disabled])');
+        if (!card) { await A.waitForTimeout(200); continue; }
+        const answering = await A.$('.ft-val');
+        await card.click();
+        if (!answering) { await A.waitForSelector('.ft-cat'); await A.click('.ft-cat >> nth=1'); }
+        await A.waitForTimeout(200);
+      }
+      await A.waitForSelector('.ft-end');
+      await shot(A, '06-fatal-end');
+    });
+
+    await step('desafios: lista e entrega de um desafio', async () => {
+      await go(A, '#/futebol/desafios');
+      await A.waitForSelector('.ch-item');
+      await A.click('[data-ch=fb_ch_primeiros] .btn');
+      await A.waitForSelector('.ch-req.live li');
+      await A.click('text=+ Escolher cartas');
+      await A.waitForSelector('.sq-modal:last-of-type .sq-opts .sq-opt');
+      const L = A.locator('.sq-modal:last-of-type .sq-opts .sq-opt');
+      const n = await L.count();
+      for (let i = 1; i <= Math.min(3, n); i++) await L.nth(n - i).click();
+      await A.click('.sq-modal:last-of-type >> text=Pronto');
+      await A.click('text=Entregar');
+      await A.waitForTimeout(1000);
+      await shot(A, '07-challenge');
+      const list = await api('GET', '/football/challenges', null, token);
+      const ch = list.find((c) => c.id === 'fb_ch_primeiros');
+      expect(ch && (ch.completions > 0 || ch.available === false), `desafio não foi concluído: ${JSON.stringify(ch)?.slice(0, 200)}`);
+    });
+
+    await step('progresso: nível, missões, conquistas, coleções de time e histórico', async () => {
+      await go(A, '#/futebol/progresso');
+      await A.waitForSelector('.pg-level');
+      const claim = await A.$('.pg-item.claimable .btn');
+      if (claim) { await claim.click(); await A.waitForTimeout(500); }
+      await A.click('.pg-nav >> text=Conquistas');
+      await A.waitForSelector('.pg-grid');
+      await A.click('.pg-nav >> text=Coleções de time');
+      await A.waitForSelector('.pg-set');
+      await A.click('.pg-nav >> text=Histórico');
+      await A.waitForSelector('.pg-hist');
+      expect(/Draft|Fatal/.test(await A.textContent('.pg-hist')), 'histórico sem as partidas jogadas');
+      await shot(A, '08-progress-history');
+    });
+
+    // ---- dois jogadores: sala de Fatal e troca
+    const B = await newPage(browser, 'bia');
+    await step('amigos: segunda pessoa entra pelo código e as duas jogam o Fatal', async () => {
+      const bia = await api('POST', '/profiles', { username: 'bia_e2e', pin: '1234' });
+      for (let i = 0; i < 8; i++) { const r = await api('POST', '/football/packs/fb_prata/open', {}, bia.token); if (r.error) break; }
+      await B.goto(`${base}/`);
+      await B.evaluate((t) => localStorage.setItem('kjh.session', t), bia.token);
+      await go(A, '#/futebol/amigos');
+      await A.waitForSelector('.mp-conn[data-s=on]');
+      await A.click('text=Criar sala de Fatal');
+      await A.waitForSelector('.mp-code.big');
+      const code = (await A.textContent('.mp-code.big')).trim();
+      await go(B, '#/futebol/amigos');
+      await B.reload(); // mudar só o "#" não recarrega: a sessão gravada agora só vale depois de recarregar
+      await B.waitForSelector('body[data-ready="1"]');
+      await B.fill('.mp-code-in', code.toLowerCase());
+      await B.click('form >> text=Entrar');
+      await B.waitForSelector('.mp-code.big');
+      await A.waitForSelector('.mp-member:nth-child(2).on');
+      await A.click('text=Pronto com este baralho');
+      await B.click('text=Pronto com este baralho');
+      await A.waitForSelector('button:has-text("Começar"):not([disabled])');
+      await A.click('text=Começar');
+      await A.waitForSelector('.ft-hand');
+      await B.waitForSelector('.ft-hand');
+      for (let k = 0; k < 120; k++) {
+        if ((await A.$('.ft-end')) && (await B.$('.ft-end'))) break;
+        let acted = false;
+        for (const P of [A, B]) {
+          const card = await P.$('.ft-card:not([disabled])');
+          if (!card) continue;
+          const answering = await P.$('.ft-val');
+          await card.click();
+          if (!answering) { await P.waitForSelector('.ft-cat'); await P.click('.ft-cat >> nth=2'); }
+          acted = true;
+          await P.waitForTimeout(200);
+          break;
+        }
+        if (!acted) await A.waitForTimeout(200);
+      }
+      await A.waitForSelector('.ft-end');
+      await B.waitForSelector('.ft-end');
+      await shot(A, '09-room-fatal-a');
+      await shot(B, '09-room-fatal-b');
+    });
+
+    await step('amigos: troca proposta, aceita e confirmada (atualização ao vivo nas duas telas)', async () => {
+      await go(A, '#/futebol/amigos');
+      await go(B, '#/futebol/amigos');
+      await A.click('text=Propor troca');
+      await A.selectOption('.mp-newtrade select', 'bia_e2e');
+      await A.waitForSelector('button:has-text("Escolher cartas do amigo"):not([disabled])');
+      await A.click('text=Escolher minhas cartas');
+      await A.waitForSelector('.sq-modal:last-of-type .sq-opt');
+      await A.locator('.sq-modal:last-of-type .sq-opts .sq-opt').nth(0).click();
+      await A.click('.sq-modal:last-of-type >> text=Pronto');
+      await A.click('text=Escolher cartas do amigo');
+      await A.waitForSelector('.sq-modal:last-of-type .sq-opt');
+      await A.locator('.sq-modal:last-of-type .sq-opts .sq-opt').nth(0).click();
+      await A.click('.sq-modal:last-of-type >> text=Pronto');
+      await A.click('text=Enviar proposta');
+      await B.waitForSelector('.mp-trade.pending button:has-text("Aceitar")');
+      await B.click('text=Aceitar');
+      await A.waitForSelector('text=Confirmar troca');
+      await A.click('text=Confirmar troca');
+      await A.waitForSelector('.mp-trade.completed', { state: 'attached' });
+      await B.waitForSelector('.mp-trade.completed', { state: 'attached' });
+      await shot(B, '10-trade-done');
+    });
+
+    await step('sem erros no console da página', async () => {
+      expect(!consoleErrors.length, consoleErrors.slice(0, 5).join(' | '));
+    });
+  } catch {
+    failed = true;
+  } finally {
+    await browser.close();
+    await new Promise((r) => { server.closeAllConnections?.(); server.close(r); });
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ finished_at: new Date().toISOString(), results, console_errors: consoleErrors }, null, 2));
+  const ok = results.filter((r) => r.ok).length;
+  console.log(`\n${ok}/${results.length} passos OK${failed ? ' — FALHOU' : ''}. Capturas em artifacts/e2e/`);
+  if (consoleErrors.length) console.log('erros no console:', consoleErrors.slice(0, 10));
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

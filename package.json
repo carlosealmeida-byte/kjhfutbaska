@@ -14,7 +14,9 @@
     "db:status": "node server/db/cli.js status",
     "test": "node --test \"tests/**/*.test.js\"",
     "import": "node server/import/cli.js",
-    "test:visual": "node scripts/visual-check.mjs"
+    "test:visual": "node scripts/visual-check.mjs",
+    "test:load": "node scripts/load-rooms.mjs 20",
+    "test:e2e": "node scripts/e2e.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

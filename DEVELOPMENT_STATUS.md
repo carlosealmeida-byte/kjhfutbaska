@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios), 9 (multiplayer: salas, trocas) e 10 (progressão) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 11 (testes de ponta a ponta, carga e segurança).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios), 9 (multiplayer: salas, trocas), 10 (progressão) e 11 (testes de ponta a ponta, carga e segurança) feitas**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 12 (instalador para Windows).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -129,6 +129,54 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Fase 11 — Testes de ponta a ponta, carga e segurança, 11/12/2026
+Pedido: "e pq vc n continuou as fases".
+- **Ponta a ponta no navegador** (`npm run test:e2e`, `scripts/e2e.mjs`, Chromium via Playwright, banco em memória com o seed real). São 13 passos clicando na interface:
+  - criar perfil; sair e entrar com o PIN (PIN errado recusado);
+  - moedas do dia; abrir pacote completo (apresentação → revelação → grade) e com abertura rápida; histórico de pacotes;
+  - coleção; Draft inteiro com partida; Fatal contra a IA até o fim; entregar um desafio;
+  - progresso (missões, conquistas, coleções, histórico);
+  - **duas janelas:** a segunda pessoa entra pelo código, as duas jogam um Fatal até o fim e fazem uma troca (proposta, aceite e confirmação, com atualização ao vivo).
+  - O roteiro falha se aparecer qualquer erro no console. Capturas em `artifacts/e2e/`.
+- **Carga nas salas** (`npm run test:load`, `scripts/load-rooms.mjs`):
+  - joga N salas de Fatal ao mesmo tempo, com o servidor numa thread própria; cada jogador tem o seu WebSocket e joga quando a atualização chega;
+  - no fim confere: todas terminaram, 7 rodadas, placar fechando, prêmio pago aos dois, sala gravada como encerrada e nenhuma carta criada ou perdida;
+  - uma versão leve (8 salas) roda no `npm test`.
+  - **Medido aqui** (robôs jogando sem pausa nenhuma, o pior caso):
+
+    | Salas ao mesmo tempo | Jogada (p50 / p95) | Atualização chega ao outro (p50 / p95) |
+    |---|---|---|
+    | 1 | 12 / 17 ms | 5 / 6 ms |
+    | 20 (40 jogadores) | 128 / 191 ms | 122 / 196 ms |
+    | 60 (120 jogadores) | 360 / 472 ms | 369 / 468 ms |
+
+    O servidor gasta ~3 ms de processamento por jogada (montar a visão de cada jogador e consultar o banco). Com pessoas de verdade, que levam segundos para escolher, isso sobra.
+- **Revisão de segurança** (`tests/security.test.js`):
+  - **Entradas malformadas:** ~45 rotas × 10 corpos inválidos (vazio, `null`, lista, texto, JSON quebrado, tipos errados, números negativos e fracionados, listas de 3.000 itens), mais consultas GET com parâmetros ruins. Nenhum erro 500.
+  - **Corrigido:** corpo `null` ou que não é objeto (antes dava erro 500 no login) agora dá 400; lista de cartas que não é lista numa troca também dá 400.
+  - **Arquivos:** caminhos com `..` codificado não saem de `public/`.
+  - **Outro perfil:** não dá para ver nem mexer em Draft, Fatal, sala ou troca de outra pessoa, nem vender carta dela. Sessão encerrada não vale mais.
+  - **Administração:** recusada quando o pedido vem pela rede (teste com o IP da máquina); funciona no próprio computador.
+  - **PIN:** a trava agora cresce. Depois de 5 erros: 30 s; cada nova série dobra (até 1 h). Vale até com o PIN certo e não afeta outros perfis. O mapa de tentativas é limpo quando passa de 5.000 nomes.
+  - **Cabeçalhos:** `X-Content-Type-Options: nosniff` em todas as respostas; `X-Frame-Options: DENY` e `Referrer-Policy: no-referrer` nas páginas.
+  - **Conferido no código:** importação e cadastro só em `/api/admin` (bloqueado fora do computador que hospeda); a interface não monta HTML com texto do usuário; WebSocket com limite de 16 KB por mensagem; corpo HTTP limitado a 20 MB; PIN com scrypt.
+- **Bug achado pelo E2E e corrigido:** na grade final da abertura de pacote, durante a entrada das cartas aparecia a **frente espelhada** no lugar do verso. A causa era a opacidade animada no mesmo elemento 3D, que desliga o `backface-visibility`. A opacidade passou para o elemento de fora.
+
+## O que ficou de fora da Fase 11 (para revisar)
+- **E2E:** cobre o futebol. O basquete (Draft com quinteto, jogos com box score) tem testes de servidor, mas não passa pelo navegador no roteiro.
+- **CI:** o E2E e a carga não rodam no GitHub Actions (precisam do Chromium); rodam à mão. O `npm test` (com a carga leve) roda normalmente.
+- **Carga:** só salas de Fatal. As salas de Draft não foram testadas com muitos jogadores ao mesmo tempo. Não houve otimização: com 60 salas jogando sem pausa a jogada leva ~0,4 s.
+- **Limite de pedidos:** só o login tem trava. Criar perfis e as demais rotas não têm limite por IP; um amigo na rede consegue mandar muitos pedidos.
+- **Rede:** continua sem HTTPS (ver `docs/MULTIPLAYER.md`). A sessão fica guardada no navegador (localStorage).
+- **Trava do PIN:** fica na memória. Reiniciar o servidor zera.
+- **Fuzz:** lista fixa de entradas ruins, não um gerador aleatório.
+- **Pendentes de antes:**
+  - prazo do draft de sala;
+  - lista de lendas (técnicos);
+  - 60 fps com GPU;
+  - lista de fotos aprovadas;
+  - pacote do campeão do Draft em "Seus pacotes".
 
 ### Fase 10 — Progressão (nível, missões, conquistas, coleções, histórico), 11/12/2026
 Pedido: "e pq vc n continuou as fases".
@@ -542,8 +590,6 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - Fases 6 e 7 — Draft e Squad Builder (futebol e basquete).
 - Fase 8 — Fatal e Desafios.
 - Fase 9 — Multiplayer (salas, draft, fatal, trocas, reconexão).
-- Fase 10 — Progressão (missões, conquistas, níveis).
-- Fase 11 — Testes de ponta a ponta.
 - Fase 12 — Instalador Windows.
 
 Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas): `user_packs` (8), `challenges` (8), `rooms`/`room_members`/`trades` (9), `missions`/`achievements` (10).
@@ -561,7 +607,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **140 testes, 140 passando** (Node 22). Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **146 testes, 146 passando** (Node 22). Fase 11: 6 testes (`tests/security.test.js`: entradas malformadas em ~45 rotas sem erro 500; travessia de pastas e cabeçalhos; recursos de outro perfil; trava do PIN; administração recusada pela rede. `tests/load.test.js`: 8 salas de Fatal ao mesmo tempo). `npm run test:e2e` em 11/12/2026: 13/13 passos, sem erro no console. `npm run test:load`: 20/20 e 60/60 salas sem erro. Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -621,18 +667,10 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 11)
-1. **Testes de ponta a ponta (Playwright) dos fluxos principais:**
-   - perfil;
-   - pacotes;
-   - Draft;
-   - Fatal;
-   - desafios;
-   - sala com amigos;
-   - troca;
-   - progresso.
-2. **Testes de carga nas salas:** vários clientes WebSocket e muitas salas ao mesmo tempo.
-3. **Revisão de segurança:** entrada de dados das rotas, limites de tamanho, rede local (admin só local), tokens e PIN.
+## Próximas tarefas (Fase 12)
+1. **Instalador para Windows:** Electron + electron-builder no GitHub Actions, com instalador (NSIS) e versão portátil.
+2. **Dados do usuário em `%APPDATA%`** (banco, fotos, artes importadas), sem apagar nada ao atualizar.
+3. **Atalho "Hospedar para amigos"** (servidor aberto na rede, com o endereço para passar aos amigos).
 4. **Pendências:**
    - prazo do draft de sala;
    - lista de lendas;

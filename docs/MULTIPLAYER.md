@@ -77,3 +77,4 @@ Escolha **uma** destas opções. As duas primeiras não abrem nada no roteador e
   - Para jogar só no próprio computador, use `HOST=127.0.0.1`.
 - **Admin:** as rotas de administração (importação de dados, revisão) continuam respondendo só no computador que hospeda.
 - **PIN:** os PINs são guardados com hash (scrypt), mas a conexão é HTTP simples, sem HTTPS. Use PINs que você não usa em mais nada. Em Tailscale/ZeroTier o tráfego já vai criptografado pela própria VPN.
+- **Tentativas de PIN:** depois de 5 PINs errados seguidos, o perfil fica travado por 30 segundos (vale até com o PIN certo). Cada nova série de erros dobra a espera (1 min, 2 min, 4 min…), até no máximo 1 hora. A trava é só daquele perfil: os outros continuam entrando normalmente. Fechar o servidor zera as travas.

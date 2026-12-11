@@ -227,7 +227,11 @@
 .pk-cell { display: flex; flex-direction: column; align-items: center; gap: .35rem; text-decoration: none; color: inherit; transition: opacity .3s, transform .3s; }
 .pk-deal { position: relative; width: var(--size); height: calc(var(--size) * 1.4); transform-style: preserve-3d;
   animation: pk-deal .75s cubic-bezier(.3, .8, .25, 1) both; animation-delay: calc(.15s + var(--i) * 110ms); }
-@keyframes pk-deal { 0% { opacity: 0; transform: translateY(60px) rotateY(0deg) scale(.7); } 35% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); } 100% { opacity: 1; transform: rotateY(180deg); } }
+/* a opacidade fica no .pk-cell: opacidade < 1 no próprio elemento 3D achata o preserve-3d e
+   desliga o backface-visibility (aparecia a frente espelhada no lugar do verso durante a entrada) */
+@keyframes pk-deal { 0% { transform: translateY(60px) rotateY(0deg) scale(.7); } 35% { transform: translateY(0) rotateY(0deg) scale(1); } 100% { transform: rotateY(180deg); } }
+.pk-grid .pk-cell { animation: pk-cell-in .26s ease-out backwards; animation-delay: calc(.15s + var(--i) * 110ms); }
+@keyframes pk-cell-in { from { opacity: 0; } to { opacity: 1; } }
 .pk-cell .cap { font-size: .85rem; color: rgba(255, 255, 255, .7); opacity: 0; animation: pk-up .4s ease-out forwards; animation-delay: calc(.6s + var(--i) * 110ms); }
 .pk-cell .cap b { color: #fff; font-weight: 600; }
 .pk-cell .pkt-tag { opacity: 0; animation: pk-up .4s ease-out forwards; animation-delay: calc(.7s + var(--i) * 110ms); margin-top: 0; }

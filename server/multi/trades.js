@@ -50,7 +50,11 @@ export function tradeService(db, repos, { squads }) {
     if (!Number.isInteger(n) || n < 0) throw new PackError(400, 'Moedas inválidas');
     if (n > repos.users.progress(userId, sport).coins) throw new PackError(402, 'Moedas insuficientes para esta troca');
   }
-  const side = (o) => ({ user_card_ids: (o?.user_card_ids ?? []).map(String), coins: Number(o?.coins ?? 0) });
+  const side = (o) => {
+    const list = o?.user_card_ids ?? [];
+    if (!Array.isArray(list)) throw new PackError(400, 'Lista de cartas inválida');
+    return { user_card_ids: list.map(String), coins: Number(o?.coins ?? 0) };
+  };
 
   function tradeOut(t, viewerId) {
     const u = (id) => { const x = repos.users.get(id); return { id, username: x?.username, display_name: x?.display_name }; };
