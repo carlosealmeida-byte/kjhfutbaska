@@ -5,15 +5,16 @@ rem 2) Usa o Node.js do computador (versao 20 ou mais nova). Se nao tiver, baixa
 rem    portatil do site oficial (nodejs.org) para a pasta .runtime, confere o SHA-256 e usa ela.
 rem    Nada e instalado no Windows.
 rem 3) Na primeira vez, instala as dependencias (npm install).
-rem 4) Liga o servidor e abre http://localhost:7777 quando ele estiver pronto.
+rem 4) Liga o servidor; ele mesmo abre http://localhost:7777 no navegador quando estiver pronto.
 rem Para fechar o jogo: feche esta janela (ou Ctrl+C). O progresso fica salvo.
 setlocal
 cd /d "%~dp0"
 title KJH FUT BASKA
 if "%PORT%"=="" set "PORT=7777"
 set "URL=http://localhost:%PORT%"
+set "HEALTH=http://127.0.0.1:%PORT%/api/health"
 
-powershell -NoProfile -Command "try{Invoke-WebRequest '%URL%/api/health' -UseBasicParsing -TimeoutSec 2 | Out-Null; exit 0}catch{exit 1}" >nul 2>nul
+powershell -NoProfile -Command "try{Invoke-WebRequest '%HEALTH%' -UseBasicParsing -TimeoutSec 2 | Out-Null; exit 0}catch{exit 1}" >nul 2>nul
 if not errorlevel 1 goto :ja_aberto
 
 rem ---------------------------------------------------------------- Node.js
@@ -46,11 +47,11 @@ rem ---------------------------------------------------------------- jogo
 :iniciar
 if not exist "minhas-cartas\basquete" mkdir "minhas-cartas\basquete" >nul 2>nul
 if not exist "minhas-cartas\futebol" mkdir "minhas-cartas\futebol" >nul 2>nul
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 120; $i++) { try { Invoke-WebRequest '%URL%/api/health' -UseBasicParsing -TimeoutSec 1 | Out-Null; Start-Process '%URL%'; break } catch { Start-Sleep -Milliseconds 700 } }"
+set "KJH_OPEN=1"
 echo.
 echo ==============================================================
 echo   KJH FUT BASKA rodando em %URL%
-echo   O navegador abre sozinho quando o jogo estiver pronto.
+echo   O navegador abre sozinho. Se nao abrir, digite o endereco acima no navegador.
 echo   Para fechar o jogo, feche esta janela. O progresso fica salvo.
 echo ==============================================================
 echo.

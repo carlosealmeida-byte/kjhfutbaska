@@ -10,6 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 import { openDatabase, DEFAULT_DB_FILE } from './db/index.js';
 import { SyncService } from './import/service.js';
 import { generateBaseCards } from './cards/generate.js';
@@ -345,6 +346,16 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   });
 }
 
+/** Abre o navegador padrão (Windows, macOS ou Linux). Falha em silêncio: o endereço já foi mostrado. */
+function openBrowser(url) {
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try {
+    spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
+    console.log(`Abrindo o navegador em ${url} (se não abrir, copie este endereço no navegador)`);
+  } catch { /* sem navegador */ }
+}
+
 async function main() {
   const port = Number(process.env.PORT || 7777);
   const host = process.env.HOST || '0.0.0.0';
@@ -361,7 +372,11 @@ async function main() {
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
   sync.startAuto();
   const server = createServer({ db, repos, sync });
-  server.listen(port, host, () => console.log(`KJH FUT BASKA rodando em http://${host}:${port}`));
+  server.listen(port, host, () => {
+    console.log(`KJH FUT BASKA rodando em http://localhost:${port}${host === "0.0.0.0" ? " (amigos na mesma rede: http://IP-DESTE-PC:" + port + ")" : ""}`);
+    // "Jogar KJH.bat" define KJH_OPEN=1: o próprio servidor abre o navegador quando está pronto.
+    if (process.env.KJH_OPEN === '1') openBrowser(`http://localhost:${port}`);
+  });
   const shutdown = () => {
     sync.stopAuto();
     server.close();

@@ -133,6 +133,7 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 ### Iniciar com dois cliques no Windows (`Jogar KJH.bat`), 11/12/2026
 Pedido: ".bat que abre um html seria a melhor opção ou um programa com instalador?". Um HTML sozinho não roda o jogo (precisa do servidor: banco, sorteio, artes importadas). Por isso:
 - **`Jogar KJH.bat`:** se o jogo já está aberto, só abre o navegador. Usa o Node 20+ do sistema; sem ele, baixa o Node 22 portátil de nodejs.org para `.runtime/` (ignorado pelo git), com verificação de SHA-256 pelo `SHASUMS256.txt` oficial (x64 ou ARM64). Roda `npm install` na primeira vez, cria `minhas-cartas/basquete` e `futebol`, liga o servidor e abre o navegador quando `/api/health` responde.
+- **Correção após o teste do usuário (o navegador não abriu):** a espera em PowerShell consultava `localhost`, que no Windows pode ir para IPv6 (::1) enquanto o servidor escuta em IPv4. Agora o próprio servidor abre o navegador quando está pronto (`KJH_OPEN=1`, `cmd /c start`), a checagem de "já aberto" usa 127.0.0.1 e a mensagem mostra `http://localhost:7777` em vez de `0.0.0.0`.
 - O servidor agora também salva ao **fechar a janela** no Windows (SIGHUP) e no Ctrl+Break (SIGBREAK).
 - `.gitattributes` força CRLF nos `.bat`.
 - **Não testado num Windows de verdade** (esta sessão roda em Linux). Conferido: só ASCII, CRLF, e o padrão de download bate com o `SHASUMS256.txt` atual (node-v22.24.0, win-x64 e win-arm64). **Falta o teste do usuário.**
