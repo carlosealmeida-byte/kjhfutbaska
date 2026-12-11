@@ -561,10 +561,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
 
     // Endereços desta máquina na rede local: é o que os amigos abrem no navegador (Fase 9).
     if (url.pathname === '/api/network') {
+      // hosting=false: o servidor só aceita conexões deste computador (aplicativo fora do modo "Hospedar para amigos")
       const port = req.socket.localPort;
-      const lan = Object.values(os.networkInterfaces()).flat()
-        .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n.address}:${port}`);
-      return send(res, 200, { port, lan });
+      const bound = server.address()?.address;
+      const hosting = bound !== '127.0.0.1' && bound !== '::1';
+      return send(res, 200, { port, hosting, lan: hosting ? lanAddresses(port) : [] });
     }
     if (url.pathname === '/api/health') {
       const schema = db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0;
@@ -697,6 +698,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   return server;
 }
 
+/** Endereços IPv4 desta máquina na rede local, no formato que os amigos abrem no navegador. */
+export function lanAddresses(port) {
+  return Object.values(os.networkInterfaces()).flat()
+    .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n.address}:${port}`);
+}
+
 /** Abre o navegador padrão (Windows, macOS ou Linux). Falha em silêncio: o endereço já foi mostrado. */
 function openBrowser(url) {
   // Windows: rundll32 (FileProtocolHandler) abre o navegador padrão de forma confiável; se falhar,
@@ -717,32 +724,63 @@ function openBrowser(url) {
   console.log(`Abrindo o navegador em ${url}`);
 }
 
-async function main() {
-  const port = Number(process.env.PORT || 7777);
-  const host = process.env.HOST || '0.0.0.0';
-  const { db, repos } = await openDatabase();
-  const sync = new SyncService({ db, repos, dataDir: path.dirname(DEFAULT_DB_FILE) });
+/**
+ * Sobe o jogo completo (banco em arquivo, seed, artes da pasta do usuário, loja, atualização automática).
+ * Usado pelo `npm start`/"Jogar KJH.bat" (main abaixo) e pelo aplicativo de Windows (electron/main.mjs).
+ * @param {object} [o]
+ * @param {number} [o.port] 0 = porta livre qualquer
+ * @param {string} [o.host] '0.0.0.0' = amigos na rede entram; '127.0.0.1' = só este computador
+ * @param {string} [o.dataDir] pasta do banco, fotos e artes (padrão: KJH_DATA_DIR ou ./data)
+ * @param {string} [o.cardsDir] pasta minhas-cartas lida na abertura
+ * @param {boolean} [o.autoSync] atualização automática de jogadores (padrão: sim)
+ * @returns {Promise<{ url: string, port: number, host: string, lan: string[], dataDir: string, close: () => Promise<void> }>}
+ */
+export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = path.dirname(DEFAULT_DB_FILE), cardsDir = process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), autoSync = true } = {}) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const { db, repos } = await openDatabase({ file: path.join(dataDir, 'kjh.sqlite') });
+  const sync = new SyncService({ db, repos, dataDir });
   sync.applySeedsIfEmpty(); // funciona offline: dados reais do seed embutido
   sync.ensureBaseCards(); // cartas base estimadas (modelo KJH) se ainda não existirem
   // Artes de carta deixadas em minhas-cartas/basquete ou minhas-cartas/futebol (.zip ou pasta):
-  // importadas uma única vez, ficam guardadas em data/card-art. Uso local; a pasta fica fora do git.
+  // importadas uma única vez, ficam guardadas em <dados>/card-art. Uso local; a pasta fica fora do git.
   try {
     const { autoImportInbox } = await import('./images/cardart.js');
-    const got = await autoImportInbox(db, { inboxDir: process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), artDir: path.join(path.dirname(DEFAULT_DB_FILE), 'card-art') });
+    const got = await autoImportInbox(db, { inboxDir: cardsDir, artDir: path.join(dataDir, 'card-art') });
     if (got.length) db.flush();
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
   syncPackDefinitions(db); // loja de pacotes (server/catalog/packs.json)
-  sync.startAuto();
+  if (autoSync) sync.startAuto();
   const server = createServer({ db, repos, sync });
-  server.listen(port, host, () => {
-    console.log(`KJH FUT BASKA rodando em http://localhost:${port}${host === "0.0.0.0" ? " (amigos na mesma rede: http://IP-DESTE-PC:" + port + ")" : ""}`);
-    // "Jogar KJH.bat" define KJH_OPEN=1: o próprio servidor abre o navegador quando está pronto.
-    if (process.env.KJH_OPEN === '1') openBrowser(`http://localhost:${port}`);
-  });
-  const shutdown = () => {
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, host, () => { server.off('error', reject); resolve(); });
+    });
+  } catch (err) { // porta ocupada etc.: não deixa o banco aberto
     sync.stopAuto();
-    server.close();
-    db.close(); // grava o banco em disco antes de sair
+    db.close();
+    throw err;
+  }
+  const realPort = server.address().port;
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    sync.stopAuto();
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(() => r()));
+    db.close(); // grava o banco em disco
+  };
+  return { url: `http://localhost:${realPort}`, port: realPort, host, lan: host === '0.0.0.0' ? lanAddresses(realPort) : [], dataDir, close };
+}
+
+async function main() {
+  const app = await startServer({ port: Number(process.env.PORT || 7777), host: process.env.HOST || '0.0.0.0' });
+  console.log(`KJH FUT BASKA rodando em ${app.url}${app.host === '0.0.0.0' ? ' (amigos na mesma rede: http://IP-DESTE-PC:' + app.port + ')' : ''}`);
+  // "Jogar KJH.bat" define KJH_OPEN=1: o próprio servidor abre o navegador quando está pronto.
+  if (process.env.KJH_OPEN === '1') openBrowser(app.url);
+  const shutdown = async () => {
+    await app.close().catch(() => {});
     process.exit(0);
   };
   process.on('SIGINT', shutdown);

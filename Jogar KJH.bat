@@ -4,7 +4,7 @@ rem 1) Se o jogo ja estiver aberto, so abre o navegador.
 rem 2) Usa o Node.js do computador (versao 20 ou mais nova). Se nao tiver, baixa uma copia
 rem    portatil do site oficial (nodejs.org) para a pasta .runtime, confere o SHA-256 e usa ela.
 rem    Nada e instalado no Windows.
-rem 3) Na primeira vez, instala as dependencias (npm install).
+rem 3) Na primeira vez, instala as dependencias do jogo (npm install --omit=dev: sem o Electron, que e so do instalador).
 rem 4) Liga o servidor; ele mesmo abre http://localhost:7777 no navegador quando estiver pronto.
 rem 5) Se o jogo foi baixado pelo botao do GitHub (tem versao.txt), confere se ha versao nova
 rem    e se atualiza sozinho. Seus dados (data, minhas-cartas) nunca sao tocados.
@@ -56,7 +56,7 @@ rem ---------------------------------------------------------------- dependencia
 if exist "node_modules\.kjh-ok" goto :iniciar
 echo.
 echo Instalando as dependencias (primeira vez ou depois de atualizar; precisa de internet)...
-call npm install --no-audit --no-fund
+call npm install --omit=dev --no-audit --no-fund
 if errorlevel 1 goto :erro_npm
 echo ok> "node_modules\.kjh-ok"
 

@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios), 9 (multiplayer: salas, trocas), 10 (progressão) e 11 (testes de ponta a ponta, carga e segurança) feitas**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 12 (instalador para Windows).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 a 12 feitas** (pacotes e coleção, Draft e times, Fatal e Desafios, multiplayer, progressão, testes de ponta a ponta/carga/segurança e aplicativo para Windows), com itens abertos listados em "O que ficou de fora" de cada fase. Isso cobre todas as fases do roteiro, **mas o jogo não está "terminado"**: há pendências anotadas (ver "Próximas tarefas"), e o critério de 60 fps da Fase 4 ainda precisa de medição com GPU.
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -129,6 +129,41 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Fase 12 — Aplicativo para Windows (instalador, portátil, "Hospedar para amigos"), 11/12/2026
+Pedido: "e pq vc n continuou as fases".
+- **Aplicativo Electron** (`electron/main.mjs`): sobe o mesmo servidor do `npm start` dentro do app e abre o jogo numa janela própria. Só abre uma vez (o segundo clique traz a janela). Links para fora (fontes, licenças) abrem no navegador.
+- **Servidor como função:** `startServer({ port, host, dataDir, cardsDir })` em `server/index.js`. O `npm start` e o `Jogar KJH.bat` usam o mesmo caminho. Porta ocupada dá erro claro e não deixa o banco aberto.
+- **Dados em `%APPDATA%\KJH FUT BASKA`:** `dados/` (banco, fotos, artes) e `minhas-cartas/` (com o LEIA-ME). Atualizar ou desinstalar não apaga nada.
+  - **Importar do `Jogar KJH.bat`:** menu Jogo → escolher a pasta `data` antiga. O banco do app vira `kjh.sqlite.antes-da-importacao` e as subpastas (fotos, artes) são copiadas.
+- **Modos de rede:**
+  - **padrão: só este computador** (escuta em 127.0.0.1; ninguém da rede entra). A aba Amigos avisa;
+  - **Hospedar para amigos:** atalho próprio criado pelo instalador (`--hospedar`) ou menu Jogo (fica salvo em `config.json`). Escuta em 0.0.0.0 na porta 7777 fixa; o endereço aparece no título da janela e em Jogo → Endereço para os amigos (com botão de copiar).
+- **Menu Jogo:** hospedar, endereço, pasta de dados, pasta minhas-cartas, importar dados antigos, abrir no navegador, recarregar, tela cheia, sair. **Ajuda:** guia de amigos, página do GitHub, versão e porta.
+- **Ícone próprio** (`build/icon.svg` → `icon.png`): carta inclinada nas cores do logo.
+- **Empacotamento** (`electron-builder`, configuração no `package.json`):
+  - instalador NSIS (`KJH-FUT-BASKA-Instalador.exe`): escolha de pasta, atalhos na área de trabalho e no menu Iniciar, mais o atalho "Hospedar para amigos (KJH)" (`build/installer.nsh`);
+  - versão portátil (`KJH-FUT-BASKA-Portatil.exe`);
+  - fora do pacote: testes e as dependências opcionais de recorte de fotos (sharp/onnxruntime), que só servem para a curadoria.
+- **GitHub Actions:** o workflow "Pacote para download" ganhou o job `windows` (depois do `.zip`): `npm ci`, `npm test` no Windows (informativo), gera os dois `.exe`, **abre o aplicativo gerado em modo de teste** e publica no mesmo link fixo da release `jogo`.
+- **`Jogar KJH.bat`:** agora instala só as dependências do jogo (`npm install --omit=dev`), sem baixar o Electron.
+- **README:** o botão principal baixa o instalador; portátil e `.zip` ficam como alternativas.
+- **Conferido aqui (Linux, sem tela, via Xvfb):** o app abre e carrega o jogo (`--smoke`) nos dois modos; o pacote gerado pelo electron-builder (`--linux dir`, com tudo dentro do `.asar`) também abre e cria o banco na pasta do usuário; a pasta fica com o nome `KJH FUT BASKA`.
+
+## O que ficou de fora da Fase 12 (para revisar)
+- **Assinatura de código:** o instalador não é assinado (certificado é pago). O Windows mostra o aviso do SmartScreen na primeira vez.
+- **Atualização automática do aplicativo:** não tem. Para atualizar, baixe o instalador de novo (os dados ficam). O `.bat` continua se atualizando sozinho.
+- **Portátil:** guarda os dados no mesmo `%APPDATA%` do instalado (não numa pasta ao lado do `.exe`) e não tem atalho de hospedar (usa o menu).
+- **Firewall:** o app não cria regra no firewall; o Windows pergunta na primeira vez que hospeda.
+- **Recorte de fotos (curadoria):** só pelo `npm` (dependências opcionais fora do pacote).
+- **macOS/Linux:** sem instalador (o app roda com `npm run app`).
+- **Pendentes de antes:**
+  - prazo do draft de sala;
+  - lista de lendas (técnicos);
+  - 60 fps com GPU;
+  - lista de fotos aprovadas;
+  - pacote do campeão do Draft em "Seus pacotes";
+  - E2E do basquete e limite de pedidos por IP (Fase 11).
 
 ### Fase 11 — Testes de ponta a ponta, carga e segurança, 11/12/2026
 Pedido: "e pq vc n continuou as fases".
@@ -590,7 +625,6 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - Fases 6 e 7 — Draft e Squad Builder (futebol e basquete).
 - Fase 8 — Fatal e Desafios.
 - Fase 9 — Multiplayer (salas, draft, fatal, trocas, reconexão).
-- Fase 12 — Instalador Windows.
 
 Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas): `user_packs` (8), `challenges` (8), `rooms`/`room_members`/`trades` (9), `missions`/`achievements` (10).
 
@@ -607,7 +641,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **146 testes, 146 passando** (Node 22). Fase 11: 6 testes (`tests/security.test.js`: entradas malformadas em ~45 rotas sem erro 500; travessia de pastas e cabeçalhos; recursos de outro perfil; trava do PIN; administração recusada pela rede. `tests/load.test.js`: 8 salas de Fatal ao mesmo tempo). `npm run test:e2e` em 11/12/2026: 13/13 passos, sem erro no console. `npm run test:load`: 20/20 e 60/60 salas sem erro. Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **149 testes, 149 passando** (Node 22). Fase 12: 3 testes (`tests/desktop.test.js`: argumentos do atalho, pastas, configuração estragada, título; importação dos dados do `.bat` com cópia de segurança; servidor embutido com pasta própria, só este computador × hospedar, perfil mantido ao reabrir, porta ocupada). App aberto com `--smoke` (direto e empacotado). Fase 11: 6 testes (`tests/security.test.js`: entradas malformadas em ~45 rotas sem erro 500; travessia de pastas e cabeçalhos; recursos de outro perfil; trava do PIN; administração recusada pela rede. `tests/load.test.js`: 8 salas de Fatal ao mesmo tempo). `npm run test:e2e` em 11/12/2026: 13/13 passos, sem erro no console. `npm run test:load`: 20/20 e 60/60 salas sem erro. Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -667,13 +701,15 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 12)
-1. **Instalador para Windows:** Electron + electron-builder no GitHub Actions, com instalador (NSIS) e versão portátil.
-2. **Dados do usuário em `%APPDATA%`** (banco, fotos, artes importadas), sem apagar nada ao atualizar.
-3. **Atalho "Hospedar para amigos"** (servidor aberto na rede, com o endereço para passar aos amigos).
-4. **Pendências:**
+## Próximas tarefas
+Todas as fases do roteiro (1 a 12) foram feitas. Ainda falta:
+1. **Conferir no Windows de verdade:** instalar, abrir pelos dois atalhos, hospedar para um amigo na rede e importar os dados do `.bat`. Aqui o app só foi aberto no Linux; no GitHub Actions, o `.exe` gerado é aberto em modo de teste.
+2. **Pendências das fases:**
    - prazo do draft de sala;
-   - lista de lendas;
+   - lista de lendas (técnicos);
    - 60 fps com GPU;
    - lista de fotos aprovadas;
-   - pacote do campeão do Draft em "Seus pacotes".
+   - pacote do campeão do Draft em "Seus pacotes";
+   - E2E do basquete;
+   - limite de pedidos por IP.
+3. **Possíveis melhorias do aplicativo:** atualização automática e regra de firewall na instalação.

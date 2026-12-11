@@ -3,7 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip"><img src="docs/img/baixar.svg" alt="Baixar o jogo" height="76"></a>
+  <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA-Instalador.exe"><img src="docs/img/baixar.svg" alt="Baixar o jogo (instalador para Windows)" height="76"></a>
+</p>
+<p align="center">
+  Sem instalar: <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA-Portatil.exe">versão portátil (.exe)</a> · <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip">.zip com o "Jogar KJH.bat"</a>
 </p>
 
 <p align="center">
@@ -19,15 +22,27 @@
 
 | | |
 |---|---|
-| **1. Baixe** | Clique no botão **BAIXAR O JOGO** acima e descompacte o `.zip` numa pasta. |
-| **2. Abra** | Dê dois cliques em **`Jogar KJH.bat`**. Se o Windows avisar, clique em **Mais informações → Executar assim mesmo**. |
-| **3. Jogue** | O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta. O progresso fica salvo. |
+| **1. Baixe** | Clique no botão **BAIXAR O JOGO** acima (`KJH-FUT-BASKA-Instalador.exe`). |
+| **2. Instale** | Dê dois cliques no arquivo. O instalador não tem assinatura paga, então o Windows pode avisar: clique em **Mais informações → Executar assim mesmo**. |
+| **3. Jogue** | Abra pelo atalho **KJH FUT BASKA** na área de trabalho. O jogo abre numa janela própria e já vem com todos os jogadores. Não precisa de internet para jogar. |
 
-Na primeira vez o jogo baixa o Node.js portátil (site oficial, conferido por SHA‑256) se o PC não tiver, e instala o que precisa. Leva alguns minutos e precisa de internet. Nada é instalado no Windows.
+**Jogar com amigos:** abra pelo atalho **Hospedar para amigos (KJH)** (ou ligue no menu **Jogo → Hospedar para amigos**). A janela mostra o endereço que os amigos abrem no navegador, por exemplo `http://192.168.0.10:7777`. Se o Windows perguntar sobre o firewall, permita em **Redes privadas**. Pela internet: veja o [guia](docs/MULTIPLAYER.md).
 
-Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos na mesma rede (Wi‑Fi) entram por `http://IP-DO-SEU-PC:7777`.
+**Onde ficam os dados:** em `%APPDATA%\KJH FUT BASKA` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
 
-**Suas cartas:** coloque o `.zip` de artes em `minhas-cartas/basquete/` (ou `futebol/`) antes de abrir. Elas entram sozinhas e ficam só no seu PC.
+**Já jogava pelo `Jogar KJH.bat`?** No menu **Jogo → Importar dados do "Jogar KJH.bat"**, escolha a pasta `data` do jogo antigo. Perfis, moedas e coleções passam para o aplicativo (o banco anterior do aplicativo fica guardado como cópia).
+
+**Versão portátil:** o `KJH-FUT-BASKA-Portatil.exe` abre sem instalar (os dados ficam no mesmo lugar). Para hospedar, use o menu **Jogo → Hospedar para amigos**.
+
+<details>
+<summary>Alternativa sem instalador: <code>.zip</code> com o "Jogar KJH.bat"</summary>
+
+1. Baixe o [`.zip`](https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip) e descompacte numa pasta.
+2. Dê dois cliques em **`Jogar KJH.bat`**. Na primeira vez ele baixa o Node.js portátil (site oficial, conferido por SHA‑256) se o PC não tiver, e instala o que precisa. Leva alguns minutos e precisa de internet.
+3. O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta. Amigos na mesma rede entram por `http://IP-DO-SEU-PC:7777`.
+
+Nessa versão os dados ficam na pasta `data/` e as artes em `minhas-cartas/`, dentro da pasta do jogo.
+</details>
 
 ## Telas
 
@@ -55,7 +70,7 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Jogar com amigos: salas de Draft e Fatal com código, trocas de cartas ([como conectar](docs/MULTIPLAYER.md)) | ✅ (Fase 9) |
 | Progressão: nível por esporte, missões diárias e semanais, conquistas, coleções de time e histórico de partidas | ✅ (Fase 10) |
 | Testes de ponta a ponta no navegador, teste de carga das salas e revisão de segurança | ✅ (Fase 11) |
-| Instalador para Windows | 🔜 próxima fase |
+| Aplicativo para Windows: instalador, versão portátil e atalho "Hospedar para amigos" | ✅ (Fase 12) |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
@@ -88,6 +103,14 @@ npm start
 ```
 
 `npm start` sobe o servidor em `http://localhost:7777` (variáveis `PORT`, `HOST` e `KJH_DATA_DIR`). O banco fica em `data/kjh.sqlite`. Na primeira execução o servidor carrega os jogadores do seed offline (`seed/`), sem precisar de internet, e gera as cartas da temporada.
+
+### Aplicativo (Electron)
+```bash
+npm run app        # abre o jogo numa janela (dados em ~/.config/kjh-fut-baska no Linux, %APPDATA%\KJH FUT BASKA no Windows)
+npm run app -- --hospedar
+npm run dist:win   # instalador NSIS e versão portátil em dist/ (no GitHub Actions, a cada push na main)
+```
+O aplicativo (`electron/main.mjs`) sobe o mesmo servidor do `npm start` (`startServer` em `server/index.js`) dentro do processo. Sem `--hospedar`, ele escuta só em `127.0.0.1`. O `Jogar KJH.bat` instala só as dependências do jogo (`npm install --omit=dev`), sem o Electron.
 
 ### Interface
 Abra `http://localhost:7777` no navegador. As telas disponíveis são:

@@ -1,0 +1,192 @@
+// Fase 12: aplicativo de Windows (Electron). Sobe o mesmo servidor do "npm start" dentro do app e
+// abre o jogo numa janela própria. Dados do usuário em %APPDATA%\KJH FUT BASKA (sobrevivem a
+// atualizações e à desinstalação). Modo "Hospedar para amigos": servidor aberto na rede local.
+import { app, BrowserWindow, Menu, dialog, shell, clipboard } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT } from './config.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const args = parseArgs(process.argv.slice(1));
+const paths = appPaths(app.getPath('userData'));
+let config = readConfig(paths.configFile);
+if (args.hosting !== null) config = { ...config, hosting: args.hosting };
+
+let win = null;
+let game = null; // { url, port, host, lan, close }
+let quitting = false;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  // o segundo clique (ou o atalho "Hospedar para amigos" com o jogo já aberto) só traz a janela
+  app.on('second-instance', (_e, argv) => {
+    const second = parseArgs(argv.slice(1));
+    if (second.hosting !== null && second.hosting !== config.hosting) setHosting(second.hosting);
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  });
+  app.whenReady().then(boot).catch(fatal);
+}
+
+function fatal(err) {
+  console.error(err);
+  if (!args.smoke) dialog.showErrorBox('KJH FUT BASKA não conseguiu abrir', String(err?.message ?? err));
+  app.exit(1);
+}
+
+/** Pasta minhas-cartas do usuário, com o LEIA-ME para saber o que colocar nela. */
+function prepareCardsDir() {
+  fs.mkdirSync(paths.cardsDir, { recursive: true });
+  for (const sub of ['futebol', 'basquete']) fs.mkdirSync(path.join(paths.cardsDir, sub), { recursive: true });
+  const readme = path.join(paths.cardsDir, 'LEIA-ME.md');
+  const src = path.join(ROOT, 'minhas-cartas', 'LEIA-ME.md');
+  if (!fs.existsSync(readme) && fs.existsSync(src)) fs.copyFileSync(src, readme);
+}
+
+async function startGame() {
+  const { startServer } = await import('../server/index.js');
+  const opts = listenOptions(config);
+  try {
+    game = await startServer({ ...opts, dataDir: paths.dataDir, cardsDir: paths.cardsDir });
+  } catch (err) {
+    if (err?.code !== 'EADDRINUSE') throw err;
+    if (config.hosting) {
+      throw new Error(`A porta ${opts.port} já está em uso (o jogo pela "Jogar KJH.bat" ou outro programa está aberto?). Feche-o e abra de novo.`);
+    }
+    game = await startServer({ ...opts, port: 0, dataDir: paths.dataDir, cardsDir: paths.cardsDir }); // só este PC: qualquer porta livre serve
+  }
+  return game;
+}
+
+async function boot() {
+  prepareCardsDir();
+  await startGame();
+  win = new BrowserWindow({
+    width: 1400, height: 900, minWidth: 900, minHeight: 600,
+    backgroundColor: '#0b0e14', title: windowTitle(game), show: !args.smoke,
+    icon: path.join(ROOT, 'build', 'icon.png'),
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  win.on('page-title-updated', (e) => e.preventDefault());
+  // links para fora do jogo (fontes, licenças das fotos, guia) abrem no navegador
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(game.url)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  buildMenu();
+  await win.loadURL(game.url);
+  if (args.smoke) return smoke();
+}
+
+/** Usado no teste: confere que a página do jogo carregou dentro do app e sai. */
+async function smoke() {
+  const ready = await win.webContents.executeJavaScript(
+    'new Promise((r) => { const t = Date.now(); (function w() { if (document.body?.dataset.ready === "1") r(true); else if (Date.now() - t > 20000) r(false); else setTimeout(w, 100); })(); })');
+  const health = await fetch(`${game.url}/api/health`).then((r) => r.json());
+  const result = { ready, health_ok: health.ok, host: game.host, data: fs.existsSync(path.join(paths.dataDir, 'kjh.sqlite')), version: app.getVersion() };
+  console.log(`SMOKE ${JSON.stringify(result)}`);
+  // no Windows o console de um app gráfico nem sempre aparece: o resultado também vai para um arquivo
+  fs.writeFileSync(path.join(app.getPath('userData'), 'smoke.json'), JSON.stringify(result));
+  await shutdown();
+  app.exit(ready && health.ok ? 0 : 1);
+}
+
+async function setHosting(on) {
+  config = { ...config, hosting: on };
+  writeConfig(paths.configFile, config);
+  const old = game;
+  game = null;
+  await old?.close();
+  try {
+    await startGame();
+  } catch (err) {
+    dialog.showErrorBox('Não deu para mudar o modo', String(err?.message ?? err));
+    config = { ...config, hosting: !on };
+    writeConfig(paths.configFile, config);
+    await startGame();
+  }
+  win?.setTitle(windowTitle(game));
+  buildMenu();
+  await win?.loadURL(`${game.url}/${new URL(win.webContents.getURL()).hash}`);
+  if (on) showFriendsAddress();
+}
+
+function showFriendsAddress() {
+  if (!game) return;
+  if (!config.hosting) {
+    dialog.showMessageBox(win, { type: 'info', title: 'Jogar com amigos', message: 'O jogo está aberto só para este computador.', detail: 'Ligue "Hospedar para amigos" no menu Jogo (ou abra pelo atalho "Hospedar para amigos") para os amigos entrarem.', buttons: ['OK'] });
+    return;
+  }
+  const lan = game.lan;
+  const detail = lan.length
+    ? `Os amigos na mesma rede (Wi-Fi ou cabo) abrem no navegador:\n\n${lan.join('\n')}\n\nSe o Windows perguntar sobre o firewall, permita em "Redes privadas". Pela internet: Tailscale ou ZeroTier (veja o guia).`
+    : 'Este computador não está em nenhuma rede local agora. Conecte ao Wi-Fi ou cabo e abra este aviso de novo.';
+  dialog.showMessageBox(win, { type: 'info', title: 'Hospedando para amigos', message: 'Endereço para os amigos', detail, buttons: lan.length ? ['Copiar endereço', 'OK'] : ['OK'], defaultId: lan.length ? 0 : 0 })
+    .then(({ response }) => { if (lan.length && response === 0) clipboard.writeText(lan[0]); });
+}
+
+async function importOldData() {
+  const pick = await dialog.showOpenDialog(win, { title: 'Escolha a pasta "data" do jogo antigo (Jogar KJH.bat)', properties: ['openDirectory'] });
+  if (pick.canceled || !pick.filePaths[0]) return;
+  const ok = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Importar', 'Cancelar'], cancelId: 1, title: 'Importar dados',
+    message: 'Trocar os dados deste aplicativo pelos do jogo antigo?',
+    detail: 'Perfis, moedas e coleções do jogo antigo passam a valer aqui. O banco atual fica guardado como kjh.sqlite.antes-da-importacao na pasta de dados.',
+  });
+  if (ok.response !== 0) return;
+  const old = game;
+  game = null;
+  await old?.close(); // grava e fecha o banco antes de trocar o arquivo
+  let copied = [];
+  try { copied = importLegacyData(pick.filePaths[0], paths.dataDir); } catch (err) { dialog.showErrorBox('Não deu para importar', String(err?.message ?? err)); }
+  await startGame();
+  await win.loadURL(game.url);
+  if (copied.length) dialog.showMessageBox(win, { type: 'info', message: 'Dados importados', detail: `Copiado: ${copied.join(', ')}`, buttons: ['OK'] });
+}
+
+function buildMenu() {
+  const template = [
+    {
+      label: 'Jogo',
+      submenu: [
+        { label: 'Hospedar para amigos', type: 'checkbox', checked: config.hosting, click: (item) => setHosting(item.checked) },
+        { label: 'Endereço para os amigos…', click: showFriendsAddress },
+        { type: 'separator' },
+        { label: 'Abrir pasta de dados', click: () => shell.openPath(paths.dataDir) },
+        { label: 'Abrir pasta minhas-cartas', click: () => shell.openPath(paths.cardsDir) },
+        { label: 'Importar dados do "Jogar KJH.bat"…', click: importOldData },
+        { type: 'separator' },
+        { label: 'Abrir no navegador', click: () => game && shell.openExternal(game.url) },
+        { role: 'reload', label: 'Recarregar' },
+        { role: 'togglefullscreen', label: 'Tela cheia' },
+        { type: 'separator' },
+        { role: 'quit', label: 'Sair' },
+      ],
+    },
+    {
+      label: 'Ajuda',
+      submenu: [
+        { label: 'Como jogar com amigos (guia)', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska/blob/main/docs/MULTIPLAYER.md') },
+        { label: 'Página do jogo no GitHub', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska') },
+        { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
+        { type: 'separator' },
+        { label: `Versão ${app.getVersion()} · porta ${game?.port ?? DEFAULT_PORT}`, enabled: false },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+async function shutdown() {
+  const g = game;
+  game = null;
+  await g?.close().catch(() => {});
+}
+
+// grava o banco antes de sair (o servidor guarda tudo em memória e escreve no arquivo)
+app.on('before-quit', (e) => {
+  if (quitting) return;
+  quitting = true;
+  e.preventDefault();
+  shutdown().finally(() => app.exit(0));
+});
+app.on('window-all-closed', () => app.quit());

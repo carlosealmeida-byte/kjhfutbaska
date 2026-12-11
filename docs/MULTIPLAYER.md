@@ -24,8 +24,10 @@ Tudo é decidido no servidor (sorteio, jogadas, prêmios, trocas). A tela só mo
 
 ## Na mesma rede (Wi-Fi ou cabo)
 
-1. Quem hospeda abre o jogo normalmente (`Jogar KJH.bat` ou `npm start`).
-2. Na aba **Amigos** aparece o endereço para os amigos, por exemplo `http://192.168.0.15:7777`. Ele também aparece na janela do servidor.
+1. Quem hospeda abre o jogo pronto para receber amigos:
+   - **aplicativo instalado:** pelo atalho **Hospedar para amigos (KJH)**, ou no menu **Jogo → Hospedar para amigos** (a escolha fica salva). Fora desse modo o aplicativo aceita só conexões do próprio computador, e a aba Amigos avisa isso;
+   - **`Jogar KJH.bat` ou `npm start`:** já abre aceitando a rede.
+2. Na aba **Amigos** aparece o endereço para os amigos, por exemplo `http://192.168.0.15:7777`. No aplicativo ele também aparece no título da janela e em **Jogo → Endereço para os amigos** (com botão de copiar); no `.bat`, na janela do servidor.
 3. Os amigos abrem esse endereço no navegador (PC ou celular), criam o próprio perfil e entram na sala com o código de 5 letras.
 
 **Windows:** na primeira vez, o Windows pergunta se o Node.js pode usar a rede. Marque **Redes privadas** e permita. Se ninguém conseguir entrar:

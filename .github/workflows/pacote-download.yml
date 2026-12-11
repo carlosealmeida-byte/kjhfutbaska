@@ -2,6 +2,9 @@
 # https://github.com/<dono>/<repo>/releases/download/jogo/KJH-FUT-BASKA.zip
 # O .zip sai do próprio repositório (git archive): sem testes, sem imagens do README e
 # sem nenhuma pasta local (data/, minhas-cartas/ com imagens, node_modules/, .runtime/).
+# Fase 12: o job "windows" gera também o aplicativo (Electron) no mesmo link:
+#   .../releases/download/jogo/KJH-FUT-BASKA-Instalador.exe  (instala, com atalhos)
+#   .../releases/download/jogo/KJH-FUT-BASKA-Portatil.exe    (abre sem instalar)
 name: Pacote para download
 on:
   push:
@@ -28,7 +31,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Versão mais recente do KJH FUT BASKA (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Baixe o KJH-FUT-BASKA.zip, descompacte e dê dois cliques em 'Jogar KJH.bat'."
+          NOTES="Versão mais recente do KJH FUT BASKA (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Windows: baixe o KJH-FUT-BASKA-Instalador.exe (instala com atalhos) ou o KJH-FUT-BASKA-Portatil.exe (abre sem instalar). Alternativa: o KJH-FUT-BASKA.zip, descompacte e dê dois cliques em 'Jogar KJH.bat'."
           gh release view jogo >/dev/null 2>&1 || gh release create jogo --title "KJH FUT BASKA — baixar o jogo" --notes "$NOTES" --target "$GITHUB_SHA" --latest
           gh release upload jogo KJH-FUT-BASKA.zip versao.txt --clobber
           gh release edit jogo --notes "$NOTES"
+
+  windows:
+    needs: zip # a release "jogo" já existe quando este job publica
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Dependências (sem as opcionais de recorte de fotos)
+        run: npm ci --omit=optional --no-audit --no-fund
+      - name: Testes no Windows (informativo; o resultado aparece no resumo do job)
+        continue-on-error: true
+        run: npm test
+      - name: Gerar instalador e versão portátil
+        run: npx electron-builder --win nsis portable --publish never
+      - name: Abrir o aplicativo gerado (teste rápido)
+        shell: pwsh
+        run: |
+          $ud = Join-Path $env:RUNNER_TEMP "kjh-smoke"
+          $exe = Get-ChildItem dist\win-unpacked\*.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke", "--user-data-dir=$ud" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "o aplicativo não respondeu em 3 minutos" }
+          $r = Get-Content (Join-Path $ud "smoke.json") -Raw | ConvertFrom-Json
+          Write-Host "resultado: ready=$($r.ready) health=$($r.health_ok) dados=$($r.data) versao=$($r.version)"
+          if (-not ($r.ready -and $r.health_ok -and $r.data)) { throw "o jogo não abriu dentro do aplicativo" }
+      - name: Publicar no link fixo (release "jogo")
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload jogo dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber

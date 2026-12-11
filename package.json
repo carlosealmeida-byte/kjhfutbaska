@@ -1,10 +1,11 @@
 {
   "name": "kjh-fut-baska",
-  "version": "0.1.0",
+  "productName": "KJH FUT BASKA",
+  "version": "0.12.0",
   "private": true,
   "description": "KJH FUT BASKA - jogo de cartas colecionaveis de futebol e basquete para jogar com amigos (uso privado).",
   "type": "module",
-  "main": "server/index.js",
+  "main": "electron/main.mjs",
   "engines": {
     "node": ">=20"
   },
@@ -16,7 +17,9 @@
     "import": "node server/import/cli.js",
     "test:visual": "node scripts/visual-check.mjs",
     "test:load": "node scripts/load-rooms.mjs 20",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "app": "electron .",
+    "dist:win": "electron-builder --win nsis portable --publish never"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -26,5 +29,60 @@
   "optionalDependencies": {
     "onnxruntime-node": "^1.31.1",
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "KJH",
+  "build": {
+    "appId": "local.kjh.futbaska",
+    "productName": "KJH FUT BASKA",
+    "copyright": "Uso privado entre amigos",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "electron/**",
+      "server/**",
+      "public/**",
+      "seed/**",
+      "minhas-cartas/LEIA-ME.md",
+      "!**/*.test.js",
+      "!node_modules/sharp/**",
+      "!node_modules/@img/**",
+      "!node_modules/onnxruntime-node/**",
+      "!node_modules/onnxruntime-common/**"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "KJH FUT BASKA",
+      "include": "build/installer.nsh",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "KJH-FUT-BASKA-Instalador.${ext}"
+    },
+    "portable": {
+      "artifactName": "KJH-FUT-BASKA-Portatil.${ext}"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png"
+    }
   }
 }

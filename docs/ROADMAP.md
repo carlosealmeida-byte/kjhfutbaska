@@ -144,6 +144,12 @@ Critérios:
 ### Fase 12 — Empacotamento Windows
 Electron + electron-builder no GitHub Actions: instalador NSIS e versão portátil. Dados do usuário em `%APPDATA%`. Atalho "Hospedar para amigos".
 
+Critérios:
+- [x] O aplicativo sobe o mesmo servidor do jogo e abre a interface numa janela própria (teste: `--smoke` no app e no pacote gerado).
+- [x] Dados do usuário fora da pasta do programa (`%APPDATA%\KJH FUT BASKA`), mantidos entre aberturas e ao desinstalar; importação dos dados do `Jogar KJH.bat` (teste).
+- [x] Modo "só este computador" (127.0.0.1) por padrão e atalho/menu "Hospedar para amigos" (0.0.0.0, porta fixa) (teste).
+- [x] Instalador NSIS e versão portátil gerados no GitHub Actions a cada push na main e publicados no link fixo de download.
+
 ## Riscos
 
 | # | Risco | Impacto | Mitigação |

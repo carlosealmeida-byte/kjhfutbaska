@@ -118,6 +118,7 @@ async function homeView(ctx) {
       el('div', {}, el('h2', {}, 'Jogar com amigos'),
         el('p', { class: 'muted' }, 'Crie uma sala e passe o código. Todos usam o mesmo servidor: quem hospeda deixa o KJH aberto e os amigos entram pelo endereço abaixo, cada um com o próprio perfil.'),
         net.lan.length ? el('p', { class: 'small' }, 'Na mesma rede (Wi-Fi/cabo): ', net.lan.flatMap((u, i) => [i ? ' ou ' : '', el('code', {}, u)])) : null,
+        net.hosting === false ? el('p', { class: 'small mp-warn' }, 'O jogo está aberto só para este computador. Para os amigos entrarem, abra pelo atalho "Hospedar para amigos" (ou no menu Jogo → Hospedar para amigos).') : null,
         el('p', { class: 'muted small' }, 'Pela internet: veja o guia docs/MULTIPLAYER.md (Tailscale, ZeroTier ou redirecionamento de porta).')),
       conn.node),
     el('div', { class: 'mp-cols' },
