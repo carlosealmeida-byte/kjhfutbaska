@@ -370,6 +370,8 @@ async function main() {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  // Windows: fechar a janela do console (SIGHUP) ou Ctrl+Break (SIGBREAK) também salvam antes de sair.
+  if (process.platform === 'win32') { process.on('SIGHUP', shutdown); process.on('SIGBREAK', shutdown); }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

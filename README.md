@@ -6,6 +6,16 @@ Projeto de uso privado, sem fins comerciais. Identidade visual e nomes de rarida
 
 > **Estado atual:** Fases 1, 2 e 3 de 12 concluídas (banco de dados, jogadores reais de 16 ligas de futebol e da NBA inteira, e o sistema de cartas). Ainda não há interface jogável. Acompanhe em [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
+## Jogar no Windows (dois cliques)
+1. Baixe o projeto (GitHub → Code → Download ZIP) e descompacte numa pasta.
+2. Dê dois cliques em **`Jogar KJH.bat`**.
+   - Se o Windows avisar ("O Windows protegeu o computador"), clique em **Mais informações → Executar assim mesmo**.
+   - Na primeira vez, se o computador não tiver o Node.js 20+, o arquivo baixa uma cópia portátil do site oficial (nodejs.org) para a pasta `.runtime`, confere o SHA-256 e instala as dependências. Precisa de internet e leva alguns minutos. Nada é instalado no Windows.
+3. O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta; o progresso fica salvo.
+4. Suas cartas: coloque o `.zip` em `minhas-cartas/basquete/` (ou `futebol/`) antes de abrir. Elas entram sozinhas.
+
+Clicar de novo com o jogo aberto só abre o navegador. Amigos na mesma rede (Wi‑Fi) podem abrir `http://IP-DO-SEU-PC:7777`.
+
 ## Requisitos (desenvolvimento)
 - Node.js 20 ou superior
 

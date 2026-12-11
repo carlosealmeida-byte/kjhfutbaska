@@ -26,3 +26,6 @@ artifacts/
 # cartas da sua pasta (uso local; imagens de terceiros não vão para o repositório)
 minhas-cartas/*
 !minhas-cartas/LEIA-ME.md
+
+# Node.js portatil baixado pelo "Jogar KJH.bat"
+.runtime/

@@ -130,6 +130,14 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Iniciar com dois cliques no Windows (`Jogar KJH.bat`), 11/12/2026
+Pedido: ".bat que abre um html seria a melhor opção ou um programa com instalador?". Um HTML sozinho não roda o jogo (precisa do servidor: banco, sorteio, artes importadas). Por isso:
+- **`Jogar KJH.bat`:** se o jogo já está aberto, só abre o navegador. Usa o Node 20+ do sistema; sem ele, baixa o Node 22 portátil de nodejs.org para `.runtime/` (ignorado pelo git), com verificação de SHA-256 pelo `SHASUMS256.txt` oficial (x64 ou ARM64). Roda `npm install` na primeira vez, cria `minhas-cartas/basquete` e `futebol`, liga o servidor e abre o navegador quando `/api/health` responde.
+- O servidor agora também salva ao **fechar a janela** no Windows (SIGHUP) e no Ctrl+Break (SIGBREAK).
+- `.gitattributes` força CRLF nos `.bat`.
+- **Não testado num Windows de verdade** (esta sessão roda em Linux). Conferido: só ASCII, CRLF, e o padrão de download bate com o `SHASUMS256.txt` atual (node-v22.24.0, win-x64 e win-arm64). **Falta o teste do usuário.**
+- **Instalador (.exe com ícone, atalho, sem janela preta)** fica para quando o jogo estiver jogável (Fase 5 com coleção e moedas). Opção prevista: Electron ou Node empacotado + Inno Setup. Hoje ele só acrescentaria peso (~100–150 MB) e um passo a mais a cada atualização.
+
 ### Abertura de pacotes refeita (visual de console), 11/12/2026
 Retorno do usuário: "as cartas ficaram de alto nível e a animação de ganhar ficou uma bosta, parecendo jogo de celular de 2012". A abertura foi refeita:
 - **Palco:** fundo escuro com vinheta, **feixes de luz suaves** (gradiente com máscara, girando devagar, no lugar dos raios duros), névoa, brilho no chão e **brasas com brilho** num canvas próprio (sprites pré-renderizados, composição aditiva, profundidade e cintilação).
