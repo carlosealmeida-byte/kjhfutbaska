@@ -130,6 +130,17 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Abertura de pacotes refeita (visual de console), 11/12/2026
+Retorno do usuário: "as cartas ficaram de alto nível e a animação de ganhar ficou uma bosta, parecendo jogo de celular de 2012". A abertura foi refeita:
+- **Palco:** fundo escuro com vinheta, **feixes de luz suaves** (gradiente com máscara, girando devagar, no lugar dos raios duros), névoa, brilho no chão e **brasas com brilho** num canvas próprio (sprites pré-renderizados, composição aditiva, profundidade e cintilação).
+- **Pacote 3D:** segue o mouse, folha holográfica e reflexo passando. Na **carga**, a luz do palco vira a cor da melhor carta, a fenda acende e o tremor cresce. No **rasgo**, a parte de cima voa, a de baixo cai e a luz sai pela fenda.
+- **Carta de costas** (desenho KJH na cor da raridade) chega girando. Nos níveis altos tem **suspense** (pulsa como batimento) e depois **vira em 3D**.
+- **Impacto:** flash, ondas de luz (1 ou 2), explosão de faíscas, tremor e **reflexo holográfico** passando pela carta. O nome da raridade entra batendo e o nome do jogador sobe embaixo.
+- **Grade:** cada carta entra de costas e vira, com um som curto.
+- **Som gerado no navegador (WebAudio):** subida de tensão, rasgo, giro e impacto grave, com brilho musical nos níveis 3+. Botão "Som" no palco e na loja.
+- **Tudo escala com o nível 1–5** (`timingFor`): a carga vai de 0,65 a 2,1 s; o suspense de 0 a 1,3 s; a virada de 0,38 a 0,9 s; partículas, ondas e tremor aumentam. Carta comum: rápida e discreta.
+- Verificado quadro a quadro (Playwright) no basquete e no futebol, sem erros no console. Vídeos em `artifacts/packs/` (sem som: a gravação do Playwright não captura áudio).
+
 ### Cartas do NBA 2K27 carregadas sozinhas (pasta minhas-cartas), 11/12/2026
 Pedido: "segue as fotos, tem que estar no jogo já, pra não ficar nessa de importar toda hora" (o usuário enviou `NBA 2K27.zip`: 1.468 imagens `.webp` do 2KDB + `cartas.csv`).
 - **As imagens não foram para o GitHub.** O repositório é público e as imagens são arte oficial da 2K (com logos da NBA/WNBA). Publicá-las seria redistribuir arte de terceiros. Para não precisar importar toda hora:
@@ -149,7 +160,7 @@ Pedido: "segue as fotos, tem que estar no jogo já, pra não ficar nessa de impo
 ### Prévia da abertura de pacotes (início da Fase 5), 11/12/2026
 Pedido: "tem que ter o open de packs igual do nba e do madfut, não precisa ter toda aquela animação de jogador aparecendo, mas tem que ter efeito dependendo da carta tirada" + "consegue fazer um preview do jogo?".
 - Aba **Pacotes (prévia)** no futebol e no basquete (`public/js/packs.js`, `public/css/packs.css`). Há 4 pacotes de prévia: Básico (3 cartas), Ouro (5, garantia 80+), Premium (10, garantia 85+) e Lendário (1 carta 90+). As chances aparecem na loja.
-- **Sequência:** pacote flutuando → toque → **antecipação** (luz da cor da melhor carta vaza, com tremor proporcional ao nível) → **ruptura** (o pacote se divide em 6 faixas) → **revelação da melhor carta** → toque → **grade** com todas (entram uma a uma; especiais primeiro).
+- (Primeira versão; refeita depois, ver acima.) **Sequência:** pacote flutuando → toque → **antecipação** (luz da cor da melhor carta vaza, com tremor proporcional ao nível) → **ruptura** (o pacote se divide em 6 faixas) → **revelação da melhor carta** → toque → **grade** com todas (entram uma a uma; especiais primeiro).
 - **Sem walkout**, como pedido: não há etapas de nação, clube e jogador entrando. A carta aparece inteira.
 - **Efeito pela carta (nível 1–5):** é o maior entre a intensidade do perfil da raridade/tier (`reveal-profiles.json`) e o overall (86+ → 3, 90+ → 4).
   - 1: entrada suave. 2: + partículas do perfil.

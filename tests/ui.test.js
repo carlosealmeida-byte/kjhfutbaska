@@ -317,5 +317,8 @@ test('prévia de pacotes: sorteio de demonstração respeita tamanho, garantia e
   assert.equal(effectLevel({ overall: 91 }, { intensity: 2 }), 4, 'ouro 91 ganha explosão');
   assert.equal(effectLevel({ overall: 80 }, { intensity: 5 }), 5, 'tier alto manda');
   const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/css/packs.css'), 'utf8');
-  for (const sel of ['[data-phase="anticipate"]', '[data-phase="burst"]', '[data-phase="reveal"]', '[data-phase="summary"]', 'prefers-reduced-motion']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['[data-phase="charge"]', '[data-phase="rip"]', '[data-phase="hold"]', '[data-phase="impact"]', '[data-phase="summary"]', 'backface-visibility', 'prefers-reduced-motion']) assert.ok(css.includes(sel), sel);
+  const { timingFor } = await import('../public/js/packs.js');
+  for (let l = 2; l <= 5; l++) assert.ok(timingFor(l).charge > timingFor(l - 1).charge && timingFor(l).flip >= timingFor(l - 1).flip, 'efeito mais longo quanto maior o nível');
+  assert.equal(timingFor(1).hold, 0, 'carta comum não tem suspense');
 });
