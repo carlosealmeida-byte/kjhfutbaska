@@ -127,6 +127,12 @@ Critérios:
 ### Fase 10 — Progressão
 XP, níveis, missões diárias/semanais, conquistas, coleções temáticas, estatísticas e histórico de partidas.
 
+Critérios:
+- [x] XP vem das ações do jogo, com teto diário, e cada nível paga o prêmio uma vez (teste).
+- [x] Missões contam só dentro do período e são resgatadas uma vez (teste, inclusive virada de dia e semana ISO).
+- [x] Conquistas e coleções de time conferidas no servidor, com resgate único (teste).
+- [x] Histórico mostra as partidas de todos os modos (teste com Fatal; telas conferidas no navegador).
+
 ### Fase 11 — Testes
 Cobertura de ponta a ponta (Playwright) dos fluxos principais, testes de carga nas salas e revisão de segurança (entrada de dados, rede local).
 

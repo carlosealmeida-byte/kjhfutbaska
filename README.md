@@ -53,7 +53,8 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Draft do basquete, quinteto da coleção e jogos simulados com box score | ✅ (Fase 7) |
 | Fatal (comparação de atributos contra a IA) e Desafios (entregar cartas por pacotes e moedas) | ✅ (Fase 8) |
 | Jogar com amigos: salas de Draft e Fatal com código, trocas de cartas ([como conectar](docs/MULTIPLAYER.md)) | ✅ (Fase 9) |
-| Progressão: níveis, missões e conquistas | 🔜 próxima fase |
+| Progressão: nível por esporte, missões diárias e semanais, conquistas, coleções de time e histórico de partidas | ✅ (Fase 10) |
+| Testes de ponta a ponta, carga e segurança; instalador para Windows | 🔜 próximas fases |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 

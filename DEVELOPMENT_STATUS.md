@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios) e 9 (multiplayer: salas, trocas) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 10 (progressão).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios), 9 (multiplayer: salas, trocas) e 10 (progressão) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 11 (testes de ponta a ponta, carga e segurança).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -129,6 +129,54 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Fase 10 — Progressão (nível, missões, conquistas, coleções, histórico), 11/12/2026
+Pedido: "e pq vc n continuou as fases".
+- **Aba Progresso** (futebol e basquete; cada esporte tem o seu nível). O topo mostra o nível ao lado das moedas, e uma mensagem avisa quando você sobe de nível.
+- **XP** (`server/game/progress.js`, valores em `server/catalog/progression.json`):
+  - **De onde vem:** das estatísticas que o jogo já contava (pacote aberto, vitória no Draft, título, Fatal, amistoso, desafio, troca, partidas em sala). Cada uma vale um tanto de XP; vender cartas não dá XP.
+  - **Teto:** **1.500 XP por dia** vindos de partidas, para não dar para farmar nível com amistosos.
+  - **Curva:** do nível L para L+1 são 200 + 50×(L−1) XP, até o nível 100.
+  - **Prêmio por nível:** 150 + 10×nível moedas, pagas na hora. A cada 5 níveis, um pacote (Ouro no futebol, Safira no basquete) em "Seus pacotes".
+- **Missões:**
+  - 3 diárias e 3 semanais, sorteadas pela data entre 7 de cada tipo. São as mesmas para todos os perfis.
+  - **Períodos:** contam só o que acontece no período (dia e semana ISO, segunda a domingo, no relógio do computador que hospeda).
+  - **Resgate:** com botão, uma vez. Missões dão moedas e XP fora do teto diário. A tela mostra quanto falta para renovar.
+  - Ficam nas tabelas `missions`/`user_missions` (já existiam desde a 001).
+- **Conquistas:** 22 por esporte, em 7 grupos: pacotes, coleção (cartas descobertas e coleções de time), Draft, Fatal, desafios, amigos e nível.
+  - O progresso vem das estatísticas, das descobertas e do nível.
+  - **Resgate único:** `INSERT OR IGNORE` em `user_achievements`. As maiores dão pacote.
+- **Coleções de time:** descobrir uma carta de cada jogador que já teve carta pelo clube/franquia (qualquer versão vale).
+  - Só entram times com 5+ jogadores. Prêmio: 40 moedas por jogador.
+  - A tela tem busca e mostra quem falta, do melhor overall para baixo.
+  - O resgate fica na tabela nova `user_collection_sets` (migration 007).
+- **Estatísticas e histórico:**
+  - contadores com nome;
+  - coleção: descobertas sobre o total, cópias e coleções completas;
+  - últimas 50 partidas (Draft, amistosos, Fatal contra a IA, Fatal e Draft com amigos), com resultado, placar, adversário e moedas.
+- **Correção:** no Draft de sala, o vencedor agora conta também como "Draft com amigos" (antes contava só como vitória). Quem desistiu não conta.
+- **Rotas:**
+  - `GET /api/:sport/progress`, `GET /api/:sport/history`, `GET /api/:sport/sets[/:team]`;
+  - `POST /api/:sport/missions|achievements|sets/:id/claim`.
+- **Conferido no navegador** com uma cópia do banco real, sem erros no console:
+  - nível e missões, com resgate de missão;
+  - conquistas;
+  - coleções com busca e detalhe;
+  - histórico com um Fatal jogado.
+
+## O que ficou de fora da Fase 10 (para revisar)
+- **Coleções temáticas:** só por time/franquia. Não há coleções por seleção nacional/nação, liga ou raridade.
+- **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
+- **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
+- **Missões:** sem reroll (trocar uma missão do dia) e sem missões específicas de basquete (as do basquete usam a mesma lista).
+- **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). Não existe central de notificações.
+- **Datas:** a hora local é a do computador que hospeda. Amigos em outro fuso veem a virada do dia no horário de quem hospeda.
+- **Pendentes de antes:**
+  - prazo do draft de sala;
+  - lista de lendas (técnicos);
+  - 60 fps com GPU;
+  - lista de fotos aprovadas;
+  - pacote do campeão do Draft em "Seus pacotes".
 
 ### Fase 9 — Multiplayer (salas, Draft e Fatal entre amigos, trocas), 11/12/2026
 Pedido: "pode continuar as fases".
@@ -513,7 +561,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **134 testes, 134 passando** (Node 22). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **140 testes, 140 passando** (Node 22). Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -573,14 +621,21 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 10)
-1. **Progressão:** XP e níveis por esporte.
-2. **Missões e conquistas:** diárias e semanais, com recompensas.
-3. **Coleções temáticas:** por exemplo, todos de um clube ou de uma seleção.
-4. **Estatísticas e histórico de partidas:** usar a tabela `matches`, que já recebe Draft, Fatal e salas.
-5. **Pendências:**
-   - prazo para o draft de sala;
-   - curadoria da lista de lendas (técnicos famosos);
+## Próximas tarefas (Fase 11)
+1. **Testes de ponta a ponta (Playwright) dos fluxos principais:**
+   - perfil;
+   - pacotes;
+   - Draft;
+   - Fatal;
+   - desafios;
+   - sala com amigos;
+   - troca;
+   - progresso.
+2. **Testes de carga nas salas:** vários clientes WebSocket e muitas salas ao mesmo tempo.
+3. **Revisão de segurança:** entrada de dados das rotas, limites de tamanho, rede local (admin só local), tokens e PIN.
+4. **Pendências:**
+   - prazo do draft de sala;
+   - lista de lendas;
    - 60 fps com GPU;
-   - lista de fotos aprovadas no repositório;
+   - lista de fotos aprovadas;
    - pacote do campeão do Draft em "Seus pacotes".

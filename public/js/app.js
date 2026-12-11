@@ -8,6 +8,7 @@ import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
 import { fatalView, challengesView } from './modes.js';
 import { multiView } from './multi.js';
+import { progressView } from './progress.js';
 
 const SPORTS = { futebol: 'football', basquete: 'basketball' };
 const SLUG = { football: 'futebol', basketball: 'basquete' };
@@ -68,7 +69,14 @@ const session = {
   user: null, progress: null,
   async refresh() {
     if (!localStorage.getItem('kjh.session')) { this.user = null; this.progress = null; return; }
+    const before = this.user ? { id: this.user.id, progress: this.progress } : null;
     try { const r = await api('/api/me'); this.user = r.user; this.progress = r.progress; } catch { this.user = null; this.progress = null; }
+    // Subiu de nível em alguma ação (o servidor já pagou as moedas do nível): avisa.
+    const same = before && before.id === this.user?.id;
+    for (const [sp, p] of Object.entries(same ? this.progress ?? {} : {})) {
+      const old = before.progress?.[sp]?.level;
+      if (old && p.level > old) toast(`${SPORT_NAME[sp]}: nível ${p.level}! Prêmio do nível já está nas suas moedas — veja em Progresso.`);
+    }
     paintWallet();
   },
   async login(username, pin) {
@@ -87,7 +95,13 @@ const session = {
     this.user = null; this.progress = null;
     paintWallet();
   },
-  setCoins(sport, coins) { if (this.progress?.[sport]) this.progress[sport].coins = coins; paintWallet(); },
+  setCoins(sport, coins) {
+    if (this.progress?.[sport]) this.progress[sport].coins = coins;
+    paintWallet();
+    // Toda ação que mexe em moedas pode ter dado XP: confere o nível logo depois.
+    clearTimeout(this.lvTimer);
+    this.lvTimer = setTimeout(() => this.refresh(), 400);
+  },
 };
 let walletSport = null;
 function paintWallet() {
@@ -99,6 +113,7 @@ function paintWallet() {
     return;
   }
   box.replaceChildren(
+    el('a', { class: 'lv-chip', href: `#/${SLUG[walletSport]}/progresso`, title: 'Seu nível neste esporte (veja missões e conquistas)' }, 'Nv ', el('b', {}, session.progress?.[walletSport]?.level ?? 1)),
     el('span', { class: 'pk-coins', title: `${session.user.display_name}: moedas do jogo (deste esporte)` }, el('i', { class: 'coin' }), el('b', {}, Number(session.progress?.[walletSport]?.coins ?? 0).toLocaleString('pt-BR'))),
     el('button', { class: 'linkish', title: `Sair do perfil ${session.user.display_name}`, onclick: async () => { await session.logout(); route(); } }, 'sair'));
 }
@@ -114,7 +129,7 @@ function frame(sport, tab) {
   document.getElementById('sport-switch').replaceChildren(
     ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
   );
-  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['amigos', 'Amigos'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['amigos', 'Amigos'], ['progresso', 'Progresso'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
   // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.
@@ -727,6 +742,7 @@ async function route() {
       else if (tab === 'fatal') await fatalView(deps);
       else if (tab === 'desafios') await challengesView(deps);
       else if (tab === 'amigos') await multiView(deps);
+      else if (tab === 'progresso') await progressView(deps);
       else if (tab === 'raridades') await raritiesView(sport, params);
       else if (tab === 'piloto') await pilotView(sport);
       else if (tab === 'importar') await importView(sport);

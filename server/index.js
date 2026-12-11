@@ -29,6 +29,7 @@ import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
+import { progressService, syncProgression } from './game/progress.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -123,6 +124,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   const fatal = fatalService(db, repos, squads);
   syncChallenges(db);
   const challenges = challengeService(db, repos, packs, squads);
+  syncProgression(db);
+  const progress = progressService(db, repos, packs);
   const rooms = roomService(db, repos, { squads, fatal });
   const trades = tradeService(db, repos, { squads });
   /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
@@ -328,6 +331,22 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         db.flush();
         return { body: out };
       }
+    }
+    // Progressão (Fase 10): nível, missões, conquistas, coleções de time, histórico.
+    if (parts[2] === 'progress' && parts.length === 3 && method === 'GET') return { body: progress.overview(me().id, sport) };
+    if (parts[2] === 'history' && parts.length === 3 && method === 'GET') return { body: progress.history(me().id, sport, { limit: url.searchParams.get('limit') }) };
+    if (parts[2] === 'sets' && method === 'GET') {
+      const u = me();
+      if (parts.length === 3) return { body: progress.sets(u.id, sport, { q: url.searchParams.get('q') ?? '', limit: url.searchParams.get('limit') }) };
+      if (parts.length === 4) return { body: game(() => progress.setDetail(u.id, sport, decodeURIComponent(parts[3]))) };
+    }
+    if (method === 'POST' && parts.length === 5 && parts[4] === 'claim' && ['missions', 'achievements', 'sets'].includes(parts[2])) {
+      const u = me();
+      const id = decodeURIComponent(parts[3]);
+      const run = { missions: () => progress.claimMission(u.id, sport, id), achievements: () => progress.claimAchievement(u.id, sport, id), sets: () => progress.claimSet(u.id, sport, id) }[parts[2]];
+      const out = game(run);
+      db.flush();
+      return { body: out };
     }
     if (parts[2] === 'rooms' && parts.length === 3) {
       const u = me();

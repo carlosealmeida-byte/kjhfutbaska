@@ -127,7 +127,8 @@ export function roomService(db, repos, { squads, fatal }) {
       if (i === 0 || r.points !== rows[i - 1].points || r.rating !== rows[i - 1].rating) place = i + 1;
       const due = r.points == null ? 0 : (prizes[place - 1] ?? mpConfig().draft_participation);
       const coins = payPrize(r.user_id, room.sport, due);
-      repos.users.incrementStat(r.user_id, room.sport, place === 1 && r.points != null ? 'room_draft_wins' : 'room_drafts');
+      if (r.points != null) repos.users.incrementStat(r.user_id, room.sport, 'room_drafts');
+      if (r.points != null && place === 1) repos.users.incrementStat(r.user_id, room.sport, 'room_draft_wins');
       return { ...r, place, coins };
     });
     room.status = 'finished';

@@ -12,7 +12,11 @@ function publicUser(row) {
 }
 
 export function usersRepository(db) {
+  // Quem quer saber de cada estatística somada (Fase 10: XP e missões). Roda dentro da mesma
+  // transação de quem somou, então um erro aqui desfaz a ação inteira.
+  const statListeners = new Set();
   return {
+    onStat(fn) { statListeners.add(fn); return () => statListeners.delete(fn); },
     /** Cria usuário + progressão independente para cada esporte. */
     create({ username, displayName, pin, startingCoins = 0, avatar = {} }) {
       const name = String(username ?? '').trim();
@@ -91,6 +95,7 @@ export function usersRepository(db) {
          ON CONFLICT(user_id, sport, key) DO UPDATE SET value = value + excluded.value`,
         [userId, sport, key, by],
       );
+      for (const fn of statListeners) fn(userId, sport, key, by);
     },
 
     stats(userId, sport) {
