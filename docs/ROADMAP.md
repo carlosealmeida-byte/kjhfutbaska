@@ -87,6 +87,14 @@ Critérios:
 ### Fase 6 — Draft de futebol e Squad Builder
 Formações, escolha de capitão e de jogadores, química (clube/liga/nação, com bônus de lendas configurável), overall do time, reservas, simulação de partidas contra IA e pontuação. Fluxo de referência observado no vídeo: [PACK_OPENING_SPEC.md §6](PACK_OPENING_SPEC.md).
 
+Critérios:
+- [x] 8 formações, capitão (5 opções) e escolha por posição (1 de 5), tudo sorteado no servidor com semente e opções gravadas (teste).
+- [x] Química clube/liga/nação com regras de raridade configuráveis e overall do time (testes da fórmula).
+- [x] Partida simulada reproduzível; o time mais forte vence bem mais (400 jogos, teste); mata-mata com pênaltis; reservas entram.
+- [x] Prêmio pago uma vez, no fim do draft; cartas do draft fora da coleção (teste).
+- [x] Squad Builder com a coleção: só cartas do jogador, sem jogador repetido, amistosos com limite diário de prêmio (teste).
+- [ ] Química por ligação entre vizinhos e lendas com clube/liga (ver DEVELOPMENT_STATUS).
+
 ### Fase 7 — Draft de basquete e Squad Builder
 Quinteto + reservas por posição, equilíbrio (perímetro/garrafão/defesa), química, simulação e pontuação.
 

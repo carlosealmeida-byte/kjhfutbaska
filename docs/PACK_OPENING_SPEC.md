@@ -90,7 +90,7 @@ Mesmo diretor de animação e mesmos perfis. Muda só a **composição da carta*
 ### 5.6 Desempenho
 Animações só com `transform`/`opacity`. Partículas em um único `<canvas>` com pool de objetos. Imagens pré-carregadas durante a etapa de apresentação. Layout em unidades relativas (vh/vw/clamp) para qualquer resolução.
 
-## 6. Observações do Draft no mesmo vídeo (para a Fase 6)
+## 6. Observações do Draft no mesmo vídeo (para a Fase 6, implementadas: aba Draft)
 - Escolha de formação entre 6 opções em grade 2×3, com miniatura do campo.
 - Capitão: 5 opções. Cada opção mostra a carta e, ao lado, liga, clube e nação.
 - Toque em uma posição vazia → 4–5 opções daquela posição → volta ao campo. O topo mostra **Rating** e **Química** atualizados a cada escolha. Há reservas ("Bench").

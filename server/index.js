@@ -22,6 +22,7 @@ import { attributeCatalog } from './db/catalog.js';
 import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
+import { squadServices } from './squad/service.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -112,6 +113,14 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const views = viewCards(opening.items.map((i) => i.card_id));
     return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? sellValue({ overall: views[i].overall, kind: views[i].kind }) : 0 })) };
   };
+  const squads = squadServices(db, repos, packs);
+  /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
+  const withCards = (obj) => {
+    if (!obj) return obj;
+    const ids = obj.card_ids ?? [];
+    const views = viewCards(ids);
+    return { ...obj, cards: Object.fromEntries(ids.map((id, i) => [id, views[i]])) };
+  };
   const game = (fn) => { try { return fn(); } catch (e) { if (e instanceof PackError) throw new HttpError(e.status, e.message); if (/insuficientes/.test(e.message)) throw new HttpError(402, e.message); throw e; } };
 
   /** Rotas do jogo. Retorna {status, body} ou undefined quando a rota não é daqui. */
@@ -179,8 +188,56 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
     }
 
+    // ---- Draft (Fase 6): ações sobre um draft existente
+    if (parts[1] === 'drafts' && parts[2]) {
+      const u = me();
+      const id = parts[2];
+      const act = parts[3] ?? '';
+      if (method === 'GET' && parts.length === 3) return { body: withCards(game(() => squads.draft.get(u.id, id))) };
+      if (method === 'POST' && parts.length === 4) {
+        const b = await readJson(req);
+        const run = {
+          formation: () => squads.draft.chooseFormation(u.id, id, String(b.formation ?? '')),
+          captain: () => squads.draft.chooseCaptain(u.id, id, String(b.card_id ?? '')),
+          options: () => squads.draft.slotOptions(u.id, id, String(b.slot ?? '')),
+          pick: () => squads.draft.pick(u.id, id, String(b.slot ?? ''), String(b.card_id ?? '')),
+          swap: () => squads.draft.swap(u.id, id, String(b.a ?? ''), String(b.b ?? '')),
+          finish: () => squads.draft.finish(u.id, id),
+          abandon: () => squads.draft.abandon(u.id, id),
+        }[act];
+        if (run) { const out = game(run); db.flush(); return { body: withCards(out) }; }
+        if (act === 'play') {
+          const out = game(() => squads.draft.play(u.id, id));
+          db.flush();
+          return { body: { draft: withCards(out.draft), match: withCards(out.match), coins: out.coins } };
+        }
+      }
+    }
+    if (parts[1] === 'matches' && parts[2] && parts.length === 3 && method === 'GET') {
+      const u = me();
+      return { body: withCards(game(() => squads.match.get(u.id, parts[2]))) };
+    }
+
     if (!SPORTS.has(parts[1])) return undefined;
     const sport = parts[1];
+    const sub0 = parts.slice(2).join('/');
+    if (['draft', 'drafts', 'squad', 'squad/auto', 'squad/match'].includes(sub0)) {
+      if (sport !== 'football') throw new HttpError(501, 'O Draft e o time do basquete chegam na Fase 7');
+      const u = me();
+      if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(), current: withCards(squads.draft.current(u.id)) } };
+      if (method === 'POST' && sub0 === 'draft') { const out = game(() => squads.draft.start(u.id)); db.flush(); return { status: 201, body: withCards(out) }; }
+      if (method === 'GET' && sub0 === 'drafts') return { body: squads.draft.history(u.id, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }) };
+      const sqOut = (sq) => withCards({ ...sq, card_ids: [...new Set(Object.values(sq.card_of))] });
+      if (method === 'GET' && sub0 === 'squad') return { body: sqOut(squads.squad.get(u.id)) };
+      if (method === 'POST' && sub0 === 'squad') { const b = await readJson(req); const out = game(() => squads.squad.save(u.id, b)); db.flush(); return { body: sqOut(out) }; }
+      if (method === 'POST' && sub0 === 'squad/auto') { const b = await readJson(req); const out = game(() => squads.squad.auto(u.id, String(b.formation ?? ''))); db.flush(); return { body: sqOut(out) }; }
+      if (method === 'POST' && sub0 === 'squad/match') {
+        const b = await readJson(req);
+        const out = game(() => squads.squad.friendly(u.id, String(b.difficulty ?? '')));
+        db.flush();
+        return { body: { match: withCards(out.match), coins: out.coins } };
+      }
+    }
     const sub = parts.slice(2).join('/');
     if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {

@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fase 5 (pacotes e coleção) jogável**, com 3 critérios ainda abertos (ver "O que ficou de fora da Fase 5"). Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 6 (Draft de futebol e Squad Builder).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fase 5 (pacotes e coleção) e Fase 6 (Draft de futebol, Meu time e partidas) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 7 (Draft e time do basquete).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -130,6 +130,62 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Fase 6 — Draft de futebol, Meu time e partidas simuladas, 11/12/2026
+Pedido: "vai seguindo com as fases que estavam paradas".
+- **Regras do time** (`server/squad/football.js`, configuráveis em `server/catalog/squad.json`):
+  - **8 formações** com as posições desenhadas no campo: 4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 4-1-2-1-2, 5-3-2, 3-4-3 e 4-3-2-1.
+  - **Posições compatíveis:** por exemplo, um zagueiro serve de lateral e um MC serve de volante. A lista fica no catálogo porque o banco quase não tem laterais esquerdos nem meias abertos.
+  - **Química de 0 a 3 por jogador (até 33)** por clube, liga e nação, em degraus configuráveis. Fora de posição vale 0 e não conta para os outros. As regras de raridade de `football.rarities.json` valem: Ídolo tem química cheia em posição; Herói e Ídolo contam em dobro.
+  - **Overall do time:** média mais a correção pelo que cada um passa da média. A química pesa em campo: química 0 joga a 94% do overall.
+- **Draft** (aba **Draft**):
+  - Entrada de 1.000 moedas.
+  - Escolhas: 6 formações sorteadas, 5 capitães (86+, um por jogador) e, em cada posição, **1 entre 5 cartas compatíveis**. O nível de cada opção é sorteado: 52% 74–81, 30% 82–85, 14% 86–89, 4% 90+.
+  - 5 reservas.
+  - O topo mostra overall, química, ligas, nações e pontos a cada escolha. Toque num jogador e depois em outra posição para trocar os dois.
+  - Tudo é sorteado no servidor com a semente do draft. As opções já sorteadas ficam gravadas, então recarregar a página não troca nada. Jogador repetido é recusado.
+  - As cartas do draft **não entram na coleção**.
+  - **Mata-mata de 4 jogos:** oitavas, quartas, semi e final. Os rivais da IA ficam em torno de 79, 82, 85 e 88 e são montados **com cartas reais do banco**; nenhum jogador é inventado.
+  - Perder encerra o draft. **Prêmio:** 200, 800, 1.800, 3.500 ou 6.000 moedas, e o campeão ganha um pacote Ouro Premium, que entra na coleção e no histórico de pacotes.
+  - Abandonar na montagem não devolve a entrada. Abandonar já nos jogos paga pelo que ganhou.
+- **Partida simulada** (servidor, mesma semente = mesmo jogo):
+  - Gols minuto a minuto: a chance depende do ataque de um time contra a defesa do outro. O autor do gol é escolhido pela finalização e o da assistência pelo passe.
+  - Entre 58' e 75', o reserva melhor entra no lugar do titular mais fraco da mesma posição.
+  - Empate no mata-mata vai para os pênaltis.
+  - Na tela: 90 minutos em cerca de 30 s com relógio, barra do tempo com as marcas dos gols, destaque "GOL!" com a carta e lista de eventos. **"Pular"** (ou Esc/Espaço) vai direto ao fim, que mostra o resultado e as moedas ganhas.
+  - Todas as partidas ficam gravadas (`matches`).
+- **Meu time** (aba **Meu time**, Squad Builder com a coleção):
+  - Escolha da formação e do nome. Toque numa posição para escolher uma carta sua; a lista mostra só as da posição, com busca. Também dá para trocar de lugar ou tirar do time.
+  - **"Preencher com as melhores"**, 7 reservas e salvamento automático.
+  - O servidor confere o dono, a carta repetida e o jogador repetido. Uma carta vendida sai do time sozinha.
+  - **Amistosos contra a IA** (fácil, médio, difícil). As primeiras 10 partidas do dia dão moedas (vitória: 250, 450 ou 800).
+- **Testes novos (11, `tests/squad.test.js`):**
+  - Formações e posições.
+  - Química: 33 com todos ligados, 0 fora de posição, química cheia por raridade, contagem em dobro.
+  - Fórmula do overall.
+  - Partida: reproduzível, o mais forte vence mais de 82% em 400 jogos, o mata-mata nunca empata, os gols batem com os eventos, e a substituição acontece.
+  - Draft completo: entrada, opções gravadas, escolhas inválidas recusadas, troca, jogos até o fim, prêmio pago uma vez, cartas fora da coleção, mesma semente dá os mesmos jogos, abandono e falta de moedas.
+  - Meu time: carta de outra pessoa, jogador repetido, preenchimento automático em posição, carta vendida e limite diário de prêmio.
+  - HTTP: login obrigatório, basquete com 501, cartas completas na resposta, partida de outra pessoa negada.
+- **Conferido no navegador** com o banco real (Playwright, sem erros no console): início do draft, formações, capitães, opções por posição, campo completo, rodadas, partida no meio e no fim (com pênaltis), Meu time e a lista de escolha.
+
+## O que ficou de fora da Fase 6 (para revisar)
+- **Química por ligação entre vizinhos** (estilo de jogos mais antigos) não foi feita. A química é por contagem de clube, liga e nação no time inteiro.
+- **Lendas com clube e liga:** as cartas de lenda do banco só têm nação, então Herói não ganha a bônus de liga (só a de nação, se houver).
+- **Lista de lendas com técnicos:** as lendas vêm do Wikidata por popularidade entre quem jogou futebol, então técnicos famosos que também jogaram entram com overall alto. Exemplo visto no draft: Jürgen Klopp, Ídolo 92, zagueiro. Precisa de curadoria (lista de exclusão ou de aprovação), na importação da Fase 2.
+- **Partida sem campo animado:** não há jogadores se mexendo. A tela mostra placar, relógio, linha do tempo e eventos, como no vídeo de referência.
+- Sem cartão amarelo ou vermelho, lesões e cansaço.
+- **Draft multiplayer** (mesma semente para todos e ranking): Fase 9.
+- Pontos do draft = overall + química. Não há ranking entre amigos ainda (Fase 9/10).
+- Valores de entrada, prêmios e níveis são uma primeira proposta; ajuste em `server/catalog/squad.json`.
+
+### Atualização automática e navegador no Windows, 11/12/2026
+Pedido: "ainda não está abrindo automático, quero que abra automático, não forneça um link".
+- A tela enviada pelo usuário mostrava **uma cópia antiga do jogo** (a mensagem "rodando em http://0.0.0.0:7777" é de antes da correção).
+- **O `Jogar KJH.bat` agora se atualiza sozinho:** o pacote do botão de download leva um `versao.txt`. Ao abrir, o .bat compara com o da última versão publicada e, se mudou, baixa, confere, copia por cima (sem tocar em `data/`, `minhas-cartas/`, `.runtime/` e `node_modules/`) e reinicia. Sem internet, segue com a versão atual.
+- **Abertura do navegador no Windows:** primeiro `rundll32 url.dll,FileProtocolHandler`, depois `cmd /c start` e, por último, `explorer`.
+- **É preciso baixar o zip uma última vez** (o .bat antigo não sabe se atualizar). Depois disso, as próximas versões chegam sozinhas.
+- Não testado no Windows de verdade (este ambiente é Linux). Conferido: o .bat continua ASCII com CRLF e os rótulos e saltos estão certos.
+
 ### Fase 5 — Pacotes de verdade, moedas e coleção, 11/12/2026
 Pedido: "as animação tá muito travada e continuam muito feias, tá muito básica, tem que melhorar isso" + "pode dar continuidade nas outras fases".
 - **Sorteio no servidor** (`server/packs/engine.js`): moedas descontadas, cartas na coleção e histórico numa **transação** (tudo ou nada), **antes** da animação. A semente de cada abertura fica salva: o mesmo seed refaz o mesmo sorteio (auditoria) e **"Rever"** só mostra de novo, sem sortear.
@@ -235,7 +291,8 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 
 ## Em desenvolvimento
 - **Fase 5 jogável** (pacotes no servidor, moedas, coleção). Faltam os 3 itens de "O que ficou de fora da Fase 5".
-- **Próxima: Fase 6** (Draft de futebol e Squad Builder).
+- **Fase 6 jogável** (Draft de futebol, Meu time, partidas). Itens abertos em "O que ficou de fora da Fase 6".
+- **Próxima: Fase 7** (Draft e time do basquete: quinteto + reservas por posição, equilíbrio perímetro/garrafão/defesa).
 - **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
@@ -290,7 +347,7 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - Fase 11 — Testes de ponta a ponta.
 - Fase 12 — Instalador Windows.
 
-Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas): `pack_definitions`/`user_packs`/`pack_openings` (5), `squads`/`drafts`/`matches` (6–7), `challenges` (8), `rooms`/`room_members`/`trades` (9), `missions`/`achievements` (10).
+Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas): `user_packs` (8), `challenges` (8), `rooms`/`room_members`/`trades` (9), `missions`/`achievements` (10).
 
 ## Problemas conhecidos / limitações
 - **Ratings oficiais da 2K/EA não são coletados automaticamente.** Não há API pública; os termos da Take-Two proíbem robôs na página oficial; o 2kdb, o 2kratings e o 2kfilmroom bloqueiam acesso automatizado, e a proteção não será contornada. Alternativa implementada: importação de cartas CSV/JSON e cadastro manual, preservando os valores e a origem. Todo jogador tem também a carta estimada pelo modelo KJH, sempre marcada como estimada. Detalhes em [DATA_SOURCES.md](docs/DATA_SOURCES.md).
@@ -305,7 +362,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **100 testes, 100 passando** (Node 22). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **111 testes, 111 passando** (Node 22). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -365,9 +422,9 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 6)
-1. Formações e escolha de capitão/jogadores (Draft de futebol), usando as cartas reais do banco.
-2. Química (clube/liga/nação) e overall do time; reservas.
-3. Squad Builder com a coleção do jogador (Fase 5).
-4. Partida simulada contra IA com pontuação; recompensas em moedas/pacotes.
-5. Medir a abertura de pacotes com GPU no Windows; lista de fotos aprovadas no repositório.
+## Próximas tarefas (Fase 7)
+1. Draft do basquete: quinteto titular (PG, SG, SF, PF, C) + reservas por posição, com as cartas reais da NBA.
+2. Equilíbrio do time (perímetro, garrafão, defesa) e química (franquia, conferência, nação).
+3. Meu time do basquete com a coleção.
+4. Partida simulada de basquete (pontos, rebotes, assistências) contra a IA; prêmios.
+5. Pendências: curadoria da lista de lendas (técnicos famosos), 60 fps com GPU, lista de fotos aprovadas no repositório.

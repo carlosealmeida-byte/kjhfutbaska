@@ -1,0 +1,201 @@
+// Regras do time de futebol (Fase 6), sem banco: formações, posição compatível, química,
+// overall do time e simulação de partida. Usado pelo Draft e pelo Squad Builder (service.js).
+//
+// Tudo é configurável em server/catalog/squad.json. A simulação recebe um gerador de números
+// (rng) com semente, então a mesma partida com a mesma semente dá sempre o mesmo resultado.
+
+import { readCatalogFile } from '../db/catalog.js';
+
+let cache = null;
+export function squadCatalog() {
+  if (cache) return cache;
+  const raw = readCatalogFile('squad.json').football;
+  for (const f of raw.formations) {
+    if (f.slots.length !== 11) throw new Error(`Formação ${f.id} precisa de 11 posições`);
+    if (f.slots.filter(([p]) => p === 'GOL').length !== 1) throw new Error(`Formação ${f.id} precisa de 1 goleiro`);
+    for (const [p] of f.slots) if (!raw.positions_ok[p]) throw new Error(`Formação ${f.id}: posição desconhecida ${p}`);
+  }
+  cache = raw;
+  return raw;
+}
+
+export function formationById(id) {
+  return squadCatalog().formations.find((f) => f.id === id) ?? null;
+}
+
+/** Formação para o cliente: posições com coordenadas. */
+export function publicFormation(f) {
+  return { id: f.id, slots: f.slots.map(([pos, x, y], i) => ({ i, pos, x, y })) };
+}
+
+/** A carta joga nesta posição do esquema sem perder química? */
+export function fitsSlot(card, slotPos) {
+  const ok = squadCatalog().positions_ok[slotPos] ?? [slotPos];
+  return ok.includes(card.position) || (card.alt_positions ?? []).some((p) => ok.includes(p));
+}
+/** Posições de carta aceitas numa posição do esquema. */
+export const acceptedPositions = (slotPos) => squadCatalog().positions_ok[slotPos] ?? [slotPos];
+export const groupOf = (pos) => squadCatalog().groups[pos] ?? 'mid';
+
+const stepPoints = (steps, n) => steps.reduce((pts, [need, p]) => (n >= need ? p : pts), 0);
+
+/**
+ * Química dos titulares. starters[i] corresponde à posição i da formação (null = vazia).
+ * rulesOf(rarityId) → { league_bonus, nation_bonus, always_full } (de football.rarities.json).
+ * @returns {{ per: (number|null)[], total: number, in_position: boolean[] }}
+ */
+export function chemistry(formation, starters, rulesOf = () => ({})) {
+  const cfg = squadCatalog().chemistry;
+  const inPos = starters.map((c, i) => !!c && fitsSlot(c, formation.slots[i][0]));
+  const count = { club: new Map(), league: new Map(), nation: new Map() };
+  const add = (m, k, n) => { if (k != null) m.set(k, (m.get(k) ?? 0) + n); };
+  starters.forEach((c, i) => {
+    if (!c || !inPos[i]) return;
+    const r = rulesOf(c.rarity_id) ?? {};
+    add(count.club, c.team_id, 1);
+    add(count.league, c.league_id, r.league_bonus ?? 1);
+    add(count.nation, c.nation_id, r.nation_bonus ?? 1);
+  });
+  const per = starters.map((c, i) => {
+    if (!c) return null;
+    if (!inPos[i]) return 0;
+    const r = rulesOf(c.rarity_id) ?? {};
+    if (r.always_full) return cfg.max_per_player;
+    const pts = (c.team_id != null ? stepPoints(cfg.club, count.club.get(c.team_id)) : 0)
+      + (c.league_id != null ? stepPoints(cfg.league, count.league.get(c.league_id)) : 0)
+      + (c.nation_id != null ? stepPoints(cfg.nation, count.nation.get(c.nation_id)) : 0);
+    return Math.min(cfg.max_per_player, pts);
+  });
+  return { per, total: per.reduce((a, x) => a + (x ?? 0), 0), in_position: inPos };
+}
+
+/**
+ * Overall do time: média + correção (quanto cada um passa da média, somado e dividido pelo
+ * número de jogadores), arredondado para baixo. Com posições vazias, usa só as preenchidas.
+ */
+export function teamRating(cards) {
+  const list = cards.filter(Boolean).map((c) => c.overall);
+  if (!list.length) return 0;
+  const avg = list.reduce((a, x) => a + x, 0) / list.length;
+  const corr = list.reduce((a, x) => a + Math.max(0, x - avg), 0);
+  return Math.floor((avg * list.length + corr) / list.length);
+}
+
+// ------------------------------------------------------------------ partida
+/**
+ * Lado de uma partida:
+ * { name, formation, players: [{ card, pos, chem }] (11), bench: [card] }
+ * card = { id, player_name, overall, position, attributes }
+ */
+function effective(p) {
+  const f = squadCatalog().rating.chem_factor_min;
+  return p.card.overall * (f + (1 - f) * ((p.chem ?? 3) / 3));
+}
+function lineStrength(players) {
+  const g = { gk: [], def: [], mid: [], att: [] };
+  for (const p of players) g[groupOf(p.pos)].push(effective(p));
+  const avg = (a, fb) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : fb);
+  const all = avg(players.map(effective), 60);
+  const gk = avg(g.gk, all - 8), def = avg(g.def, all - 6), mid = avg(g.mid, all - 4), att = avg(g.att, all - 4);
+  return { attack: att * 0.55 + mid * 0.35 + def * 0.1, defense: def * 0.5 + gk * 0.3 + mid * 0.2 };
+}
+const attr = (c, k) => c.attributes?.[k] ?? c.overall;
+function weightedPick(rng, items, weightOf) {
+  const w = items.map(weightOf);
+  const total = w.reduce((a, x) => a + x, 0);
+  if (!total) return null;
+  let r = rng() * total;
+  for (let i = 0; i < items.length; i++) { r -= w[i]; if (r < 0) return items[i]; }
+  return items[items.length - 1];
+}
+const SCORE_W = { gk: 0, def: 1, mid: 3, att: 7 };
+const ASSIST_W = { gk: 0.2, def: 1.2, mid: 4, att: 3 };
+
+/**
+ * Simula 90 minutos (e pênaltis, se for mata-mata e empatar). Função pura com rng.
+ * @returns {{ score: {home:number, away:number}, penalties: null|{home:number, away:number, kicks:object[]},
+ *   winner: 'home'|'away'|'draw', events: object[], strength: object }}
+ */
+export function simulateMatch({ home, away, rng, knockout = false }) {
+  const m = squadCatalog().match;
+  const sides = { home: { ...home, players: home.players.map((p) => ({ ...p })), bench: [...(home.bench ?? [])].filter(Boolean) },
+    away: { ...away, players: away.players.map((p) => ({ ...p })), bench: [...(away.bench ?? [])].filter(Boolean) } };
+  const lambdas = () => {
+    const h = lineStrength(sides.home.players), a = lineStrength(sides.away.players);
+    const lam = (att, def) => Math.min(m.max_lambda, Math.max(m.min_lambda, m.base_goals * Math.exp((att - def) / m.spread)));
+    return { home: lam(h.attack, a.defense), away: lam(a.attack, h.defense), h, a };
+  };
+  let lam = lambdas();
+  const strength = { home: { attack: Math.round(lam.h.attack), defense: Math.round(lam.h.defense) }, away: { attack: Math.round(lam.a.attack), defense: Math.round(lam.a.defense) } };
+  const score = { home: 0, away: 0 };
+  const events = [];
+  const subMinute = { home: m.sub_minute[0] + Math.floor(rng() * (m.sub_minute[1] - m.sub_minute[0] + 1)), away: m.sub_minute[0] + Math.floor(rng() * (m.sub_minute[1] - m.sub_minute[0] + 1)) };
+
+  const doSubs = (side, minute) => {
+    const s = sides[side];
+    let made = 0;
+    for (const b of [...s.bench].sort((x, y) => y.overall - x.overall)) {
+      if (made >= m.max_subs) break;
+      // Entra no lugar do titular mais fraco de uma posição onde o reserva joga sem perder química.
+      const cands = s.players.map((p, i) => [p, i]).filter(([p]) => !p.subbed_in && p.pos !== 'GOL' && fitsSlot(b, p.pos) && b.overall > p.card.overall);
+      if (!cands.length) continue;
+      const [out, idx] = cands.sort((x, y) => x[0].card.overall - y[0].card.overall)[0];
+      s.players[idx] = { card: b, pos: out.pos, chem: Math.max(1, (out.chem ?? 3) - 1), subbed_in: true };
+      s.bench = s.bench.filter((x) => x !== b);
+      events.push({ minute, type: 'sub', team: side, card_id: b.id, out_id: out.card.id, text: `${b.player_name} entra no lugar de ${out.card.player_name}` });
+      made++;
+    }
+    if (made) lam = lambdas();
+  };
+
+  for (let minute = 1; minute <= 90; minute++) {
+    for (const side of ['home', 'away']) {
+      if (minute === subMinute[side] && sides[side].bench.length) doSubs(side, minute);
+      if (rng() >= lam[side] / 90) continue;
+      const s = sides[side];
+      const scorer = weightedPick(rng, s.players, (p) => SCORE_W[groupOf(p.pos)] * (attr(p.card, 'shooting') / 70) ** 3);
+      const assist = rng() < m.assist_chance
+        ? weightedPick(rng, s.players.filter((p) => p !== scorer), (p) => ASSIST_W[groupOf(p.pos)] * (attr(p.card, 'passing') / 70) ** 3)
+        : null;
+      score[side]++;
+      events.push({ minute, type: 'goal', team: side, card_id: scorer.card.id, assist_id: assist?.card.id ?? null,
+        text: `${scorer.card.player_name}${assist ? ` (assistência de ${assist.card.player_name})` : ''}`, score: { ...score } });
+    }
+    if (minute === 45) events.push({ minute, type: 'half', text: 'Intervalo', score: { ...score } });
+  }
+  events.push({ minute: 90, type: 'end', text: 'Fim de jogo', score: { ...score } });
+
+  let winner = score.home > score.away ? 'home' : score.away > score.home ? 'away' : 'draw';
+  let penalties = null;
+  if (winner === 'draw' && knockout) {
+    penalties = shootout(sides, rng);
+    winner = penalties.home > penalties.away ? 'home' : 'away';
+    events.push({ minute: 90, type: 'pens', text: `Pênaltis: ${penalties.home} x ${penalties.away}`, score: { ...score } });
+  }
+  return { score, penalties, winner, events, strength };
+}
+
+function shootout(sides, rng) {
+  const order = (s) => [...s.players].filter((p) => p.pos !== 'GOL').sort((a, b) => attr(b.card, 'shooting') - attr(a.card, 'shooting'));
+  const keeper = (s) => s.players.find((p) => p.pos === 'GOL')?.card ?? { overall: 70 };
+  const takers = { home: order(sides.home), away: order(sides.away) };
+  const gk = { home: keeper(sides.home), away: keeper(sides.away) };
+  const res = { home: 0, away: 0, kicks: [] };
+  const kick = (side, n) => {
+    const t = takers[side][n % takers[side].length].card;
+    const other = side === 'home' ? 'away' : 'home';
+    const p = Math.min(0.93, Math.max(0.55, 0.76 + (attr(t, 'shooting') - gk[other].overall) / 200));
+    const goal = rng() < p;
+    if (goal) res[side]++;
+    res.kicks.push({ team: side, card_id: t.id, name: t.player_name, goal });
+  };
+  for (let n = 0; n < 5; n++) {
+    kick('home', n);
+    if (res.home > res.away + (5 - n) || res.away > res.home + (4 - n)) break; // alguém já não alcança mais
+    kick('away', n);
+    if (res.away > res.home + (4 - n) || res.home > res.away + (4 - n)) break;
+  }
+  for (let n = 5; res.home === res.away && n < 40; n++) { kick('home', n); kick('away', n); }
+  if (res.home === res.away) res.home++; // nunca acontece na prática: garante um vencedor
+  return res;
+}

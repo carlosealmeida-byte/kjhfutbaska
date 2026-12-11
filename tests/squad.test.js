@@ -1,0 +1,286 @@
+// Fase 6: Draft de futebol e Squad Builder. Jogadores daqui são de demonstração (fonte 'demo').
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { memoryDb, demoPlayer, demoCard, footballAttrs, goalkeeperAttrs } from './helpers.js';
+import { squadCatalog, formationById, chemistry, teamRating, simulateMatch, fitsSlot } from '../server/squad/football.js';
+import { squadServices } from '../server/squad/service.js';
+import { packService, syncPackDefinitions, rngFrom } from '../server/packs/engine.js';
+import { createServer } from '../server/index.js';
+
+const POS = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'MD', 'ME', 'PD', 'PE', 'ATA'];
+
+/** Banco com 14 cartas de demonstração por posição, overall de 72 a 98. */
+async function fbWorld() {
+  const ctx = await memoryDb();
+  let n = 0;
+  for (const pos of POS) {
+    for (let i = 0; i < 14; i++) {
+      const ovr = 72 + i * 2;
+      const p = demoPlayer(ctx.repos, 'football', ++n, { primary_position: pos });
+      demoCard(ctx.repos, 'football', p, { overall: ovr, position: pos, attributes: pos === 'GOL' ? goalkeeperAttrs(ovr) : footballAttrs(ovr) });
+    }
+  }
+  syncPackDefinitions(ctx.db);
+  const packs = packService(ctx.db, ctx.repos);
+  const user = ctx.repos.users.create({ username: 'tecnico', pin: '1234', startingCoins: 20000 });
+  return { ...ctx, packs, sq: squadServices(ctx.db, ctx.repos, packs), user };
+}
+
+const fake = (pos, extra = {}) => ({ id: `${pos}-${Math.random()}`, player_name: pos, overall: 80, position: pos, alt_positions: [], attributes: {}, team_id: 't1', league_id: 'l1', nation_id: 'n1', rarity_id: 'fb_ouro', ...extra });
+
+test('catálogo: 8 formações com 11 posições e 1 goleiro; posições compatíveis', () => {
+  const c = squadCatalog();
+  assert.equal(c.formations.length, 8);
+  for (const f of c.formations) {
+    assert.equal(f.slots.length, 11);
+    assert.equal(f.slots.filter(([p]) => p === 'GOL').length, 1);
+  }
+  assert.ok(fitsSlot(fake('LD'), 'LE'));
+  assert.ok(fitsSlot(fake('ZAG'), 'LD'));
+  assert.ok(!fitsSlot(fake('ATA'), 'GOL'));
+  assert.ok(fitsSlot(fake('ZAG', { alt_positions: ['VOL'] }), 'VOL'));
+});
+
+test('química: mesmo clube/liga/nação dá 33; fora de posição dá 0 e não conta; ídolo sempre 3', () => {
+  const f = formationById('4-3-3');
+  const full = f.slots.map(([p]) => fake(p));
+  assert.equal(chemistry(f, full).total, 33);
+  // Todos de clubes, ligas e nações diferentes: ninguém liga com ninguém.
+  const loose = f.slots.map(([p], i) => fake(p, { team_id: `t${i}`, league_id: `l${i}`, nation_id: `n${i}` }));
+  assert.equal(chemistry(f, loose).total, 0);
+  // Atacante no gol: 0 de química para ele.
+  const wrong = [...full];
+  wrong[0] = fake('ATA');
+  const ch = chemistry(f, wrong);
+  assert.equal(ch.per[0], 0);
+  assert.equal(ch.in_position[0], false);
+  // Regra de raridade: always_full dá 3 mesmo sem ligações.
+  const icon = [...loose];
+  icon[9] = fake('ATA', { team_id: null, league_id: null, nation_id: 'nx', rarity_id: 'icone' });
+  const rules = (r) => (r === 'icone' ? { always_full: true } : {});
+  assert.equal(chemistry(f, icon, rules).per[9], 3);
+  // nation_bonus conta em dobro: 1 jogador com bônus + 1 da mesma nação já fecham 2 (nível 1 da nação é 2).
+  const two = loose.map((c, i) => (i === 1 ? { ...c, nation_id: 'BR', rarity_id: 'heroi' } : i === 2 ? { ...c, nation_id: 'BR' } : c));
+  const ch2 = chemistry(f, two, (r) => (r === 'heroi' ? { nation_bonus: 2 } : {}));
+  assert.equal(ch2.per[2], 1);
+});
+
+test('overall do time: média + correção, arredondado para baixo', () => {
+  assert.equal(teamRating(Array(11).fill({ overall: 85 })), 85);
+  // 10 × 80 + 1 × 91: média 81; correção (10 + 0×10)/11 ≈ 0,9 → 81,9 → 81
+  assert.equal(teamRating([...Array(10).fill({ overall: 80 }), { overall: 91 }]), 81);
+  // 5 × 90 + 6 × 80: média 84,5; correção 5×5,5/11 = 2,5 → 87
+  assert.equal(teamRating([...Array(5).fill({ overall: 90 }), ...Array(6).fill({ overall: 80 })]), 87);
+  assert.equal(teamRating([]), 0);
+});
+
+function sideOf(ovr, name) {
+  const f = formationById('4-4-2');
+  return { name, formation: f.id, players: f.slots.map(([p], i) => ({ card: { ...fake(p), id: `${name}${i}`, overall: ovr, attributes: { shooting: ovr, passing: ovr } }, pos: p, chem: 3 })), bench: [] };
+}
+
+test('partida: mesma semente, mesmo resultado; time mais forte vence muito mais; mata-mata nunca empata', () => {
+  const a = simulateMatch({ home: sideOf(88, 'A'), away: sideOf(80, 'B'), rng: rngFrom('x') });
+  const b = simulateMatch({ home: sideOf(88, 'A'), away: sideOf(80, 'B'), rng: rngFrom('x') });
+  assert.deepEqual(a, b);
+  let strongWins = 0, weakWins = 0, goals = 0;
+  for (let i = 0; i < 400; i++) {
+    const m = simulateMatch({ home: sideOf(90, 'A'), away: sideOf(74, 'B'), rng: rngFrom(`s${i}`), knockout: true });
+    assert.notEqual(m.winner, 'draw');
+    if (m.winner === 'home') strongWins++; else weakWins++;
+    goals += m.score.home + m.score.away;
+    const goalEvents = m.events.filter((e) => e.type === 'goal');
+    assert.equal(goalEvents.length, m.score.home + m.score.away);
+    assert.ok(goalEvents.every((e) => e.minute >= 1 && e.minute <= 90));
+  }
+  assert.ok(strongWins > 330, `forte venceu ${strongWins}/400`);
+  assert.ok(weakWins > 0, 'o mais fraco precisa ter alguma chance');
+  assert.ok(goals / 400 > 2 && goals / 400 < 7, `média de gols ${goals / 400}`);
+  // Times iguais: equilíbrio razoável.
+  let h = 0;
+  for (let i = 0; i < 400; i++) if (simulateMatch({ home: sideOf(82, 'A'), away: sideOf(82, 'B'), rng: rngFrom(`e${i}`), knockout: true }).winner === 'home') h++;
+  assert.ok(h > 150 && h < 250, `mandante venceu ${h}/400 entre iguais`);
+});
+
+test('partida: reserva melhor entra no lugar do titular mais fraco da mesma posição', () => {
+  const home = sideOf(75, 'A');
+  home.bench = [{ ...fake('ATA'), id: 'banco1', player_name: 'Reserva', overall: 95, attributes: {} }];
+  const m = simulateMatch({ home, away: sideOf(75, 'B'), rng: rngFrom('sub') });
+  const sub = m.events.find((e) => e.type === 'sub');
+  assert.ok(sub, 'houve substituição');
+  assert.equal(sub.card_id, 'banco1');
+  assert.ok(sub.minute >= 58 && sub.minute <= 75);
+});
+
+/** Monta o draft inteiro pegando sempre a primeira opção. */
+function buildDraft(sq, uid, { bench = true } = {}) {
+  let d = sq.draft.start(uid, { seed: 'draft-teste' });
+  d = sq.draft.chooseFormation(uid, d.id, d.formation_options[0].id);
+  d = sq.draft.chooseCaptain(uid, d.id, d.captain_options[0]);
+  const keys = [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...(bench ? d.bench.map((_, i) => `b${i}`) : [])];
+  for (const k of keys) {
+    d = sq.draft.slotOptions(uid, d.id, k);
+    d = sq.draft.pick(uid, d.id, k, d.options[k][0]);
+  }
+  return d;
+}
+
+test('draft: entrada, formação, capitão, opções gravadas, escolhas válidas e time sem jogador repetido', async () => {
+  const { sq, user, repos } = await fbWorld();
+  const cfg = squadCatalog().draft;
+  let d = sq.draft.start(user.id, { seed: 's1' });
+  assert.equal(d.coins, 20000 - cfg.entry_cost);
+  assert.equal(d.formation_options.length, cfg.formation_choices);
+  assert.throws(() => sq.draft.start(user.id), /em andamento/);
+  assert.throws(() => sq.draft.chooseFormation(user.id, d.id, 'nao-existe'), /opções/);
+  d = sq.draft.chooseFormation(user.id, d.id, d.formation_options[0].id);
+  assert.equal(d.captain_options.length, cfg.captain_choices);
+  for (const id of d.captain_options) assert.ok(sq.load(id).overall >= cfg.captain_min_overall);
+  assert.throws(() => sq.draft.slotOptions(user.id, d.id, 's1'), /montagem/); // capitão antes
+  d = sq.draft.chooseCaptain(user.id, d.id, d.captain_options[0]);
+  assert.equal(d.slots.filter(Boolean).length, 1);
+  const f = formationById(d.formation.id);
+  const empty = d.slots.findIndex((x) => !x);
+  const key = `s${empty}`;
+  const a = sq.draft.slotOptions(user.id, d.id, key);
+  const b = sq.draft.slotOptions(user.id, d.id, key);
+  assert.deepEqual(a.options[key], b.options[key], 'reabrir a posição não sorteia de novo');
+  assert.equal(a.options[key].length, cfg.pick_choices);
+  for (const id of a.options[key]) assert.ok(fitsSlot(sq.load(id), f.slots[empty][0]), 'opção compatível com a posição');
+  assert.throws(() => sq.draft.pick(user.id, d.id, key, d.captain_options[1]), /opções/);
+  assert.throws(() => sq.draft.finish(user.id, d.id), /11 titulares/);
+  assert.equal(repos.users.stats(user.id, 'football').drafts_started, 1);
+});
+
+test('draft: joga até perder ou ser campeão, paga recompensa uma vez e encerra', async () => {
+  const { sq, user, repos } = await fbWorld();
+  let d = buildDraft(sq, user.id);
+  const players = [...d.slots, ...d.bench].map((id) => sq.load(id).player_id);
+  assert.equal(new Set(players).size, players.length, 'sem jogador repetido');
+  // Troca titular ↔ reserva e desfaz.
+  const before = [...d.slots];
+  d = sq.draft.swap(user.id, d.id, 's3', 'b0');
+  d = sq.draft.swap(user.id, d.id, 's3', 'b0');
+  assert.deepEqual(d.slots, before);
+  d = sq.draft.finish(user.id, d.id);
+  assert.equal(d.status, 'playing');
+  assert.equal(d.summary.filled, 11);
+  const coins0 = repos.users.progress(user.id, 'football').coins;
+  let last;
+  while (d.status === 'playing') {
+    last = sq.draft.play(user.id, d.id);
+    d = last.draft;
+    assert.ok(last.match.events.length >= 2);
+  }
+  assert.equal(d.status, 'finished');
+  const wins = d.rounds.filter((r) => r.won).length;
+  assert.equal(d.rewards.wins, wins);
+  const cfg = squadCatalog().draft;
+  assert.equal(d.rewards.coins, cfg.rewards_by_wins[wins]);
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0 + cfg.rewards_by_wins[wins]);
+  if (wins === cfg.rounds.length) assert.ok(d.rewards.pack?.opening_id, 'campeão ganha pacote');
+  else assert.equal(d.rounds.at(-1).won, false, 'só termina antes da final se perder');
+  assert.throws(() => sq.draft.play(user.id, d.id), /fase de jogos/);
+  assert.equal(sq.draft.current(user.id), null);
+  assert.equal(sq.draft.history(user.id).length, 1);
+  // As cartas do draft não entram na coleção.
+  assert.equal(sq.squad.auto(user.id, '4-3-3').summary.filled, 0);
+});
+
+test('draft: mesma semente no mesmo banco dá as mesmas opções e os mesmos jogos', async () => {
+  const { sq, user } = await fbWorld();
+  const run = () => {
+    const d = sq.draft.finish(user.id, buildDraft(sq, user.id).id);
+    const m = sq.draft.play(user.id, d.id);
+    if (m.draft.status === 'playing') sq.draft.abandon(user.id, d.id);
+    return { slots: d.slots, score: m.match.score, away: m.match.away.players.map((p) => p.card_id) };
+  };
+  assert.deepEqual(run(), run());
+});
+
+test('draft: abandonar na montagem não devolve a entrada; sem moedas não começa', async () => {
+  const { sq, user, repos } = await fbWorld();
+  const d = sq.draft.start(user.id);
+  const out = sq.draft.abandon(user.id, d.id);
+  assert.equal(out.status, 'abandoned');
+  assert.equal(repos.users.progress(user.id, 'football').coins, 20000 - squadCatalog().draft.entry_cost);
+  repos.users.addCoins(user.id, 'football', -repos.users.progress(user.id, 'football').coins);
+  assert.throws(() => sq.draft.start(user.id), /insuficientes/);
+});
+
+test('squad builder: só cartas da coleção, sem jogador repetido; preencher automático; amistoso com limite diário', async () => {
+  const { sq, user, repos, db } = await fbWorld();
+  const cards = db.all("SELECT id FROM cards WHERE sport = 'football' ORDER BY overall DESC").map((r) => r.id);
+  const ucs = cards.slice(0, 60).map((id) => repos.collection.grant(user.id, id, { via: 'admin' }).id);
+  const other = repos.users.create({ username: 'outro', pin: '1234' });
+  const foreign = repos.collection.grant(other.id, cards[0], { via: 'admin' }).id;
+  assert.throws(() => sq.squad.save(user.id, { formation: '4-3-3', slots: [foreign, ...Array(10).fill(null)] }), /coleção/);
+  const dupCopy = repos.collection.grant(user.id, cards[0], { via: 'admin' }).id;
+  assert.throws(() => sq.squad.save(user.id, { formation: '4-3-3', slots: [ucs[0], dupCopy, ...Array(9).fill(null)] }), /duas vezes/);
+  assert.throws(() => sq.squad.save(user.id, { formation: 'x', slots: Array(11).fill(null) }), /Formação/);
+  const auto = sq.squad.auto(user.id, '4-3-3');
+  assert.equal(auto.summary.filled, 11);
+  assert.ok(auto.summary.in_position.every(Boolean), 'preenchimento automático respeita as posições');
+  assert.ok(auto.bench.filter(Boolean).length > 0);
+  const f = formationById('4-3-3');
+  auto.slots.forEach((u, i) => assert.ok(fitsSlot(sq.load(auto.card_of[u]), f.slots[i][0])));
+  // Carta vendida sai do time.
+  db.run('DELETE FROM user_cards WHERE id = ?', [auto.slots[0]]);
+  assert.equal(sq.squad.get(user.id).summary.filled, 10);
+  assert.throws(() => sq.squad.friendly(user.id, 'facil'), /11 titulares/);
+  sq.squad.auto(user.id, '4-3-3');
+  assert.throws(() => sq.squad.friendly(user.id, 'nada'), /Dificuldade/);
+  const cfg = squadCatalog().friendly;
+  let paid = 0;
+  for (let i = 0; i < cfg.rewarded_per_day + 2; i++) {
+    const r = sq.squad.friendly(user.id, 'facil', { seed: `f${i}` });
+    if (r.match.reward.coins > 0) paid++;
+    if (i >= cfg.rewarded_per_day) assert.equal(r.match.reward.coins, 0, 'depois do limite, sem moedas');
+  }
+  assert.equal(paid, cfg.rewarded_per_day);
+  assert.equal(sq.squad.get(user.id).friendly.rewarded_left, 0);
+});
+
+test('HTTP: draft e time pelo servidor; basquete ainda não tem draft; partida de outro jogador é negada', async () => {
+  const ctx = await fbWorld();
+  const server = createServer({ db: ctx.db, repos: ctx.repos });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  try {
+    const call = async (method, url, body, token) => {
+      const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, body: await res.json() };
+    };
+    const t1 = (await call('POST', '/profiles', { username: 'ana', pin: '1234' })).body.token;
+    const t2 = (await call('POST', '/profiles', { username: 'bia', pin: '1234' })).body.token;
+    assert.equal((await call('GET', '/football/draft')).status, 401);
+    assert.equal((await call('GET', '/basketball/draft', null, t1)).status, 501);
+    const g = await call('GET', '/football/draft', null, t1);
+    assert.equal(g.body.current, null);
+    assert.equal(g.body.config.rounds.length, 4);
+    let d = (await call('POST', '/football/draft', {}, t1)).body;
+    assert.ok(d.id && d.formation_options.length);
+    d = (await call('POST', `/drafts/${d.id}/formation`, { formation: d.formation_options[0].id }, t1)).body;
+    assert.ok(d.cards[d.captain_options[0]].player_name, 'cartas completas junto');
+    assert.equal((await call('GET', `/drafts/${d.id}`, null, t2)).status, 404, 'draft de outro jogador');
+    d = (await call('POST', `/drafts/${d.id}/captain`, { card_id: d.captain_options[0] }, t1)).body;
+    const k = `s${d.slots.findIndex((x) => !x)}`;
+    d = (await call('POST', `/drafts/${d.id}/options`, { slot: k }, t1)).body;
+    assert.equal((await call('POST', `/drafts/${d.id}/pick`, { slot: k, card_id: 'falsa' }, t1)).status, 400);
+    assert.equal((await call('POST', `/drafts/${d.id}/options`, { slot: 'z9' }, t1)).status, 400);
+    // Joga uma partida pelo time da coleção e confere que a outra pessoa não vê.
+    const ids = ctx.db.all("SELECT id FROM cards WHERE sport = 'football' ORDER BY overall DESC LIMIT 40").map((r) => r.id);
+    const ana = ctx.repos.users.getByUsername('ana');
+    for (const id of ids) ctx.repos.collection.grant(ana.id, id, { via: 'admin' });
+    const sq = (await call('POST', '/football/squad/auto', { formation: '4-4-2' }, t1)).body;
+    assert.equal(sq.summary.filled, 11);
+    assert.ok(sq.cards[sq.card_of[sq.slots[0]]]);
+    const m = await call('POST', '/football/squad/match', { difficulty: 'medio' }, t1);
+    assert.equal(m.status, 200);
+    assert.ok(m.body.match.cards[m.body.match.home.players[0].card_id]);
+    assert.equal((await call('GET', `/matches/${m.body.match.id}`, null, t1)).status, 200);
+    assert.equal((await call('GET', `/matches/${m.body.match.id}`, null, t2)).status, 404);
+  } finally {
+    server.close();
+  }
+});

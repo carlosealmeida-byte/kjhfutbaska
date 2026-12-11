@@ -49,7 +49,8 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Suas próprias artes de carta (pasta `minhas-cartas`) | ✅ |
 | Abertura de pacotes com efeito por raridade | ✅ |
 | Perfis, moedas, 20 pacotes com chances abertas, coleção, repetidas e histórico | ✅ (Fase 5) |
-| Draft, Squad Builder, partidas, multiplayer | 🔜 próximas fases |
+| Draft de futebol, Meu time (Squad Builder), química e partidas simuladas contra a IA | ✅ (Fase 6) |
+| Draft do basquete, desafios, multiplayer | 🔜 próximas fases |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
