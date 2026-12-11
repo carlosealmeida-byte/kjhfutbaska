@@ -287,8 +287,318 @@ function goldBurst(c, r, seed) {
     + `<g mask="url(#edges)">${full('filter="url(#leaf)"')}</g>` + full('fill="url(#vig)" opacity=".6"');
 }
 
+// ------------------------------------------------------------------ composições por tier/série (expansão do piloto)
+
+const stopsOf = (cols) => cols.map((col, i, a) => `<stop offset="${(i / Math.max(1, a.length - 1)).toFixed(2)}" stop-color="${col}"/>`).join('');
+
+/** Ouro: chapa de metal escovado com relevo em chevron e brilho central. */
+function goldPlate(c, r, seed) {
+  let chev = '';
+  for (let y = -40; y < H + 40; y += 26) chev += `<path d="M-10 ${y + 40}L${W / 2} ${y}L${W + 10} ${y + 40}"/>`;
+  return metal(c, r, seed)
+    + `<g fill="none" stroke-width="3"><g stroke="#000" stroke-opacity=".16" transform="translate(0 1.6)">${chev}</g><g stroke="#fff" stroke-opacity=".14">${chev}</g></g>`
+    + `<defs><radialGradient id="gp" cx=".5" cy=".38" r=".5"><stop offset="0" stop-color="${c[3]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></radialGradient></defs>`
+    + full('fill="url(#gp)" style="mix-blend-mode:screen"') + full('fill="url(#vig)" opacity=".7"');
+}
+
+/** Esmeralda: lapidação em degraus (retângulos chanfrados concêntricos, cada degrau com 4 faces). */
+function emeraldCut(c, r) {
+  const cx = W / 2, cy = H * 0.42;
+  let steps = '';
+  const n = 9;
+  for (let i = n; i >= 1; i--) {
+    const w = W * 0.12 + i * W * 0.11, hh = H * 0.1 + i * H * 0.085, k = Math.min(w, hh) * 0.28;
+    const w2 = W * 0.12 + (i - 1) * W * 0.11, h2 = H * 0.1 + (i - 1) * H * 0.085, k2 = Math.min(w2, h2) * 0.28;
+    const o = [[cx - w + k, cy - hh], [cx + w - k, cy - hh], [cx + w, cy - hh + k], [cx + w, cy + hh - k], [cx + w - k, cy + hh], [cx - w + k, cy + hh], [cx - w, cy + hh - k], [cx - w, cy - hh + k]];
+    const q = [[cx - w2 + k2, cy - h2], [cx + w2 - k2, cy - h2], [cx + w2, cy - h2 + k2], [cx + w2, cy + h2 - k2], [cx + w2 - k2, cy + h2], [cx - w2 + k2, cy + h2], [cx - w2, cy + h2 - k2], [cx - w2, cy - h2 + k2]];
+    const light = [0.95, 0.75, 0.45, 0.3, 0.15, 0.25, 0.55, 0.8];
+    for (let e = 0; e < 8; e++) {
+      const a = o[e], b = o[(e + 1) % 8], d = q[(e + 1) % 8], f = q[e];
+      const t = Math.max(0, Math.min(1, light[e] * (0.55 + (i % 2) * 0.25) + (r() - 0.5) * 0.12));
+      steps += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}L${f1(d[0])} ${f1(d[1])}L${f1(f[0])} ${f1(f[1])}Z" fill="${ramp(c, t)}"/>`;
+    }
+  }
+  return full(`fill="${c[0]}"`) + `<g stroke="${c[3]}" stroke-opacity=".35" stroke-width=".7" stroke-linejoin="round">${steps}</g>` + full('fill="url(#sheen)"') + full('fill="url(#vig)" opacity=".6"');
+}
+
+/** Safira: água profunda com cáusticas de luz e feixes vindos do alto. */
+function caustics(c, r, seed) {
+  const [R, G, B] = rgb01(c[3]);
+  let rays = '';
+  for (let i = 0; i < 7; i++) { const x = r() * W; rays += `<path d="M${f1(x)} -10L${f1(x - 40 - r() * 50)} ${H}L${f1(x + 20 + r() * 40)} ${H}L${f1(x + 14)} -10Z" fill="url(#ray)" opacity="${(0.35 + r() * 0.5).toFixed(2)}"/>`; }
+  return `<defs><linearGradient id="dp" x1="0" y1="0" x2="0" y2="1">${stopsOf([c[2], c[1], c[0]])}</linearGradient>`
+    + `<linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[3]}" stop-opacity=".35"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient>`
+    + `<filter id="cs" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.022 0.034" numOctaves="2" seed="${seed}"/>`
+    + `<feColorMatrix type="matrix" values="0 0 0 0 ${R} 0 0 0 0 ${G} 0 0 0 0 ${B} -7 0 0 0 1.25"/></filter>`
+    + `<linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="cm">${full('fill="url(#cf)"')}</mask></defs>`
+    + full('fill="url(#dp)"') + `<g style="mix-blend-mode:screen">${rays}<g mask="url(#cm)" opacity=".8">${full('filter="url(#cs)"')}</g></g>` + full('fill="url(#vig)"');
+}
+
+/** Rubi: colunas de cristal (prismas com 3 faces e ponta) subindo do fundo. */
+function crystalColumns(c, r) {
+  let cols = '';
+  const n = 11;
+  const order = Array.from({ length: n }, (_, i) => i).sort(() => r() - 0.5);
+  for (const i of order) {
+    const x = (i / (n - 1)) * W * 1.1 - W * 0.05, w = 18 + r() * 26, top = H * (0.18 + r() * 0.5), tip = 14 + r() * 26, lean = (r() - 0.5) * 24;
+    const xl = x - w / 2, xr = x + w / 2, xm = x + w * 0.1;
+    cols += `<path d="M${f1(xl)} ${H}L${f1(xl + lean)} ${f1(top)}L${f1(xm + lean)} ${f1(top - tip)}L${f1(xm)} ${H}Z" fill="${ramp(c, 0.75 + r() * 0.2)}"/>`
+      + `<path d="M${f1(xm)} ${H}L${f1(xm + lean)} ${f1(top - tip)}L${f1(xr + lean)} ${f1(top)}L${f1(xr)} ${H}Z" fill="${ramp(c, 0.35 + r() * 0.2)}"/>`
+      + `<path d="M${f1(xl + lean)} ${f1(top)}L${f1(xm + lean)} ${f1(top - tip)}" stroke="${c[3]}" stroke-width="1.2" opacity=".8"/>`;
+  }
+  return `<defs><radialGradient id="rb" cx=".5" cy=".3" r=".8">${stopsOf([c[1], c[0]])}</radialGradient><linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs>`
+    + full('fill="url(#rb)"') + `<g opacity=".92">${cols}</g>` + full('fill="url(#rf)"') + full('fill="url(#sheen)"');
+}
+
+/** Ametista: corte de geodo — anéis irregulares concêntricos e cristais no centro. */
+function geode(c, r) {
+  const cx = W * 0.5, cy = H * 0.4;
+  let rings = '';
+  const n = 14;
+  const wob = Array.from({ length: 24 }, () => r());
+  for (let i = n; i >= 1; i--) {
+    const R = 18 + i * 22;
+    const pts = Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2; const d = R * (0.86 + wob[k] * 0.22 + (r() - 0.5) * 0.05); return `${f1(cx + Math.cos(a) * d)},${f1(cy + Math.sin(a) * d * 1.12)}`; }).join(' ');
+    const t = i > n - 2 ? 0.05 : (i % 3 === 0 ? 0.92 : 0.35 + (i / n) * 0.4);
+    rings += `<polygon points="${pts}" fill="${ramp(c, t)}"/>`;
+  }
+  let xt = '';
+  for (let i = 0; i < 40; i++) { const a = r() * Math.PI * 2, d = r() * 30, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, s = 4 + r() * 9; xt += `<path d="M${f1(x)} ${f1(y - s)}L${f1(x + s * 0.5)} ${f1(y)}L${f1(x)} ${f1(y + s * 0.4)}L${f1(x - s * 0.5)} ${f1(y)}Z" fill="${ramp(c, 0.6 + r() * 0.4)}"/>`; }
+  return full(`fill="${c[0]}"`) + `<g stroke="${c[0]}" stroke-opacity=".5" stroke-width=".8" stroke-linejoin="round">${rings}</g>${xt}` + full('fill="url(#sheen)"') + full('fill="url(#vig)"');
+}
+
+/** Diamante: lapidação brilhante vista de cima (mesa, estrelas e pavilhão), com cintilação. */
+function brilliant(c, r) {
+  const cx = W * 0.5, cy = H * 0.4, R = 300, n = 16;
+  const P = (a, d) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+  const tri = (a, b, d, t) => `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}L${f1(d[0])} ${f1(d[1])}Z" fill="${ramp(c, t)}"/>`;
+  let f = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2, b = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2, m = (a + b) / 2;
+    const lit = 0.5 + 0.45 * Math.cos(m + 2.2);
+    f += tri(P(a, 70), P(b, 70), P(m, 120), Math.min(1, lit + 0.15 + r() * 0.1));
+    f += tri(P(a, 70), P(m, 120), P(a, R), Math.max(0, lit - 0.2 + r() * 0.2));
+    f += tri(P(b, 70), P(m, 120), P(b, R), Math.max(0, lit - 0.05 + r() * 0.2));
+    f += tri(P(m, 120), P(a, R), P(b, R), Math.max(0, lit * 0.8 + r() * 0.15));
+  }
+  const tbl = Array.from({ length: 8 }, (_, k) => P((k / 8) * Math.PI * 2 + Math.PI / 8, 72).map(f1).join(',')).join(' ');
+  let sp = '';
+  for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * H, s = 3 + r() * 8; sp += `<path d="M${f1(x)} ${f1(y - s)}L${f1(x + s * 0.18)} ${f1(y)}L${f1(x)} ${f1(y + s)}L${f1(x - s * 0.18)} ${f1(y)}ZM${f1(x - s)} ${f1(y)}L${f1(x)} ${f1(y + s * 0.18)}L${f1(x + s)} ${f1(y)}L${f1(x)} ${f1(y - s * 0.18)}Z" fill="#fff" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`; }
+  return full(`fill="${c[0]}"`) + `<g stroke="${c[3]}" stroke-opacity=".55" stroke-width=".6" stroke-linejoin="round">${f}<polygon points="${tbl}" fill="${ramp(c, 0.82)}"/></g>`
+    + full('fill="url(#opal)" opacity=".12" style="mix-blend-mode:color"') + sp + full('fill="url(#vig)" opacity=".7"');
+}
+
+/** Diamante rosa: vidro estilhaçado — raios e anéis de trinca a partir de um ponto de impacto. */
+function shatter(c, r) {
+  const cx = W * 0.62, cy = H * 0.3;
+  const angs = []; let a = 0;
+  while (a < Math.PI * 2) { angs.push(a); a += 0.22 + r() * 0.4; }
+  const radii = [0, 14, 40, 80, 135, 205, 300, 430];
+  const pt = (ai, ri) => { const an = angs[ai % angs.length] + (ri ? (r() - 0.5) * 0.05 : 0); const d = radii[ri] * (ri ? 0.9 + r() * 0.2 : 1); return [cx + Math.cos(an) * d, cy + Math.sin(an) * d]; };
+  const grid = radii.map((_, ri) => angs.map((__, ai) => pt(ai, ri)));
+  let cells = '';
+  for (let ri = 0; ri < radii.length - 1; ri++) for (let ai = 0; ai < angs.length; ai++) {
+    const p1 = grid[ri][ai], p2 = grid[ri][(ai + 1) % angs.length], p3 = grid[ri + 1][(ai + 1) % angs.length], p4 = grid[ri + 1][ai];
+    cells += `<path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(p2[0])} ${f1(p2[1])}L${f1(p3[0])} ${f1(p3[1])}L${f1(p4[0])} ${f1(p4[1])}Z" fill="${ramp(c, 0.25 + r() * 0.6 - ri * 0.03)}"/>`;
+  }
+  return full(`fill="${c[0]}"`) + `<g stroke="${c[3]}" stroke-opacity=".75" stroke-width=".9" stroke-linejoin="round">${cells}</g>`
+    + `<circle cx="${cx}" cy="${cy}" r="26" fill="url(#star)"/>`
+    + `<defs><radialGradient id="star"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
+    + full('fill="url(#sheen)"') + full('fill="url(#vig)" opacity=".7"');
+}
+
+/** Magma: lava rachada + brasas subindo + calor na base. */
+function magmaPro(c, r, seed) {
+  let em = '';
+  for (let i = 0; i < 60; i++) { const y = H * (0.2 + r() * 0.8); em += `<circle cx="${f1(r() * W)}" cy="${f1(y)}" r="${(0.6 + r() * 1.8).toFixed(2)}" fill="${r() < 0.6 ? c[2] : c[3]}" opacity="${(0.4 + r() * 0.6).toFixed(2)}"/>`; }
+  return magma(c, r, seed) + `<defs><filter id="eb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>`
+    + `<linearGradient id="crust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".3" stop-color="#000" stop-opacity="0"/></linearGradient></defs>`
+    + full('fill="url(#crust)"') + `<g filter="url(#eb)" style="mix-blend-mode:screen">${em}</g>${em}`;
+}
+
+/** Pérola: nácar iridescente em camadas + pérolas com reflexo. */
+function nacre(c, r) {
+  let orbs = '';
+  for (let i = 0; i < 9; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 16; orbs += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}" fill="url(#orb)" opacity="${(0.5 + r() * 0.4).toFixed(2)}"/>`; }
+  let lines = '';
+  for (let i = 0; i < 18; i++) { const y = i * 28 - 20; lines += `<path d="M-10 ${y}C${W * 0.3} ${y - 30} ${W * 0.7} ${y + 40} ${W + 10} ${y}" />`; }
+  return pearl(c, r) + `<defs><radialGradient id="orb" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${c[0]}"/><stop offset=".85" stop-color="${c[1]}"/><stop offset="1" stop-color="#8a7f8f" stop-opacity=".6"/></radialGradient></defs>`
+    + `<g fill="none" stroke="url(#opal)" stroke-opacity=".35" stroke-width="1.2">${lines}</g>${orbs}`;
+}
+
+/** Gama: núcleo radioativo, colmeia e arcos elétricos. */
+function gammaPro(c, r, seed) {
+  let arcs = '';
+  for (let i = 0; i < 6; i++) {
+    let x = W / 2, y = H * 0.36; const ang = r() * Math.PI * 2; let d = `M${x} ${y}`;
+    for (let k = 0; k < 9; k++) { x += Math.cos(ang) * 22 + (r() - 0.5) * 26; y += Math.sin(ang) * 22 + (r() - 0.5) * 26; d += `L${f1(x)} ${f1(y)}`; }
+    arcs += `<path d="${d}"/>`;
+  }
+  return gamma(c, r, seed) + `<defs><filter id="ga" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>`
+    + `<g fill="none" stroke="${c[3]}" stroke-linejoin="round"><g filter="url(#ga)" stroke-width="4" opacity=".7">${arcs}</g><g stroke-width="1.1">${arcs}</g></g>`;
+}
+
+/** Kintsugi: cerâmica esmaltada com ondas (seigaiha) e fios de ouro. */
+function kintsugiPro(c, r, seed) {
+  let wav = '';
+  const s = 26;
+  for (let y = 0, row = 0; y < H + s; y += s / 2, row++) for (let x = (row % 2) * s / 2; x < W + s; x += s) {
+    for (let k = 3; k >= 1; k--) wav += `<path d="M${f1(x - s * k / 6)} ${f1(y)}A${f1(s * k / 6)} ${f1(s * k / 6)} 0 0 1 ${f1(x + s * k / 6)} ${f1(y)}"/>`;
+  }
+  return full(`fill="${c[0]}"`) + `<g fill="none" stroke="${c[1]}" stroke-width="1.1" opacity=".55">${wav}</g>` + kintsugi([c[0], c[1], c[2], c[3]], r, seed).replace(full(`fill="${c[0]}"`), '');
+}
+
+/** Invicto: armadura de placas biseladas em escamas, com rebites. */
+function armor(c, r) {
+  let pl = '';
+  const w = 64, hh = 46;
+  for (let row = -1; row < H / hh + 1; row++) for (let col = -1; col < W / w + 1; col++) {
+    const x = col * w + (row % 2) * w / 2, y = row * hh;
+    const d = `M${x} ${y}L${x + w / 2} ${y - 10}L${x + w} ${y}L${x + w} ${y + hh * 0.7}L${x + w / 2} ${y + hh + 8}L${x} ${y + hh * 0.7}Z`;
+    pl += `<path d="${d}" fill="url(#ar)"/><path d="M${x + 4} ${y + 2}L${x + w / 2} ${y - 6}L${x + w - 4} ${y + 2}" fill="none" stroke="${c[3]}" stroke-opacity=".55" stroke-width="1.1"/>`
+      + `<circle cx="${x + w / 2}" cy="${y + 6}" r="1.8" fill="${c[3]}" opacity=".8"/>`;
+  }
+  return `<defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[2]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs>`
+    + full(`fill="${c[0]}"`) + `<g stroke="${c[0]}" stroke-width="1.4">${pl}</g>` + full('fill="url(#sheen)"') + full('fill="url(#vig)"');
+}
+
+/** Reescrito (retrô): papel envelhecido, raios de sol impressos, retícula e duas faixas. */
+function retroPrint(c, r, seed) {
+  let rays = '';
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, a2 = a + Math.PI / 24, R = 600, ox = W / 2, oy = H * 0.42; rays += `<path d="M${ox} ${oy}L${f1(ox + Math.cos(a) * R)} ${f1(oy + Math.sin(a) * R)}L${f1(ox + Math.cos(a2) * R)} ${f1(oy + Math.sin(a2) * R)}Z"/>`; }
+  return full(`fill="${c[0]}"`) + `<g fill="${c[1]}">${rays}</g>`
+    + `<circle cx="${W / 2}" cy="${H * 0.42}" r="${W * 0.36}" fill="${c[2]}" opacity=".9"/><circle cx="${W / 2}" cy="${H * 0.42}" r="${W * 0.36 - 6}" fill="none" stroke="${c[0]}" stroke-width="2.5"/>`
+    + `<path d="M0 ${H * 0.66}H${W}V${H * 0.7}H0ZM0 ${H * 0.72}H${W}V${H * 0.735}H0Z" fill="${c[3]}"/>`
+    + paper([c[0], c[1], c[3]], r, seed).replace(full(`fill="${c[0]}"`), '');
+}
+
+/** Espetáculo: palco escuro, três holofotes cruzados, fumaça e estrelas. */
+function spotlight(c, r, seed) {
+  const beam = (x, ang, col) => `<path d="M${x} -10L${f1(x + Math.tan(ang - 0.18) * H)} ${H + 10}L${f1(x + Math.tan(ang + 0.18) * H)} ${H + 10}Z" fill="url(#sb${col})"/>`;
+  let st = '';
+  for (let i = 0; i < 50; i++) st += `<circle cx="${f1(r() * W)}" cy="${f1(r() * H * 0.5)}" r="${(0.3 + r() * 1).toFixed(2)}" fill="#fff" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`;
+  return `<defs>${[2, 3].map((k) => `<linearGradient id="sb${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[k]}" stop-opacity=".75"/><stop offset="1" stop-color="${c[k]}" stop-opacity="0"/></linearGradient>`).join('')}`
+    + `${noise('smk', 0.012, 4, seed, '0 0 0 0.5 -0.05', c[3])}<radialGradient id="fl" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="${c[2]}" stop-opacity=".6"/><stop offset="1" stop-color="${c[2]}" stop-opacity="0"/></radialGradient></defs>`
+    + full(`fill="${c[0]}"`) + st + `<g style="mix-blend-mode:screen">${beam(W * 0.15, 0.35, 2)}${beam(W * 0.85, -0.35, 2)}${beam(W * 0.5, 0, 3)}</g>`
+    + full('filter="url(#smk)" opacity=".35"') + full('fill="url(#fl)"') + full('fill="url(#vig)"');
+}
+
+/** Mítico: geometria sagrada — círculos concêntricos, estrelas de 7 pontas e marcas rúnicas. */
+function mythic(c) {
+  const cx = W / 2, cy = H * 0.4;
+  const star = (R, k, n = 7) => Array.from({ length: n }, (_, i) => { const a = (i * k / n) * Math.PI * 2 - Math.PI / 2; return `${i ? 'L' : 'M'}${f1(cx + Math.cos(a) * R)} ${f1(cy + Math.sin(a) * R)}`; }).join('') + 'Z';
+  let ticks = '';
+  for (let i = 0; i < 56; i++) { const a = (i / 56) * Math.PI * 2, R1 = 128, R2 = i % 4 ? 134 : 142; ticks += `<path d="M${f1(cx + Math.cos(a) * R1)} ${f1(cy + Math.sin(a) * R1)}L${f1(cx + Math.cos(a) * R2)} ${f1(cy + Math.sin(a) * R2)}"/>`; }
+  return `<defs><radialGradient id="my" cx=".5" cy=".4" r=".7">${stopsOf([c[1], c[0]])}</radialGradient><filter id="mg" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs>`
+    + full('fill="url(#my)"')
+    + `<g fill="none" stroke="${c[3]}"><g filter="url(#mg)" opacity=".6" stroke-width="3"><circle cx="${cx}" cy="${cy}" r="120"/><path d="${star(120, 3)}"/></g>`
+    + `<g stroke-width="1.1" opacity=".85"><circle cx="${cx}" cy="${cy}" r="120"/><circle cx="${cx}" cy="${cy}" r="146"/><circle cx="${cx}" cy="${cy}" r="66"/><path d="${star(120, 3)}"/><path d="${star(120, 2)}" opacity=".6"/><path d="${star(66, 3, 5)}" opacity=".7"/></g>`
+    + `<g stroke-width="1" opacity=".7">${ticks}</g></g><circle cx="${cx}" cy="${cy}" r="210" fill="none" stroke="${c[2]}" stroke-opacity=".25" stroke-width="18"/>` + full('fill="url(#vig)"');
+}
+
+/** Série GOAT: mármore negro com veios de ouro. */
+function marble(c, r, seed) {
+  const [R, G, B] = rgb01(c[2]);
+  return `<defs><filter id="vn" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.006 0.014" numOctaves="5" seed="${seed}"/>`
+    + `<feColorMatrix type="matrix" values="0 0 0 0 ${R} 0 0 0 0 ${G} 0 0 0 0 ${B} -12 0 0 0 1.15"/></filter>`
+    + `<filter id="vw" x="0" y="0" width="100%" height="100%"><feTurbulence type="turbulence" baseFrequency="0.01 0.02" numOctaves="4" seed="${seed + 5}"/>`
+    + `<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -10 0 0 0 0.9"/></filter>${noise('mc', 0.02, 4, seed + 9, '0 0 0 0.35 0', c[1])}</defs>`
+    + full(`fill="${c[0]}"`) + full('filter="url(#mc)"') + full('filter="url(#vw)" opacity=".18"') + full('filter="url(#vn)"') + full('fill="url(#sheen)"') + full('fill="url(#vig)"');
+}
+
+/** Concentrado: anéis de alvo e linhas de velocidade convergindo para o jogador. */
+function focusRings(c, r) {
+  const cx = W / 2, cy = H * 0.38;
+  let sl = '';
+  for (let i = 0; i < 90; i++) { const a = r() * Math.PI * 2, d1 = 70 + r() * 60, d2 = d1 + 80 + r() * 260; sl += `<path d="M${f1(cx + Math.cos(a) * d1)} ${f1(cy + Math.sin(a) * d1)}L${f1(cx + Math.cos(a) * d2)} ${f1(cy + Math.sin(a) * d2)}" stroke-width="${(0.4 + r() * 1.6).toFixed(2)}" opacity="${(0.15 + r() * 0.5).toFixed(2)}"/>`; }
+  let rings = '';
+  for (let i = 1; i <= 7; i++) rings += `<circle cx="${cx}" cy="${cy}" r="${i * 34}" stroke-width="${i % 2 ? 1.6 : 0.6}" stroke-dasharray="${i % 3 === 0 ? '4 6' : 'none'}"/>`;
+  return `<defs><radialGradient id="fc" cx=".5" cy=".38" r=".7">${stopsOf([c[1], c[0], c[0]])}</radialGradient></defs>`
+    + full('fill="url(#fc)"') + `<g stroke="${c[3]}">${sl}</g><g fill="none" stroke="${c[2]}" opacity=".6">${rings}</g>` + full('fill="url(#vig)"');
+}
+
+/** Joias escondidas: caverna escura, gemas brilhando nos cantos e feixes de luz. */
+function hiddenGem(c, r, seed) {
+  const cluster = (x, y, n) => {
+    let g = '';
+    for (let i = 0; i < n; i++) {
+      const gx = x + (r() - 0.5) * 70, gy = y + (r() - 0.5) * 50, s = 8 + r() * 18, a = (r() - 0.5) * 0.8;
+      const P = (dx, dy) => `${f1(gx + dx * Math.cos(a) - dy * Math.sin(a))},${f1(gy + dx * Math.sin(a) + dy * Math.cos(a))}`;
+      g += `<polygon points="${P(0, -s)} ${P(s * 0.4, 0)} ${P(0, s * 0.3)}" fill="${c[3]}"/><polygon points="${P(0, -s)} ${P(-s * 0.4, 0)} ${P(0, s * 0.3)}" fill="${c[2]}"/>`;
+    }
+    return g;
+  };
+  return `<defs>${noise('rock', 0.03, 4, seed, '0 0 0 0.6 0', c[1])}<filter id="hg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>`
+    + `<linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[3]}" stop-opacity=".3"/><stop offset="1" stop-color="${c[3]}" stop-opacity="0"/></linearGradient></defs>`
+    + full(`fill="${c[0]}"`) + full('filter="url(#rock)"')
+    + `<path d="M${W * 0.4} -10L${W * 0.1} ${H}H${W * 0.35}L${W * 0.55} -10Z" fill="url(#sh)" style="mix-blend-mode:screen"/>`
+    + `<g filter="url(#hg)" opacity=".8">${cluster(30, H * 0.9, 5)}${cluster(W - 30, H * 0.15, 4)}</g>${cluster(30, H * 0.9, 7)}${cluster(W - 30, H * 0.15, 6)}${cluster(W - 20, H * 0.75, 3)}` + full('fill="url(#vig)"');
+}
+
+/** Joias selvagens: gema facetada rasgada por marcas de garra luminosas. */
+function clawGem(c, r, seed) {
+  let cl = '';
+  for (let i = 0; i < 3; i++) { const x = W * 0.25 + i * 42; cl += `<path d="M${x} ${H * 0.05}C${x + 30} ${H * 0.3} ${x + 40} ${H * 0.5} ${x + 20} ${H * 0.78}C${x + 34} ${H * 0.5} ${x + 22} ${H * 0.3} ${x} ${H * 0.05}Z"/>`; }
+  return facets(c, r, seed, { cols: 5, rows: 8, contrast: 1.6, edge: 0.4 })
+    + `<defs><filter id="cg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter></defs>`
+    + `<g fill="${c[3]}"><g filter="url(#cg)" opacity=".9">${cl}</g><g opacity=".95">${cl}</g></g>` + full('fill="url(#vig)"');
+}
+
+/** Joias do jogo: gema facetada com as linhas da quadra (garrafão, círculo e arco de 3). */
+function courtGem(c, r, seed) {
+  const cx = W / 2, by = H * 0.98;
+  return facets(c, r, seed, { cols: 6, rows: 9, contrast: 1.2, edge: 0.3 })
+    + `<g fill="none" stroke="${c[3]}" stroke-opacity=".5" stroke-width="2.2">`
+    + `<path d="M${cx - 52} ${by}V${by - 170}H${cx + 52}V${by}"/><circle cx="${cx}" cy="${by - 170}" r="52"/>`
+    + `<path d="M${cx - 150} ${by}V${by - 90}A150 150 0 0 1 ${cx + 150} ${by - 90}V${by}"/><circle cx="${cx}" cy="${by - 14}" r="9"/><path d="M${cx - 26} ${by - 4}H${cx + 26}"/></g>`
+    + full('fill="url(#vig)"');
+}
+
+/** Grandeza: art déco — leques concêntricos, linhas verticais douradas e degraus. */
+function artDeco(c) {
+  let fan = '';
+  for (let i = 1; i <= 9; i++) fan += `<path d="M${W / 2 - i * 22} ${H}A${i * 22} ${i * 22} 0 0 1 ${W / 2 + i * 22} ${H}"/>`;
+  let rays = '';
+  for (let i = 0; i < 13; i++) { const a = Math.PI + (i / 12) * Math.PI; rays += `<path d="M${W / 2} ${H}L${f1(W / 2 + Math.cos(a) * 220)} ${f1(H + Math.sin(a) * 220)}"/>`; }
+  let lines = '';
+  for (let i = 0; i < 9; i++) { const x = 18 + i * 8; lines += `<path d="M${x} 0V${H * 0.55}M${W - x} 0V${H * 0.55}"/>`; }
+  const zig = `M0 ${H * 0.2}H40V${H * 0.12}H70V${H * 0.05}H${W - 70}V${H * 0.12}H${W - 40}V${H * 0.2}H${W}`;
+  return `<defs><linearGradient id="dc" x1="0" y1="0" x2="0" y2="1">${stopsOf([c[0], c[1]])}</linearGradient></defs>`
+    + full('fill="url(#dc)"') + `<g fill="none" stroke="${c[2]}" stroke-width="1.4" opacity=".8">${fan}${rays}</g>`
+    + `<g stroke="${c[2]}" stroke-width=".8" opacity=".55">${lines}</g><path d="${zig}" fill="none" stroke="${c[3]}" stroke-width="1.6"/>` + full('fill="url(#vig)" opacity=".8"');
+}
+
+/** Agente livre: mapa topográfico (curvas de nível) e rota tracejada. */
+function topo(c, r) {
+  let lines = '';
+  for (const [cx, cy] of [[W * 0.25, H * 0.25], [W * 0.8, H * 0.6], [W * 0.3, H * 0.85]]) {
+    const wob = Array.from({ length: 20 }, () => r());
+    for (let i = 1; i <= 11; i++) {
+      const R = i * 15;
+      const pts = Array.from({ length: 20 }, (_, k) => { const a = (k / 20) * Math.PI * 2; const d = R * (0.8 + wob[k] * 0.4); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; });
+      lines += `<path d="M${pts.map((p) => p.map(f1).join(' ')).join('L')}Z" stroke-width="${i % 5 === 0 ? 1.4 : 0.6}"/>`;
+    }
+  }
+  return full(`fill="${c[0]}"`) + `<g fill="none" stroke="${c[2]}" stroke-opacity=".55" stroke-linejoin="round">${lines}</g>`
+    + `<path d="M${W * 0.1} ${H * 0.95}C${W * 0.4} ${H * 0.7} ${W * 0.2} ${H * 0.4} ${W * 0.6} ${H * 0.3}S${W * 0.9} ${H * 0.08} ${W * 0.95} ${H * 0.04}" fill="none" stroke="${c[3]}" stroke-width="2" stroke-dasharray="6 5"/>`
+    + full('fill="url(#vig)"');
+}
+
+/** Recompensa: confete, fitas e brilho de troféu. */
+function confettiReward(c, r) {
+  let cf = '';
+  const pal = [c[2], c[3], '#ffffff', '#ffd76a'];
+  for (let i = 0; i < 80; i++) { const x = r() * W, y = r() * H, w = 3 + r() * 6, hh = 6 + r() * 9; cf += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(hh)}" fill="${pal[i % 4]}" opacity="${(0.5 + r() * 0.5).toFixed(2)}" transform="rotate(${f1(r() * 180)} ${f1(x)} ${f1(y)})"/>`; }
+  let rib = '';
+  for (let i = 0; i < 4; i++) { const y = r() * H; rib += `<path d="M-10 ${f1(y)}C${W * 0.3} ${f1(y - 60)} ${W * 0.6} ${f1(y + 80)} ${W + 10} ${f1(y + 10)}" stroke="${pal[i % 2]}" stroke-width="${f1(3 + r() * 4)}" opacity=".45"/>`; }
+  return `<defs><radialGradient id="tr" cx=".5" cy=".38" r=".7">${stopsOf([c[2], c[1], c[0]])}</radialGradient></defs>`
+    + full('fill="url(#tr)"') + `<g fill="none">${rib}</g>${cf}` + full('fill="url(#vig)"');
+}
+
 const KINDS = {
   pixelPro, voidSpiral, opal, arena, goldBurst,
+  goldPlate, emeraldCut, caustics, crystalColumns, geode, brilliant, shatter, magmaPro, nacre, gammaPro, kintsugiPro, armor,
+  retroPrint, spotlight, mythic, marble, focusRings, hiddenGem, clawGem, courtGem, artDeco, topo, confettiReward,
   facets, metal, nebula, darkMatter, pixels, magma, pearl, gamma, kintsugi, burst, paper, split,
   shards: (c, r, s) => facets(c, r, s, { cols: 4, rows: 6, contrast: 1.9, edge: 0.6 }),
 };

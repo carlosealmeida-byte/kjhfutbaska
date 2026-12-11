@@ -171,24 +171,28 @@
 .kcard.mt.pro .k-edge { background: none; clip-path: none; }
 .kcard.mt.pro .k-edge::after, .kcard.mt.pro .mt-edge-art { display: none; }
 .kcard.mt.pro .k-face { inset: 0; clip-path: polygon(5.6% 0, 94.4% 0, 100% 4%, 100% 96%, 94.4% 100%, 5.6% 100%, 0 96%, 0 4%); background: #000; }
-.kcard.mt.pro[data-grade="pixel"] .k-face { clip-path: polygon(5% 0, 95% 0, 95% 1.8%, 97.5% 1.8%, 97.5% 3.6%, 100% 3.6%, 100% 96.4%, 97.5% 96.4%, 97.5% 98.2%, 95% 98.2%, 95% 100%, 5% 100%, 5% 98.2%, 2.5% 98.2%, 2.5% 96.4%, 0 96.4%, 0 3.6%, 2.5% 3.6%, 2.5% 1.8%, 5% 1.8%); }
+.kcard.mt.pro[data-outline="stepped"] .k-face { clip-path: polygon(5% 0, 95% 0, 95% 1.8%, 97.5% 1.8%, 97.5% 3.6%, 100% 3.6%, 100% 96.4%, 97.5% 96.4%, 97.5% 98.2%, 95% 98.2%, 95% 100%, 5% 100%, 5% 98.2%, 2.5% 98.2%, 2.5% 96.4%, 0 96.4%, 0 3.6%, 2.5% 3.6%, 2.5% 1.8%, 5% 1.8%); }
 .kcard.mt.pro .k-face::after { display: none; }
 .kcard.mt.pro .mt-art { inset: .25em; }
 .kcard.mt.pro .k-light { z-index: 1; opacity: .9; background: radial-gradient(55% 40% at 55% 38%, color-mix(in srgb, var(--a2) 45%, transparent), transparent 70%); mix-blend-mode: screen; }
-.kcard.mt.pro .pro-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kcard.mt.pro .pro-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: no-repeat 0 0 / 100% 100%; }
 .kcard.mt.pro .pro-frame.back { z-index: 2; }
 .kcard.mt.pro .pro-frame.front { z-index: 4; }
+
+.kcard.mt.pro[data-outline="round"] .k-face { clip-path: inset(0 round 6.2% / 4.5%); }
+.kcard.mt.pro[data-outline="deco"] .k-face { clip-path: polygon(7.5% 0, 92.5% 0, 92.5% 2.7%, 96.2% 2.7%, 96.2% 5.4%, 100% 5.4%, 100% 94.6%, 96.2% 94.6%, 96.2% 97.3%, 92.5% 97.3%, 92.5% 100%, 7.5% 100%, 7.5% 97.3%, 3.8% 97.3%, 3.8% 94.6%, 0 94.6%, 0 5.4%, 3.8% 5.4%, 3.8% 2.7%, 7.5% 2.7%); }
 
 /* jogador: corpo inteiro fica acima da placa; meio corpo sangra por baixo dela */
 .kcard.mt.pro .pro-photo { position: absolute; z-index: 3; display: flex; align-items: flex-end; justify-content: center; }
 .kcard.mt.pro .pro-photo[data-framing="corpo_inteiro"] { left: 8%; right: 8%; top: 4.5%; bottom: 19%; }
 .kcard.mt.pro .pro-photo[data-framing="meio_corpo"], .kcard.mt.pro .pro-photo[data-framing="retrato"] { left: -2%; right: -2%; top: 3%; bottom: 0; }
+.kcard.mt.pro .pro-photo[data-framing="none"] { left: 10%; right: 10%; top: 24%; bottom: 26%; align-items: center; }
 .kcard.mt.pro .pro-photo img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 /* camada sobre o jogador, recortada pela própria silhueta (mesma foto como máscara) */
 .kcard.mt.pro .pro-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   -webkit-mask: var(--pimg) bottom center / contain no-repeat; mask: var(--pimg) bottom center / contain no-repeat; }
 .kcard.mt.pro .pro-photo[data-framing="none"]::after { display: none; }
-.kcard.mt.pro .pro-na { margin: auto auto 1.2em; padding: 1em 1.2em; border: .1em dashed rgba(255,255,255,.45); border-radius: .4em; text-align: center; color: #fff; background: rgba(0,0,0,.45); }
+.kcard.mt.pro .pro-na { margin: auto; padding: 1em 1.2em; border: .1em dashed rgba(255,255,255,.45); border-radius: .4em; text-align: center; color: #fff; background: rgba(0,0,0,.45); }
 .kcard.mt.pro .pro-na b { display: block; font-weight: 800; font-size: 1em; letter-spacing: .06em; text-transform: uppercase; }
 .kcard.mt.pro .pro-na span { font-size: .6em; opacity: .75; }
 
@@ -223,3 +227,7 @@
   -webkit-mask: var(--pimg) bottom center / contain no-repeat, linear-gradient(to top, #000, transparent 30%); -webkit-mask-composite: source-in; mask: var(--pimg) bottom center / contain no-repeat, linear-gradient(to top, #000, transparent 30%); mask-composite: intersect; }
 .kcard.mt.pro[data-grade="goat"] .pro-photo img { filter: contrast(1.1) saturate(1.04) drop-shadow(0 0 .06em #fff0b8) drop-shadow(0 0 .4em rgba(216,169,58,.55)); }
 .kcard.mt.pro[data-grade="goat"] .pro-photo::after { background: linear-gradient(to bottom, rgba(255,226,140,.35), transparent 30%); mix-blend-mode: soft-light; }
+
+/* tratamento genérico por estilo: variáveis vindas do campo `pro.photo` do perfil */
+.kcard.mt.pro[data-grade="custom"] .pro-photo img { filter: var(--pf, saturate(1.05) contrast(1.05)) drop-shadow(0 0 .05em var(--rim, #fff)) drop-shadow(0 0 .35em var(--glow, rgba(255,255,255,.35))); }
+.kcard.mt.pro[data-grade="custom"] .pro-photo::after { background: var(--tint, none); mix-blend-mode: var(--blend, soft-light); }

@@ -65,7 +65,7 @@ function frame(sport, tab) {
   document.getElementById('sport-switch').replaceChildren(
     ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
   );
-  const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Piloto visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
   api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
@@ -174,6 +174,8 @@ function hashIdx(str, n) { let x = 0; for (const ch of str) x = (x * 33 + ch.cod
  * etiqueta "Amostra de estilo". Sem fotos baixadas, cai na amostra sem jogador.
  */
 function sampleOf(sport, st, pool = []) {
+  const sc = cache.showcase?.[st.id];
+  if (sc) return { ...sc, styleSample: true, rarity: { ...(st.rarity ?? {}), id: st.rarity?.id ?? st.id, name: st.name } };
   if (pool.length) {
     // Prefere cartas cujo overall cabe na faixa do tier/raridade (nada é alterado na carta).
     const r = st.rarity ?? {};
@@ -204,40 +206,63 @@ function effectText(st, prof) {
 }
 
 /**
- * Piloto visual: 5 cartas de basquete reconstruídas, lado a lado com a versão atual.
- * Cada carta usa a carta real do jogador (dados sem alteração) e a foto de jogo revisada.
+ * Jogador de amostra de cada estilo (`pro.showcase` no perfil): a carta real dele, a de overall mais
+ * próximo do tier quando há várias versões. Os dados da carta não mudam; só o visual é o do estilo.
+ */
+async function showcaseCards(sport, styles) {
+  if (sport !== 'basketball') return {};
+  cache.showcase ??= {};
+  const want = styles.map((st) => [st, styleProfile(st).pro?.showcase]).filter(([st, pid]) => pid && !(st.id in cache.showcase));
+  const byPlayer = new Map();
+  await Promise.all([...new Set(want.map(([, pid]) => pid))].map(async (pid) => {
+    byPlayer.set(pid, (await api(`/api/${sport}/cards?player=${encodeURIComponent(pid)}&limit=10`).catch(() => ({ cards: [] }))).cards);
+  }));
+  for (const [st, pid] of want) {
+    const ref = st.rarity?.ovr_reference ?? st.rarity?.ovr_max ?? 90;
+    const list = byPlayer.get(pid) ?? [];
+    cache.showcase[st.id] = [...list].sort((x, y) => Math.abs(x.overall - ref) - Math.abs(y.overall - ref))[0] ?? null;
+  }
+  return cache.showcase;
+}
+
+/**
+ * Comparação do visual do basquete: cada estilo com a versão anterior ao lado da composição em camadas,
+ * usando a carta real do jogador de amostra (dados sem alteração) e a foto de jogo revisada.
  */
 async function pilotView(sport) {
   frame(sport, 'piloto');
-  const pilot = await api('/config/pilot-basketball.json');
   const cat = await styleCatalog(sport);
-  const rows = await Promise.all(pilot.items.map(async (it) => {
-    const st = cat.styles.find((s) => s.id === it.style);
-    const card = (await api(`/api/${sport}/cards?player=${encodeURIComponent(it.player)}&limit=1`)).cards[0] ?? null;
-    return { it, st, card };
-  }));
+  const styles = cat.styles.filter((st) => styleProfile(st).pro);
+  const shown = await showcaseCards(sport, styles);
   const intro = el('p', { class: 'muted' },
-    'Piloto da nova direção de arte do basquete: 5 cartas, cada uma com foto de jogo escolhida e revisada (Commons, licença livre, fundo removido), ',
-    'arte própria da série e composição em camadas. À esquerda a versão atual; à direita a nova. Aprovando, o padrão é estendido às outras cartas.');
+    `Composição em camadas aplicada aos ${styles.length} estilos do basquete. Cada carta usa a carta real do jogador de amostra e uma foto de jogo `,
+    'escolhida e revisada (Commons, licença livre, fundo removido). À esquerda a versão anterior; à direita a nova, que agora é o padrão.');
   const list = el('div', { class: 'pilot' });
-  for (const { it, st, card } of rows) {
-    if (!st || !card) { list.append(el('div', { class: 'pilot-row' }, el('p', { class: 'muted' }, `${it.label}: carta ou estilo não encontrado (${it.player}).`))); continue; }
+  let missing = 0;
+  for (const st of styles) {
+    const prof = styleProfile(st);
+    const sp = prof.pro;
+    const card = shown[st.id];
+    if (!card) { list.append(el('section', { class: 'pilot-row' }, el('h2', {}, st.name), el('p', { class: 'muted' }, `Carta do jogador de amostra não encontrada (${sp.showcase}).`))); continue; }
     const sample = { ...card, styleSample: true, rarity: { ...(st.rarity ?? {}), id: st.rarity?.id ?? st.id, name: st.name } };
-    const before = renderCard(sample, styleProfile(st), { size: 260, still: true });
-    const prof = { ...styleProfile(st), pilot: it };
-    const after = renderCard(sample, prof, { size: 330, template: 'myteam-pro' });
+    const old = cat.styles.find((x) => x.id === st.id)?.options?.find((o) => o !== 'myteam-pro') ?? 'myteam';
+    const before = renderCard(sample, prof, { size: 220, still: true, template: old });
+    const after = renderCard(sample, prof, { size: 300, template: 'myteam-pro' });
     after.classList.add('live');
     const img = card.image ?? {};
+    if (img.reviewed !== 1) missing++;
     const info = el('dl', { class: 'kv' },
-      el('dt', {}, 'Jogador'), el('dd', {}, `${card.player?.name ?? ''} · overall ${card.overall} (dados da carta real, sem alteração)`),
-      el('dt', {}, 'Foto'), el('dd', {}, img.description_url ? el('a', { href: img.description_url, target: '_blank', rel: 'noopener' }, 'página no Commons') : '—',
-        ` · ${img.author ?? ''} · ${img.license ?? ''} · fundo removido`),
-      el('dt', {}, 'Enquadramento'), el('dd', {}, `${(img.framing ?? '—').replace('_', ' ')} (estimado pelo recorte) · revisão: ${img.reviewed === 1 ? 'aprovada' : 'pendente'}`),
-      el('dt', {}, 'Arte'), el('dd', {}, `${it.art.kind} (SVG próprio) · moldura ${it.frame}${it.ornament ? ` + ${it.ornament}` : ''}`));
-    list.append(el('section', { class: 'pilot-row' }, el('h2', {}, it.label),
-      el('div', { class: 'pilot-cards' }, el('figure', {}, before, el('figcaption', { class: 'muted small' }, 'Atual')),
-        el('figure', {}, after, el('figcaption', { class: 'muted small' }, 'Nova (piloto)'))), info));
+      el('dt', {}, 'Jogador'), el('dd', {}, `${card.player?.name ?? ''} · overall ${card.overall} (carta real, sem alteração)`),
+      el('dt', {}, 'Foto'), el('dd', {}, img.reviewed === 1
+        ? [img.description_url ? el('a', { href: img.description_url, target: '_blank', rel: 'noopener' }, 'página no Commons') : '—', ` · ${img.author ?? ''} · ${img.license ?? ''} · fundo removido`]
+        : 'sem foto de jogo revisada (a carta mostra "imagem indisponível")'),
+      el('dt', {}, 'Enquadramento'), el('dd', {}, img.reviewed === 1 ? `${(img.framing ?? '—').replace('_', ' ')} (estimado pelo recorte)` : '—'),
+      el('dt', {}, 'Desenho'), el('dd', {}, `arte ${sp.art.kind} · contorno ${sp.frame ?? 'chamfer'} · selo ${sp.badge ?? 'hex'} · placa ${sp.plateShape ?? 'chevron'}${sp.ornament ? ` · ${sp.ornament}` : ''}`));
+    list.append(el('section', { class: 'pilot-row' }, el('h2', {}, `${st.name}${st.kind === 'serie' ? ' (série)' : ''}`),
+      el('div', { class: 'pilot-cards' }, el('figure', {}, before, el('figcaption', { class: 'muted small' }, 'Anterior')),
+        el('figure', {}, after, el('figcaption', { class: 'muted small' }, 'Nova'))), info));
   }
+  if (missing) intro.append(` ${missing} estilo(s) ainda sem foto de jogo revisada.`);
   $view.replaceChildren(el('div', {}, intro, list));
   cleanup.push(attachTilt(list));
 }
@@ -246,6 +271,7 @@ async function raritiesView(sport, params = new URLSearchParams()) {
   frame(sport, 'raridades');
   const cat = await styleCatalog(sport);
   const pool = await photoCards(sport);
+  await showcaseCards(sport, cat.styles);
   const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
   const f = { cat: params.get('cat') ?? '', tier: params.get('tier') ?? '', serie: params.get('serie') ?? '', ed: params.get('ed') ?? '', tipo: params.get('tipo') ?? '' };
   const setF = (k, v) => { f[k] = v; const q = new URLSearchParams(Object.entries(f).filter(([, x]) => x)); history.replaceState(null, '', `#/${SLUG[sport]}/raridades${q.size ? `?${q}` : ''}`); draw(); };

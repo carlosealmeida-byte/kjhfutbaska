@@ -79,10 +79,12 @@ export const TEMPLATES = {
   'myteam-moment': { sport: 'basketball', name: 'Momento', build: (f, c, x) => buildMT(f, c, x, 'moment') },
   'myteam-retro': { sport: 'basketball', name: 'Retrô impresso', build: (f, c, x) => buildMT(f, c, x, 'retro') },
   'myteam-spot': { sport: 'basketball', name: 'Holofote dividido', build: (f, c, x) => buildMT(f, c, x, 'spot') },
-  'myteam-pro': { sport: 'basketball', name: 'Piloto (nova composição)', build: (f, c, x) => buildPro(f, c, { ...x, spec: x.profile.pilot ?? {}, splitName, seasonLabel }) },
+  'myteam-pro': { sport: 'basketball', name: 'Composição em camadas (nova)', build: (f, c, x) => buildPro(f, c, { ...x, spec: proSpec(x.profile), splitName, seasonLabel }) },
   'kjh-diag': { sport: 'basketball', name: 'Diagonal KJH', build: buildDiag },
 };
 const DEFAULT_TPL = { football: 'fut', basketball: 'myteam' };
+/** Especificação da composição em camadas do estilo (perfil `pro`; `pilot` = formato antigo do piloto). */
+const proSpec = (profile) => profile?.pilot ?? profile?.pro ?? {};
 
 /** Template efetivo: pedido explícito > perfil da raridade > padrão da modalidade. */
 export function templateFor(sport, profile, wanted) {
@@ -250,9 +252,9 @@ export function renderCard(card, profile, { size = 220, enter = false, template 
   const mt = tpl.startsWith('myteam');
   if (mt) {
     // Família MyTEAM: arte própria do tier (SVG gerado em art.js) na face e na moldura.
-    const art = profile.pilot?.art ?? profile.art ?? { kind: 'facets', colors: [profile.secondaryColor ?? '#111', profile.primaryColor ?? '#444', profile.accentColor ?? '#aaa'] };
+    const art = (tpl === 'myteam-pro' ? proSpec(profile).art : null) ?? profile.art ?? { kind: 'facets', colors: [profile.secondaryColor ?? '#111', profile.primaryColor ?? '#444', profile.accentColor ?? '#aaa'] };
     el.classList.add('mt');
-    if (tpl === 'myteam-pro') { el.classList.add('pro'); el.dataset.grade = profile.pilot?.grade ?? ''; }
+    if (tpl === 'myteam-pro') { const sp = proSpec(profile); el.classList.add('pro'); el.dataset.grade = sp.grade ?? 'custom'; el.dataset.outline = sp.frame ?? 'chamfer'; }
     el.dataset.art = art.kind;
     el.style.setProperty('--art', artUrl(art));
     art.colors.slice(0, 4).forEach((col, i) => el.style.setProperty(`--a${i}`, col));
@@ -275,7 +277,8 @@ export function renderCard(card, profile, { size = 220, enter = false, template 
     foot.append(o);
   }
   TEMPLATES[tpl].build(face, card, { playerName, ovrText: card.overall == null ? '—' : String(card.overall), foot, profile });
-  if (card.image?.url) {
+  // Crédito só da foto que aparece: a composição em camadas não mostra foto sem revisão.
+  if (card.image?.url && !(tpl === 'myteam-pro' && card.image.reviewed !== 1)) {
     const cut = card.image.cutout_url ? ' · fundo removido' : '';
     face.append(h('div', 'k-credit', `Foto: ${card.image.author ?? 'autor desconhecido'} · ${card.image.license ?? ''} · Commons${cut}`));
   }

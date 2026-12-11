@@ -100,6 +100,17 @@ async function main() {
     const fc26 = await page.$$eval('.rarity-cell', (x) => x.length);
     check('filtro por edição (FC 26)', fc26 > 0 && fc26 < 62, `${fc26}`);
 
+    // comparação do visual do basquete: os 28 estilos com a composição em camadas
+    await go('#/basquete/piloto');
+    await page.waitForSelector('.pilot-row');
+    const pro = await page.$$eval('.pilot-row', (rows) => rows.map((r) => {
+      const c = r.querySelector('.kcard.pro');
+      return { ok: !!c && !!c.querySelector('.pro-frame.back') && !!c.querySelector('.pro-frame.front') && !!c.querySelector('.pro-photo img, .pro-na'), art: c?.dataset.art };
+    }));
+    check('comparação: 28 estilos com moldura em camadas e foto ou "imagem indisponível"', pro.length === 28 && pro.every((x) => x.ok), `${pro.filter((x) => x.ok).length}/${pro.length}`);
+    check('comparação: cada estilo com arte de fundo própria', new Set(pro.map((x) => x.art)).size === pro.length);
+    await page.screenshot({ path: path.join(OUT, 'comparar-basquete.png') });
+
     // ---- 2. vitrine: efeitos, opções de desenho, comparação e versão estática
     for (const [slug, id] of [['basquete', 'bk_t16_goat'], ['futebol', 'fb_idolo']]) {
       await go(`#/${slug}/raridades`);
@@ -114,7 +125,7 @@ async function main() {
       await page.click('.showcase button:has-text("Ver estática")');
       const still = await page.$eval('.showcase .stage-cards .kcard', (c) => c.classList.contains('still'));
       check(`vitrine ${id}: opção de desenho, comparação e versão estática`,
-        tpl2 === (id.startsWith('fb') ? 'fut-arc' : 'myteam-plate') && n === 2 && still, { tpl2, n, still });
+        tpl2 === (id.startsWith('fb') ? 'fut-arc' : 'myteam') && n === 2 && still, { tpl2, n, still });
       await page.keyboard.press('Escape');
       check(`vitrine ${id} abre e fecha com Esc`, (await page.$('.showcase')) === null);
     }

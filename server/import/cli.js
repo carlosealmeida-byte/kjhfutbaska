@@ -9,7 +9,8 @@
 //   npm run import -- cutout basketball                    (remove o fundo das fotos, offline)
 //   npm run import -- photos-audit [esporte]                 (catálogo de fotos: origem, licença, recorte, problemas)
 //   npm run import -- photo-candidates <jogador>             (fotos de jogo no Commons, com licença livre)
-//   npm run import -- photo-adopt <jogador> --file "X.jpg"   (troca a foto; a anterior fica no histórico)
+//   npm run import -- photo-adopt <jogador> --file "X.jpg" [--crop x,y,w,h]   (troca a foto; a anterior fica no histórico;
+//        --crop isola o jogador em frações da foto, antes do recorte de fundo)
 //   npm run import -- photo-review <imagem> --ok|--reject
 //   npm run import -- seed-build football       gera seed/football.wikidata.json
 //   npm run import -- seed-apply                aplica o seed se o banco estiver vazio
@@ -108,13 +109,14 @@ async function main() {
         break;
       }
       case 'photo-adopt': {
-        // npm run import -- photo-adopt <id do jogador> --file "Nome do arquivo.jpg" [--by projeto] [--note "..."]
-        const { adoptPhoto } = await import('../images/curation.js');
+        // npm run import -- photo-adopt <id do jogador> --file "Nome do arquivo.jpg" [--crop x,y,w,h] [--by projeto] [--note "..."]
+        const { adoptPhoto, parseCrop } = await import('../images/curation.js');
+        const crop = parseCrop(flags.crop);
         const { createCutter, ensureModel } = await import('../images/cutout.js');
         if (!flags.file) throw new Error('Informe --file "Nome do arquivo no Commons.jpg"');
         let cutter = null;
         try { cutter = await createCutter(await ensureModel(path.join(dataDir, 'models'))); } catch (e) { console.log(`[aviso] sem recorte: ${e.message}`); }
-        const img = await adoptPhoto(db, repos, { playerId: arg, file: flags.file, imagesDir: sync.imagesDir, selectedBy: flags.by ?? 'usuario', note: flags.note ?? null, cutter });
+        const img = await adoptPhoto(db, repos, { playerId: arg, file: flags.file, imagesDir: sync.imagesDir, selectedBy: flags.by ?? 'usuario', note: flags.note ?? null, cutter, crop });
         db.flush();
         print({ image_id: img.id, version: img.version, framing: img.framing, license: img.license, author: img.author });
         break;

@@ -77,13 +77,37 @@ export async function findCandidates({ playerName, sport, source = new CommonsSo
  * Adota um arquivo do Commons como foto atual do jogador (nova versão; a anterior fica no histórico).
  * `cutter` opcional: se informado, o recorte é feito na hora.
  */
-export async function adoptPhoto(db, repos, { playerId, file, imagesDir, source = new CommonsSource({ thumbWidth: 1200 }), selectedBy = 'usuario', note = null, cutter = null }) {
+/**
+ * Lê um corte "x,y,w,h" em frações da foto (0 a 1). Serve para isolar o jogador quando a foto de jogo
+ * tem outra pessoa junto, antes do recorte de fundo.
+ */
+export function parseCrop(text) {
+  if (text == null || text === '') return null;
+  const v = String(text).split(',').map(Number);
+  if (v.length !== 4 || v.some((n) => !Number.isFinite(n) || n < 0 || n > 1)) throw new Error('Corte inválido: use --crop x,y,largura,altura em frações de 0 a 1');
+  const [x, y, w, h] = v;
+  if (w <= 0 || h <= 0 || x + w > 1.0001 || y + h > 1.0001) throw new Error('Corte inválido: a região sai da foto');
+  return { x, y, w, h };
+}
+
+async function cropBytes(bytes, crop) {
+  const sharp = (await import('sharp')).default;
+  const img = sharp(bytes);
+  const m = await img.metadata();
+  const left = Math.round(crop.x * m.width), top = Math.round(crop.y * m.height);
+  const width = Math.min(m.width - left, Math.round(crop.w * m.width)), height = Math.min(m.height - top, Math.round(crop.h * m.height));
+  const out = img.extract({ left, top, width, height });
+  return m.format === 'png' ? out.png().toBuffer() : out.jpeg({ quality: 92 }).toBuffer();
+}
+
+export async function adoptPhoto(db, repos, { playerId, file, imagesDir, source = new CommonsSource({ thumbWidth: 1200 }), selectedBy = 'usuario', note = null, cutter = null, crop = null }) {
   const p = repos.players.get(playerId);
   if (!p) throw new Error('Jogador não encontrado');
   const info = (await source.imageInfo([file])).get(file);
   if (!info || info.missing) throw new Error('Arquivo não encontrado no Commons');
   if (!info.license.ok) throw new Error(`Licença não aceita: ${info.license.reason}`);
-  const bytes = await source.download(info.thumb_url);
+  let bytes = await source.download(info.thumb_url);
+  if (crop) bytes = await cropBytes(bytes, crop);
   const version = repos.images.history(playerId).length + 1;
   const ext = /png/i.test(info.mime) ? 'png' : 'jpg';
   const rel = path.posix.join(p.sport, playerId, `v${version}.${ext}`);
@@ -96,8 +120,9 @@ export async function adoptPhoto(db, repos, { playerId, file, imagesDir, source 
     license: info.license.name ?? info.license.code, license_code: info.license.code, license_url: info.license.url,
     author: info.author, attribution: info.attribution, remote_sha1: info.sha1, mime: info.mime, description_url: info.description_url,
   });
-  db.run('UPDATE player_images SET selected_by = ?, review_note = ? WHERE id = ?', [selectedBy, note, img.id]);
-  if (cutter) await cutImage(db, { imageId: img.id, imagesDir, cutter });
+  const cropNote = crop ? `corte ${[crop.x, crop.y, crop.w, crop.h].map((n) => n.toFixed(2)).join(',')}` : null;
+  db.run('UPDATE player_images SET selected_by = ?, review_note = ? WHERE id = ?', [selectedBy, [cropNote, note].filter(Boolean).join(' · ') || null, img.id]);
+  if (cutter) await cutImage(db, { imageId: img.id, imagesDir, cutter, crop });
   return repos.images.get(img.id);
 }
 
@@ -107,13 +132,13 @@ export function reviewPhoto(db, { imageId, ok, note = null }) {
 }
 
 /** Recorta uma imagem e grava as métricas de enquadramento. */
-export async function cutImage(db, { imageId, imagesDir, cutter }) {
+export async function cutImage(db, { imageId, imagesDir, cutter, crop = null }) {
   const img = db.get('SELECT * FROM player_images WHERE id = ?', [imageId]);
   const abs = path.resolve(imagesDir, img.local_path);
   const res = await cutter.cut(abs, { withMetrics: true });
   if (!res) { db.run("UPDATE player_images SET framing = 'sem_pessoa' WHERE id = ?", [imageId]); return null; }
   fs.writeFileSync(cutoutPath(abs), res.png);
-  db.run('UPDATE player_images SET framing = ?, cut_metrics_json = ? WHERE id = ?', [res.metrics.framing, JSON.stringify(res.metrics), imageId]);
+  db.run('UPDATE player_images SET framing = ?, cut_metrics_json = ? WHERE id = ?', [res.metrics.framing, JSON.stringify(crop ? { ...res.metrics, crop } : res.metrics), imageId]);
   return res.metrics;
 }
 

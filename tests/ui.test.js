@@ -269,3 +269,33 @@ test('/api/:sport/styles une o catálogo às raridades do banco (inclui as criad
     assert.equal(mitico.rarity_id, null);
   });
 });
+
+test('composição em camadas: os 28 estilos do basquete têm especificação completa e arte própria (sem troca só de cor)', async () => {
+  const { ART_KINDS, artSvg } = await import('../public/js/art.js');
+  const MYTEAM_CSS = read('public/css/myteam.css');
+  const bk = STYLES.styles.filter((s) => s.sport === 'basketball');
+  assert.equal(bk.length, 28);
+  const kinds = new Set();
+  for (const s of bk) {
+    const p = resolveProfile(PROFILES, s.id);
+    assert.equal(p.template, 'myteam-pro', `${s.id}: não usa a composição em camadas`);
+    assert.ok(s.options.includes('myteam-pro') && s.options.length > 1, `${s.id}: o desenho anterior deve continuar como opção`);
+    const sp = p.pro;
+    assert.ok(sp, `${s.id}: sem especificação`);
+    assert.ok(ART_KINDS.includes(sp.art.kind), `${s.id}: arte desconhecida ${sp.art.kind}`);
+    assert.ok(sp.art.colors.length >= 4 && sp.art.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${s.id}: cores da arte`);
+    assert.ok(['chamfer', 'stepped', 'round', 'deco', 'notch'].includes(sp.frame), `${s.id}: contorno ${sp.frame}`);
+    if (sp.frame !== 'chamfer' && sp.frame !== 'notch') assert.ok(MYTEAM_CSS.includes(`[data-outline="${sp.frame}"]`), `${s.id}: contorno sem recorte da face`);
+    assert.ok(['hex', 'shield', 'circle', 'diamond'].includes(sp.badge), `${s.id}: selo ${sp.badge}`);
+    assert.ok(['chevron', 'flat', 'arc', 'wing'].includes(sp.plateShape), `${s.id}: placa ${sp.plateShape}`);
+    assert.ok(sp.ornament == null || ['goat', 'gem', 'laurel', 'rune', 'deco', 'star'].includes(sp.ornament), `${s.id}: ornamento ${sp.ornament}`);
+    assert.ok(sp.mark && sp.frameColors?.length >= 3 && /^#/.test(sp.plate), `${s.id}: marca/moldura/placa`);
+    assert.match(sp.showcase ?? '', /^bkp_/, `${s.id}: sem jogador de amostra`);
+    assert.ok(sp.grade === 'custom' || MYTEAM_CSS.includes(`[data-grade="${sp.grade}"]`), `${s.id}: tratamento ${sp.grade} sem CSS`);
+    const svg = artSvg(sp.art);
+    assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && !/NaN|undefined/.test(svg), `${s.id}: SVG inválido`);
+    kinds.add(sp.art.kind);
+  }
+  // Cada estilo tem a própria composição de fundo: nenhuma arte é só a de outro estilo com outra cor.
+  assert.equal(kinds.size, bk.length, 'há estilos repetindo a mesma arte');
+});

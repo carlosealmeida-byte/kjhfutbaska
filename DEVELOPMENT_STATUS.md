@@ -112,8 +112,32 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - A página mostra a carta atual ao lado da nova.
   - Fonte condensada Barlow Condensed (SIL OFL, incluída com a licença em `public/fonts`).
 
+**Expansão da composição em camadas para os 28 estilos do basquete (piloto aprovado pelo usuário em 11/12/2026)**
+- **Padrão do basquete:** o template `myteam-pro` (composição em camadas) passou a ser o padrão dos 16 tiers e das 12 séries, nas cartas reais, na galeria e na vitrine. Os desenhos anteriores continuam como opção na vitrine e aparecem ao lado na página **Comparar visual** (`#/basquete/piloto`).
+- **A especificação de cada estilo fica no perfil** (`pro` em `public/config/reveal-profiles.json`): arte de fundo, contorno, cores da moldura, selo do overall, formato da placa, ornamento, tratamento da foto e jogador de amostra. O antigo `pilot-basketball.json` foi incorporado aos perfis.
+- **23 artes novas em SVG** (`public/js/art.js`), uma por estilo; um teste garante que nenhum estilo repete a arte de outro:
+  - **Tiers:** chapa de ouro em chevron, lapidação esmeralda em degraus, cáusticas de safira, colunas de cristal de rubi, geodo de ametista, lapidação brilhante (diamante), vidro estilhaçado (diamante rosa), magma com brasas, nácar com pérolas, gama com arcos elétricos, kintsugi sobre ondas seigaiha e armadura de escamas (Invicto).
+  - **Séries:** papel retrô com sol impresso, holofotes de palco, geometria mítica, mármore negro com veios de ouro (Série GOAT), anéis de foco, caverna com gemas, garras sobre gema, gema com linhas da quadra, art déco, mapa topográfico e confete de recompensa.
+- **Moldura** (`public/js/mtpro.js`):
+  - Contornos: chanfrado, em degraus, arredondado, art déco ou com entalhes.
+  - Selo: hexágono, escudo, círculo ou losango.
+  - Placa: chevron, reta, em arco ou em asa.
+  - Ornamentos: GOAT, gema, louros, runa, déco ou estrela.
+  - Tratamento da foto por variáveis CSS: luz de contorno, brilho, filtro e camada de cor.
+- **Jogadores de amostra:** cada estilo mostra a carta real de um jogador com overall perto do tier, sem alterar os dados. **21 fotos de jogo novas** foram escolhidas à mão no Commons (licença livre), recortadas e revisadas uma a uma. Com as 5 do piloto, são 26 fotos aprovadas.
+  - Trocas de jogador: Lillard por Donovan Mitchell e Reggie Miller por Paul Pierce, porque eles não têm foto de jogo boa no Commons.
+  - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
+- **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
+- **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+## O que ficou de fora da expansão do basquete (para revisar)
+- **Shawn Marion (Joias Escondidas) ficou sem foto aprovada:** nas fotos disponíveis, o logo do patrocinador ou outras pessoas ficam grudados no recorte. A carta dele mostra "imagem indisponível" até alguém escolher outra foto (`photo-candidates bkp_wikidata_Q311869`).
+- **Kareem Abdul-Jabbar** usa uma foto posada de uniforme (1980), não uma foto de jogo. **Westbrook** aparece entrando na quadra. Nos dois casos, as fotos de ação tinham outras pessoas coladas no corpo.
+- **Fotos aprovadas só para os jogadores de amostra.** As cartas reais dos outros jogadores do basquete mostram "imagem indisponível" no template novo até terem foto de jogo revisada. É honesto, mas a grade de cartas fica cheia de cartas sem foto: a próxima etapa é curar mais fotos (a CLI está pronta).
+- **Futebol ainda não recebeu a composição nova** (linguagem EA FC). Ele vem depois desta etapa.
+
 ## O que ficou de fora do recorte/piloto (para revisar)
-- **A direção visual do piloto aguarda aprovação do usuário.** Só depois ela será estendida aos outros tiers e séries do basquete e, em seguida, ao futebol (linguagem EA FC).
+- ~~A direção visual do piloto aguarda aprovação do usuário.~~ Aprovada em 11/12/2026 e estendida aos 28 estilos.
 - **Auditoria das fotos do basquete (64 fotos, antes da curadoria):** todas ficaram como "revisar". 64 eram a foto padrão do Wikidata, sem escolha humana; 47 estavam com baixa resolução (< 700 px); 7 eram retratos. Exemplo: o Larry Bird aparece como técnico, de terno, e precisa de uma foto de jogo (`photo-candidates` / `photo-adopt`).
 - **Faltam fotos de jogo revisadas** para os outros 59 jogadores do basquete e para todo o futebol. Nada foi inventado: sem foto revisada, aparece "Imagem indisponível" no template novo.
 - **A curadoria ainda é só por linha de comando.** Uma tela no app para ver candidatas, adotar e revisar fica para depois.
@@ -121,8 +145,8 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **O servidor guarda o banco em memória.** Fotos adotadas pela CLI com o servidor aberto só aparecem depois de reiniciá-lo.
 
 ## Em desenvolvimento
-- Piloto visual do basquete entregue; aguardando aprovação para estender. Depois, a Fase 5.
-- **Decisões abertas com o usuário:** (1) aprovar a direção visual do piloto de 5 cartas (`#/basquete/piloto`); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
+- Composição em camadas aplicada aos 28 estilos do basquete. Próximo: curar fotos de jogo para mais jogadores e levar a direção ao futebol. Depois, a Fase 5.
+- **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
 - **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Visual das cartas e perfis de efeito (`reveal-profiles.json`) **prontos na Fase 4**. Abertura, pick e integração com a coleção: Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
@@ -191,7 +215,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **82 testes, 82 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4) e curadoria de fotos (4: enquadramento, pontuação de candidatas, filtro de licença, adoção com histórico/auditoria/revisão). `npm run test:visual` → 23/23. Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **84 testes, 84 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4) e curadoria de fotos (4: enquadramento, pontuação de candidatas, filtro de licença, adoção com histórico/auditoria/revisão). `npm run test:visual` → 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.

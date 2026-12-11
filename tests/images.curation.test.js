@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { framingMetrics } from '../server/images/cutout.js';
-import { scoreCandidate, findCandidates, adoptPhoto, reviewPhoto, auditImages } from '../server/images/curation.js';
+import { scoreCandidate, findCandidates, adoptPhoto, reviewPhoto, auditImages, parseCrop } from '../server/images/curation.js';
 import { parseImageInfo } from '../server/import/commons.js';
 import { memoryDb } from './helpers.js';
 
@@ -108,4 +108,23 @@ test('adotar foto: nova versão, histórico preservado, licença obrigatória e 
     ctx.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('corte para isolar o jogador: formato validado e aplicado antes do recorte', async (t) => {
+  assert.equal(parseCrop(undefined), null);
+  assert.deepEqual(parseCrop('0,0.3,0.56,0.62'), { x: 0, y: 0.3, w: 0.56, h: 0.62 });
+  for (const bad of ['1,2', 'a,b,c,d', '0.5,0,0.6,1', '0,0,0,1', '-0.1,0,0.5,1']) assert.throws(() => parseCrop(bad), /Corte inválido/, bad);
+
+  let sharp;
+  try { sharp = (await import('sharp')).default; } catch { t.skip('sharp não instalado (dependência opcional)'); return; }
+  const { db, repos } = await memoryDb();
+  const pid = repos.players.upsertFromSource({ sport: 'basketball', source_id: 'demo', external_id: 'cur-crop', full_name: 'Jogador Corte', is_demo: true }).player.id;
+  const jpg = await sharp({ create: { width: 400, height: 600, channels: 3, background: '#888' } }).jpeg().toBuffer();
+  const src = fakeSource({ 'C.jpg': info('C.jpg', 'cc-by-sa-4.0', 'CC BY-SA 4.0') });
+  src.download = async () => jpg;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjh-crop-'));
+  const img = await adoptPhoto(db, repos, { playerId: pid, file: 'C.jpg', imagesDir: dir, source: src, crop: parseCrop('0.25,0,0.5,0.5') });
+  const meta = await sharp(path.join(dir, img.local_path)).metadata();
+  assert.deepEqual([meta.width, meta.height], [200, 300]);
+  assert.match(db.get('SELECT review_note FROM player_images WHERE id = ?', [img.id]).review_note, /corte 0\.25,0\.00,0\.50,0\.50/);
 });

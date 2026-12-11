@@ -795,7 +795,7 @@
     "color": "#fff0b3"
    },
    "intensity": 1,
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "metal",
     "colors": [
@@ -804,6 +804,37 @@
      "#f3d27a",
      "#fff4c8"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "goldPlate",
+     "colors": [
+      "#3a2606",
+      "#9c6f1e",
+      "#e9c46a",
+      "#fff4c8"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#fff4c8",
+     "#e9c46a",
+     "#8a5e14"
+    ],
+    "plate": "#1a1104",
+    "mark": "OURO",
+    "badge": "shield",
+    "plateShape": "flat",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#fff4c8",
+     "glow": "rgba(233,196,106,.45)",
+     "filter": "saturate(1.05) contrast(1.06) sepia(.08)",
+     "tint": "linear-gradient(to bottom, rgba(255,230,160,.25), transparent 40%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q622213"
    }
   },
   "bk_t02_esmeralda": {
@@ -819,7 +850,7 @@
    },
    "intensity": 2,
    "background": "facets",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -828,6 +859,37 @@
      "#2fcf8a",
      "#c8ffe6"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "emeraldCut",
+     "colors": [
+      "#021a10",
+      "#0b6b45",
+      "#2fcf8a",
+      "#d4ffe9"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#d4ffe9",
+     "#2fcf8a",
+     "#0b6b45"
+    ],
+    "plate": "#03140c",
+    "mark": "ESMERALDA",
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#d4ffe9",
+     "glow": "rgba(47,207,138,.5)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(150deg, rgba(47,207,138,.25), transparent 50%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q30122104"
    }
   },
   "bk_t03_safira": {
@@ -843,7 +905,7 @@
    },
    "intensity": 2,
    "background": "facets",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -852,6 +914,37 @@
      "#3c8cff",
      "#d6e8ff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "caustics",
+     "colors": [
+      "#020a24",
+      "#0d3f9c",
+      "#3c8cff",
+      "#cfe6ff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#cfe6ff",
+     "#3c8cff",
+     "#0d3f9c"
+    ],
+    "plate": "#020a1c",
+    "mark": "SAFIRA",
+    "badge": "diamond",
+    "plateShape": "arc",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#cfe6ff",
+     "glow": "rgba(60,140,255,.5)",
+     "filter": "saturate(1.02) contrast(1.08) brightness(1.02)",
+     "tint": "linear-gradient(to top, rgba(20,80,200,.35), transparent 45%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q926248"
    }
   },
   "bk_t04_rubi": {
@@ -870,7 +963,7 @@
    "walkout": {
     "minOverall": 89
    },
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -879,6 +972,37 @@
      "#ff3b54",
      "#ffd3da"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "crystalColumns",
+     "colors": [
+      "#1c0206",
+      "#6e0a18",
+      "#e0223e",
+      "#ffc2cc"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#ffc2cc",
+     "#ff3b54",
+     "#8a0d1f"
+    ],
+    "plate": "#140205",
+    "mark": "RUBI",
+    "badge": "hex",
+    "plateShape": "wing",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffc2cc",
+     "glow": "rgba(255,59,84,.5)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(to top, rgba(224,34,62,.3), transparent 40%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q29545"
    }
   },
   "bk_t05_ametista": {
@@ -895,7 +1019,7 @@
    "intensity": 3,
    "background": "facets",
    "walkout": true,
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -904,6 +1028,37 @@
      "#b66cff",
      "#f0dcff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "geode",
+     "colors": [
+      "#12041f",
+      "#4a1580",
+      "#a45cf0",
+      "#f0dcff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#f0dcff",
+     "#b66cff",
+     "#4a1580"
+    ],
+    "plate": "#0e0418",
+    "mark": "AMETISTA",
+    "badge": "circle",
+    "plateShape": "chevron",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#f0dcff",
+     "glow": "rgba(182,108,255,.5)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(160deg, rgba(182,108,255,.25), transparent 50%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q270981"
    }
   },
   "bk_t06_diamante": {
@@ -920,7 +1075,7 @@
    "intensity": 3,
    "enterAnimation": "spin",
    "background": "diamond",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -929,6 +1084,38 @@
      "#bdeeff",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "brilliant",
+     "colors": [
+      "#061a26",
+      "#2c7fa8",
+      "#9fdcf5",
+      "#ffffff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#ffffff",
+     "#bdeeff",
+     "#3fa7d6",
+     "#ffffff"
+    ],
+    "plate": "#04121b",
+    "mark": "DIAMANTE",
+    "badge": "diamond",
+    "plateShape": "chevron",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffffff",
+     "glow": "rgba(189,238,255,.6)",
+     "filter": "saturate(.95) contrast(1.08) brightness(1.04)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q136816"
    }
   },
   "bk_t07_diamante_rosa": {
@@ -945,7 +1132,7 @@
    "intensity": 4,
    "enterAnimation": "spin",
    "background": "diamond",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "facets",
     "colors": [
@@ -954,6 +1141,37 @@
      "#ffa6d2",
      "#fff0f8"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "shatter",
+     "colors": [
+      "#2a0618",
+      "#a8326c",
+      "#ff9ccb",
+      "#fff0f8"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#fff0f8",
+     "#ffa6d2",
+     "#c2407e"
+    ],
+    "plate": "#1c0411",
+    "mark": "DIAMANTE ROSA",
+    "badge": "diamond",
+    "plateShape": "wing",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#fff0f8",
+     "glow": "rgba(255,166,210,.55)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(120deg, rgba(255,166,210,.25), transparent 50%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q221341"
    }
   },
   "bk_t08_nebulosa": {
@@ -970,7 +1188,7 @@
    "intensity": 4,
    "enterAnimation": "zoom",
    "background": "galaxy",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "nebula",
     "colors": [
@@ -979,6 +1197,38 @@
      "#1fb5c9",
      "#ff5fb0"
     ]
+   },
+   "pro": {
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": null,
+    "photo": {
+     "rim": null,
+     "glow": null,
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "art": {
+     "kind": "opal",
+     "colors": [
+      "#050318",
+      "#5b2a9e",
+      "#1fb5c9",
+      "#ff5fb0"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#ffffff",
+     "#ff9be4",
+     "#8ff3ff",
+     "#d7a6ff"
+    ],
+    "plate": "#0c0620",
+    "mark": "NEBULOSA",
+    "grade": "opal",
+    "showcase": "bkp_wikidata_Q72941595"
    }
   },
   "bk_t09_antimateria": {
@@ -995,7 +1245,7 @@
    "intensity": 4,
    "enterAnimation": "glitch",
    "background": "void",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "darkMatter",
     "colors": [
@@ -1005,6 +1255,40 @@
      "#fffb3d",
      "#7a3dff"
     ]
+   },
+   "pro": {
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": null,
+    "photo": {
+     "rim": null,
+     "glow": null,
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "art": {
+     "kind": "voidSpiral",
+     "colors": [
+      "#030207",
+      "#3b1f6e",
+      "#ff4fd8",
+      "#4fe3ff",
+      "#fff36b",
+      "#9b5cff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#ff4fd8",
+     "#9b5cff",
+     "#4fe3ff",
+     "#fff36b"
+    ],
+    "plate": "#0a0612",
+    "mark": "ANTIMATÉRIA",
+    "grade": "void",
+    "showcase": "bkp_wikidata_Q36159"
    }
   },
   "bk_t10_pixel": {
@@ -1021,7 +1305,7 @@
    "intensity": 4,
    "enterAnimation": "glitch",
    "background": "pixel",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "pixels",
     "colors": [
@@ -1030,6 +1314,37 @@
      "#27d5ff",
      "#ff4fd8"
     ]
+   },
+   "pro": {
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": null,
+    "photo": {
+     "rim": null,
+     "glow": null,
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "art": {
+     "kind": "pixelPro",
+     "colors": [
+      "#120a3a",
+      "#3a1f9c",
+      "#e2448f",
+      "#ffc65c"
+     ]
+    },
+    "frame": "stepped",
+    "frameColors": [
+     "#7cf7ff",
+     "#ff5fd2",
+     "#ffe066"
+    ],
+    "plate": "#120a3a",
+    "mark": "PIXEL",
+    "grade": "pixel",
+    "showcase": "bkp_wikidata_Q352159"
    }
   },
   "bk_t11_magma": {
@@ -1046,7 +1361,7 @@
    "intensity": 4,
    "enterAnimation": "rise",
    "background": "lava",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "magma",
     "colors": [
@@ -1055,6 +1370,38 @@
      "#ffb347",
      "#fff1c0"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "magmaPro",
+     "colors": [
+      "#0d0402",
+      "#ff5a00",
+      "#ffb347",
+      "#fff1c0"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#fff1c0",
+     "#ffb347",
+     "#ff5a00",
+     "#7a1d00"
+    ],
+    "plate": "#120502",
+    "mark": "MAGMA",
+    "badge": "shield",
+    "plateShape": "wing",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffd08a",
+     "glow": "rgba(255,90,0,.6)",
+     "filter": "saturate(1.1) contrast(1.12)",
+     "tint": "linear-gradient(to top, rgba(255,90,0,.45), transparent 40%)",
+     "blend": "overlay"
+    },
+    "showcase": "bkp_wikidata_Q190152"
    }
   },
   "bk_t12_perola": {
@@ -1071,7 +1418,7 @@
    "intensity": 4,
    "enterAnimation": "fade",
    "background": "pearl",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "pearl",
     "colors": [
@@ -1080,6 +1427,38 @@
      "#cdefff",
      "#fff1bf"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "nacre",
+     "colors": [
+      "#efe9e2",
+      "#ffd6ec",
+      "#cdefff",
+      "#fff1bf"
+     ]
+    },
+    "frame": "round",
+    "frameColors": [
+     "#ffffff",
+     "#ffd6ec",
+     "#cdefff",
+     "#fff1bf"
+    ],
+    "plate": "#2a2430",
+    "mark": "PÉROLA",
+    "badge": "circle",
+    "plateShape": "arc",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffffff",
+     "glow": "rgba(255,214,236,.6)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(120deg, rgba(255,214,236,.25), rgba(205,239,255,.2) 50%, transparent)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q134183"
    }
   },
   "bk_t13_gama": {
@@ -1096,7 +1475,7 @@
    "intensity": 5,
    "enterAnimation": "zoom",
    "background": "energy",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "gamma",
     "colors": [
@@ -1105,6 +1484,37 @@
      "#3dff7a",
      "#e8ffe0"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "gammaPro",
+     "colors": [
+      "#021208",
+      "#0c4a22",
+      "#3dff7a",
+      "#e8ffe0"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#e8ffe0",
+     "#3dff7a",
+     "#0c4a22"
+    ],
+    "plate": "#021006",
+    "mark": "GAMA",
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": "rune",
+    "grade": "custom",
+    "photo": {
+     "rim": "#e8ffe0",
+     "glow": "rgba(61,255,122,.55)",
+     "filter": "saturate(.9) contrast(1.12)",
+     "tint": "linear-gradient(160deg, rgba(61,255,122,.3), transparent 45%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q17281073"
    }
   },
   "bk_t14_kintsugi": {
@@ -1121,7 +1531,7 @@
    "intensity": 5,
    "enterAnimation": "descend",
    "background": "cracks",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "kintsugi",
     "colors": [
@@ -1130,6 +1540,37 @@
      "#b8892c",
      "#ffe08a"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "kintsugiPro",
+     "colors": [
+      "#141a2a",
+      "#26324e",
+      "#b8892c",
+      "#ffe08a"
+     ]
+    },
+    "frame": "round",
+    "frameColors": [
+     "#ffe08a",
+     "#b8892c",
+     "#5a4214"
+    ],
+    "plate": "#0d111c",
+    "mark": "KINTSUGI",
+    "badge": "circle",
+    "plateShape": "flat",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffe08a",
+     "glow": "rgba(184,137,44,.45)",
+     "filter": "saturate(.9) contrast(1.08)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q44068"
    }
   },
   "bk_t15_invicto": {
@@ -1146,7 +1587,7 @@
    "intensity": 5,
    "enterAnimation": "spin",
    "background": "prism",
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "shards",
     "colors": [
@@ -1155,6 +1596,38 @@
      "#e0122e",
      "#ff9aa8"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "armor",
+     "colors": [
+      "#090203",
+      "#4a0610",
+      "#c8102e",
+      "#ff9aa8"
+     ]
+    },
+    "frame": "deco",
+    "frameColors": [
+     "#ff9aa8",
+     "#e0122e",
+     "#4a0610",
+     "#ffffff"
+    ],
+    "plate": "#0a0203",
+    "mark": "INVICTO",
+    "badge": "shield",
+    "plateShape": "wing",
+    "ornament": "star",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffd0d6",
+     "glow": "rgba(224,18,46,.6)",
+     "filter": "contrast(1.14) saturate(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q169452"
    }
   },
   "bk_t16_goat": {
@@ -1182,7 +1655,7 @@
     "radius": 34,
     "pulse": true
    },
-   "template": "myteam",
+   "template": "myteam-pro",
    "art": {
     "kind": "burst",
     "colors": [
@@ -1191,6 +1664,38 @@
      "#d8b04a",
      "#ffe9a6"
     ]
+   },
+   "pro": {
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": "goat",
+    "photo": {
+     "rim": null,
+     "glow": null,
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "art": {
+     "kind": "goldBurst",
+     "colors": [
+      "#030303",
+      "#1a1406",
+      "#d8a93a",
+      "#fff0b8"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#fff0b8",
+     "#d8a93a",
+     "#8a6416",
+     "#f6d77a"
+    ],
+    "plate": "#070604",
+    "mark": "GOAT",
+    "grade": "goat",
+    "showcase": "bkp_wikidata_Q41421"
    }
   },
   "fb_rumo_gloria": {
@@ -1544,7 +2049,7 @@
   },
   "bk_s_momentos": {
    "extends": "bk_t06_diamante",
-   "template": "myteam-moment",
+   "template": "myteam-pro",
    "series": {
     "label": "MOMENTOS",
     "motif": "flash",
@@ -1563,11 +2068,42 @@
      "#8fd3f0",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "badge": "hex",
+    "plateShape": "chevron",
+    "ornament": null,
+    "photo": {
+     "rim": null,
+     "glow": null,
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "art": {
+     "kind": "arena",
+     "colors": [
+      "#08070a",
+      "#3a2a12",
+      "#f2b632",
+      "#fff1c9"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#fff1c9",
+     "#f2b632",
+     "#7a5a12"
+    ],
+    "plate": "#0b0906",
+    "mark": "MOMENTOS",
+    "grade": "moment",
+    "showcase": "bkp_wikidata_Q25369"
    }
   },
   "bk_s_reescrito": {
    "extends": "bk_t07_diamante_rosa",
-   "template": "myteam-retro",
+   "template": "myteam-pro",
    "series": {
     "label": "REESCRITO",
     "motif": "script",
@@ -1586,11 +2122,42 @@
      "#b0233a",
      "#1d2b4f"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "retroPrint",
+     "colors": [
+      "#efe6d2",
+      "#e2d3b2",
+      "#b0233a",
+      "#1d2b4f"
+     ]
+    },
+    "frame": "round",
+    "frameColors": [
+     "#1d2b4f",
+     "#b0233a",
+     "#1d2b4f"
+    ],
+    "plate": "#1d2b4f",
+    "mark": "REESCRITO",
+    "badge": "circle",
+    "plateShape": "flat",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffffff",
+     "glow": "rgba(0,0,0,.35)",
+     "filter": "contrast(1.08) saturate(.85) sepia(.15)",
+     "tint": "radial-gradient(circle, rgba(0,0,0,.18) 28%, transparent 30%) 0 0 / .3em .3em",
+     "blend": "multiply"
+    },
+    "showcase": "bkp_wikidata_Q241261"
    }
   },
   "bk_s_espetaculo": {
    "extends": "bk_t04_rubi",
-   "template": "myteam-spot",
+   "template": "myteam-pro",
    "series": {
     "label": "ESPETÁCULO",
     "motif": "spot",
@@ -1609,11 +2176,42 @@
      "#ff3b54",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "spotlight",
+     "colors": [
+      "#08020a",
+      "#2a0a1c",
+      "#ff3b54",
+      "#fff1c9"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#ffffff",
+     "#ff3b54",
+     "#8a0d1f"
+    ],
+    "plate": "#0c0306",
+    "mark": "ESPETÁCULO",
+    "badge": "hex",
+    "plateShape": "arc",
+    "ornament": "star",
+    "grade": "custom",
+    "photo": {
+     "rim": "#fff1c9",
+     "glow": "rgba(255,59,84,.5)",
+     "filter": "contrast(1.1) saturate(1.1)",
+     "tint": "linear-gradient(to bottom, rgba(255,241,201,.3), transparent 35%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q8991894"
    }
   },
   "bk_s_mitico": {
    "extends": "bk_t09_antimateria",
-   "template": "myteam",
+   "template": "myteam-pro",
    "series": {
     "label": "MÍTICO",
     "motif": "flames",
@@ -1633,11 +2231,42 @@
      "#4fd8ff",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "mythic",
+     "colors": [
+      "#03020a",
+      "#2c1060",
+      "#9d4dff",
+      "#ffd66b"
+     ]
+    },
+    "frame": "deco",
+    "frameColors": [
+     "#ffd66b",
+     "#9d4dff",
+     "#ff4fd8"
+    ],
+    "plate": "#07031a",
+    "mark": "MÍTICO",
+    "badge": "diamond",
+    "plateShape": "chevron",
+    "ornament": "rune",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffd66b",
+     "glow": "rgba(157,77,255,.6)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "linear-gradient(160deg, rgba(157,77,255,.3), transparent 45%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q196185"
    }
   },
   "bk_s_serie_goat": {
    "extends": "bk_t16_goat",
-   "template": "myteam",
+   "template": "myteam-pro",
    "series": {
     "label": "SÉRIE GOAT",
     "motif": "crown",
@@ -1656,11 +2285,42 @@
      "#f0c75e",
      "#fff3c4"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "marble",
+     "colors": [
+      "#050505",
+      "#1a1a1a",
+      "#d8a93a",
+      "#fff0b8"
+     ]
+    },
+    "frame": "deco",
+    "frameColors": [
+     "#fff0b8",
+     "#d8a93a",
+     "#8a6416"
+    ],
+    "plate": "#060606",
+    "mark": "SÉRIE GOAT",
+    "badge": "shield",
+    "plateShape": "flat",
+    "ornament": "laurel",
+    "grade": "custom",
+    "photo": {
+     "rim": "#fff0b8",
+     "glow": "rgba(216,169,58,.45)",
+     "filter": "grayscale(.35) contrast(1.12)",
+     "tint": "linear-gradient(to bottom, rgba(255,226,140,.25), transparent 35%)",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q179051"
    }
   },
   "bk_s_concentrado": {
    "extends": "bk_t08_nebulosa",
-   "template": "myteam-spot",
+   "template": "myteam-pro",
    "series": {
     "label": "CONCENTRADO",
     "motif": "lock",
@@ -1679,11 +2339,42 @@
      "#1fb5c9",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "focusRings",
+     "colors": [
+      "#05030f",
+      "#2a1458",
+      "#1fb5c9",
+      "#ffffff"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#ffffff",
+     "#1fb5c9",
+     "#5b2a9e"
+    ],
+    "plate": "#05030f",
+    "mark": "CONCENTRADO",
+    "badge": "circle",
+    "plateShape": "chevron",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffffff",
+     "glow": "rgba(31,181,201,.55)",
+     "filter": "contrast(1.12) saturate(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q121647"
    }
   },
   "bk_s_joias_escondidas": {
    "extends": "bk_t05_ametista",
-   "template": "myteam-plate",
+   "template": "myteam-pro",
    "series": {
     "label": "JOIAS ESCONDIDAS",
     "motif": "veil",
@@ -1702,11 +2393,42 @@
      "#b66cff",
      "#f0dcff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "hiddenGem",
+     "colors": [
+      "#060309",
+      "#2a1240",
+      "#b66cff",
+      "#f0dcff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#f0dcff",
+     "#b66cff",
+     "#4a1580"
+    ],
+    "plate": "#08040e",
+    "mark": "JOIA ESCONDIDA",
+    "badge": "hex",
+    "plateShape": "wing",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#f0dcff",
+     "glow": "rgba(182,108,255,.45)",
+     "filter": "contrast(1.1) brightness(.96)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q311869"
    }
   },
   "bk_s_joias_selvagens": {
    "extends": "bk_t03_safira",
-   "template": "myteam-plate",
+   "template": "myteam-pro",
    "series": {
     "label": "JOIAS SELVAGENS",
     "motif": "claws",
@@ -1725,11 +2447,42 @@
      "#3c8cff",
      "#d6e8ff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "clawGem",
+     "colors": [
+      "#030d22",
+      "#0d3f9c",
+      "#3c8cff",
+      "#e6f2ff"
+     ]
+    },
+    "frame": "notch",
+    "frameColors": [
+     "#e6f2ff",
+     "#3c8cff",
+     "#0d3f9c"
+    ],
+    "plate": "#030a1a",
+    "mark": "JOIA SELVAGEM",
+    "badge": "shield",
+    "plateShape": "wing",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#e6f2ff",
+     "glow": "rgba(60,140,255,.55)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q317008"
    }
   },
   "bk_s_joias_jogo": {
    "extends": "bk_t02_esmeralda",
-   "template": "myteam-plate",
+   "template": "myteam-pro",
    "series": {
     "label": "JOIAS DO JOGO",
     "motif": "court",
@@ -1748,11 +2501,42 @@
      "#2fcf8a",
      "#c8ffe6"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "courtGem",
+     "colors": [
+      "#021a12",
+      "#0b6b45",
+      "#2fcf8a",
+      "#e6fff2"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#e6fff2",
+     "#2fcf8a",
+     "#0b6b45"
+    ],
+    "plate": "#02120c",
+    "mark": "JOIA DO JOGO",
+    "badge": "hex",
+    "plateShape": "flat",
+    "ornament": "gem",
+    "grade": "custom",
+    "photo": {
+     "rim": "#e6fff2",
+     "glow": "rgba(47,207,138,.5)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q29342"
    }
   },
   "bk_s_grandeza": {
    "extends": "bk_t07_diamante_rosa",
-   "template": "myteam-retro",
+   "template": "myteam-pro",
    "series": {
     "label": "GRANDEZA",
     "motif": "crown",
@@ -1771,11 +2555,42 @@
      "#c2407e",
      "#2a1030"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "artDeco",
+     "colors": [
+      "#1a0618",
+      "#3a0f34",
+      "#e7b75a",
+      "#ffe9b8"
+     ]
+    },
+    "frame": "deco",
+    "frameColors": [
+     "#ffe9b8",
+     "#e7b75a",
+     "#c2407e"
+    ],
+    "plate": "#12040f",
+    "mark": "GRANDEZA",
+    "badge": "diamond",
+    "plateShape": "flat",
+    "ornament": "deco",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffe9b8",
+     "glow": "rgba(231,183,90,.45)",
+     "filter": "contrast(1.08) saturate(.9) sepia(.1)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q202295"
    }
   },
   "bk_s_agente_livre": {
    "extends": "bk_t01_ouro",
-   "template": "myteam-retro",
+   "template": "myteam-pro",
    "series": {
     "label": "AGENTE LIVRE",
     "motif": "stamp",
@@ -1794,11 +2609,42 @@
      "#b8862b",
      "#2b2b2b"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "topo",
+     "colors": [
+      "#151515",
+      "#2b2b2b",
+      "#b8862b",
+      "#f3d27a"
+     ]
+    },
+    "frame": "round",
+    "frameColors": [
+     "#f3d27a",
+     "#b8862b",
+     "#5a3d0c"
+    ],
+    "plate": "#111111",
+    "mark": "AGENTE LIVRE",
+    "badge": "shield",
+    "plateShape": "arc",
+    "ornament": null,
+    "grade": "custom",
+    "photo": {
+     "rim": "#f3d27a",
+     "glow": "rgba(184,134,43,.4)",
+     "filter": "contrast(1.06) saturate(.95)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q498348"
    }
   },
   "bk_s_recompensa": {
    "extends": "bk_t06_diamante",
-   "template": "myteam-spot",
+   "template": "myteam-pro",
    "series": {
     "label": "RECOMPENSA",
     "motif": "ribbon",
@@ -1817,6 +2663,37 @@
      "#3fa7d6",
      "#ffffff"
     ]
+   },
+   "pro": {
+    "art": {
+     "kind": "confettiReward",
+     "colors": [
+      "#06121c",
+      "#0d3f5c",
+      "#3fa7d6",
+      "#ffffff"
+     ]
+    },
+    "frame": "chamfer",
+    "frameColors": [
+     "#ffffff",
+     "#3fa7d6",
+     "#ffd76a"
+    ],
+    "plate": "#05101a",
+    "mark": "RECOMPENSA",
+    "badge": "circle",
+    "plateShape": "chevron",
+    "ornament": "star",
+    "grade": "custom",
+    "photo": {
+     "rim": "#ffffff",
+     "glow": "rgba(63,167,214,.5)",
+     "filter": "saturate(1.05) contrast(1.05)",
+     "tint": "none",
+     "blend": "soft-light"
+    },
+    "showcase": "bkp_wikidata_Q274469"
    }
   }
  }
