@@ -21,6 +21,7 @@ import { cutoutPath } from './images/cutout.js';
 import { attributeCatalog } from './db/catalog.js';
 import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
+import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -101,6 +102,131 @@ const intParam = (v, def, min, max) => {
  * @param {{db: object, repos: object, sync?: SyncService, imagesDir?: string}} ctx
  */
 export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null, artDir = sync?.imagesDir ? path.join(path.dirname(sync.imagesDir), 'card-art') : null }) {
+  const packs = packService(db, repos);
+  const failedLogins = new Map(); // usuário → { n, until }: trava o PIN por 30 s depois de 5 erros
+  const viewCards = (ids) => {
+    const view = cardViewer(repos, db, imagesDir);
+    return ids.map((id) => { const c = repos.cards.get(id); return c ? view(c) : null; });
+  };
+  const withViews = (opening) => {
+    const views = viewCards(opening.items.map((i) => i.card_id));
+    return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? sellValue({ overall: views[i].overall, kind: views[i].kind }) : 0 })) };
+  };
+  const game = (fn) => { try { return fn(); } catch (e) { if (e instanceof PackError) throw new HttpError(e.status, e.message); if (/insuficientes/.test(e.message)) throw new HttpError(402, e.message); throw e; } };
+
+  /** Rotas do jogo. Retorna {status, body} ou undefined quando a rota não é daqui. */
+  async function gameRoutes(req, url, parts, method) {
+    const auth = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? null;
+    const me = () => {
+      const u = repos.users.userBySession(auth);
+      if (!u) throw new HttpError(401, 'Entre com seu perfil para jogar');
+      return u;
+    };
+    const route = `${method} /${parts.slice(1).join('/')}`;
+    const progressOf = (uid) => Object.fromEntries(['football', 'basketball'].map((s) => {
+      const p = repos.users.progress(uid, s);
+      return [s, { coins: p.coins, xp: p.xp, level: p.level, daily_available: packs.dailyAvailable(uid, s), stats: repos.users.stats(uid, s) }];
+    }));
+
+    if (route === 'GET /profiles') return { body: repos.users.list().map((u) => ({ id: u.id, username: u.username, display_name: u.display_name })) };
+    if (route === 'POST /profiles') {
+      const b = await readJson(req);
+      let user;
+      try { user = repos.users.create({ username: b.username, displayName: b.display_name, pin: String(b.pin ?? ''), startingCoins: packs.startingCoins() }); }
+      catch (e) { throw new HttpError(400, /UNIQUE/.test(e.message) ? 'Esse nome de usuário já existe' : e.message); }
+      const { token } = repos.users.login(user.username, String(b.pin));
+      db.flush();
+      return { status: 201, body: { user, token } };
+    }
+    if (route === 'POST /login') {
+      const b = await readJson(req);
+      const key = String(b.username ?? '').toLowerCase();
+      const f = failedLogins.get(key);
+      if (f && f.until > Date.now()) throw new HttpError(429, 'Muitas tentativas. Espere 30 segundos.');
+      try {
+        const out = repos.users.login(String(b.username ?? ''), String(b.pin ?? ''));
+        failedLogins.delete(key);
+        db.flush();
+        return { body: out };
+      } catch (e) {
+        const n = (f?.n ?? 0) + 1;
+        failedLogins.set(key, { n: n >= 5 ? 0 : n, until: n >= 5 ? Date.now() + 30e3 : 0 });
+        throw new HttpError(401, e.message);
+      }
+    }
+    if (route === 'POST /logout') { if (auth) repos.users.logout(auth); return { body: { ok: true } }; }
+    if (route === 'GET /me') { const u = me(); return { body: { user: u, progress: progressOf(u.id) } }; }
+
+    if (route === 'POST /collection/sell') {
+      const u = me();
+      const b = await readJson(req);
+      const out = game(() => packs.quickSell(u.id, b.user_card_ids));
+      db.flush();
+      return { body: out };
+    }
+    if (parts[1] === 'openings' && parts[2]) {
+      const u = me();
+      if (method === 'GET' && parts.length === 3) {
+        const o = packs.opening(u.id, parts[2]);
+        if (!o) throw new HttpError(404, 'Abertura não encontrada');
+        return { body: withViews(o) };
+      }
+      if (method === 'POST' && parts[3] === 'pick' && parts.length === 4) {
+        const b = await readJson(req);
+        const out = game(() => packs.pick(u.id, parts[2], String(b.card_id ?? '')));
+        db.flush();
+        return { body: withViews(out) };
+      }
+    }
+
+    if (!SPORTS.has(parts[1])) return undefined;
+    const sport = parts[1];
+    const sub = parts.slice(2).join('/');
+    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport) };
+    if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
+      const u = me();
+      const out = game(() => packs.open(u.id, sport, parts[3]));
+      db.flush();
+      return { body: withViews(out) };
+    }
+    if (method === 'GET' && sub === 'openings') {
+      const u = me();
+      return { body: packs.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }).map(withViews) };
+    }
+    if (method === 'POST' && sub === 'daily') {
+      const u = me();
+      const out = game(() => packs.daily(u.id, sport));
+      db.flush();
+      return { body: out };
+    }
+    if (method === 'GET' && sub === 'collection') {
+      const u = me();
+      const q = url.searchParams;
+      const res = packs.collection(u.id, sport, { rarity: q.get('rarity') || null, q: q.get('q') || null, onlyDuplicates: q.get('dup') === '1',
+        limit: intParam(q.get('limit'), 120, 1, 500), offset: intParam(q.get('offset'), 0, 0, 1e7) });
+      const views = viewCards(res.rows.map((r) => r.card_id));
+      return { body: {
+        total: res.total,
+        cards: res.rows.map((r, i) => ({ ...r, card: views[i], sell_value: views[i] ? sellValue({ overall: views[i].overall, kind: views[i].kind }) : 0 })),
+        completion: repos.collection.completion(u.id, sport),
+        by_rarity: packs.progressByRarity(u.id, sport),
+      } };
+    }
+    if (method === 'GET' && sub === 'collection/missing') {
+      const u = me();
+      const q = url.searchParams;
+      const ids = packs.missing(u.id, sport, { rarity: q.get('rarity') || null, limit: intParam(q.get('limit'), 60, 1, 300), offset: intParam(q.get('offset'), 0, 0, 1e7) });
+      return { body: { cards: viewCards(ids) } };
+    }
+    if (method === 'POST' && sub === 'collection/seen') {
+      const u = me();
+      const n = packs.markSeen(u.id, sport);
+      db.flush();
+      return { body: { updated: n } };
+    }
+    return undefined;
+  }
+
   async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost');
     const parts = url.pathname.split('/').filter(Boolean);
@@ -215,6 +341,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
       if (route === 'GET /images/rejections') return send(res, 200, repos.images.rejections({ limit: intParam(url.searchParams.get('limit'), 200, 1, 2000) }));
       throw new HttpError(404, 'Rota de administração não encontrada');
+    }
+
+    // ------------------------------------------------------------ jogo (Fase 5): perfis, loja, coleção
+    if (parts[0] === 'api') {
+      const out = await gameRoutes(req, url, parts, method);
+      if (out !== undefined) return send(res, out.status ?? 200, out.body);
     }
 
     if (method !== 'GET') throw new HttpError(405, 'Método não suportado');
@@ -370,6 +502,7 @@ async function main() {
     const got = await autoImportInbox(db, { inboxDir: process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), artDir: path.join(path.dirname(DEFAULT_DB_FILE), 'card-art') });
     if (got.length) db.flush();
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
+  syncPackDefinitions(db); // loja de pacotes (server/catalog/packs.json)
   sync.startAuto();
   const server = createServer({ db, repos, sync });
   server.listen(port, host, () => {

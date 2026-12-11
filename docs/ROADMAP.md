@@ -79,10 +79,10 @@ Critérios:
 Entregas: pacotes de futebol (9) e de basquete (11) configuráveis, probabilidades públicas na interface, garantias, regras de duplicata, histórico, cartas novas destacadas, moedas, venda rápida, coleção com filtros, faltantes e % por raridade. **Abertura cinematográfica** conforme [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md): apresentação → antecipação na cor da raridade → ruptura → raridade → pistas (nação/liga/clube) → jogador → grade de resultado; perfis de efeito independentes por raridade/tier; pular, abertura rápida e rever; pacote de escolha ("pick").
 
 Critérios:
-- [ ] Teste estatístico: 10.000 aberturas dentro de ±2% das probabilidades declaradas.
-- [ ] Garantias respeitadas em 100% das aberturas (teste).
-- [ ] Abertura é atômica (moedas + cartas + histórico) e acontece no servidor antes da animação.
-- [ ] Todos os critérios da seção 7 de [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md).
+- [x] Teste estatístico: 10.000 aberturas dentro de ±2% das probabilidades declaradas. *`tests/packs.test.js`, os 20 pacotes.*
+- [x] Garantias respeitadas em 100% das aberturas (teste). *2.000 aberturas por pacote com garantia.*
+- [x] Abertura é atômica (moedas + cartas + histórico) e acontece no servidor antes da animação. *Teste com falha simulada no meio.*
+- [ ] Todos os critérios da seção 7 de [PACK_OPENING_SPEC.md](PACK_OPENING_SPEC.md). *Faltam capturas por raridade e 60 fps com GPU.*
 
 ### Fase 6 — Draft de futebol e Squad Builder
 Formações, escolha de capitão e de jogadores, química (clube/liga/nação, com bônus de lendas configurável), overall do time, reservas, simulação de partidas contra IA e pontuação. Fluxo de referência observado no vídeo: [PACK_OPENING_SPEC.md §6](PACK_OPENING_SPEC.md).

@@ -1,0 +1,102 @@
+{
+  "_comment": "Pacotes da loja (Fase 5). Cada pacote tem 'slots': cada slot sorteia 'count' cartas, escolhendo antes uma opção pelo peso (%), e depois uma carta ao acaso dentro do grupo da opção. As chances mostradas na loja saem direto daqui. Uma garantia é só um slot cujas opções estão todas acima do mínimo. Grupo: rarities (ids), min/max (overall), kind (base|legend). Preços em moedas do jogo (sem dinheiro real). Editar este arquivo e reiniciar o servidor atualiza a loja; pacotes já abertos guardam o resultado no histórico.",
+  "economy": {
+    "starting_coins": 15000,
+    "daily_coins": 3000,
+    "quick_sell": [[0, 64, 50], [65, 74, 150], [75, 79, 400], [80, 84, 1000], [85, 89, 2500], [90, 92, 6000], [93, 100, 12000]],
+    "legend_sell_multiplier": 1.5
+  },
+  "football": [
+    { "id": "fb_bronze", "name": "Bronze", "price": 500, "hue": "bronze", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 4, "options": [ { "label": "Bronze", "rarities": ["fb_bronze"], "weight": 90 }, { "label": "Prata", "rarities": ["fb_prata"], "weight": 10 } ] },
+        { "count": 1, "options": [ { "label": "Bronze", "rarities": ["fb_bronze"], "weight": 70 }, { "label": "Prata", "rarities": ["fb_prata"], "weight": 25 }, { "label": "Ouro", "rarities": ["fb_ouro"], "weight": 5 } ] }
+      ] },
+    { "id": "fb_prata", "name": "Prata", "price": 1200, "hue": "silver", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 4, "options": [ { "label": "Prata", "rarities": ["fb_prata"], "weight": 92 }, { "label": "Ouro", "rarities": ["fb_ouro"], "weight": 8 } ] },
+        { "count": 1, "options": [ { "label": "Prata", "rarities": ["fb_prata"], "weight": 75 }, { "label": "Ouro", "rarities": ["fb_ouro"], "weight": 25 } ] }
+      ] },
+    { "id": "fb_ouro", "name": "Ouro", "price": 3000, "hue": "gold", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 5, "options": [ { "label": "Ouro 75–79", "rarities": ["fb_ouro"], "max": 79, "weight": 70 }, { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 24 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 5 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 1 } ] }
+      ] },
+    { "id": "fb_ouro_premium", "name": "Ouro Premium", "price": 7500, "hue": "gold", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 carta 80+", "options": [ { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 75 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 21 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 4 } ] },
+        { "count": 9, "options": [ { "label": "Ouro 75–79", "rarities": ["fb_ouro"], "max": 79, "weight": 66 }, { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 27 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 6 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 1 } ] }
+      ] },
+    { "id": "fb_jumbo", "name": "Jumbo Ouro", "price": 15000, "hue": "gold", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 3, "guarantee": "3 cartas 82+", "options": [ { "label": "Ouro 82–84", "rarities": ["fb_ouro"], "min": 82, "max": 84, "weight": 70 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 25 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 5 } ] },
+        { "count": 17, "options": [ { "label": "Ouro 75–79", "rarities": ["fb_ouro"], "max": 79, "weight": 66 }, { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 27 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 6 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 1 } ] }
+      ] },
+    { "id": "fb_craque", "name": "Craque 85+", "price": 12000, "hue": "violet", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 carta 85+", "options": [ { "label": "Ouro 85–87", "rarities": ["fb_ouro"], "min": 85, "max": 87, "weight": 72 }, { "label": "Ouro 88–89", "rarities": ["fb_ouro"], "min": 88, "max": 89, "weight": 20 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 8 } ] }
+      ] },
+    { "id": "fb_escolha", "name": "Escolha 83+", "price": 9000, "hue": "violet", "duplicate_rule": "avoid_in_pack", "pick": 1,
+      "slots": [
+        { "count": 3, "guarantee": "3 opções 83+, você fica com 1", "options": [ { "label": "Ouro 83–85", "rarities": ["fb_ouro"], "min": 83, "max": 85, "weight": 75 }, { "label": "Ouro 86–89", "rarities": ["fb_ouro"], "min": 86, "max": 89, "weight": 21 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 4 } ] }
+      ] },
+    { "id": "fb_heroi", "name": "Herói", "price": 30000, "hue": "royal", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Herói", "options": [ { "label": "Herói", "rarities": ["fb_heroi"], "weight": 100 } ] },
+        { "count": 2, "options": [ { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 85 }, { "label": "Ouro 85+", "rarities": ["fb_ouro"], "min": 85, "weight": 15 } ] }
+      ] },
+    { "id": "fb_idolo", "name": "Ídolo", "price": 75000, "hue": "royal", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Ídolo", "options": [ { "label": "Ídolo 90–92", "rarities": ["fb_idolo"], "max": 92, "weight": 80 }, { "label": "Ídolo 93+", "rarities": ["fb_idolo"], "min": 93, "weight": 20 } ] }
+      ] }
+  ],
+  "basketball": [
+    { "id": "bk_basico", "name": "Básico", "price": 600, "hue": "gold", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 5, "options": [ { "label": "Ouro", "rarities": ["bk_t01_ouro"], "weight": 88 }, { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 9 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 2.5 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 0.5 } ] }
+      ] },
+    { "id": "bk_esmeralda", "name": "Esmeralda", "price": 2000, "hue": "emerald", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Esmeralda ou melhor", "options": [ { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 80 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 15 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 5 } ] },
+        { "count": 4, "options": [ { "label": "Ouro", "rarities": ["bk_t01_ouro"], "weight": 85 }, { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 12 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 3 } ] }
+      ] },
+    { "id": "bk_safira", "name": "Safira", "price": 4500, "hue": "sapphire", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Safira ou melhor", "options": [ { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 78 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 18 }, { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 4 } ] },
+        { "count": 4, "options": [ { "label": "Ouro", "rarities": ["bk_t01_ouro"], "weight": 75 }, { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 20 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 5 } ] }
+      ] },
+    { "id": "bk_rubi", "name": "Rubi", "price": 8000, "hue": "ruby", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Rubi ou melhor", "options": [ { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 80 }, { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 14 }, { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 6 } ] },
+        { "count": 4, "options": [ { "label": "Ouro", "rarities": ["bk_t01_ouro"], "weight": 60 }, { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 28 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 12 } ] }
+      ] },
+    { "id": "bk_ametista", "name": "Ametista", "price": 14000, "hue": "violet", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Ametista ou melhor", "options": [ { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 75 }, { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 20 }, { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 5 } ] },
+        { "count": 2, "options": [ { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 60 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 30 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 10 } ] }
+      ] },
+    { "id": "bk_escolha", "name": "Escolha Rubi+", "price": 10000, "hue": "ruby", "duplicate_rule": "avoid_in_pack", "pick": 1,
+      "slots": [
+        { "count": 3, "guarantee": "3 opções Rubi ou melhor, você fica com 1", "options": [ { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 82 }, { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 13 }, { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 5 } ] }
+      ] },
+    { "id": "bk_diamante", "name": "Diamante", "price": 22000, "hue": "diamond", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Diamante ou melhor", "options": [ { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 70 }, { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 20 }, { "label": "Nebulosa", "rarities": ["bk_t08_nebulosa"], "weight": 10 } ] }
+      ] },
+    { "id": "bk_rosa", "name": "Diamante Rosa", "price": 32000, "hue": "pink", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Diamante Rosa ou melhor", "options": [ { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 70 }, { "label": "Nebulosa", "rarities": ["bk_t08_nebulosa"], "weight": 20 }, { "label": "Antimatéria", "rarities": ["bk_t09_antimateria"], "weight": 10 } ] }
+      ] },
+    { "id": "bk_nebulosa", "name": "Nebulosa", "price": 45000, "hue": "nebula", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Nebulosa ou melhor", "options": [ { "label": "Nebulosa", "rarities": ["bk_t08_nebulosa"], "weight": 70 }, { "label": "Antimatéria", "rarities": ["bk_t09_antimateria"], "weight": 22 }, { "label": "Pixel", "rarities": ["bk_t10_pixel"], "weight": 8 } ] }
+      ] },
+    { "id": "bk_antimateria", "name": "Antimatéria", "price": 65000, "hue": "dark", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Antimatéria ou melhor", "options": [ { "label": "Antimatéria", "rarities": ["bk_t09_antimateria"], "weight": 72 }, { "label": "Pixel", "rarities": ["bk_t10_pixel"], "weight": 20 }, { "label": "Magma", "rarities": ["bk_t11_magma"], "weight": 8 } ] }
+      ] },
+    { "id": "bk_magma", "name": "Pixel / Magma", "price": 95000, "hue": "magma", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Pixel ou Magma", "options": [ { "label": "Pixel", "rarities": ["bk_t10_pixel"], "weight": 70 }, { "label": "Magma", "rarities": ["bk_t11_magma"], "weight": 30 } ] }
+      ] }
+  ]
+}

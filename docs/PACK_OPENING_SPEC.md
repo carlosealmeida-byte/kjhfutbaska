@@ -99,10 +99,10 @@ Animações só com `transform`/`opacity`. Partículas em um único `<canvas>` c
 - Partida simulada: placar, minuto correndo (90 min em cerca de 32 s), barra de linha do tempo, "GOAL" em destaque, lista de eventos com a carta do autor e da assistência, "WIN" e tela de recompensas (pacotes + moedas).
 
 ## 7. Critérios de aceitação (entram na Fase 5)
-- [ ] Sorteio 100% no servidor. Teste estatístico mostra probabilidades iguais com animação completa, rápida ou pulada.
-- [ ] Abertura atômica: se a animação falhar ou a janela fechar, as cartas já estão na coleção (teste).
-- [ ] "Rever" não gera novo sorteio (teste).
+- [x] Sorteio 100% no servidor. Teste estatístico mostra probabilidades iguais com animação completa, rápida ou pulada. *O sorteio acontece antes e não sabe o modo da animação.*
+- [x] Abertura atômica: se a animação falhar ou a janela fechar, as cartas já estão na coleção (teste).
+- [x] "Rever" não gera novo sorteio (teste).
 - [ ] Todas as raridades/tiers com perfil próprio. Capturas automáticas de cada revelação (Playwright).
-- [ ] Futebol e basquete; pacotes de 1, 3, 5, 10 e 12+ cartas; pacote de escolha (pick).
-- [ ] Pular e abertura rápida funcionando. Teclado e redução de movimento.
+- [x] Futebol e basquete; pacotes de 1, 3, 5, 10 e 12+ cartas; pacote de escolha (pick). *Jumbo Ouro tem 20.*
+- [x] Pular e abertura rápida funcionando. Teclado e redução de movimento.
 - [ ] 60 fps na revelação mais pesada (GOAT) em notebook comum (medição).

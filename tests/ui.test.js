@@ -300,25 +300,18 @@ test('composição em camadas: os 28 estilos do basquete têm especificação co
   assert.equal(kinds.size, bk.length, 'há estilos repetindo a mesma arte');
 });
 
-test('prévia de pacotes: sorteio de demonstração respeita tamanho, garantia e não repete; efeito pelo nível', async () => {
-  const { demoDraw, effectLevel, PREVIEW_PACKS } = await import('../public/js/packs.js');
-  const pool = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, overall: 60 + (i % 40) }));
-  const ouro = PREVIEW_PACKS.find((p) => p.id === 'ouro');
-  for (let k = 0; k < 200; k++) {
-    const cards = demoDraw(pool, ouro);
-    assert.equal(cards.length, 5);
-    assert.equal(new Set(cards.map((c) => c.id)).size, 5, 'sem repetir no pacote');
-    assert.ok(cards.some((c) => c.overall >= 80), 'garantia 80+');
-  }
-  const lend = demoDraw(pool, PREVIEW_PACKS.find((p) => p.id === 'lendario'));
-  assert.ok(lend.length === 1 && lend[0].overall >= 90);
-  assert.equal(demoDraw([{ id: 'x', overall: 70 }], ouro).length, 1, 'pool pequeno não trava');
+test('abertura de pacotes: nível do efeito, tempos por nível e cena só com transform/opacity', async () => {
+  const { effectLevel, timingFor } = await import('../public/js/packfx.js');
   assert.equal(effectLevel({ overall: 70 }, { intensity: 1 }), 1);
   assert.equal(effectLevel({ overall: 91 }, { intensity: 2 }), 4, 'ouro 91 ganha explosão');
   assert.equal(effectLevel({ overall: 80 }, { intensity: 5 }), 5, 'tier alto manda');
   const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/css/packs.css'), 'utf8');
   for (const sel of ['[data-phase="charge"]', '[data-phase="rip"]', '[data-phase="hold"]', '[data-phase="impact"]', '[data-phase="summary"]', 'backface-visibility', 'prefers-reduced-motion']) assert.ok(css.includes(sel), sel);
-  const { timingFor } = await import('../public/js/packs.js');
+  // desempenho: nada de mix-blend-mode na cena (era o que travava) e a carta grande sem filtro
+  assert.ok(!/mix-blend-mode/.test(css), 'sem mix-blend-mode na abertura');
+  assert.ok(css.includes('.kcard.pk-hero { filter: none'), 'carta revelada sem drop-shadow animado');
   for (let l = 2; l <= 5; l++) assert.ok(timingFor(l).charge > timingFor(l - 1).charge && timingFor(l).flip >= timingFor(l - 1).flip, 'efeito mais longo quanto maior o nível');
   assert.equal(timingFor(1).hold, 0, 'carta comum não tem suspense');
+  assert.equal(timingFor(3).clue, 0, 'pistas só nos níveis 4 e 5');
+  assert.ok(timingFor(5).clue > 0);
 });

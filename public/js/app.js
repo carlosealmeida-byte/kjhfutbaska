@@ -4,7 +4,7 @@
 import { ProfileBook } from './profiles.js';
 import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt } from './card.js';
 import { ParticleField } from './fx.js';
-import { packsView } from './packs.js';
+import { packsView, collectionView } from './packs.js';
 
 const SPORTS = { futebol: 'football', basquete: 'basketball' };
 const SLUG = { football: 'futebol', basketball: 'basquete' };
@@ -22,7 +22,10 @@ let cleanup = [];
 
 // ---------------------------------------------------------------- utilidades
 async function api(url, opts = {}) {
-  const res = await fetch(url, opts.body ? { method: 'POST', headers: { 'content-type': 'application/json' }, ...opts, body: JSON.stringify(opts.body) } : opts);
+  const token = localStorage.getItem('kjh.session');
+  const headers = { ...(opts.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(opts.body ? { 'content-type': 'application/json' } : {}) };
+  const res = await fetch(url, opts.body ? { method: 'POST', ...opts, headers, body: JSON.stringify(opts.body) } : { ...opts, headers });
+  if (res.status === 401 && token && !url.startsWith('/api/login')) { localStorage.removeItem('kjh.session'); session.user = null; session.progress = null; }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error ?? `Erro ${res.status}`), { status: res.status, data });
   return data;
@@ -57,16 +60,58 @@ function attrNames(cat) {
   return out;
 }
 
+// ---------------------------------------------------------------- perfil do jogador (moedas, coleção)
+const session = {
+  user: null, progress: null,
+  async refresh() {
+    if (!localStorage.getItem('kjh.session')) { this.user = null; this.progress = null; return; }
+    try { const r = await api('/api/me'); this.user = r.user; this.progress = r.progress; } catch { this.user = null; this.progress = null; }
+    paintWallet();
+  },
+  async login(username, pin) {
+    const r = await api('/api/login', { method: 'POST', body: { username, pin } });
+    localStorage.setItem('kjh.session', r.token);
+    await this.refresh();
+  },
+  async create(username, display_name, pin) {
+    const r = await api('/api/profiles', { method: 'POST', body: { username, display_name, pin } });
+    localStorage.setItem('kjh.session', r.token);
+    await this.refresh();
+  },
+  async logout() {
+    await api('/api/logout', { method: 'POST', body: {} }).catch(() => {});
+    localStorage.removeItem('kjh.session');
+    this.user = null; this.progress = null;
+    paintWallet();
+  },
+  setCoins(sport, coins) { if (this.progress?.[sport]) this.progress[sport].coins = coins; paintWallet(); },
+};
+let walletSport = null;
+function paintWallet() {
+  const box = document.getElementById('wallet') ?? document.getElementById('topbar')?.appendChild(el('div', { id: 'wallet', class: 'wallet' }));
+  if (!box) return;
+  if (!walletSport) { box.replaceChildren(); return; }
+  if (!session.user) {
+    box.replaceChildren(el('a', { class: 'btn ghost', href: `#/${SLUG[walletSport]}/pacotes` }, 'Entrar'));
+    return;
+  }
+  box.replaceChildren(
+    el('span', { class: 'pk-coins', title: `${session.user.display_name}: moedas do jogo (deste esporte)` }, el('i', { class: 'coin' }), el('b', {}, Number(session.progress?.[walletSport]?.coins ?? 0).toLocaleString('pt-BR'))),
+    el('button', { class: 'linkish', title: `Sair do perfil ${session.user.display_name}`, onclick: async () => { await session.logout(); route(); } }, 'sair'));
+}
+
 // ---------------------------------------------------------------- moldura
 function frame(sport, tab) {
   const top = document.getElementById('topbar');
   top.hidden = !sport;
+  walletSport = sport;
+  paintWallet();
   if (!sport) return;
   const slug = SLUG[sport];
   document.getElementById('sport-switch').replaceChildren(
     ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
   );
-  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes (prévia)'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
   // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.
@@ -671,7 +716,9 @@ async function route() {
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];
       const tab = parts[1] ?? 'cartas';
-      if (tab === 'pacotes') await packsView({ el, api, profiles, fx, frame, view: $view, cleanup, sport });
+      const deps = { el, api, profiles, fx, frame, view: $view, cleanup, sport, session, toast };
+      if (tab === 'pacotes') await packsView(deps);
+      else if (tab === 'colecao') await collectionView(deps);
       else if (tab === 'raridades') await raritiesView(sport, params);
       else if (tab === 'piloto') await pilotView(sport);
       else if (tab === 'importar') await importView(sport);
@@ -686,6 +733,7 @@ async function route() {
 
 (async () => {
   profiles = await ProfileBook.load();
+  await session.refresh();
   window.addEventListener('hashchange', () => { document.body.dataset.ready = '0'; route(); });
   route();
 })();

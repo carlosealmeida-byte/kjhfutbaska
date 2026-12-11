@@ -48,7 +48,7 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Fotos com licença livre e crédito do autor | ✅ |
 | Suas próprias artes de carta (pasta `minhas-cartas`) | ✅ |
 | Abertura de pacotes com efeito por raridade | ✅ |
-| Moedas, coleção e histórico de pacotes | 🚧 em andamento (Fase 5) |
+| Perfis, moedas, 20 pacotes com chances abertas, coleção, repetidas e histórico | ✅ (Fase 5) |
 | Draft, Squad Builder, partidas, multiplayer | 🔜 próximas fases |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).

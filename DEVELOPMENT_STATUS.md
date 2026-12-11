@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 10/12/2026 — **Fases 1 a 4 concluídas** (na Fase 4, o critério de 60 fps está pendente de medição com GPU; ver abaixo). Depois da Fase 4 veio a **expansão da galeria de estilos** (90 modelos, ver abaixo). Próxima: Fase 5 (pacotes e coleção).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fase 5 (pacotes e coleção) jogável**, com 3 critérios ainda abertos (ver "O que ficou de fora da Fase 5"). Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 6 (Draft de futebol e Squad Builder).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -130,6 +130,29 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Fase 5 — Pacotes de verdade, moedas e coleção, 11/12/2026
+Pedido: "as animação tá muito travada e continuam muito feias, tá muito básica, tem que melhorar isso" + "pode dar continuidade nas outras fases".
+- **Sorteio no servidor** (`server/packs/engine.js`): moedas descontadas, cartas na coleção e histórico numa **transação** (tudo ou nada), **antes** da animação. A semente de cada abertura fica salva: o mesmo seed refaz o mesmo sorteio (auditoria) e **"Rever"** só mostra de novo, sem sortear.
+- **Loja configurável** (`server/catalog/packs.json`): **9 pacotes de futebol** (Bronze, Prata, Ouro, Ouro Premium, Jumbo Ouro 20 cartas, Craque 85+, Escolha 83+, Herói, Ídolo) e **11 de basquete** (Básico, Esmeralda, Safira, Rubi, Ametista, Escolha Rubi+, Diamante, Diamante Rosa, Nebulosa, Antimatéria, Pixel/Magma). Cada slot tem opções com %; a loja mostra as chances e quantas cartas existem em cada grupo. Garantias são slots só com opções acima do mínimo. Sem repetir carta no mesmo pacote.
+- **Pacote de escolha (pick):** 3 opções; só a escolhida entra na coleção, uma vez (pode escolher depois, pelo histórico).
+- **Perfis locais** (nome + PIN, hash scrypt, sessão por token): moedas e coleção separadas por esporte. Começa com 15.000 moedas; **moedas do dia** (3.000, uma vez por dia por esporte). PIN errado 5 vezes trava 30 s. Moedas são do jogo: não há compra com dinheiro real.
+- **Repetidas e venda rápida:** a carta que você já tinha vem marcada "Repetida", com botão de vender (tabela de valores por overall em `packs.json`; lendas valem 1,5×). Na coleção, "Vender repetidas" deixa 1 de cada. A carta vendida continua contando como descoberta.
+- **Aba Coleção:** % de cartas descobertas, barra por raridade/tier, filtros (raridade, nome, só repetidas, **faltando**), cópias (×N) e marca "NOVA".
+- **Abertura refeita de novo** (`public/js/packfx.js`), pelo "travada" e "feia":
+  - **Desempenho:** toda a luz (fundo, feixes girando, ondas de choque, faíscas, flash) agora é desenhada num **único canvas** com sprites em cache e **resolução que se ajusta sozinha** se o PC não segurar 60 quadros. Saíram os culpados: névoa com `mix-blend-mode` em tela cheia, 7 feixes com máscara, sombra (`filter`) animada na carta grande e reflexo com `color-dodge`. As fotos da carta são decodificadas antes da virada.
+  - **Medição (sem placa de vídeo, Chromium em software, 1280×720):** o "show" foi de 39 para 52–54 fps; carga 57; a média da abertura inteira ficou em 52–55 fps, sem quadro acima de 50 ms. **Com GPU, a medição ainda falta.**
+  - **Visual:** luz na cor viva da raridade (antes ficava acinzentada), faíscas sugadas para o pacote na carga (nível 3+), estouro no rasgo, **pistas em texto** nos níveis 4–5 (posição → nação → time; não é walkout de jogador), carta de costas girando, batidas de suspense, virada com flash, ondas de choque, tremor e explosão; overall grande, raridade e nome entrando; "Nova" ou "Repetida". Na grade, as cartas de nível alto pulsam luz ao virar.
+  - **Som novo** (WebAudio, gerado): batida grave no suspense e nas pistas, compressor para não estourar.
+- **Sem foto revisada:** o quadro tracejado grande "IMAGEM INDISPONÍVEL" virou uma **silhueta genérica discreta** com a etiqueta pequena "Foto indisponível" (continua identificável; não é foto de ninguém).
+- **Testes novos (9):** 10.000 aberturas de cada um dos 20 pacotes a ±2 pontos das chances declaradas; garantias em 100% de 2.000 aberturas por pacote; semente reproduzível; atomicidade (falha simulada na 3ª carta: moedas, coleção e histórico voltam); repetida + venda; pick; moedas do dia; fluxo HTTP completo (perfil → loja → abrir → coleção → histórico → rever → vender → trava de PIN).
+
+## O que ficou de fora da Fase 5 (para revisar)
+- **60 fps com GPU não medido** (esta máquina não tem placa de vídeo). Falta medir no Windows do usuário, principalmente na revelação GOAT (o banco atual não tem cartas acima de Magma 96).
+- **Capturas automáticas de cada revelação por raridade** (critério da spec §7) não foram feitas; conferi por capturas manuais: Ametista (nível 4), Escolha 83+ e Bronze (nível 1).
+- **Sem foto nas cartas no PC do usuário:** as fotos livres do Commons não vão no `.zip`. Falta deixar a lista de fotos aprovadas no repositório para o jogo baixar sozinho na primeira vez.
+- Pacotes de recompensa (`user_packs`, vindos de desafios) só entram com os modos de jogo (Fases 6–8).
+- O preço e as chances são uma primeira proposta; ajuste em `server/catalog/packs.json`.
+
 ### Iniciar com dois cliques no Windows (`Jogar KJH.bat`), 11/12/2026
 Pedido: ".bat que abre um html seria a melhor opção ou um programa com instalador?". Um HTML sozinho não roda o jogo (precisa do servidor: banco, sorteio, artes importadas). Por isso:
 - **`Jogar KJH.bat`:** se o jogo já está aberto, só abre o navegador. Usa o Node 20+ do sistema; sem ele, baixa o Node 22 portátil de nodejs.org para `.runtime/` (ignorado pelo git), com verificação de SHA-256 pelo `SHASUMS256.txt` oficial (x64 ou ARM64). Roda `npm install` na primeira vez, cria `minhas-cartas/basquete` e `futebol`, liga o servidor e abre o navegador quando `/api/health` responde.
@@ -211,7 +234,8 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **O servidor guarda o banco em memória.** Fotos adotadas pela CLI com o servidor aberto só aparecem depois de reiniciá-lo.
 
 ## Em desenvolvimento
-- **Fase 5 começou pela prévia da abertura de pacotes** (aba Pacotes, sorteio de demonstração). Próximo: sorteio no servidor (transação, seed, moedas, coleção), pacote de escolha (pick), "rever" e venda rápida. Em paralelo: curar fotos de jogo e levar a composição em camadas ao futebol.
+- **Fase 5 jogável** (pacotes no servidor, moedas, coleção). Faltam os 3 itens de "O que ficou de fora da Fase 5".
+- **Próxima: Fase 6** (Draft de futebol e Squad Builder).
 - **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
@@ -281,7 +305,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **91 testes, 91 passando** (inclui a prévia de pacotes, o .zip, o cartas.csv e a importação automática) (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **100 testes, 100 passando** (Node 22). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -341,9 +365,9 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 5)
-1. Pacotes configuráveis (9 de futebol, 11 de basquete), com probabilidades públicas e garantias; abertura atômica no servidor.
-2. Login simples na interface (perfis locais já existem no banco), moedas, venda rápida, duplicatas e histórico.
-3. Abertura conforme [PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md), **sem walkout** (pedido de 11/12/2026). Apresentação, efeitos por nível, pular e abertura rápida **já existem na prévia**. Faltam: ligar ao sorteio do servidor, pick e rever.
-4. Coleção do usuário: filtros, faltantes e % por raridade.
-5. Testes: 10.000 aberturas dentro de ±2%, garantias em 100% das aberturas, atomicidade.
+## Próximas tarefas (Fase 6)
+1. Formações e escolha de capitão/jogadores (Draft de futebol), usando as cartas reais do banco.
+2. Química (clube/liga/nação) e overall do time; reservas.
+3. Squad Builder com a coleção do jogador (Fase 5).
+4. Partida simulada contra IA com pontuação; recompensas em moedas/pacotes.
+5. Medir a abertura de pacotes com GPU no Windows; lista de fotos aprovadas no repositório.

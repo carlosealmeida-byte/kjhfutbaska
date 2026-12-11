@@ -192,9 +192,12 @@
 .kcard.mt.pro .pro-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   -webkit-mask: var(--pimg) bottom center / contain no-repeat; mask: var(--pimg) bottom center / contain no-repeat; }
 .kcard.mt.pro .pro-photo[data-framing="none"]::after { display: none; }
-.kcard.mt.pro .pro-na { margin: auto; padding: 1em 1.2em; border: .1em dashed rgba(255,255,255,.45); border-radius: .4em; text-align: center; color: #fff; background: rgba(0,0,0,.45); }
-.kcard.mt.pro .pro-na b { display: block; font-weight: 800; font-size: 1em; letter-spacing: .06em; text-transform: uppercase; }
-.kcard.mt.pro .pro-na span { font-size: .6em; opacity: .75; }
+.kcard.mt.pro .pro-na { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 1.1em; text-align: center; color: #fff; }
+/* sem foto revisada: silhueta genérica discreta (não é a foto de ninguém) + etiqueta pequena */
+.kcard.mt.pro .pro-na::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 64%; height: 84%; translate: -50% 0; opacity: .5;
+  background: radial-gradient(circle at 50% 24%, rgba(0,0,0,.55) 0 15%, transparent 15.6%), radial-gradient(ellipse 46% 44% at 50% 100%, rgba(0,0,0,.55) 0 99%, transparent 100%); }
+.kcard.mt.pro .pro-na b { position: relative; font-weight: 700; font-size: .5em; letter-spacing: .14em; text-transform: uppercase; background: rgba(0,0,0,.5); padding: .25em .7em; border-radius: 99em; opacity: .85; }
+.kcard.mt.pro .pro-na span { display: none; }
 
 /* textos (posições batem com a moldura SVG: 1 unidade = 0,1em) */
 .kcard.mt.pro .pro-ovr { position: absolute; z-index: 6; left: .55em; top: 1.05em; width: 3.1em; text-align: center; font-weight: 900; font-size: 1em; color: #fff; }

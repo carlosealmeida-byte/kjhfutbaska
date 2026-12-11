@@ -1,0 +1,192 @@
+// Fase 5: pacotes no servidor. Jogadores aqui são de demonstração (fonte 'demo').
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { memoryDb, demoPlayer, demoCard } from './helpers.js';
+import { packCatalog, drawPack, rngFrom, packService, syncPackDefinitions, cardCount, sellValue, poolsOf } from '../server/packs/engine.js';
+import { createServer } from '../server/index.js';
+
+const TIERS = [['bk_t01_ouro', 75], ['bk_t02_esmeralda', 81], ['bk_t03_safira', 85], ['bk_t04_rubi', 88], ['bk_t05_ametista', 90], ['bk_t06_diamante', 91],
+  ['bk_t07_diamante_rosa', 92], ['bk_t08_nebulosa', 93], ['bk_t09_antimateria', 94], ['bk_t10_pixel', 95], ['bk_t11_magma', 96]];
+
+/** Banco em memória com N cartas de demonstração em cada tier do basquete (até o Magma). */
+async function bkWorld(perTier = 8) {
+  const ctx = await memoryDb();
+  let n = 0;
+  for (const [rarity, ovr] of TIERS) {
+    for (let i = 0; i < perTier; i++) {
+      const p = demoPlayer(ctx.repos, 'basketball', ++n);
+      demoCard(ctx.repos, 'basketball', p, { rarity_id: rarity, overall: ovr });
+    }
+  }
+  syncPackDefinitions(ctx.db);
+  return { ...ctx, packs: packService(ctx.db, ctx.repos) };
+}
+
+/** Grupos sintéticos grandes: pools[slot][opção] = 60 ids próprios. */
+const synthPools = (pack) => pack.slots.map((s, si) => s.options.map((o, oi) => Array.from({ length: 60 }, (_, k) => `s${si}o${oi}c${k}`)));
+
+test('catálogo: 9 pacotes de futebol, 11 de basquete, chances somando 100% em cada slot', () => {
+  const cat = packCatalog();
+  assert.equal(cat.football.length, 9);
+  assert.equal(cat.basketball.length, 11);
+  for (const p of [...cat.football, ...cat.basketball]) {
+    for (const s of p.slots) assert.ok(Math.abs(s.options.reduce((a, o) => a + o.weight, 0) - 100) < 1e-9, p.id);
+    assert.ok(p.price > 0, `${p.id}: sem pacote grátis na loja`);
+  }
+});
+
+test('10.000 aberturas de cada pacote ficam a ±2 pontos percentuais das chances declaradas', () => {
+  const cat = packCatalog();
+  for (const p of [...cat.football, ...cat.basketball]) {
+    const pools = synthPools(p);
+    const rng = rngFrom(`estatistica-${p.id}`);
+    const hits = p.slots.map((s) => s.options.map(() => 0));
+    const N = 10000;
+    for (let i = 0; i < N; i++) for (const d of drawPack(p, pools, rng)) hits[d.slot][d.option]++;
+    p.slots.forEach((s, si) => s.options.forEach((o, oi) => {
+      const got = (hits[si][oi] / (N * s.count)) * 100;
+      assert.ok(Math.abs(got - o.weight) <= 2, `${p.id} slot ${si} ${o.label}: declarado ${o.weight}%, saiu ${got.toFixed(2)}%`);
+    }));
+  }
+});
+
+test('garantias respeitadas em 100% das aberturas (com as cartas de verdade do grupo)', async () => {
+  const { db } = await bkWorld();
+  const rarityOf = new Map(db.all('SELECT id, rarity_id FROM cards').map((r) => [r.id, r.rarity_id]));
+  for (const p of packCatalog().basketball) {
+    const gi = p.slots.findIndex((s) => s.guarantee);
+    if (gi < 0) continue;
+    const allowed = new Set(p.slots[gi].options.flatMap((o) => o.rarities));
+    const pools = poolsOf(db, 'basketball', p);
+    const rng = rngFrom(`garantia-${p.id}`);
+    for (let i = 0; i < 2000; i++) {
+      const drawn = drawPack(p, pools, rng);
+      assert.equal(drawn.length, cardCount(p));
+      assert.equal(new Set(drawn.map((d) => d.card_id)).size, drawn.length, 'sem repetida no mesmo pacote');
+      assert.ok(drawn.filter((d) => d.slot === gi).every((d) => allowed.has(rarityOf.get(d.card_id))), `${p.id}: garantia quebrada`);
+    }
+  }
+  db.close();
+});
+
+test('mesma semente = mesmo sorteio (dá para rever e auditar)', () => {
+  const p = packCatalog().football[3];
+  const pools = synthPools(p);
+  assert.deepEqual(drawPack(p, pools, rngFrom('abc')), drawPack(p, pools, rngFrom('abc')));
+  assert.notDeepEqual(drawPack(p, pools, rngFrom('abc')), drawPack(p, pools, rngFrom('abd')));
+});
+
+test('abertura é atômica: moedas + cartas + histórico, ou nada', async () => {
+  const { db, repos, packs } = await bkWorld();
+  const u = repos.users.create({ username: 'ana', pin: '1234', startingCoins: 10000 });
+  const o = packs.open(u.id, 'basketball', 'bk_rubi', { seed: 's1' });
+  assert.equal(o.coins, 2000);
+  assert.equal(o.items.length, 5);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?', [u.id]).n, 5);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM pack_openings WHERE user_id = ?', [u.id]).n, 1);
+  assert.equal(repos.users.stats(u.id, 'basketball').packs_opened, 1);
+
+  // sem moedas: nada muda
+  assert.throws(() => packs.open(u.id, 'basketball', 'bk_rubi'), /insuficientes/);
+  // falha no meio (3ª carta): moedas, coleção e histórico voltam ao que eram
+  const grant = repos.collection.grant;
+  let calls = 0;
+  repos.collection.grant = (...a) => { if (++calls === 3) throw new Error('falha simulada'); return grant.apply(repos.collection, a); };
+  assert.throws(() => packs.open(u.id, 'basketball', 'bk_basico'), /falha simulada/);
+  repos.collection.grant = grant;
+  assert.equal(repos.users.progress(u.id, 'basketball').coins, 2000);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?', [u.id]).n, 5);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM pack_openings WHERE user_id = ?', [u.id]).n, 1);
+  db.close();
+});
+
+test('duplicadas marcadas, venda rápida e carta continua descoberta', async () => {
+  const { db, repos, packs } = await bkWorld(1); // 1 carta por tier: o Magma repete
+  const u = repos.users.create({ username: 'bia', pin: '1234', startingCoins: 500000 });
+  const a = packs.open(u.id, 'basketball', 'bk_magma', { seed: 'x' });
+  let b, k = 0;
+  do { b = packs.open(u.id, 'basketball', 'bk_magma', { seed: `y${k++}` }); } while (b.items[0].card_id !== a.items[0].card_id);
+  assert.equal(a.items[0].duplicate, false);
+  assert.equal(b.items[0].duplicate, true);
+  const before = repos.users.progress(u.id, 'basketball').coins;
+  const card = db.get('SELECT overall, kind FROM cards WHERE id = ?', [b.items[0].card_id]);
+  const sold = packs.quickSell(u.id, [b.items[0].user_card_id]);
+  assert.equal(sold.coins_earned, sellValue(card));
+  assert.equal(sold.coins, before + sellValue(card));
+  assert.throws(() => packs.quickSell(u.id, [b.items[0].user_card_id]), /não encontrada/);
+  assert.ok(repos.collection.completion(u.id, 'basketball').discovered >= 1);
+  db.close();
+});
+
+test('pacote de escolha: cartas só entram depois do pick, e só uma vez', async () => {
+  const { db, repos, packs } = await bkWorld();
+  const u = repos.users.create({ username: 'caio', pin: '1234', startingCoins: 20000 });
+  const o = packs.open(u.id, 'basketball', 'bk_escolha', { seed: 'p' });
+  assert.equal(o.items.length, 3);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?', [u.id]).n, 0);
+  assert.throws(() => packs.pick(u.id, o.id, 'nao-existe'), /não é uma das opções/);
+  const r = packs.pick(u.id, o.id, o.items[1].card_id);
+  assert.equal(r.picked, o.items[1].card_id);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?', [u.id]).n, 1);
+  assert.throws(() => packs.pick(u.id, o.id, o.items[0].card_id), /já foi feita/);
+  db.close();
+});
+
+test('recompensa diária: uma vez por dia, por esporte', async () => {
+  const { db, repos, packs } = await bkWorld(1);
+  const u = repos.users.create({ username: 'duda', pin: '1234' });
+  assert.equal(packs.dailyAvailable(u.id, 'basketball'), true);
+  const d = packs.daily(u.id, 'basketball');
+  assert.equal(d.coins, packCatalog().economy.daily_coins);
+  assert.throws(() => packs.daily(u.id, 'basketball'), /já recebida/);
+  assert.equal(packs.dailyAvailable(u.id, 'football'), true);
+  db.close();
+});
+
+test('HTTP: perfil → loja → abrir → coleção → histórico → vender', async () => {
+  const ctx = await bkWorld();
+  const server = createServer(ctx);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const j = async (path, opts = {}) => { const r = await fetch(base + path, opts); return { status: r.status, body: await r.json() }; };
+  try {
+    const shop = await j('/api/basketball/packs');
+    assert.equal(shop.status, 200);
+    assert.equal(shop.body.length, 11);
+    assert.ok(shop.body[0].slots[0].options[0].percent > 0);
+    assert.equal((await j('/api/basketball/packs/bk_basico/open', { method: 'POST' })).status, 401);
+
+    const created = await j('/api/profiles', { method: 'POST', body: JSON.stringify({ username: 'eva', display_name: 'Eva', pin: '4321' }) });
+    assert.equal(created.status, 201);
+    const H = { Authorization: `Bearer ${created.body.token}` };
+    const me = await j('/api/me', { headers: H });
+    assert.equal(me.body.progress.basketball.coins, packCatalog().economy.starting_coins);
+
+    const open = await j('/api/basketball/packs/bk_safira/open', { method: 'POST', headers: H });
+    assert.equal(open.status, 200);
+    assert.equal(open.body.items.length, 5);
+    assert.ok(open.body.items.every((i) => i.card && i.card.overall));
+
+    const col = await j('/api/basketball/collection', { headers: H });
+    assert.equal(col.body.cards.reduce((a, c) => a + c.copies, 0), 5);
+    assert.ok(col.body.by_rarity.length > 0);
+    const missing = await j('/api/basketball/collection/missing?limit=5', { headers: H });
+    assert.equal(missing.body.cards.length, 5);
+
+    const hist = await j('/api/basketball/openings', { headers: H });
+    assert.equal(hist.body[0].id, open.body.id);
+    const again = await j(`/api/openings/${open.body.id}`, { headers: H });
+    assert.deepEqual(again.body.items.map((i) => i.card_id), open.body.items.map((i) => i.card_id));
+
+    const sell = await j('/api/collection/sell', { method: 'POST', headers: H, body: JSON.stringify({ user_card_ids: [open.body.items[0].user_card_id] }) });
+    assert.equal(sell.status, 200);
+    assert.ok(sell.body.coins_earned > 0);
+
+    // PIN errado 5 vezes trava o login por 30 s
+    for (let i = 0; i < 5; i++) assert.equal((await j('/api/login', { method: 'POST', body: JSON.stringify({ username: 'eva', pin: '0000' }) })).status, 401);
+    assert.equal((await j('/api/login', { method: 'POST', body: JSON.stringify({ username: 'eva', pin: '4321' }) })).status, 429);
+  } finally {
+    server.close();
+    ctx.db.close();
+  }
+});

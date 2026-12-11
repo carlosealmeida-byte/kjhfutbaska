@@ -164,7 +164,7 @@ export function buildPro(face, card, { playerName, ovrText, spec, splitName, sea
     photo.append(img);
   } else {
     const na = h('div', 'pro-na');
-    na.append(h('b', null, 'Imagem indisponível'), h('span', null, 'sem foto de jogo revisada'));
+    na.append(h('b', null, 'Foto indisponível'), h('span', null, 'sem foto de jogo revisada'));
     photo.append(na);
   }
   const fx = h('div', 'pro-fx');
