@@ -313,6 +313,39 @@ export function packService(db, repos) {
     },
 
     markSeen(userId, sport) { return repos.collection.markSeen(userId, sport); },
+
+    /** Guarda um pacote de recompensa (desafio etc.) para o jogador abrir quando quiser. */
+    grantPack(userId, sport, packId, source) {
+      const pack = getPack(sport, packId);
+      if (!pack) throw new PackError(404, `Pacote de recompensa não encontrado: ${packId}`);
+      const id = newId('up');
+      db.run('INSERT INTO user_packs (id, user_id, pack_id, source) VALUES (?, ?, ?, ?)', [id, userId, pack.id, String(source)]);
+      return { id, pack_id: pack.id, pack_name: pack.name, source };
+    },
+
+    /** Pacotes de recompensa ainda fechados. */
+    ownedPacks(userId, sport) {
+      return db.all(`SELECT up.id, up.pack_id, up.source, up.granted_at FROM user_packs up JOIN pack_definitions pd ON pd.id = up.pack_id
+                     WHERE up.user_id = ? AND pd.sport = ? AND up.opened_at IS NULL ORDER BY up.granted_at, up.rowid`, [userId, sport])
+        .map((r) => {
+          const p = getPack(sport, r.pack_id);
+          return { ...r, name: p?.name ?? r.pack_id, hue: p?.hue ?? 'gold', cards: p ? cardCount(p) : 0, pick: p?.pick ?? 0 };
+        });
+    },
+
+    /** Abre um pacote de recompensa (de graça, uma vez só). */
+    openOwned(userId, userPackId, { seed } = {}) {
+      let out;
+      db.transaction(() => {
+        const row = db.get(`SELECT up.*, pd.sport FROM user_packs up JOIN pack_definitions pd ON pd.id = up.pack_id
+                            WHERE up.id = ? AND up.user_id = ?`, [userPackId, userId]);
+        if (!row) throw new PackError(404, 'Pacote não encontrado');
+        if (row.opened_at) throw new PackError(409, 'Esse pacote já foi aberto');
+        db.run('UPDATE user_packs SET opened_at = ? WHERE id = ?', [nowIso(), row.id]);
+        out = this.open(userId, row.sport, row.pack_id, { free: true, ...(seed ? { seed } : {}) });
+      });
+      return out;
+    },
     startingCoins: () => eco().starting_coins,
   };
 }

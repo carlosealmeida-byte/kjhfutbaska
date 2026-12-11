@@ -12,9 +12,9 @@ const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: '
   MD: 'Meia-direita', ME: 'Meia-esquerda', PD: 'Ponta-direita', PE: 'Ponta-esquerda', SA: 'Segundo atacante', ATA: 'Centroavante',
   PG: 'Armador', SG: 'Ala-armador', SF: 'Ala', PF: 'Ala-pivô', C: 'Pivô' };
 /** replaceChildren sem nulos (el() já ignora nulos nos filhos, replaceChildren não). */
-const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+export const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
-const surname = (n = '') => {
+export const surname = (n = '') => {
   const p = n.trim().split(/\s+/);
   while (p.length > 1 && SUFFIX.test(p.at(-1))) p.pop(); // "Gary Trent Jr." → "Trent"
   return p.length > 1 && p.at(-1).length > 2 ? p.at(-1) : p.join(' ');
@@ -22,7 +22,7 @@ const surname = (n = '') => {
 
 // ------------------------------------------------------------------ peças visuais
 /** Carta compacta para o campo: cores da raridade, foto, overall, posição, nome e química. */
-function chip(el, profiles, card, { chem = null, inPos = true, captain = false, pos = null } = {}) {
+export function chip(el, profiles, card, { chem = null, inPos = true, captain = false, pos = null } = {}) {
   const prof = profiles.for(card.rarity);
   const img = card.image?.cutout_url ?? card.image?.url ?? null;
   const box = el('div', { class: `sq-chip${inPos ? '' : ' off'}`, title: `${card.player_name} · ${card.overall} ${card.position}${card.rarity?.name ? ` · ${card.rarity.name}` : ''}${inPos ? '' : ' · fora de posição'}` },
@@ -94,7 +94,7 @@ function miniFormation(el, f) {
 const origins = (c) => [c.league?.name, c.team?.name, c.nation?.name].filter(Boolean).join(' · ') || (c.kind === 'legend' ? 'Lenda' : '');
 
 /** Janela por cima da tela. Retorna { box, close }. */
-function overlay(el, { tint = null, onClose } = {}) {
+export function overlay(el, { tint = null, onClose } = {}) {
   const box = el('div', { class: 'sq-modal-body' });
   const back = el('div', { class: 'sq-modal', role: 'dialog', 'aria-modal': 'true' }, box);
   if (tint) back.style.setProperty('--tint', tint);

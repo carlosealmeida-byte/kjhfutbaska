@@ -58,6 +58,7 @@ export async function packsView(deps) {
     try { const r = await api(`/api/${sport}/daily`, { method: 'POST', body: {} }); toast(`+${fmt(r.coins_earned)} moedas`); await session.refresh(); render(); } catch (e) { toast(e.message); }
   } }, 'Pegar moedas do dia');
   const grid = el('div', { class: 'pk-list' });
+  const mineBox = el('section', { class: 'pk-mine' });
   const historyBox = el('section', { class: 'pk-history' });
 
   function oddsTable(p) {
@@ -66,6 +67,27 @@ export async function packsView(deps) {
         el('div', { class: 'pk-slot-h' }, `${s.count} ${s.count === 1 ? 'carta' : 'cartas'}`, s.guarantee ? el('span', { class: 'pk-guar' }, `garantia: ${s.guarantee}`) : null),
         el('table', {}, el('tbody', {}, s.options.map((o) => el('tr', {}, el('td', {}, o.label), el('td', { class: 'num' }, `${String(o.percent).replace('.', ',')}%`), el('td', { class: 'muted small' }, `${o.cards} cartas no grupo`))))))),
       el('p', { class: 'muted small' }, p.duplicate_rule === 'allow' ? 'Pode repetir carta no mesmo pacote.' : 'Não repete carta no mesmo pacote. Pode vir carta que você já tem (marcada como repetida).'));
+  }
+
+  async function loadMine() {
+    const mine = await api(`/api/${sport}/user-packs`).catch(() => []);
+    mineBox.hidden = !mine.length;
+    mineBox.replaceChildren(el('h3', {}, 'Seus pacotes'), el('p', { class: 'muted small' }, 'Pacotes ganhos em desafios. Abrir é de graça.'),
+      el('div', { class: 'pk-list' }, mine.map((m) => el('article', { class: 'pk-item' },
+        packEl(el, m, sport, 'small'),
+        el('div', { class: 'pk-info' }, el('h3', {}, m.name),
+          el('p', { class: 'muted small' }, m.pick ? `${m.cards} opções, você escolhe ${m.pick}` : `${m.cards} ${m.cards === 1 ? 'carta' : 'cartas'}`),
+          el('div', { class: 'pk-buy' }, el('span', { class: 'pk-price' }, 'Grátis'),
+            el('button', { class: 'btn warn', 'data-user-pack': m.id, onclick: (e) => openMine(m, e.currentTarget) }, 'Abrir')))))));
+  }
+  async function openMine(m, btn) {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true;
+    try {
+      const res = await api(`/api/user-packs/${m.id}/open`, { method: 'POST', body: {} });
+      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, pick: m.pick }, res, false);
+    } catch (e) { toast(e.message); } finally { busy = false; render(); }
   }
 
   function render() {
@@ -81,6 +103,7 @@ export async function packsView(deps) {
           el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, onclick: (e) => open(p, e.currentTarget) }, coins() < p.price ? 'Sem moedas' : 'Abrir')),
         oddsTable(p)))));
     loadHistory();
+    loadMine();
   }
 
   async function loadHistory() {
@@ -100,6 +123,7 @@ export async function packsView(deps) {
     el('div', { class: 'pk-head' },
       el('div', {}, el('h2', {}, 'Loja de pacotes'), el('p', { class: 'muted small' }, 'Sorteio no servidor, chances abertas, moedas do jogo (sem dinheiro real).')),
       el('div', { class: 'pk-wallet' }, el('span', { class: 'pk-coins' }, coinIcon(el), coinsEl), dailyBtn)),
+    mineBox,
     grid,
     el('div', { class: 'pk-opts' }, el('label', {}, fastBox, ' Abertura rápida (vai direto para as cartas)'), el('label', {}, soundBox, ' Som')),
     historyBox));

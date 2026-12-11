@@ -108,6 +108,13 @@ Critérios:
 ### Fase 8 — Fatal e Desafios
 Fatal (comparação de atributos) para futebol e basquete (pontos, rebotes, assistências, roubos, tocos, 3PT). Desafios (SBC) com requisitos de clube/franquia, temporada, nacionalidade, limite de overall e atributos. Recompensas.
 
+Critérios:
+- [x] Fatal contra a IA nos dois esportes, com categorias dos atributos da carta (basquete: pontos, rebotes, assistências, roubos, tocos, 3PT como médias de atributos, identificadas assim), mão da IA escondida, semente reproduzível e prêmio com limite diário (testes).
+- [x] Desafios com requisitos de clube/franquia, liga/conferência, nação, temporada, overall (grupo, mínimo, máximo) e atributo; entrega atômica que tira as cartas e paga (testes).
+- [x] Cartas do Meu time, bloqueadas, de outra pessoa ou repetidas são recusadas (testes).
+- [x] Pacotes de recompensa guardados, abertos uma vez só e de graça (testes).
+- [ ] Desafios com prazo e grupos de desafios; requisito de química e de raridade (ver DEVELOPMENT_STATUS).
+
 ### Fase 9 — Multiplayer
 Servidor WebSocket: salas com código, participantes, limite, prontidão, início. Draft multiplayer com seed comum e ranking. Fatal multiplayer. Trocas (oferta, aceite, recusa, confirmação, histórico, transação atômica). Reconexão com `state_version`, tolerância a desconexão e persistência das partidas. Documentação LAN/internet.
 

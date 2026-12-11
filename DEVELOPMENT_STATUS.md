@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas) e 7 (Draft e time do basquete) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 8 (Fatal e Desafios).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete) e 8 (Fatal e Desafios) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 9 (multiplayer).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -129,6 +129,51 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Fase 8 — Fatal e Desafios, 11/12/2026
+Pedido: "vai seguindo as fases".
+- **Fatal** (abas Fatal no futebol e no basquete). São 7 cartas suas contra 7 da IA.
+  - Em cada rodada, um lado escolhe a carta e a categoria. O outro responde já sabendo a categoria. Quem escolhe alterna, e cada carta é usada uma vez. Maior valor vence a rodada.
+  - **Futebol:** Geral, Ritmo, Finalização, Passe, Drible, Defesa e Físico. Goleiros ficam de fora, porque os atributos deles são outros.
+  - **Basquete:** Geral, Pontos, Rebotes, Assistências, Roubos, Tocos e 3PT. Não há estatísticas de jogo no banco (`player_season_stats` está vazia), então esses valores são **médias de atributos da carta** e a tela diz isso. Por exemplo, Pontos é a média de arremesso curto, bandeja, média distância, três e lance livre. Nada é apresentado como estatística real.
+  - **Baralho da IA:** cartas reais do banco, sem repetir jogador, perto da média do seu baralho (Fácil −4, Médio igual, Difícil +4).
+  - **Estratégia da IA:** Fácil sorteia, Médio acerta metade das vezes e Difícil sempre joga a melhor opção.
+  - **Prêmio:** vitória, empate e derrota pagam moedas, com bônus por vencer as 7 rodadas. Só as 10 primeiras partidas do dia pagam.
+  - **Desistir** conta como derrota, sem moedas.
+  - Tudo é sorteado no servidor com a semente da partida, e a semente aparece no fim. A mão da IA nunca vai para o navegador antes de cada carta ser jogada.
+  - O estado fica na tabela nova `fatal_games` (migration 006); o resultado vai também para `matches` (`mode = 'fatal'`).
+- **Desafios (SBC)** (aba Desafios). São 10 por esporte, configurados em `server/catalog/modes.json` e copiados para a tabela `challenges`.
+  - **Requisitos:**
+    - número exato de cartas;
+    - overall do grupo (mesma conta do Meu time) e overall mínimo/máximo por carta;
+    - mínimo da mesma franquia/clube, da mesma conferência/liga e da mesma nação;
+    - número de clubes/franquias e de nações diferentes;
+    - cartas da temporada atual;
+    - atributo mínimo (ex.: 3 cartas com Arremesso de três 85+).
+  - A tela mostra cada requisito com o progresso (atual/meta) enquanto você escolhe as cartas.
+  - **Entrega atômica:** valida tudo, tira as cópias da coleção (a carta continua "descoberta"), grava a conclusão e paga, numa transação só. Se qualquer coisa falhar, nada muda.
+  - **São recusadas:** cartas de outra pessoa, repetidas, do mesmo jogador, bloqueadas ou escaladas no Meu time.
+  - Desafios únicos e repetíveis.
+- **Pacotes de recompensa (`user_packs`):**
+  - Os pacotes ganhos em desafios ficam em "Seus pacotes", no topo da loja.
+  - Abrir é grátis, uma vez só, com a mesma animação da loja.
+  - Rotas: `GET /api/:sport/user-packs` e `POST /api/user-packs/:id/open`.
+- **Conferido no navegador** com uma cópia do banco real, sem erros no console:
+  - Fatal: preparação, escolha de categoria, revelação, vez da IA e fim.
+  - Desafios: lista, seletor de cartas, requisitos ao vivo e entrega.
+  - Fatal de basquete pela API.
+
+## O que ficou de fora da Fase 8 (para revisar)
+- **Draft:** o pacote do campeão ainda abre na hora, como antes. Não passou para "Seus pacotes".
+- **Requisitos que não entraram nos Desafios:**
+  - **Química mínima:** o grupo entregue não tem formação.
+  - **Raridade:** as raridades variam por temporada.
+  - **Clube ou nação específicos:** os ids dependem da importação.
+- **Desafios:** sem prazo (`starts_at`/`ends_at` existem na tabela, mas não são usados) e sem "grupos" de desafios com prêmio final.
+- **Fatal:**
+  - Só contra a IA. Contra amigos fica para a Fase 9 (multiplayer).
+  - O baralho não é guardado entre partidas: a tela sugere as 7 melhores de novo.
+  - As lendas de futebol que são técnicos (problema já conhecido da lista de lendas) também podem cair no baralho da IA.
 
 ### Fase 7 — Draft e time do basquete, 11/12/2026
 Pedido: "vai seguindo as fases".
@@ -404,7 +449,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **118 testes, 118 passando** (Node 22). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **128 testes, 128 passando** (Node 22). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -464,8 +509,15 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 8)
-1. **Fatal:** comparação de atributos carta contra carta, no futebol e no basquete (pontos, rebotes, assistências, roubos, tocos, 3PT), contra a IA, com prêmio.
-2. **Desafios (SBC):** entregar cartas da coleção que cumprem requisitos (clube/franquia, liga/conferência, nação, overall mínimo, química, raridade) em troca de pacotes e moedas. As cartas entregues saem da coleção, numa transação.
-3. Pacotes de recompensa guardados (`user_packs`) para abrir depois.
-4. Pendências: curadoria da lista de lendas (técnicos famosos), 60 fps com GPU, lista de fotos aprovadas no repositório.
+## Próximas tarefas (Fase 9)
+1. **Servidor WebSocket:**
+   - salas com código, participantes, limite, prontidão e início;
+   - reconexão com `state_version`.
+2. **Draft multiplayer:** semente comum e ranking.
+3. **Fatal multiplayer:** contra amigos, com as mesmas regras do Fatal contra a IA.
+4. **Trocas entre amigos:** oferta, aceite, recusa e confirmação, numa transação atômica e com histórico.
+5. **Pendências:**
+   - curadoria da lista de lendas (técnicos famosos);
+   - 60 fps com GPU;
+   - lista de fotos aprovadas no repositório;
+   - pacote do campeão do Draft em "Seus pacotes".

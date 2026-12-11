@@ -1,0 +1,80 @@
+{
+  "_comment": "Fase 8: modos Fatal e Desafios. Fatal compara ATRIBUTOS DAS CARTAS (0–99), não estatísticas de jogo: as categorias do basquete (pontos, rebotes...) são médias de atributos da carta e aparecem assim na tela. Desafios: o jogador entrega cartas da coleção que cumprem os requisitos e recebe moedas e/ou pacotes (que ficam em 'Seus pacotes' para abrir quando quiser).",
+  "fatal": {
+    "deck_size": 7,
+    "exclude_positions": { "football": ["GOL"], "basketball": [] },
+    "categories": {
+      "football": [
+        { "key": "overall", "short": "GER", "name": "Geral" },
+        { "key": "pace", "short": "RIT", "name": "Ritmo", "from": ["pace"] },
+        { "key": "shooting", "short": "FIN", "name": "Finalização", "from": ["shooting"] },
+        { "key": "passing", "short": "PAS", "name": "Passe", "from": ["passing"] },
+        { "key": "dribbling", "short": "DRI", "name": "Drible", "from": ["dribbling"] },
+        { "key": "defending", "short": "DEF", "name": "Defesa", "from": ["defending"] },
+        { "key": "physical", "short": "FIS", "name": "Físico", "from": ["physical"] }
+      ],
+      "basketball": [
+        { "key": "overall", "short": "GER", "name": "Geral" },
+        { "key": "points", "short": "PTS", "name": "Pontos", "from": ["close_shot", "driving_layup", "mid_range", "three_point", "free_throw"] },
+        { "key": "rebounds", "short": "REB", "name": "Rebotes", "from": ["offensive_rebound", "defensive_rebound"] },
+        { "key": "assists", "short": "AST", "name": "Assistências", "from": ["pass_accuracy", "ball_handle"] },
+        { "key": "steals", "short": "ROU", "name": "Roubos", "from": ["steal"] },
+        { "key": "blocks", "short": "TOC", "name": "Tocos", "from": ["block"] },
+        { "key": "three", "short": "3PT", "name": "3PT", "from": ["three_point"] }
+      ]
+    },
+    "difficulties": [
+      { "id": "facil", "name": "Fácil", "delta": -4, "strategy": "random", "win": 200, "draw": 60, "loss": 20 },
+      { "id": "medio", "name": "Médio", "delta": 0, "strategy": "mixed", "win": 350, "draw": 120, "loss": 30 },
+      { "id": "dificil", "name": "Difícil", "delta": 4, "strategy": "greedy", "win": 600, "draw": 200, "loss": 40 }
+    ],
+    "perfect_bonus": 300,
+    "rewarded_per_day": 10
+  },
+  "challenges": {
+    "football": [
+      { "id": "fb_ch_primeiros", "category": "Iniciante", "name": "Primeiros passos", "description": "Entregue 3 cartas quaisquer.",
+        "requirements": { "cards": 3 }, "rewards": { "coins": 300 }, "repeatable": false },
+      { "id": "fb_ch_mesmo_clube", "category": "Iniciante", "name": "Parceiros de clube", "description": "Dois jogadores do mesmo clube.",
+        "requirements": { "cards": 3, "same_team_min": 2 }, "rewards": { "pack": "fb_prata" }, "repeatable": false },
+      { "id": "fb_ch_liga", "category": "Ligas", "name": "Liga unida", "description": "Cinco jogadores da mesma liga.",
+        "requirements": { "cards": 5, "same_league_min": 5 }, "rewards": { "coins": 1500, "pack": "fb_ouro" }, "repeatable": false },
+      { "id": "fb_ch_mundo", "category": "Nações", "name": "Volta ao mundo", "description": "Cinco nacionalidades diferentes.",
+        "requirements": { "cards": 5, "distinct_nations_min": 5 }, "rewards": { "pack": "fb_ouro" }, "repeatable": false },
+      { "id": "fb_ch_selecao", "category": "Nações", "name": "Convocação", "description": "Três da mesma nação e overall do grupo 75+.",
+        "requirements": { "cards": 5, "same_nation_min": 3, "min_rating": 75 }, "rewards": { "pack": "fb_ouro_premium" }, "repeatable": false },
+      { "id": "fb_ch_velocistas", "category": "Atributos", "name": "Velocistas", "description": "Três cartas com Ritmo 85 ou mais.",
+        "requirements": { "cards": 3, "attribute_min": { "key": "pace", "value": 85, "count": 3 } }, "rewards": { "pack": "fb_ouro_premium" }, "repeatable": false },
+      { "id": "fb_ch_temporada", "category": "Temporada", "name": "Temporada atual", "description": "Cinco cartas da temporada atual com overall do grupo 80+.",
+        "requirements": { "cards": 5, "current_season_min": 5, "min_rating": 80 }, "rewards": { "pack": "fb_jumbo" }, "repeatable": false },
+      { "id": "fb_ch_elite", "category": "Elite", "name": "Time de elite", "description": "Onze cartas com overall do grupo 85+.",
+        "requirements": { "cards": 11, "min_rating": 85 }, "rewards": { "pack": "fb_heroi" }, "repeatable": false },
+      { "id": "fb_ch_limite70", "category": "Repetíveis", "name": "Limite de 70", "description": "Cinco cartas de overall até 70.",
+        "requirements": { "cards": 5, "max_overall": 70 }, "rewards": { "coins": 600 }, "repeatable": true },
+      { "id": "fb_ch_reciclar", "category": "Repetíveis", "name": "Reciclagem", "description": "Cinco cartas de overall até 79, de pelo menos 3 clubes.",
+        "requirements": { "cards": 5, "max_overall": 79, "distinct_teams_min": 3 }, "rewards": { "coins": 900 }, "repeatable": true }
+    ],
+    "basketball": [
+      { "id": "bk_ch_primeiros", "category": "Iniciante", "name": "Primeiros passos", "description": "Entregue 3 cartas quaisquer.",
+        "requirements": { "cards": 3 }, "rewards": { "coins": 300 }, "repeatable": false },
+      { "id": "bk_ch_franquia", "category": "Iniciante", "name": "Dupla da franquia", "description": "Dois jogadores da mesma franquia.",
+        "requirements": { "cards": 3, "same_team_min": 2 }, "rewards": { "pack": "bk_esmeralda" }, "repeatable": false },
+      { "id": "bk_ch_conferencia", "category": "Conferências", "name": "Conferência unida", "description": "Cinco jogadores da mesma conferência.",
+        "requirements": { "cards": 5, "same_league_min": 5 }, "rewards": { "pack": "bk_safira" }, "repeatable": false },
+      { "id": "bk_ch_internacional", "category": "Nações", "name": "Liga global", "description": "Pelo menos três nacionalidades diferentes.",
+        "requirements": { "cards": 5, "distinct_nations_min": 3 }, "rewards": { "coins": 1200, "pack": "bk_safira" }, "repeatable": false },
+      { "id": "bk_ch_arremesso", "category": "Atributos", "name": "Chuva de três", "description": "Três cartas com Arremesso de três 85 ou mais.",
+        "requirements": { "cards": 3, "attribute_min": { "key": "three_point", "value": 85, "count": 3 } }, "rewards": { "pack": "bk_rubi" }, "repeatable": false },
+      { "id": "bk_ch_aro", "category": "Atributos", "name": "Protetores do aro", "description": "Duas cartas com Toco 80 ou mais.",
+        "requirements": { "cards": 2, "attribute_min": { "key": "block", "value": 80, "count": 2 } }, "rewards": { "pack": "bk_rubi" }, "repeatable": false },
+      { "id": "bk_ch_temporada", "category": "Temporada", "name": "Temporada atual", "description": "Cinco cartas da temporada atual com overall do grupo 85+.",
+        "requirements": { "cards": 5, "current_season_min": 5, "min_rating": 85 }, "rewards": { "pack": "bk_ametista" }, "repeatable": false },
+      { "id": "bk_ch_elite", "category": "Elite", "name": "Quinteto de elite", "description": "Cinco cartas com overall do grupo 90+.",
+        "requirements": { "cards": 5, "min_rating": 90 }, "rewards": { "pack": "bk_diamante" }, "repeatable": false },
+      { "id": "bk_ch_limite75", "category": "Repetíveis", "name": "Limite de 75", "description": "Cinco cartas de overall até 75.",
+        "requirements": { "cards": 5, "max_overall": 75 }, "rewards": { "coins": 700 }, "repeatable": true },
+      { "id": "bk_ch_reciclar", "category": "Repetíveis", "name": "Reciclagem", "description": "Cinco cartas de overall até 82, de pelo menos 3 franquias.",
+        "requirements": { "cards": 5, "max_overall": 82, "distinct_teams_min": 3 }, "rewards": { "coins": 900 }, "repeatable": true }
+    ]
+  }
+}

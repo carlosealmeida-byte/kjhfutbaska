@@ -23,6 +23,8 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
+import { fatalService } from './game/fatal.js';
+import { challengeService, syncChallenges } from './game/challenges.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -114,6 +116,9 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? sellValue({ overall: views[i].overall, kind: views[i].kind }) : 0 })) };
   };
   const squads = squadServices(db, repos, packs);
+  const fatal = fatalService(db, repos, squads);
+  syncChallenges(db);
+  const challenges = challengeService(db, repos, packs, squads);
   /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
   const withCards = (obj) => {
     if (!obj) return obj;
@@ -213,6 +218,26 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         }
       }
     }
+    // ---- Fatal (Fase 8): ações sobre uma partida existente
+    if (parts[1] === 'fatal' && parts[2]) {
+      const u = me();
+      const id = parts[2];
+      if (method === 'GET' && parts.length === 3) return { body: withCards(game(() => fatal.get(u.id, id))) };
+      if (method === 'POST' && parts[3] === 'play' && parts.length === 4) {
+        const b = await readJson(req);
+        const out = game(() => fatal.play(u.id, id, { card_id: String(b.card_id ?? ''), category: b.category == null ? null : String(b.category) }));
+        db.flush();
+        return { body: { game: withCards(out.game), coins: out.coins } };
+      }
+      if (method === 'POST' && parts[3] === 'abandon' && parts.length === 4) { const out = game(() => fatal.abandon(u.id, id)); db.flush(); return { body: withCards(out) }; }
+    }
+    // ---- Pacotes de recompensa guardados
+    if (parts[1] === 'user-packs' && parts[2] && parts[3] === 'open' && parts.length === 4 && method === 'POST') {
+      const u = me();
+      const out = game(() => packs.openOwned(u.id, parts[2]));
+      db.flush();
+      return { body: withViews(out) };
+    }
     if (parts[1] === 'matches' && parts[2] && parts.length === 3 && method === 'GET') {
       const u = me();
       return { body: withCards(game(() => squads.match.get(u.id, parts[2]))) };
@@ -238,6 +263,32 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
     }
 
+    if (sub0 === 'fatal' || sub0 === 'fatal/history') {
+      const u = me();
+      if (method === 'GET' && sub0 === 'fatal') {
+        return { body: { config: fatal.config(sport), rewarded_left: fatal.rewardedLeft(u.id, sport), current: withCards(fatal.current(u.id, sport)),
+          suggested: fatal.suggestDeck(u.id, sport) } };
+      }
+      if (method === 'GET' && sub0 === 'fatal/history') return { body: fatal.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 10, 1, 50) }) };
+      if (method === 'POST' && sub0 === 'fatal') {
+        const b = await readJson(req);
+        const out = game(() => fatal.start(u.id, sport, { difficulty: String(b.difficulty ?? ''), user_card_ids: Array.isArray(b.user_card_ids) ? b.user_card_ids : null }));
+        db.flush();
+        return { status: 201, body: withCards(out) };
+      }
+    }
+    if (parts[2] === 'challenges') {
+      const u = me();
+      if (method === 'GET' && parts.length === 3) return { body: challenges.list(u.id, sport) };
+      if (method === 'POST' && parts.length === 5 && ['check', 'submit'].includes(parts[4])) {
+        const b = await readJson(req);
+        if (parts[4] === 'check') return { body: game(() => challenges.check(u.id, sport, parts[3], b.user_card_ids)) };
+        const out = game(() => challenges.submit(u.id, sport, parts[3], b.user_card_ids));
+        db.flush();
+        return { body: out };
+      }
+    }
+    if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport) };
     const sub = parts.slice(2).join('/');
     if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
