@@ -299,3 +299,23 @@ test('composição em camadas: os 28 estilos do basquete têm especificação co
   // Cada estilo tem a própria composição de fundo: nenhuma arte é só a de outro estilo com outra cor.
   assert.equal(kinds.size, bk.length, 'há estilos repetindo a mesma arte');
 });
+
+test('prévia de pacotes: sorteio de demonstração respeita tamanho, garantia e não repete; efeito pelo nível', async () => {
+  const { demoDraw, effectLevel, PREVIEW_PACKS } = await import('../public/js/packs.js');
+  const pool = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, overall: 60 + (i % 40) }));
+  const ouro = PREVIEW_PACKS.find((p) => p.id === 'ouro');
+  for (let k = 0; k < 200; k++) {
+    const cards = demoDraw(pool, ouro);
+    assert.equal(cards.length, 5);
+    assert.equal(new Set(cards.map((c) => c.id)).size, 5, 'sem repetir no pacote');
+    assert.ok(cards.some((c) => c.overall >= 80), 'garantia 80+');
+  }
+  const lend = demoDraw(pool, PREVIEW_PACKS.find((p) => p.id === 'lendario'));
+  assert.ok(lend.length === 1 && lend[0].overall >= 90);
+  assert.equal(demoDraw([{ id: 'x', overall: 70 }], ouro).length, 1, 'pool pequeno não trava');
+  assert.equal(effectLevel({ overall: 70 }, { intensity: 1 }), 1);
+  assert.equal(effectLevel({ overall: 91 }, { intensity: 2 }), 4, 'ouro 91 ganha explosão');
+  assert.equal(effectLevel({ overall: 80 }, { intensity: 5 }), 5, 'tier alto manda');
+  const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/css/packs.css'), 'utf8');
+  for (const sel of ['[data-phase="anticipate"]', '[data-phase="burst"]', '[data-phase="reveal"]', '[data-phase="summary"]', 'prefers-reduced-motion']) assert.ok(css.includes(sel), sel);
+});

@@ -130,6 +130,20 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Prévia da abertura de pacotes (início da Fase 5), 11/12/2026
+Pedido: "tem que ter o open de packs igual do nba e do madfut, não precisa ter toda aquela animação de jogador aparecendo, mas tem que ter efeito dependendo da carta tirada" + "consegue fazer um preview do jogo?".
+- Aba **Pacotes (prévia)** no futebol e no basquete (`public/js/packs.js`, `public/css/packs.css`). Há 4 pacotes de prévia: Básico (3 cartas), Ouro (5, garantia 80+), Premium (10, garantia 85+) e Lendário (1 carta 90+). As chances aparecem na loja.
+- **Sequência:** pacote flutuando → toque → **antecipação** (luz da cor da melhor carta vaza, com tremor proporcional ao nível) → **ruptura** (o pacote se divide em 6 faixas) → **revelação da melhor carta** → toque → **grade** com todas (entram uma a uma; especiais primeiro).
+- **Sem walkout**, como pedido: não há etapas de nação, clube e jogador entrando. A carta aparece inteira.
+- **Efeito pela carta (nível 1–5):** é o maior entre a intensidade do perfil da raridade/tier (`reveal-profiles.json`) e o overall (86+ → 3, 90+ → 4).
+  - 1: entrada suave. 2: + partículas do perfil.
+  - 3: + onda de choque. 4: + raios girando e tremor de tela.
+  - 5 (ex.: GOAT): + segunda onda, fundo pulsando e partículas contínuas.
+  - Cor, partícula e duração vêm do perfil de cada raridade.
+- Controles: Pular/Ver todas, Esc pula, Espaço/Enter avança, "abertura rápida" (direto para a grade, salva no navegador). Respeita `prefers-reduced-motion`.
+- **É prévia:** o sorteio é de demonstração, no navegador, com cartas reais do banco, e **nada entra na coleção** (está escrito na loja e na grade). O sorteio de verdade, no servidor e com moedas/coleção, é o próximo passo da Fase 5.
+- Verificado no Playwright, nos dois esportes: 4 pacotes abertos, pular com Esc, sem erros no console. Vídeos e capturas em `artifacts/packs/` (fora do git). Novo teste: sorteio (tamanho, garantia, sem repetir, pool pequeno) e nível do efeito.
+
 ### Artes de carta importadas da pasta do usuário (uso local), 11/12/2026
 Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no basquete.
 - **Não consegui acessar o computador do usuário** a partir desta sessão (nenhuma pasta compartilhada disponível). Por isso fiz um **importador que o usuário roda no próprio PC**: `npm run import -- card-art basketball "<pasta>" --source "..." --edition "NBA 2K27" [--map mapa.csv] [--dry-run]`.
@@ -161,7 +175,7 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **O servidor guarda o banco em memória.** Fotos adotadas pela CLI com o servidor aberto só aparecem depois de reiniciá-lo.
 
 ## Em desenvolvimento
-- Composição em camadas aplicada aos 28 estilos do basquete. Próximo: curar fotos de jogo para mais jogadores e levar a direção ao futebol. Depois, a Fase 5.
+- **Fase 5 começou pela prévia da abertura de pacotes** (aba Pacotes, sorteio de demonstração). Próximo: sorteio no servidor (transação, seed, moedas, coleção), pacote de escolha (pick), "rever" e venda rápida. Em paralelo: curar fotos de jogo e levar a composição em camadas ao futebol.
 - **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
@@ -231,7 +245,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **88 testes, 88 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **89 testes, 89 passando** (inclui a prévia de pacotes) (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -294,6 +308,6 @@ Verificação manual (10/12/2026):
 ## Próximas tarefas (Fase 5)
 1. Pacotes configuráveis (9 de futebol, 11 de basquete), com probabilidades públicas e garantias; abertura atômica no servidor.
 2. Login simples na interface (perfis locais já existem no banco), moedas, venda rápida, duplicatas e histórico.
-3. Abertura cinematográfica conforme [PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md), usando os perfis da Fase 4; pick, pular, abertura rápida e rever.
+3. Abertura conforme [PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md), **sem walkout** (pedido de 11/12/2026). Apresentação, efeitos por nível, pular e abertura rápida **já existem na prévia**. Faltam: ligar ao sorteio do servidor, pick e rever.
 4. Coleção do usuário: filtros, faltantes e % por raridade.
 5. Testes: 10.000 aberturas dentro de ±2%, garantias em 100% das aberturas, atomicidade.
