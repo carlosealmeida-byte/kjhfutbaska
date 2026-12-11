@@ -2,7 +2,7 @@
 // detalhe da carta, importação/cadastro e revisão. Roteamento por hash, sem bundler.
 
 import { ProfileBook } from './profiles.js';
-import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG } from './card.js';
+import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt } from './card.js';
 import { ParticleField } from './fx.js';
 
 const SPORTS = { futebol: 'football', basquete: 'basketball' };
@@ -68,6 +68,16 @@ function frame(sport, tab) {
   const tabs = [['cartas', 'Cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
+  // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.
+  const artBox = document.getElementById('art-toggle') ?? top.appendChild(el('label', { id: 'art-toggle', class: 'art-toggle', hidden: true }));
+  api('/api/card-art').then((r) => {
+    const n = r.counts?.[sport] ?? 0;
+    artBox.hidden = !n;
+    if (!n) return;
+    const box = el('input', { type: 'checkbox', checked: importedArtOn() ? true : null, onchange: () => { setImportedArt(box.checked); route(); } });
+    artBox.title = `${n} artes de carta importadas da sua pasta (uso local, origem informada por você; não são dados oficiais).`;
+    artBox.replaceChildren(box, ` Artes importadas (${n})`);
+  }).catch(() => { artBox.hidden = true; });
   api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
 }
 
@@ -413,6 +423,11 @@ async function cardDetailView(id) {
 
   const info = el('div', {});
   const o = c.origin_info ?? {};
+  const artNote = c.art ? el('div', { class: 'panel' }, el('h3', {}, 'Arte importada (uso local)'),
+    el('p', { class: 'small' }, `Origem informada por você: ${c.art.source_label}${c.art.edition ? ` · ${c.art.edition}` : ''}${c.art.label ? ` · ${c.art.label}` : ''}. Arquivo: ${c.art.original_name}.`),
+    el('p', { class: 'small muted' }, 'A imagem não é dado oficial do KJH e não muda a carta: overall, atributos e raridade continuam os desta página'
+      + (c.art.ovr_hint != null && c.art.ovr_hint !== c.overall ? ` (a imagem mostra ${c.art.ovr_hint}, a carta é ${c.overall}).` : '.')
+      + (importedArtOn() ? '' : ' As artes importadas estão desligadas no topo da tela.'))) : null;
   info.append(el('h1', {}, c.player?.name ?? c.player_name),
     el('p', { class: 'muted' }, [c.rarity?.name, KIND_NAME[c.kind] ?? c.kind, c.version_label].filter(Boolean).join(' · ')),
     el('div', { class: 'panel origin-box', 'data-o': c.origin },
@@ -421,6 +436,7 @@ async function cardDetailView(id) {
       c.evidence?.url ? el('p', { class: 'small' }, 'Evidência: ', el('a', { href: c.evidence.url, target: '_blank', rel: 'noopener noreferrer' }, c.evidence.url)) : null,
       c.evidence?.note ? el('p', { class: 'small' }, `Nota: ${c.evidence.note}`) : null,
       !c.is_obtainable ? el('p', { class: 'small' }, c.superseded_by ? 'Versão substituída: fica na coleção de quem já tem, mas não sai mais em pacotes.' : 'Fora dos pacotes.') : null));
+  if (artNote) info.append(artNote);
 
   const facts = [c.position && `Posição: ${[c.position, ...(c.alt_positions ?? [])].join(' / ')}`, c.team && `Time: ${c.team.name}`, c.league && `Liga: ${c.league.name}`,
     c.nation && `Nação: ${c.nation.name}`, c.player?.birth_date && `Nascimento: ${c.player.birth_date}`, c.player?.height_cm && `Altura: ${c.player.height_cm} cm`,

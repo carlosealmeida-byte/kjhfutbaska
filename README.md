@@ -89,6 +89,21 @@ API pública: `/api/:sport/cards` (filtros `rarity`, `origin`, `kind`, `min`, `m
 
 As mesmas ações existem na API de administração (`/api/admin/...`), que só aceita conexões do próprio computador.
 
+### Artes de carta da sua pasta (uso local)
+Se você tem imagens de cartas salvas no seu computador (por exemplo, uma pasta com cartas do NBA 2K27), o app pode mostrá-las no lugar do desenho gerado. As imagens são **copiadas só para a pasta de dados** (`data/card-art/`, fora do git), **não vão para o repositório** e ficam marcadas como "Arte importada · uso local", com a origem que você informar. Elas **não mudam a carta**: overall, atributos e raridade continuam os do KJH.
+
+Teste primeiro (não copia nada, só mostra o que liga com quem):
+```bash
+npm run import -- card-art basketball "C:\Users\SEU_USUARIO\Downloads\2kdb-cartas\NBA 2K27" --source "2KDB (salvo por mim)" --edition "NBA 2K27" --dry-run
+```
+Depois importe de verdade (mesmo comando sem `--dry-run`), com o servidor **fechado** (o servidor guarda o banco em memória).
+
+- **Ligação pelo nome do arquivo** (e das subpastas): `LeBron James 99.png`, `stephen_curry_98_dark_matter.png`. Um número de 40 a 99 no nome é lido como o overall da imagem: se o jogador tiver mais de uma arte, aparece a de overall igual ao da carta; se não houver, a mais recente.
+- **Nada é chutado:** um arquivo sem nome de jogador conhecido, ou com dois jogadores possíveis, fica no relatório (`data/card-art-report-basketball.json`). Para ligar esses arquivos, crie um CSV `arquivo;jogador` (jogador = id ou nome completo) e rode de novo com `--map mapa.csv`.
+- Reimportar a mesma pasta não duplica nada (cada imagem é identificada pelo conteúdo).
+- Liga e desliga no topo da tela: **Artes importadas (N)**. Na aba Raridades e na Comparar visual continua o desenho gerado.
+- Para desfazer: `npm run import -- card-art-remove basketball`, ou `--id N` para remover uma só.
+
 ## Créditos dos dados
 - Jogadores, clubes, ligas e nações: [Wikidata](https://www.wikidata.org) (CC0).
 - Elencos atuais: Wikipédia em inglês (CC BY-SA 4.0). A página de origem fica gravada em cada jogador.

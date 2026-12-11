@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describeOrigin } from './import.js';
 import { cutoutPath } from '../images/cutout.js';
+import { artsOf, pickArt } from '../images/cardart.js';
 
 /** O recorte (fundo removido) existe ao lado da foto original? */
 export function hasCutout(imagesDir, localPath) {
@@ -28,7 +29,7 @@ export function teamAbbr(name) {
 
 /** Cria um montador com cache por requisição (listas de até 500 cartas). */
 export function cardViewer(repos, db, imagesDir = null) {
-  const cache = { team: new Map(), league: new Map(), nation: new Map(), rarity: new Map(), source: new Map(), image: new Map(), player: new Map() };
+  const cache = { team: new Map(), league: new Map(), nation: new Map(), rarity: new Map(), source: new Map(), image: new Map(), player: new Map(), art: new Map() };
   const memo = (kind, id, fn) => {
     if (id == null) return null;
     if (!cache[kind].has(id)) cache[kind].set(id, fn(id));
@@ -59,6 +60,13 @@ export function cardViewer(repos, db, imagesDir = null) {
       selected_by: img.selected_by ?? null, author: img.author, license: img.license, license_url: img.license_url,
       attribution: img.attribution, description_url: img.description_url };
   });
+  // Artes de carta importadas pelo usuário (uso local; ver server/images/cardart.js).
+  const arts = (playerId) => memo('art', playerId, () => (db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'card_art'") ? artsOf(db, playerId) : []));
+  const art = (c) => {
+    const a = pickArt(arts(c.player_id), c.overall);
+    return a && { id: a.id, url: `/api/card-art/${a.id}`, source_label: a.source_label, edition: a.edition, label: a.label, ovr_hint: a.ovr_hint,
+      original_name: a.original_name, width: a.width, height: a.height, imported_by_user: true };
+  };
   const player = (id) => memo('player', id, () => {
     const p = repos.players.get(id);
     return p && { id: p.id, name: p.display_name, full_name: p.full_name, birth_date: p.birth_date, height_cm: p.height_cm,
@@ -94,5 +102,6 @@ export function cardViewer(repos, db, imagesDir = null) {
     league: league(c.league_id),
     nation: nation(c.nation_id),
     image: image(c.player_id),
+    art: art(c),
   });
 }

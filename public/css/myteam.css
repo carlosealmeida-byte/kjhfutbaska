@@ -231,3 +231,11 @@
 /* tratamento genérico por estilo: variáveis vindas do campo `pro.photo` do perfil */
 .kcard.mt.pro[data-grade="custom"] .pro-photo img { filter: var(--pf, saturate(1.05) contrast(1.05)) drop-shadow(0 0 .05em var(--rim, #fff)) drop-shadow(0 0 .35em var(--glow, rgba(255,255,255,.35))); }
 .kcard.mt.pro[data-grade="custom"] .pro-photo::after { background: var(--tint, none); mix-blend-mode: var(--blend, soft-light); }
+
+/* Arte de carta importada pelo usuário (uso local): a imagem inteira, sem moldura gerada por cima. */
+.kcard.imported .k-face { clip-path: none; border-radius: 3.5%; background: radial-gradient(120% 90% at 50% 20%, #1b2230, #07090d); display: grid; place-items: center; overflow: hidden; }
+.kcard.imported .k-face > img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
+.kcard.imported .ia-tag { position: absolute; left: 50%; bottom: 2.5%; transform: translateX(-50%); white-space: nowrap; font-size: calc(var(--w) * .038);
+  padding: .15em .6em; border-radius: 999px; background: rgba(5, 8, 12, .72); color: #e6edf3; border: 1px solid rgba(255, 255, 255, .25); letter-spacing: .02em; pointer-events: auto; }
+.art-toggle { margin-left: auto; display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.art-toggle[hidden] { display: none; }

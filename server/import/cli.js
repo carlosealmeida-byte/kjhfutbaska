@@ -12,6 +12,8 @@
 //   npm run import -- photo-adopt <jogador> --file "X.jpg" [--crop x,y,w,h]   (troca a foto; a anterior fica no histórico;
 //        --crop isola o jogador em frações da foto, antes do recorte de fundo)
 //   npm run import -- photo-review <imagem> --ok|--reject
+//   npm run import -- card-art basketball "C:\pasta\NBA 2K27" --source "2KDB" --edition "NBA 2K27" [--map mapa.csv] [--test]
+//        (artes de carta de uma pasta SUA, só uso local; card-art-remove basketball [--id N] desfaz)
 //   npm run import -- seed-build football       gera seed/football.wikidata.json
 //   npm run import -- seed-apply                aplica o seed se o banco estiver vazio
 //   npm run import -- snapshot-apply arquivo.json[.gz]
@@ -80,6 +82,34 @@ async function main() {
           imageLimit: flags.limit ? Number(flags.limit) : Infinity,
         });
         print({ data: out.data.stats, images: out.images?.stats ?? 'não executado', snapshot: out.data.snapshot_file });
+        break;
+      }
+      case 'card-art': {
+        // npm run import -- card-art basketball "C:\\pasta\\NBA 2K27" --source "2KDB (salvo pelo usuário)" --edition "NBA 2K27" [--map mapa.csv] [--test]
+        // npm run import -- card-art-remove basketball [--id N]
+        const { importCardArt, readMap } = await import('../images/cardart.js');
+        const folder = pos[2];
+        if (!folder) throw new Error('Informe a pasta: card-art basketball "C:\\...\\NBA 2K27"');
+        const report = await importCardArt(db, {
+          sport: needSport(arg), dir: folder, artDir: path.join(dataDir, 'card-art'),
+          sourceLabel: typeof flags.source === 'string' ? flags.source : 'pasta do usuário (origem não informada)',
+          edition: typeof flags.edition === 'string' ? flags.edition : null, map: readMap(typeof flags.map === 'string' ? flags.map : null), dryRun: !!(flags.test || flags['dry-run']),
+        });
+        if (!(flags.test || flags['dry-run'])) db.flush();
+        const out = path.join(dataDir, `card-art-report-${arg}.json`);
+        fs.writeFileSync(out, JSON.stringify(report, null, 2));
+        const pend = report.itens.filter((x) => x.status === 'nao_ligado' || x.status === 'ambiguo');
+        print({ importadas: report.importadas, repetidas: report.repetidas, nao_ligadas: report.nao_ligadas, ambiguas: report.ambiguas, relatorio: out,
+          exemplos_sem_ligacao: pend.slice(0, 15).map((x) => `${x.arquivo}${x.candidatos ? ` → ${x.candidatos.join(' | ')}` : ''}`) });
+        if (flags.test || flags['dry-run']) console.log('Modo teste: nada foi copiado nem gravado. Rode de novo sem --dry-run para importar.');
+        if (pend.length) console.log('Para ligar os que faltaram: crie um CSV "arquivo;jogador" (jogador = id ou nome) e rode de novo com --map arquivo.csv');
+        break;
+      }
+      case 'card-art-remove': {
+        const { removeCardArt } = await import('../images/cardart.js');
+        const n = removeCardArt(db, { artDir: path.join(dataDir, 'card-art'), sport: needSport(arg), id: flags.id ? Number(flags.id) : null });
+        db.flush();
+        print({ removidas: n });
         break;
       }
       case 'images': {
@@ -210,7 +240,7 @@ async function main() {
         break;
       }
       default:
-        console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 30).map((l) => l.slice(3)).join('\n'));
+        console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).slice(0, 34).map((l) => l.slice(3)).join('\n'));
         process.exitCode = cmd ? 1 : 0;
     }
   } catch (err) {

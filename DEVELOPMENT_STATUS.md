@@ -130,6 +130,22 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Artes de carta importadas da pasta do usuário (uso local), 11/12/2026
+Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no basquete.
+- **Não consegui acessar o computador do usuário** a partir desta sessão (nenhuma pasta compartilhada disponível). Por isso fiz um **importador que o usuário roda no próprio PC**: `npm run import -- card-art basketball "<pasta>" --source "..." --edition "NBA 2K27" [--map mapa.csv] [--dry-run]`.
+- **Uso local apenas:** as imagens são copiadas para `data/card-art/<esporte>/` (ignorado pelo git), nunca para o repositório. Cada uma é marcada com a origem informada e o rótulo "Arte importada · uso local". **Não é tratada como dado oficial** e não muda overall, atributos ou raridade.
+- Nova tabela `card_art` (migration 005), módulo `server/images/cardart.js`, rotas `/api/card-art` (contagem) e `/api/card-art/:id` (arquivo, com proteção de caminho), campo `art` na carta.
+- **Ligação:** nome do arquivo e das subpastas, como palavras inteiras, o nome mais longo vence ("Seth Curry" não vira "Stephen Curry"). Aceita "LeBronJames", "lebron_james" e "LeBron James". Homônimos ficam como ambíguos e desconhecidos como não ligados, no relatório. Mapa CSV opcional. Repetidas são detectadas por SHA-256.
+- **Escolha da arte:** se o nome do arquivo tem um número de 40 a 99, ele é o overall sugerido. Vale a arte com overall igual ao da carta; senão, a mais recente.
+- **Tela:** a carta mostra a imagem inteira, sem moldura gerada. O detalhe explica a origem e avisa quando o overall da imagem difere do da carta. A chave "Artes importadas (N)" no topo só aparece se houver artes do esporte e fica salva no navegador. Raridades e Comparar visual continuam com o desenho gerado.
+- Verificado com imagens de teste geradas aqui (nomes de jogadores reais, conteúdo "imagem de teste"): 3 ligadas, 1 não ligada, chave liga e desliga, sem erros no console.
+
+## O que ficou de fora das artes importadas (para revisar)
+- **Não testei com os arquivos reais da pasta do usuário** (não tenho acesso a ela). Se os nomes dos arquivos não tiverem o nome do jogador (ex.: só um número), quase tudo cai em "não ligado" e o caminho é o mapa CSV. O `--dry-run` mostra isso antes de copiar.
+- **Só liga jogadores que existem no banco** (652 no basquete nesta base de desenvolvimento). Cartas de jogadores que não estão no banco ficam no relatório; não crio jogador a partir de imagem.
+- O rótulo da versão vem do nome do arquivo (ex.: "galaxy opal"); não há leitura do conteúdo da imagem.
+- Não há tela no app para importar (só linha de comando) nem para escolher manualmente qual arte usar quando há várias.
+
 ## O que ficou de fora da expansão do basquete (para revisar)
 - **Shawn Marion (Joias Escondidas) ficou sem foto aprovada:** nas fotos disponíveis, o logo do patrocinador ou outras pessoas ficam grudados no recorte. A carta dele mostra "imagem indisponível" até alguém escolher outra foto (`photo-candidates bkp_wikidata_Q311869`).
 - **Kareem Abdul-Jabbar** usa uma foto posada de uniforme (1980), não uma foto de jogo. **Westbrook** aparece entrando na quadra. Nos dois casos, as fotos de ação tinham outras pessoas coladas no corpo.
@@ -215,7 +231,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **84 testes, 84 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4) e curadoria de fotos (4: enquadramento, pontuação de candidatas, filtro de licença, adoção com histórico/auditoria/revisão). `npm run test:visual` → 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **88 testes, 88 passando** (Node 22). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.

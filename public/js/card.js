@@ -225,6 +225,36 @@ function buildMT(face, card, ctx, layout) {
   face.append(...parts);
 }
 
+// Artes de carta importadas pelo usuário de uma pasta do próprio computador (uso local).
+// Liga/desliga no topo da tela; a preferência fica neste navegador.
+const ART_KEY = 'kjh.cardArt';
+export function importedArtOn() { try { return localStorage.getItem(ART_KEY) !== 'off'; } catch { return true; } }
+export function setImportedArt(on) { try { localStorage.setItem(ART_KEY, on ? 'on' : 'off'); } catch { /* sem armazenamento */ } }
+
+function renderImportedArt(card, profile, size, still) {
+  const a = card.art;
+  const el = h('article', `kcard imported ${card.sport === 'football' ? 'fb' : 'bk'}`);
+  el.style.setProperty('--w', `${size}px`);
+  el.dataset.tpl = 'imported-art';
+  el.dataset.rarity = card.rarity?.id ?? '';
+  if (card.id) el.dataset.id = card.id;
+  if (still) el.classList.add('still');
+  const img = new Image();
+  img.src = a.url;
+  img.alt = `${card.player?.name ?? card.player_name ?? ''} — arte importada`;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.draggable = false;
+  const tag = h('div', 'ia-tag', 'Arte importada · uso local');
+  tag.title = [`Origem informada: ${a.source_label}`, a.edition && `Edição: ${a.edition}`, a.label && `Versão no arquivo: ${a.label}`, `Arquivo: ${a.original_name}`,
+    'Imagem trazida pelo usuário; não é dado oficial deste app. O overall e os atributos são os da carta KJH'
+    + (a.ovr_hint != null && card.overall != null && a.ovr_hint !== card.overall ? ` (${card.overall}; a imagem mostra ${a.ovr_hint}).` : '.')].filter(Boolean).join('\n');
+  const face = h('div', 'k-face');
+  face.append(img, tag, h('div', 'k-shine'));
+  el.append(face);
+  return el;
+}
+
 /**
  * Desenha uma carta.
  * @param {object} card  formato de server/cards/view.js (ou amostra com specimen=true)
@@ -233,6 +263,8 @@ function buildMT(face, card, ctx, layout) {
  */
 export function renderCard(card, profile, { size = 220, enter = false, template = null, still = false } = {}) {
   const sport = card.sport;
+  // Arte importada só na carta de verdade: amostras de estilo e escolha explícita de template mostram o desenho gerado.
+  if (card.art?.url && !template && !card.styleSample && !card.specimen && importedArtOn()) return renderImportedArt(card, profile, size, still);
   const tpl = templateFor(sport, profile, template);
   const el = h('article', `kcard ${sport === 'football' ? 'fb' : 'bk'}`);
   el.style.setProperty('--w', `${size}px`);

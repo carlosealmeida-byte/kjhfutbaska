@@ -99,7 +99,7 @@ const intParam = (v, def, min, max) => {
  * Cria o servidor HTTP.
  * @param {{db: object, repos: object, sync?: SyncService, imagesDir?: string}} ctx
  */
-export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null }) {
+export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null, artDir = sync?.imagesDir ? path.join(path.dirname(sync.imagesDir), 'card-art') : null }) {
   async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost');
     const parts = url.pathname.split('/').filter(Boolean);
@@ -310,6 +310,24 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         'X-Image-License': encodeURIComponent(img.license ?? ''),
         'X-Image-Author': encodeURIComponent(img.author ?? ''),
         ...(parts[3] === 'cut' ? { 'X-Image-Modified': 'background-removed' } : {}),
+      });
+      return fs.createReadStream(abs).pipe(res);
+    }
+    if (url.pathname === '/api/card-art') {
+      const rows = db.all('SELECT sport, COUNT(*) AS n, COUNT(DISTINCT player_id) AS players FROM card_art GROUP BY sport');
+      return send(res, 200, { counts: Object.fromEntries(rows.map((r) => [r.sport, r.n])), players: Object.fromEntries(rows.map((r) => [r.sport, r.players])),
+        note: 'Artes importadas pelo usuário de uma pasta local; uso local, não são dados oficiais.' });
+    }
+    if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
+      // Arte de carta importada pelo usuário (uso local): servida só desta pasta de dados.
+      const a = db.get('SELECT * FROM card_art WHERE id = ?', [Number(parts[2])]);
+      if (!a || !artDir) throw new HttpError(404, 'Arte não encontrada');
+      const abs = path.resolve(artDir, a.local_path);
+      if (!abs.startsWith(path.resolve(artDir) + path.sep) || !fs.existsSync(abs)) throw new HttpError(404, 'Arte não encontrada');
+      res.writeHead(200, {
+        'Content-Type': IMAGE_TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream',
+        'Cache-Control': 'private, max-age=86400',
+        'X-Art-Source': encodeURIComponent(a.source_label ?? ''),
       });
       return fs.createReadStream(abs).pipe(res);
     }
