@@ -112,7 +112,7 @@ function frame(sport, tab) {
   document.getElementById('sport-switch').replaceChildren(
     ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
   );
-  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ...(sport === 'football' ? [['time', 'Meu time'], ['draft', 'Draft']] : []), ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
   // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.

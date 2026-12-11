@@ -114,7 +114,7 @@ test('partida: reserva melhor entra no lugar do titular mais fraco da mesma posi
 
 /** Monta o draft inteiro pegando sempre a primeira opção. */
 function buildDraft(sq, uid, { bench = true } = {}) {
-  let d = sq.draft.start(uid, { seed: 'draft-teste' });
+  let d = sq.draft.start(uid, 'football', { seed: 'draft-teste' });
   d = sq.draft.chooseFormation(uid, d.id, d.formation_options[0].id);
   d = sq.draft.chooseCaptain(uid, d.id, d.captain_options[0]);
   const keys = [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...(bench ? d.bench.map((_, i) => `b${i}`) : [])];
@@ -128,10 +128,10 @@ function buildDraft(sq, uid, { bench = true } = {}) {
 test('draft: entrada, formação, capitão, opções gravadas, escolhas válidas e time sem jogador repetido', async () => {
   const { sq, user, repos } = await fbWorld();
   const cfg = squadCatalog().draft;
-  let d = sq.draft.start(user.id, { seed: 's1' });
+  let d = sq.draft.start(user.id, 'football', { seed: 's1' });
   assert.equal(d.coins, 20000 - cfg.entry_cost);
   assert.equal(d.formation_options.length, cfg.formation_choices);
-  assert.throws(() => sq.draft.start(user.id), /em andamento/);
+  assert.throws(() => sq.draft.start(user.id, 'football'), /em andamento/);
   assert.throws(() => sq.draft.chooseFormation(user.id, d.id, 'nao-existe'), /opções/);
   d = sq.draft.chooseFormation(user.id, d.id, d.formation_options[0].id);
   assert.equal(d.captain_options.length, cfg.captain_choices);
@@ -147,7 +147,8 @@ test('draft: entrada, formação, capitão, opções gravadas, escolhas válidas
   assert.deepEqual(a.options[key], b.options[key], 'reabrir a posição não sorteia de novo');
   assert.equal(a.options[key].length, cfg.pick_choices);
   for (const id of a.options[key]) assert.ok(fitsSlot(sq.load(id), f.slots[empty][0]), 'opção compatível com a posição');
-  assert.throws(() => sq.draft.pick(user.id, d.id, key, d.captain_options[1]), /opções/);
+  const outside = d.captain_options.find((id) => !a.options[key].includes(id));
+  assert.throws(() => sq.draft.pick(user.id, d.id, key, outside), /opções/);
   assert.throws(() => sq.draft.finish(user.id, d.id), /11 titulares/);
   assert.equal(repos.users.stats(user.id, 'football').drafts_started, 1);
 });
@@ -181,10 +182,10 @@ test('draft: joga até perder ou ser campeão, paga recompensa uma vez e encerra
   if (wins === cfg.rounds.length) assert.ok(d.rewards.pack?.opening_id, 'campeão ganha pacote');
   else assert.equal(d.rounds.at(-1).won, false, 'só termina antes da final se perder');
   assert.throws(() => sq.draft.play(user.id, d.id), /fase de jogos/);
-  assert.equal(sq.draft.current(user.id), null);
-  assert.equal(sq.draft.history(user.id).length, 1);
+  assert.equal(sq.draft.current(user.id, 'football'), null);
+  assert.equal(sq.draft.history(user.id, 'football').length, 1);
   // As cartas do draft não entram na coleção.
-  assert.equal(sq.squad.auto(user.id, '4-3-3').summary.filled, 0);
+  assert.equal(sq.squad.auto(user.id, 'football', '4-3-3').summary.filled, 0);
 });
 
 test('draft: mesma semente no mesmo banco dá as mesmas opções e os mesmos jogos', async () => {
@@ -200,12 +201,12 @@ test('draft: mesma semente no mesmo banco dá as mesmas opções e os mesmos jog
 
 test('draft: abandonar na montagem não devolve a entrada; sem moedas não começa', async () => {
   const { sq, user, repos } = await fbWorld();
-  const d = sq.draft.start(user.id);
+  const d = sq.draft.start(user.id, 'football');
   const out = sq.draft.abandon(user.id, d.id);
   assert.equal(out.status, 'abandoned');
   assert.equal(repos.users.progress(user.id, 'football').coins, 20000 - squadCatalog().draft.entry_cost);
   repos.users.addCoins(user.id, 'football', -repos.users.progress(user.id, 'football').coins);
-  assert.throws(() => sq.draft.start(user.id), /insuficientes/);
+  assert.throws(() => sq.draft.start(user.id, 'football'), /insuficientes/);
 });
 
 test('squad builder: só cartas da coleção, sem jogador repetido; preencher automático; amistoso com limite diário', async () => {
@@ -214,11 +215,11 @@ test('squad builder: só cartas da coleção, sem jogador repetido; preencher au
   const ucs = cards.slice(0, 60).map((id) => repos.collection.grant(user.id, id, { via: 'admin' }).id);
   const other = repos.users.create({ username: 'outro', pin: '1234' });
   const foreign = repos.collection.grant(other.id, cards[0], { via: 'admin' }).id;
-  assert.throws(() => sq.squad.save(user.id, { formation: '4-3-3', slots: [foreign, ...Array(10).fill(null)] }), /coleção/);
+  assert.throws(() => sq.squad.save(user.id, 'football', { formation: '4-3-3', slots: [foreign, ...Array(10).fill(null)] }), /coleção/);
   const dupCopy = repos.collection.grant(user.id, cards[0], { via: 'admin' }).id;
-  assert.throws(() => sq.squad.save(user.id, { formation: '4-3-3', slots: [ucs[0], dupCopy, ...Array(9).fill(null)] }), /duas vezes/);
-  assert.throws(() => sq.squad.save(user.id, { formation: 'x', slots: Array(11).fill(null) }), /Formação/);
-  const auto = sq.squad.auto(user.id, '4-3-3');
+  assert.throws(() => sq.squad.save(user.id, 'football', { formation: '4-3-3', slots: [ucs[0], dupCopy, ...Array(9).fill(null)] }), /duas vezes/);
+  assert.throws(() => sq.squad.save(user.id, 'football', { formation: 'x', slots: Array(11).fill(null) }), /Formação/);
+  const auto = sq.squad.auto(user.id, 'football', '4-3-3');
   assert.equal(auto.summary.filled, 11);
   assert.ok(auto.summary.in_position.every(Boolean), 'preenchimento automático respeita as posições');
   assert.ok(auto.bench.filter(Boolean).length > 0);
@@ -226,19 +227,19 @@ test('squad builder: só cartas da coleção, sem jogador repetido; preencher au
   auto.slots.forEach((u, i) => assert.ok(fitsSlot(sq.load(auto.card_of[u]), f.slots[i][0])));
   // Carta vendida sai do time.
   db.run('DELETE FROM user_cards WHERE id = ?', [auto.slots[0]]);
-  assert.equal(sq.squad.get(user.id).summary.filled, 10);
-  assert.throws(() => sq.squad.friendly(user.id, 'facil'), /11 titulares/);
-  sq.squad.auto(user.id, '4-3-3');
-  assert.throws(() => sq.squad.friendly(user.id, 'nada'), /Dificuldade/);
+  assert.equal(sq.squad.get(user.id, 'football').summary.filled, 10);
+  assert.throws(() => sq.squad.friendly(user.id, 'football', 'facil'), /11 titulares/);
+  sq.squad.auto(user.id, 'football', '4-3-3');
+  assert.throws(() => sq.squad.friendly(user.id, 'football', 'nada'), /Dificuldade/);
   const cfg = squadCatalog().friendly;
   let paid = 0;
   for (let i = 0; i < cfg.rewarded_per_day + 2; i++) {
-    const r = sq.squad.friendly(user.id, 'facil', { seed: `f${i}` });
+    const r = sq.squad.friendly(user.id, 'football', 'facil', { seed: `f${i}` });
     if (r.match.reward.coins > 0) paid++;
     if (i >= cfg.rewarded_per_day) assert.equal(r.match.reward.coins, 0, 'depois do limite, sem moedas');
   }
   assert.equal(paid, cfg.rewarded_per_day);
-  assert.equal(sq.squad.get(user.id).friendly.rewarded_left, 0);
+  assert.equal(sq.squad.get(user.id, 'football').friendly.rewarded_left, 0);
 });
 
 test('HTTP: draft e time pelo servidor; basquete ainda não tem draft; partida de outro jogador é negada', async () => {
@@ -254,7 +255,7 @@ test('HTTP: draft e time pelo servidor; basquete ainda não tem draft; partida d
     const t1 = (await call('POST', '/profiles', { username: 'ana', pin: '1234' })).body.token;
     const t2 = (await call('POST', '/profiles', { username: 'bia', pin: '1234' })).body.token;
     assert.equal((await call('GET', '/football/draft')).status, 401);
-    assert.equal((await call('GET', '/basketball/draft', null, t1)).status, 501);
+    
     const g = await call('GET', '/football/draft', null, t1);
     assert.equal(g.body.current, null);
     assert.equal(g.body.config.rounds.length, 4);

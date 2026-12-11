@@ -1,0 +1,167 @@
+// Fase 7: Draft e time do basquete. Jogadores daqui são de demonstração (fonte 'demo').
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { memoryDb, demoPlayer, demoCard, basketballAttrs } from './helpers.js';
+import { squadCatalog, formationById, chemistry, balance, simulateMatch, fitsSlot } from '../server/squad/basketball.js';
+import { squadServices } from '../server/squad/service.js';
+import { packService, syncPackDefinitions, rngFrom } from '../server/packs/engine.js';
+import { createServer } from '../server/index.js';
+
+const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
+const TIER = (o) => (o >= 96 ? 'bk_t11_magma' : o >= 90 ? 'bk_t05_ametista' : o >= 85 ? 'bk_t03_safira' : o >= 81 ? 'bk_t02_esmeralda' : 'bk_t01_ouro');
+
+async function bkWorld() {
+  const ctx = await memoryDb();
+  let n = 0;
+  for (const pos of POS) {
+    for (let i = 0; i < 16; i++) {
+      const ovr = 64 + i * 2;
+      const p = demoPlayer(ctx.repos, 'basketball', ++n, { primary_position: pos });
+      demoCard(ctx.repos, 'basketball', p, { overall: ovr, position: pos, rarity_id: TIER(ovr), attributes: basketballAttrs(ovr) });
+    }
+  }
+  syncPackDefinitions(ctx.db);
+  const packs = packService(ctx.db, ctx.repos);
+  const user = ctx.repos.users.create({ username: 'treinador', pin: '1234', startingCoins: 20000 });
+  return { ...ctx, packs, sq: squadServices(ctx.db, ctx.repos, packs), user };
+}
+
+const fake = (pos, extra = {}) => ({ id: `${pos}-${Math.random()}`, player_name: pos, overall: 80, position: pos, alt_positions: [], attributes: {},
+  team_id: 'lal', conference: 'Oeste', nation_id: 'usa', rarity_id: 'bk_t01_ouro', ...extra });
+
+test('basquete: quinteto com 5 posições, posições compatíveis e química até 15', () => {
+  const c = squadCatalog();
+  assert.equal(c.formations.length, 1);
+  const f = formationById('quinteto');
+  assert.deepEqual(f.slots.map(([p]) => p), POS);
+  assert.ok(fitsSlot(fake('SG'), 'PG'));
+  assert.ok(fitsSlot(fake('PF'), 'C'));
+  assert.ok(!fitsSlot(fake('PG'), 'C'));
+  assert.ok(fitsSlot(fake('SF', { alt_positions: ['PF'] }), 'PF'));
+  const all = POS.map((p) => fake(p));
+  assert.equal(chemistry(f, all).total, 15);
+  const loose = POS.map((p, i) => fake(p, { team_id: `t${i}`, conference: i % 2 ? 'Leste' : 'Oeste', nation_id: `n${i}` }));
+  // 3 do Oeste → nível 1 da conferência para os 3; os 2 do Leste não ganham nada.
+  const ch = chemistry(f, loose);
+  assert.deepEqual(ch.per, [1, 0, 1, 0, 1]);
+  const wrong = [...all];
+  wrong[4] = fake('PG');
+  assert.equal(chemistry(f, wrong).per[4], 0);
+});
+
+test('basquete: equilíbrio perímetro/garrafão/defesa vem dos atributos', () => {
+  const shooters = POS.map((p) => fake(p, { attributes: { three_point: 95, mid_range: 90, ball_handle: 90, speed_with_ball: 90, close_shot: 50, driving_layup: 50, driving_dunk: 40, standing_dunk: 40, post_control: 40, offensive_rebound: 40 } }));
+  const bigs = POS.map((p) => fake(p, { attributes: { three_point: 40, mid_range: 50, ball_handle: 45, speed_with_ball: 45, close_shot: 92, driving_layup: 85, driving_dunk: 90, standing_dunk: 95, post_control: 90, offensive_rebound: 90 } }));
+  const a = balance(shooters), b = balance(bigs);
+  assert.ok(a.perimeter > b.perimeter);
+  assert.ok(b.paint > a.paint);
+});
+
+function side(ovr, name, bench = 0) {
+  return { name, formation: 'quinteto', players: POS.map((p, i) => ({ card: { ...fake(p), id: `${name}${i}`, player_name: `${name}${p}`, overall: ovr, attributes: basketballAttrs(ovr) }, pos: p, chem: 3 })),
+    bench: Array.from({ length: bench }, (_, i) => ({ ...fake(POS[i]), id: `${name}b${i}`, player_name: `${name}B${i}`, overall: ovr + 5, attributes: basketballAttrs(ovr + 5) })) };
+}
+
+test('basquete: jogo reproduzível, sem empate, placar = soma do box score, mais forte vence bem mais', () => {
+  const a = simulateMatch({ home: side(85, 'A'), away: side(80, 'B'), rng: rngFrom('x') });
+  assert.deepEqual(a, simulateMatch({ home: side(85, 'A'), away: side(80, 'B'), rng: rngFrom('x') }));
+  let strong = 0, total = 0, ots = 0;
+  for (let i = 0; i < 300; i++) {
+    const m = simulateMatch({ home: side(90, 'A'), away: side(78, 'B'), rng: rngFrom(`s${i}`) });
+    assert.notEqual(m.score.home, m.score.away);
+    for (const t of ['home', 'away']) assert.equal(Object.values(m.box[t]).reduce((s, b) => s + b.pts, 0), m.score[t]);
+    assert.equal(m.quarters.reduce((s, q) => s + q.home, 0), m.score.home);
+    if (m.winner === 'home') strong++;
+    total += m.score.home + m.score.away;
+    if (m.overtime) ots++;
+  }
+  assert.ok(strong > 250, `forte venceu ${strong}/300`);
+  assert.ok(total / 300 > 170 && total / 300 < 260, `média de pontos ${total / 300}`);
+  let h = 0, ot = 0;
+  for (let i = 0; i < 300; i++) {
+    const m = simulateMatch({ home: side(84, 'A'), away: side(84, 'B'), rng: rngFrom(`e${i}`) });
+    if (m.winner === 'home') h++;
+    if (m.overtime) ot++;
+  }
+  assert.ok(h > 110 && h < 190, `iguais: mandante ${h}/300`);
+  assert.ok(ot > 0, 'prorrogação acontece entre times iguais');
+});
+
+test('basquete: reservas jogam minutos e o total de minutos é 5 × duração', () => {
+  const m = simulateMatch({ home: side(80, 'A', 3), away: side(80, 'B'), rng: rngFrom('banco') });
+  const mins = Object.entries(m.box.home);
+  const bench = mins.filter(([id]) => id.includes('b'));
+  assert.ok(bench.some(([, b]) => b.min > 5), 'reserva entrou em quadra');
+  const total = mins.reduce((s, [, b]) => s + b.min, 0);
+  const expect = (48 + 5 * m.overtime) * 5;
+  assert.ok(Math.abs(total - expect) <= 5, `minutos ${total} ≈ ${expect}`);
+});
+
+test('basquete: draft vai direto ao capitão, 5 titulares + 5 reservas, joga até o fim e paga uma vez', async () => {
+  const { sq, user, repos } = await bkWorld();
+  const cfg = squadCatalog().draft;
+  let d = sq.draft.start(user.id, 'basketball', { seed: 'bk1' });
+  assert.equal(d.sport, 'basketball');
+  assert.equal(d.step, 'captain');
+  assert.equal(d.formation.id, 'quinteto');
+  assert.equal(d.coins, 20000 - cfg.entry_cost);
+  for (const id of d.captain_options) assert.ok(sq.load(id).overall >= cfg.captain_min_overall);
+  d = sq.draft.chooseCaptain(user.id, d.id, d.captain_options[0]);
+  for (const k of [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...d.bench.map((_, i) => `b${i}`)]) {
+    d = sq.draft.slotOptions(user.id, d.id, k);
+    if (k[0] === 's') for (const id of d.options[k]) assert.ok(fitsSlot(sq.load(id), d.formation.slots[Number(k.slice(1))].pos));
+    d = sq.draft.pick(user.id, d.id, k, d.options[k][0]);
+  }
+  assert.equal(d.summary.filled, 5);
+  assert.equal(d.summary.chem_max, 15);
+  assert.ok(d.summary.balance.perimeter > 0);
+  d = sq.draft.finish(user.id, d.id);
+  const coins0 = repos.users.progress(user.id, 'basketball').coins;
+  let r;
+  while (d.status === 'playing') { r = sq.draft.play(user.id, d.id); d = r.draft; assert.ok(r.match.box); }
+  const wins = d.rounds.filter((x) => x.won).length;
+  assert.equal(repos.users.progress(user.id, 'basketball').coins, coins0 + cfg.rewards_by_wins[wins]);
+  // O futebol não foi tocado.
+  assert.equal(repos.users.progress(user.id, 'football').coins, 20000);
+  assert.equal(sq.draft.current(user.id, 'basketball'), null);
+});
+
+test('basquete: meu time com a coleção e amistoso', async () => {
+  const { sq, user, repos, db } = await bkWorld();
+  for (const r of db.all("SELECT id FROM cards WHERE sport = 'basketball' ORDER BY overall DESC LIMIT 30")) repos.collection.grant(user.id, r.id, { via: 'admin' });
+  const t = sq.squad.auto(user.id, 'basketball', 'quinteto');
+  assert.equal(t.summary.filled, 5);
+  assert.ok(t.summary.in_position.every(Boolean));
+  assert.equal(t.bench.filter(Boolean).length, 5);
+  assert.throws(() => sq.squad.save(user.id, 'basketball', { formation: 'quinteto', slots: t.slots.slice(0, 4) }), /5 posições/);
+  const r = sq.squad.friendly(user.id, 'basketball', 'medio', { seed: 'am1' });
+  assert.equal(r.match.sport, 'basketball');
+  assert.ok(r.match.reward.coins > 0);
+  assert.ok(r.match.away.bench.length > 0, 'a IA também tem reservas');
+});
+
+test('HTTP: draft e time do basquete pelo servidor', async () => {
+  const ctx = await bkWorld();
+  const server = createServer({ db: ctx.db, repos: ctx.repos });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  try {
+    const call = async (method, url, body, token) => {
+      const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, body: await res.json() };
+    };
+    const t = (await call('POST', '/profiles', { username: 'cris', pin: '1234' })).body.token;
+    const g = await call('GET', '/basketball/draft', null, t);
+    assert.equal(g.status, 200);
+    assert.equal(g.body.config.rounds[3].name, 'Finais');
+    assert.ok(g.body.config.champion_pack_name);
+    const d = await call('POST', '/basketball/draft', {}, t);
+    assert.equal(d.status, 201);
+    assert.equal(d.body.step, 'captain');
+    assert.ok(d.body.cards[d.body.captain_options[0]].player_name);
+    const sq = await call('GET', '/basketball/squad', null, t);
+    assert.equal(sq.body.formation.id, 'quinteto');
+    assert.equal(sq.body.slots.length, 5);
+    assert.equal((await call('GET', '/football/draft', null, t)).body.current, null, 'draft de basquete não aparece no futebol');
+  } finally { server.close(); }
+});

@@ -9,10 +9,16 @@ import { loginPanel } from './packs.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
-  MD: 'Meia-direita', ME: 'Meia-esquerda', PD: 'Ponta-direita', PE: 'Ponta-esquerda', SA: 'Segundo atacante', ATA: 'Centroavante' };
+  MD: 'Meia-direita', ME: 'Meia-esquerda', PD: 'Ponta-direita', PE: 'Ponta-esquerda', SA: 'Segundo atacante', ATA: 'Centroavante',
+  PG: 'Armador', SG: 'Ala-armador', SF: 'Ala', PF: 'Ala-pivô', C: 'Pivô' };
 /** replaceChildren sem nulos (el() já ignora nulos nos filhos, replaceChildren não). */
 const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
-const surname = (n = '') => { const p = n.trim().split(/\s+/); return p.length > 1 && p.at(-1).length > 2 ? p.at(-1) : n; };
+const SUFFIX = /^(jr\.?|sr\.?|ii|iii|iv|v)$/i;
+const surname = (n = '') => {
+  const p = n.trim().split(/\s+/);
+  while (p.length > 1 && SUFFIX.test(p.at(-1))) p.pop(); // "Gary Trent Jr." → "Trent"
+  return p.length > 1 && p.at(-1).length > 2 ? p.at(-1) : p.join(' ');
+};
 
 // ------------------------------------------------------------------ peças visuais
 /** Carta compacta para o campo: cores da raridade, foto, overall, posição, nome e química. */
@@ -34,9 +40,12 @@ function chip(el, profiles, card, { chem = null, inPos = true, captain = false, 
   return box;
 }
 
-/** Campo com as 11 posições. slots[i] = id da carta (ou null). */
+/** Campo (futebol, 11 posições) ou meia quadra (basquete, quinteto). slots[i] = id da carta (ou null). */
 function pitch(el, profiles, { formation, slots, cards, chemPer = [], inPos = [], captain = null, selected = null, onSlot }) {
-  const field = el('div', { class: 'sq-pitch' }, el('div', { class: 'sq-lines', 'aria-hidden': 'true' }, el('i', { class: 'mid' }), el('i', { class: 'circle' }), el('i', { class: 'box top' }), el('i', { class: 'box bot' })));
+  const court = formation.slots.length === 5;
+  const field = court
+    ? el('div', { class: 'sq-pitch sq-court' }, el('div', { class: 'sq-lines', 'aria-hidden': 'true' }, el('i', { class: 'paint' }), el('i', { class: 'ft' }), el('i', { class: 'arc' }), el('i', { class: 'rim' }), el('i', { class: 'half' })))
+    : el('div', { class: 'sq-pitch' }, el('div', { class: 'sq-lines', 'aria-hidden': 'true' }, el('i', { class: 'mid' }), el('i', { class: 'circle' }), el('i', { class: 'box top' }), el('i', { class: 'box bot' })));
   formation.slots.forEach((s, i) => {
     const id = slots[i];
     const card = id ? cards[id] : null;
@@ -61,12 +70,20 @@ function benchRow(el, profiles, { bench, cards, selected = null, onSlot, label =
 }
 
 function statBar(el, s, extra = []) {
-  const chemCls = s.chemistry >= 28 ? 'hi' : s.chemistry >= 18 ? 'mid' : 'lo';
+  const max = s.chem_max ?? 33;
+  const chemCls = s.chemistry >= max * 0.85 ? 'hi' : s.chemistry >= max * 0.55 ? 'mid' : 'lo';
   return el('div', { class: 'sq-stats' },
     el('div', { class: 'sq-stat' }, el('small', {}, 'Overall'), el('b', {}, s.rating || '—')),
-    el('div', { class: `sq-stat chem ${chemCls}` }, el('small', {}, 'Química'), el('b', {}, `${s.chemistry}`, el('span', {}, '/33')),
-      el('div', { class: 'sq-meter' }, el('i', { style: `width:${Math.round((s.chemistry / 33) * 100)}%` }))),
+    el('div', { class: `sq-stat chem ${chemCls}` }, el('small', {}, 'Química'), el('b', {}, `${s.chemistry}`, el('span', {}, `/${max}`)),
+      el('div', { class: 'sq-meter' }, el('i', { style: `width:${Math.round((s.chemistry / max) * 100)}%` }))),
     ...extra);
+}
+
+/** Equilíbrio do quinteto (basquete): perímetro, garrafão e defesa. */
+function balanceBars(el, b) {
+  if (!b) return null;
+  return el('div', { class: 'sq-bal' }, [['perimeter', 'Perímetro'], ['paint', 'Garrafão'], ['defense', 'Defesa']].map(([k, name]) =>
+    el('div', { class: 'sq-bal-row' }, el('small', {}, name), el('div', { class: 'sq-meter' }, el('i', { style: `width:${b[k]}%` })), el('b', {}, b[k] || '—'))));
 }
 
 function miniFormation(el, f) {
@@ -95,6 +112,7 @@ function overlay(el, { tint = null, onClose } = {}) {
  * 90 minutos em ~30 s; "Pular" vai direto ao fim. onDone() quando a pessoa fecha.
  */
 export function playMatch({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
+  if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone });
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
   const score = { home: 0, away: 0 };
@@ -174,17 +192,131 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish(); else raf = requestAnimationFrame(tick);
 }
 
+/** Período e tempo restante a partir dos segundos de jogo (4 × 12 min, prorrogações de 5 min). */
+function gameClock(t) {
+  if (t <= 2880) {
+    const q = Math.min(4, Math.floor(t / 720) + 1);
+    const left = q * 720 - t;
+    return { label: `${q}º Q`, left };
+  }
+  const n = Math.floor((t - 2880 - 1e-9) / 300) + 1;
+  return { label: `Prorr. ${n}`, left: 2880 + n * 300 - t };
+}
+const mmss = (sec) => `${String(Math.floor(Math.max(0, sec) / 60)).padStart(2, '0')}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
+
+/** Jogo de basquete simulado pelo servidor: placar, relógio por quarto, parciais, lances e box score. */
+function playGame({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
+  const cards = match.cards ?? {};
+  const name = (id) => cards[id]?.player_name ?? '—';
+  const sh = el('b', { class: 'mt-score' }, '0'), sa = el('b', { class: 'mt-score' }, '0');
+  const clock = el('span', { class: 'mt-clock' }, '1º Q 12:00');
+  const bar = el('div', { class: 'mt-bar' }, el('i', { class: 'mt-fill' }));
+  const total = Math.max(1, match.duration ?? 2880);
+  for (let q = 1; q < 4 + (match.overtime ?? 0); q++) {
+    const at = q <= 4 ? q * 720 : 2880 + (q - 4) * 300;
+    bar.append(el('i', { class: 'mt-q', style: `left:${(at / total) * 100}%` }));
+  }
+  const qt = el('table', { class: 'mt-quarters' });
+  const list = el('ol', { class: 'mt-events' });
+  const flash = el('div', { class: 'mt-flash', hidden: true });
+  const foot = el('div', { class: 'mt-foot' });
+  const skip = el('button', { class: 'btn ghost' }, 'Pular');
+  foot.append(skip);
+  const team = (side) => el('div', { class: `mt-team ${side === 'away' ? 'away' : ''} ${userSide === side ? 'me' : ''}` }, el('span', {}, match[side].name),
+    el('small', {}, `Overall ${match[side].rating}`));
+  const stage = el('div', { class: 'mt-stage bk' },
+    el('div', { class: 'mt-top' }, el('span', { class: 'muted small' }, match.round ?? 'Jogo'), clock, el('span', { class: 'muted small' }, 'Jogo simulado')),
+    el('div', { class: 'mt-head' }, team('home'), el('div', { class: 'mt-board' }, sh, el('span', { class: 'mt-x' }, 'x'), sa), team('away')),
+    bar, qt, flash, list, foot);
+  const back = el('div', { class: 'sq-modal match bk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Jogo' }, stage);
+  document.body.append(back);
+  const fill = bar.querySelector('.mt-fill');
+
+  const qLabel = (i) => (i < 4 ? `${i + 1}º` : `P${i - 3}`);
+  const drawQuarters = (upto) => put(qt,
+    el('tr', {}, el('th', {}), ...match.quarters.map((_, i) => el('th', {}, qLabel(i))), el('th', {}, 'Total')),
+    ...['home', 'away'].map((side) => el('tr', { class: userSide === side ? 'me' : null }, el('td', {}, match[side].name),
+      ...match.quarters.map((q, i) => el('td', {}, i < upto ? q[side] : '')), el('td', {}, el('b')))));
+  const paintTotals = (score) => qt.querySelectorAll('tr').forEach((tr, i) => { if (i) tr.lastChild.textContent = score[i === 1 ? 'home' : 'away']; });
+  drawQuarters(0);
+  paintTotals({ home: 0, away: 0 });
+
+  let quartersDone = 0;
+  const show = (e) => {
+    if (e.score) { sh.textContent = e.score.home; sa.textContent = e.score.away; paintTotals(e.score); }
+    if (e.type === 'quarter') {
+      quartersDone++;
+      drawQuarters(quartersDone);
+      paintTotals(e.score);
+    }
+    if (e.type === 'end' || (!e.hl && e.type !== 'quarter')) return;
+    const side = e.team ?? null;
+    if (e.type === 'score' && e.hl) {
+      const c = cards[e.card_id];
+      flash.hidden = false;
+      flash.className = `mt-flash on ${side === userSide ? 'mine' : 'theirs'}`;
+      put(flash, el('b', {}, e.pts >= 3 ? `+${e.pts}` : /enterrada/.test(e.text) ? 'ENTERRADA' : `+${e.pts}`), c ? chip(el, profiles, c) : null, el('span', {}, name(e.card_id)));
+      clearTimeout(show.t);
+      show.t = setTimeout(() => { flash.hidden = true; }, 900);
+    }
+    const ck = gameClock(e.t);
+    list.prepend(el('li', { class: `ev ${e.type === 'score' ? 'goal' : e.type}${side ? ` t-${side}` : ''}` },
+      el('span', { class: 'm' }, e.type === 'quarter' ? '—' : `${ck.label} ${mmss(ck.left)}`),
+      el('span', { class: 'i' }, { score: '🏀', block: '✋', steal: '⚡', quarter: '⏸' }[e.type] ?? '•'),
+      el('span', {}, e.type === 'quarter' ? `${e.text}: ${e.score.home} x ${e.score.away}` : e.text)));
+  };
+
+  const boxTable = (side) => {
+    const rows = Object.entries(match.box[side]).filter(([, b]) => b.min > 0).sort((a, b) => b[1].pts - a[1].pts || b[1].min - a[1].min);
+    return el('div', { class: 'mt-box' }, el('h4', {}, match[side].name),
+      el('table', {}, el('tr', {}, ...['Jogador', 'MIN', 'PTS', 'REB', 'AST', 'ROU', 'TOC', '3PT'].map((h) => el('th', {}, h))),
+        ...rows.map(([id, b]) => el('tr', {}, el('td', {}, name(id)), el('td', {}, b.min), el('td', {}, el('b', {}, b.pts)), el('td', {}, b.reb), el('td', {}, b.ast), el('td', {}, b.stl), el('td', {}, b.blk), el('td', {}, b.tpm)))));
+  };
+
+  const events = match.events;
+  let i = 0, raf = 0, done = false;
+  const start = performance.now();
+  const DURATION = 30000;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    while (i < events.length) show(events[i++]);
+    clock.textContent = 'Final';
+    fill.style.transform = 'scaleX(1)';
+    flash.hidden = true;
+    const res = match.winner === userSide ? 'win' : 'loss';
+    list.replaceWith(el('div', { class: 'mt-boxes' }, boxTable('home'), boxTable('away')));
+    put(foot, el('div', { class: `mt-result ${res}` }, el('b', {}, res === 'win' ? 'VITÓRIA' : 'DERROTA'),
+      match.overtime ? el('span', {}, ` na prorrogação${match.overtime > 1 ? ` (${match.overtime}×)` : ''}`) : null),
+    reward != null ? el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(reward)}`)) : null,
+    el('button', { class: 'btn', onclick: () => { back.remove(); document.removeEventListener('keydown', onKey); onDone?.(); } }, 'Continuar'));
+    foot.querySelector('.btn')?.focus();
+  };
+  const tick = (now) => {
+    const t = Math.min(total, ((now - start) / DURATION) * total);
+    const ck = gameClock(t);
+    clock.textContent = `${ck.label} ${mmss(ck.left)}`;
+    fill.style.transform = `scaleX(${t / total})`;
+    while (i < events.length && events[i].t <= t) show(events[i++]);
+    if (t >= total) finish(); else raf = requestAnimationFrame(tick);
+  };
+  const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); if (!done) finish(); } };
+  document.addEventListener('keydown', onKey);
+  skip.onclick = finish;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish(); else raf = requestAnimationFrame(tick);
+}
+
 // ------------------------------------------------------------------ DRAFT
 /** deps = { el, api, profiles, frame, view, cleanup, sport, session, toast } */
 export async function draftView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'draft');
-  if (sport !== 'football') { view.replaceChildren(el('div', { class: 'empty' }, 'O Draft do basquete chega na Fase 7.')); return; }
   if (!session.user) {
     view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Draft'), await loginPanel({ el, api, session, onDone: () => draftView(deps) })));
     return;
   }
-  const { config, current } = await api('/api/football/draft');
+  const { config, current } = await api(`/api/${sport}/draft`);
   let d = current;
   let selected = null;
   const root = el('section', { class: 'sq-wrap' });
@@ -194,20 +326,22 @@ export async function draftView(deps) {
   };
 
   async function intro() {
-    const hist = await api('/api/football/drafts?limit=8').catch(() => []);
-    const coins = session.progress?.football?.coins ?? 0;
+    const hist = await api(`/api/${sport}/drafts?limit=8`).catch(() => []);
+    const coins = session.progress?.[sport]?.coins ?? 0;
     const start = el('button', { class: 'btn', disabled: coins < config.entry_cost ? true : null, onclick: async () => {
       start.disabled = true;
-      try { d = await api('/api/football/draft', { method: 'POST', body: {} }); session.setCoins('football', d.coins); render(); } catch (e) { toast(e.message); start.disabled = false; }
+      try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: {} }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); start.disabled = false; }
     } }, `Começar draft · ${fmt(config.entry_cost)} moedas`);
     put(root, el('div', { class: 'sq-intro' },
       el('div', {},
         el('h2', {}, 'Draft'),
-        el('p', { class: 'muted' }, 'Monte um time com cartas sorteadas na hora: escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. Depois, mata-mata contra a IA. As cartas do draft não entram na sua coleção; o prêmio, sim.'),
+        el('p', { class: 'muted' }, sport === 'basketball'
+          ? 'Monte um quinteto com cartas sorteadas na hora: escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. Depois, playoffs contra a IA. As cartas do draft não entram na sua coleção; o prêmio, sim.'
+          : 'Monte um time com cartas sorteadas na hora: escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. Depois, mata-mata contra a IA. As cartas do draft não entram na sua coleção; o prêmio, sim.'),
         el('div', { class: 'row' }, start, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Moedas insuficientes. Pegue as moedas do dia em Pacotes ou venda repetidas.') : null)),
       el('table', { class: 'sq-rewards' }, el('thead', {}, el('tr', {}, el('th', {}, 'Vitórias'), el('th', {}, 'Prêmio'))),
         el('tbody', {}, config.rewards_by_wins.map((c, w) => el('tr', {}, el('td', {}, w === config.rounds.length ? `${w} · campeão` : `${w}${w ? ` (até ${config.rounds[w - 1].name.toLowerCase()})` : ''}`),
-          el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack ? ' + pacote Ouro Premium' : '')))))),
+          el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack_name ? ` + pacote ${config.champion_pack_name}` : '')))))),
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Seus últimos drafts'), el('ul', {}, hist.map((h) => el('li', {},
       el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
       ` · overall ${h.summary.rating} · química ${h.summary.chemistry} · ${h.formation?.id ?? ''}`,
@@ -217,9 +351,10 @@ export async function draftView(deps) {
   function header(extra = []) {
     const s = d.summary;
     return el('div', { class: 'sq-top' }, statBar(el, s, [
-      el('div', { class: 'sq-stat' }, el('small', {}, 'Ligas'), el('b', {}, s.leagues)),
+      el('div', { class: 'sq-stat' }, el('small', {}, sport === 'basketball' ? 'Conferências' : 'Ligas'), el('b', {}, s.leagues)),
       el('div', { class: 'sq-stat' }, el('small', {}, 'Nações'), el('b', {}, s.nations)),
       el('div', { class: 'sq-stat' }, el('small', {}, 'Pontos'), el('b', {}, s.points)),
+      balanceBars(el, s.balance),
     ]), el('div', { class: 'row' }, ...extra));
   }
 
@@ -237,7 +372,7 @@ export async function draftView(deps) {
 
   function chooseCaptain() {
     const best = d.captain_options.map((id) => d.cards[id]).sort((a, b) => b.overall - a.overall)[0];
-    put(root, el('div', { class: 'sq-pick-h' }, el('h2', {}, 'Escolha o capitão'), el('span', { class: 'muted' }, `Formação ${d.formation.id}`)),
+    put(root, el('div', { class: 'sq-pick-h' }, el('h2', {}, 'Escolha o capitão'), el('span', { class: 'muted' }, sport === 'basketball' ? 'Quinteto titular' : `Formação ${d.formation.id}`)),
       el('div', { class: 'sq-opts tinted', style: `--tint:${profiles.for(best.rarity).primaryColor}` }, d.captain_options.map((id) => optionCard(id, () => call('captain', { card_id: id })))));
   }
 
@@ -268,12 +403,12 @@ export async function draftView(deps) {
 
   function building() {
     const s = d.summary;
-    const play = el('button', { class: 'btn', disabled: s.filled < 11 ? true : null, onclick: () => call('finish') }, 'Time pronto · jogar');
+    const play = el('button', { class: 'btn', disabled: s.filled < s.size ? true : null, onclick: () => call('finish') }, 'Time pronto · jogar');
     const quit = el('button', { class: 'btn danger', onclick: () => { if (confirm('Abandonar este draft? A entrada não é devolvida.')) call('abandon').then(() => { d = null; render(); }); } }, 'Abandonar');
     put(root, header([play, quit]),
       el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar os dois de lugar (ou na mesma para cancelar).'
-        : s.filled < 11 ? `Toque numa posição vazia para ver ${config.pick_choices} opções. Toque em um jogador para trocá-lo de lugar.`
-          : d.bench.some((x) => !x) ? 'Titulares completos. Reservas são opcionais, mas entram no 2º tempo se forem melhores.' : 'Time completo!'),
+        : s.filled < s.size ? `Toque numa posição vazia para ver ${config.pick_choices} opções. Toque em um jogador para trocá-lo de lugar.`
+          : d.bench.some((x) => !x) ? sport === 'basketball' ? 'Quinteto completo. Reservas são opcionais, mas entram no rodízio de cada quarto.' : 'Titulares completos. Reservas são opcionais, mas entram no 2º tempo se forem melhores.' : 'Time completo!'),
       el('div', { class: 'sq-field' },
         pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: s.chem_per, inPos: s.in_position, captain: d.captain, selected, onSlot }),
         benchRow(el, profiles, { bench: d.bench, cards: d.cards, selected, onSlot })));
@@ -283,7 +418,7 @@ export async function draftView(deps) {
     const rounds = config.rounds.map((r, i) => {
       const done = d.rounds[i];
       return el('li', { class: `sq-round ${done ? (done.won ? 'won' : 'lost') : i === d.rounds.length ? 'next' : ''}` },
-        el('b', {}, r.name), el('small', {}, done ? `${done.score.home} x ${done.score.away}${done.penalties ? ` (pên. ${done.penalties.home}-${done.penalties.away})` : ''} · IA ${done.opponent.rating}` : `IA ~${r.target}`));
+        el('b', {}, r.name), el('small', {}, done ? `${done.score.home} x ${done.score.away}${done.penalties ? ` (pên. ${done.penalties.home}-${done.penalties.away})` : ''}${done.overtime ? ' (prorr.)' : ''} · IA ${done.opponent.rating}` : `IA ~${r.target}`));
     });
     const next = d.next_round;
     const btn = next && el('button', { class: 'btn', onclick: async () => {
@@ -291,7 +426,7 @@ export async function draftView(deps) {
       try {
         const r = await api(`/api/drafts/${d.id}/play`, { method: 'POST', body: {} });
         d = r.draft;
-        session.setCoins('football', r.coins);
+        session.setCoins(sport, r.coins);
         playMatch({ el, profiles, match: r.match, reward: d.status === 'finished' ? d.rewards?.coins ?? 0 : null, onDone: render });
       } catch (e) { toast(e.message); btn.disabled = false; }
     } }, `Jogar ${next.name.toLowerCase()}`);
@@ -322,12 +457,11 @@ export async function draftView(deps) {
 export async function squadView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'time');
-  if (sport !== 'football') { view.replaceChildren(el('div', { class: 'empty' }, 'O time do basquete chega na Fase 7.')); return; }
   if (!session.user) {
     view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Meu time'), await loginPanel({ el, api, session, onDone: () => squadView(deps) })));
     return;
   }
-  let sq = await api('/api/football/squad');
+  let sq = await api(`/api/${sport}/squad`);
   let selected = null;
   let owned = null; // coleção (carregada quando precisa)
   const root = el('section', { class: 'sq-wrap' });
@@ -336,13 +470,13 @@ export async function squadView(deps) {
   const cardOf = (uc) => (uc ? sq.cards[sq.card_of[uc]] : null);
   const save = async (patch = {}) => {
     try {
-      sq = await api('/api/football/squad', { method: 'POST', body: { formation: sq.formation.id, slots: sq.slots, bench: sq.bench, name: sq.name, ...patch } });
-    } catch (e) { toast(e.message); sq = await api('/api/football/squad'); }
+      sq = await api(`/api/${sport}/squad`, { method: 'POST', body: { formation: sq.formation.id, slots: sq.slots, bench: sq.bench, name: sq.name, ...patch } });
+    } catch (e) { toast(e.message); sq = await api(`/api/${sport}/squad`); }
     render();
   };
   const loadOwned = async () => {
     if (owned) return owned;
-    const r = await api('/api/football/collection?limit=500');
+    const r = await api(`/api/${sport}/collection?limit=500`);
     owned = r.cards.filter((x) => x.card).map((x) => ({ uc: x.user_card_ids[0], card: x.card }));
     return owned;
   };
@@ -405,19 +539,19 @@ export async function squadView(deps) {
     const formSel = el('select', { onchange: () => save({ formation: formSel.value }) }, sq.formations.map((f) => el('option', { value: f.id, selected: f.id === sq.formation.id ? true : null }, f.id)));
     const nameIn = el('input', { value: sq.name, maxlength: 40, 'aria-label': 'Nome do time', onchange: () => save({ name: nameIn.value }) });
     const fr = sq.friendly;
-    const play = fr.difficulties.map((df) => el('button', { class: 'btn ghost', disabled: s.filled < 11 ? true : null, onclick: async (e) => {
+    const play = fr.difficulties.map((df) => el('button', { class: 'btn ghost', disabled: s.filled < s.size ? true : null, onclick: async (e) => {
       e.target.disabled = true;
       try {
-        const r = await api('/api/football/squad/match', { method: 'POST', body: { difficulty: df.id } });
-        session.setCoins('football', r.coins);
-        playMatch({ el, profiles, match: r.match, reward: r.match.reward?.coins ?? 0, onDone: async () => { sq = await api('/api/football/squad'); render(); } });
+        const r = await api(`/api/${sport}/squad/match`, { method: 'POST', body: { difficulty: df.id } });
+        session.setCoins(sport, r.coins);
+        playMatch({ el, profiles, match: r.match, reward: r.match.reward?.coins ?? 0, onDone: async () => { sq = await api(`/api/${sport}/squad`); render(); } });
       } catch (err) { toast(err.message); e.target.disabled = false; }
     } }, `Amistoso ${df.name}`, el('small', {}, ` (IA ~${df.target})`)));
     put(root, 
-      el('div', { class: 'sq-top' }, statBar(el, s, [el('div', { class: 'sq-stat' }, el('small', {}, 'Titulares'), el('b', {}, `${s.filled}/11`))]),
-        el('div', { class: 'row' }, nameIn, el('label', { class: 'small' }, 'Formação ', formSel),
-          el('button', { class: 'btn', onclick: async () => { try { sq = await api('/api/football/squad/auto', { method: 'POST', body: { formation: sq.formation.id } }); owned = null; render(); } catch (e) { toast(e.message); } } }, 'Preencher com as melhores'))),
-      el('div', { class: 'sq-friendly' }, el('span', { class: 'muted small' }, s.filled < 11 ? 'Escale os 11 titulares para jogar amistosos.'
+      el('div', { class: 'sq-top' }, statBar(el, s, [el('div', { class: 'sq-stat' }, el('small', {}, 'Titulares'), el('b', {}, `${s.filled}/${s.size}`)), balanceBars(el, s.balance)]),
+        el('div', { class: 'row' }, nameIn, sq.formations.length > 1 ? el('label', { class: 'small' }, 'Formação ', formSel) : null,
+          el('button', { class: 'btn', onclick: async () => { try { sq = await api(`/api/${sport}/squad/auto`, { method: 'POST', body: { formation: sq.formation.id } }); owned = null; render(); } catch (e) { toast(e.message); } } }, 'Preencher com as melhores'))),
+      el('div', { class: 'sq-friendly' }, el('span', { class: 'muted small' }, s.filled < s.size ? `Escale os ${s.size} titulares para jogar amistosos.`
         : `Amistosos contra a IA: vitória dá ${fr.difficulties.map((x) => `${fmt(x.win)}`).join(' / ')} moedas (fácil / médio / difícil). Partidas com prêmio hoje: ${fr.rewarded_left}.`), ...play),
       el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar, ou de novo no mesmo jogador para substituí-lo.' : 'Toque numa posição para escolher uma carta da sua coleção. Salvo automaticamente.'),
       el('div', { class: 'sq-field' },

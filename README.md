@@ -50,7 +50,8 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Abertura de pacotes com efeito por raridade | ✅ |
 | Perfis, moedas, 20 pacotes com chances abertas, coleção, repetidas e histórico | ✅ (Fase 5) |
 | Draft de futebol, Meu time (Squad Builder), química e partidas simuladas contra a IA | ✅ (Fase 6) |
-| Draft do basquete, desafios, multiplayer | 🔜 próximas fases |
+| Draft do basquete, quinteto da coleção e jogos simulados com box score | ✅ (Fase 7) |
+| Fatal, desafios, multiplayer | 🔜 próximas fases |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 

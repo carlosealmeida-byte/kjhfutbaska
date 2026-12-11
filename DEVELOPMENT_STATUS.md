@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fase 5 (pacotes e coleção) e Fase 6 (Draft de futebol, Meu time e partidas) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 7 (Draft e time do basquete).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas) e 7 (Draft e time do basquete) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 8 (Fatal e Desafios).
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
 
@@ -129,6 +129,47 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Fase 7 — Draft e time do basquete, 11/12/2026
+Pedido: "vai seguindo as fases".
+- **Mesmo motor do futebol** (`server/squad/service.js` agora atende os dois esportes). As regras próprias ficam em `server/squad/basketball.js`, com configuração na seção `basketball` de `server/catalog/squad.json`.
+- **Quinteto:** PG, SG, SF, PF e C na meia quadra, mais 5 reservas.
+  - **Posições compatíveis:** o SG joga de PG, o PF joga de C, e assim por diante. As posições secundárias da carta também valem.
+  - **Química de 0 a 3 por jogador (até 15)** por franquia, conferência (Leste/Oeste) e nação dos titulares em posição. As regras de raridade continuam valendo.
+  - **Equilíbrio:** barras de perímetro (3 pontos, meia distância, controle de bola), garrafão (finalização perto da cesta, enterradas, rebote ofensivo) e defesa (perímetro, garrafão, roubo, toco, rebote defensivo), calculadas dos atributos das cartas.
+- **Draft do basquete** (aba **Draft**, em Basquete):
+  - Entrada de 1.000 moedas.
+  - Vai direto ao capitão: 5 opções de 90+. Em cada posição, 1 entre 5 cartas compatíveis: 45% de 64–79, 30% de 80–86, 18% de 87–91 e 7% de 92+. Mais 5 reservas.
+  - **Playoffs contra a IA:** Primeira rodada, Semifinal de conferência, Final de conferência e Finais. A IA fica em torno de 80, 84, 87 e 90, com cartas reais do banco e reservas.
+  - Prêmios iguais aos do futebol, e o campeão ganha o pacote **Rubi**.
+- **Jogo simulado posse a posse** (servidor, mesma semente = mesmo jogo):
+  - 4 quartos de 12 minutos, com cerca de 110 pontos por time.
+  - Perdas de bola e roubos.
+  - O arremesso (3 pontos, meia distância ou garrafão) é escolhido pelos atributos do arremessador, e o acerto depende da defesa do marcador. Há tocos, faltas, lances livres, "and-one", assistências e rebotes ofensivos e defensivos.
+  - **Rodízio:** os reservas entram no meio de cada quarto e descansam quem mais jogou. Fora de posição, rendem como química 0.
+  - **Prorrogação de 5 minutos** até alguém vencer.
+  - Na tela: relógio por quarto (12:00 → 00:00), parciais por quarto, lances de destaque (bolas de 3, enterradas, tocos, roubos) com a carta, "Pular", e no fim o **box score** dos dois times (MIN, PTS, REB, AST, ROU, TOC, 3PT).
+- **Meu time do basquete** com a coleção: quinteto, 5 reservas, "Preencher com as melhores" e amistosos fácil, médio e difícil (IA ~76, ~83 e ~89).
+- **Testes novos (7, `tests/squad-basketball.test.js`):**
+  - Quinteto, compatibilidade e química (15 com todos ligados; contagem por conferência; 0 fora de posição).
+  - Equilíbrio pelos atributos.
+  - Jogo:
+    - reproduzível e sem empate;
+    - o placar bate com o box score e com as parciais;
+    - o mais forte vence mais de 83% em 300 jogos;
+    - entre iguais há prorrogação;
+    - os reservas jogam minutos e os minutos somam 5 × a duração.
+  - Draft completo do basquete, sem mexer nas moedas do futebol.
+  - Meu time com amistoso, e a IA com reservas.
+  - HTTP.
+- **Conferido no navegador** com o banco real, sem erros no console: capitão, opções, quadra com o quinteto e as barras de equilíbrio, jogo no meio e no fim (box score), Meu time.
+
+## O que ficou de fora da Fase 7 (para revisar)
+- **Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.
+- **Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos: o banco aceita qualquer posição, e o rodízio prefere quem joga na posição.
+- O jogo não tem quadra animada nem jogada a jogada completa na tela; mostra os destaques e o box score.
+- Sem faltas pessoais, cansaço ou "clutch". O mando de quadra não dá vantagem.
+- Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.
 
 ### Fase 6 — Draft de futebol, Meu time e partidas simuladas, 11/12/2026
 Pedido: "vai seguindo com as fases que estavam paradas".
@@ -292,7 +333,8 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 ## Em desenvolvimento
 - **Fase 5 jogável** (pacotes no servidor, moedas, coleção). Faltam os 3 itens de "O que ficou de fora da Fase 5".
 - **Fase 6 jogável** (Draft de futebol, Meu time, partidas). Itens abertos em "O que ficou de fora da Fase 6".
-- **Próxima: Fase 7** (Draft e time do basquete: quinteto + reservas por posição, equilíbrio perímetro/garrafão/defesa).
+- **Fase 7 jogável** (Draft e time do basquete). Itens abertos em "O que ficou de fora da Fase 7".
+- **Próxima: Fase 8** (Fatal e Desafios).
 - **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
 
 ## Fila (pedidos registrados, ainda não implementados)
@@ -362,7 +404,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **111 testes, 111 passando** (Node 22). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **118 testes, 118 passando** (Node 22). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -422,9 +464,8 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 7)
-1. Draft do basquete: quinteto titular (PG, SG, SF, PF, C) + reservas por posição, com as cartas reais da NBA.
-2. Equilíbrio do time (perímetro, garrafão, defesa) e química (franquia, conferência, nação).
-3. Meu time do basquete com a coleção.
-4. Partida simulada de basquete (pontos, rebotes, assistências) contra a IA; prêmios.
-5. Pendências: curadoria da lista de lendas (técnicos famosos), 60 fps com GPU, lista de fotos aprovadas no repositório.
+## Próximas tarefas (Fase 8)
+1. **Fatal:** comparação de atributos carta contra carta, no futebol e no basquete (pontos, rebotes, assistências, roubos, tocos, 3PT), contra a IA, com prêmio.
+2. **Desafios (SBC):** entregar cartas da coleção que cumprem requisitos (clube/franquia, liga/conferência, nação, overall mínimo, química, raridade) em troca de pacotes e moedas. As cartas entregues saem da coleção, numa transação.
+3. Pacotes de recompensa guardados (`user_packs`) para abrir depois.
+4. Pendências: curadoria da lista de lendas (técnicos famosos), 60 fps com GPU, lista de fotos aprovadas no repositório.

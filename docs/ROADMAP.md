@@ -98,6 +98,13 @@ Critérios:
 ### Fase 7 — Draft de basquete e Squad Builder
 Quinteto + reservas por posição, equilíbrio (perímetro/garrafão/defesa), química, simulação e pontuação.
 
+Critérios:
+- [x] Quinteto (PG, SG, SF, PF, C) com posições compatíveis, 5 reservas e química franquia/conferência/nação (testes).
+- [x] Equilíbrio perímetro/garrafão/defesa a partir dos atributos (teste).
+- [x] Jogo simulado posse a posse, reproduzível, sem empate (prorrogação), box score que bate com o placar, rodízio com os reservas (testes).
+- [x] Draft com playoffs contra a IA e prêmio; Meu time com a coleção e amistosos (testes).
+- [ ] Reservas obrigatórios por posição (ver DEVELOPMENT_STATUS).
+
 ### Fase 8 — Fatal e Desafios
 Fatal (comparação de atributos) para futebol e basquete (pontos, rebotes, assistências, roubos, tocos, 3PT). Desafios (SBC) com requisitos de clube/franquia, temporada, nacionalidade, limite de overall e atributos. Recompensas.
 

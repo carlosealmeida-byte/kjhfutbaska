@@ -222,22 +222,22 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const sport = parts[1];
     const sub0 = parts.slice(2).join('/');
     if (['draft', 'drafts', 'squad', 'squad/auto', 'squad/match'].includes(sub0)) {
-      if (sport !== 'football') throw new HttpError(501, 'O Draft e o time do basquete chegam na Fase 7');
       const u = me();
-      if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(), current: withCards(squads.draft.current(u.id)) } };
-      if (method === 'POST' && sub0 === 'draft') { const out = game(() => squads.draft.start(u.id)); db.flush(); return { status: 201, body: withCards(out) }; }
-      if (method === 'GET' && sub0 === 'drafts') return { body: squads.draft.history(u.id, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }) };
+      if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(sport), current: withCards(squads.draft.current(u.id, sport)) } };
+      if (method === 'POST' && sub0 === 'draft') { const out = game(() => squads.draft.start(u.id, sport)); db.flush(); return { status: 201, body: withCards(out) }; }
+      if (method === 'GET' && sub0 === 'drafts') return { body: squads.draft.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }) };
       const sqOut = (sq) => withCards({ ...sq, card_ids: [...new Set(Object.values(sq.card_of))] });
-      if (method === 'GET' && sub0 === 'squad') return { body: sqOut(squads.squad.get(u.id)) };
-      if (method === 'POST' && sub0 === 'squad') { const b = await readJson(req); const out = game(() => squads.squad.save(u.id, b)); db.flush(); return { body: sqOut(out) }; }
-      if (method === 'POST' && sub0 === 'squad/auto') { const b = await readJson(req); const out = game(() => squads.squad.auto(u.id, String(b.formation ?? ''))); db.flush(); return { body: sqOut(out) }; }
+      if (method === 'GET' && sub0 === 'squad') return { body: sqOut(squads.squad.get(u.id, sport)) };
+      if (method === 'POST' && sub0 === 'squad') { const b = await readJson(req); const out = game(() => squads.squad.save(u.id, sport, b)); db.flush(); return { body: sqOut(out) }; }
+      if (method === 'POST' && sub0 === 'squad/auto') { const b = await readJson(req); const out = game(() => squads.squad.auto(u.id, sport, String(b.formation ?? ''))); db.flush(); return { body: sqOut(out) }; }
       if (method === 'POST' && sub0 === 'squad/match') {
         const b = await readJson(req);
-        const out = game(() => squads.squad.friendly(u.id, String(b.difficulty ?? '')));
+        const out = game(() => squads.squad.friendly(u.id, sport, String(b.difficulty ?? '')));
         db.flush();
         return { body: { match: withCards(out.match), coins: out.coins } };
       }
     }
+
     const sub = parts.slice(2).join('/');
     if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
