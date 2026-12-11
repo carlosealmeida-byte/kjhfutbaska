@@ -6,6 +6,8 @@ rem    portatil do site oficial (nodejs.org) para a pasta .runtime, confere o SH
 rem    Nada e instalado no Windows.
 rem 3) Na primeira vez, instala as dependencias (npm install).
 rem 4) Liga o servidor; ele mesmo abre http://localhost:7777 no navegador quando estiver pronto.
+rem 5) Se o jogo foi baixado pelo botao do GitHub (tem versao.txt), confere se ha versao nova
+rem    e se atualiza sozinho. Seus dados (data, minhas-cartas) nunca sao tocados.
 rem Para fechar o jogo: feche esta janela (ou Ctrl+C). O progresso fica salvo.
 setlocal
 cd /d "%~dp0"
@@ -17,7 +19,21 @@ set "HEALTH=http://127.0.0.1:%PORT%/api/health"
 powershell -NoProfile -Command "try{Invoke-WebRequest '%HEALTH%' -UseBasicParsing -TimeoutSec 2 | Out-Null; exit 0}catch{exit 1}" >nul 2>nul
 if not errorlevel 1 goto :ja_aberto
 
+rem ---------------------------------------------------------------- atualizacao automatica
+if not exist "versao.txt" goto :node
+set "REL=https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo"
+echo Procurando atualizacao do jogo...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $local=(Get-Content 'versao.txt' -Raw).Trim(); try { $remote=(Invoke-WebRequest '%REL%/versao.txt' -UseBasicParsing -TimeoutSec 6).Content } catch { Write-Host 'Sem internet ou GitHub fora do ar: seguindo com a versao atual.'; exit 0 }; if ($remote -is [byte[]]) { $remote=[Text.Encoding]::ASCII.GetString($remote) }; $remote=$remote.Trim(); if (-not $remote -or $remote -eq $local) { Write-Host 'O jogo ja esta na versao mais nova.'; exit 0 }; Write-Host 'Versao nova encontrada. Baixando e atualizando...'; $tmp=Join-Path $env:TEMP ('kjh-' + [guid]::NewGuid()); New-Item -ItemType Directory $tmp | Out-Null; $zip=Join-Path $tmp 'jogo.zip'; Invoke-WebRequest '%REL%/KJH-FUT-BASKA.zip' -OutFile $zip -UseBasicParsing; Expand-Archive $zip -DestinationPath $tmp -Force; $src=Join-Path $tmp 'KJH-FUT-BASKA'; if (-not (Test-Path (Join-Path $src 'server\index.js'))) { throw 'Pacote de atualizacao invalido' }; robocopy $src . /E /NFL /NDL /NJH /NJS /NP /XD data minhas-cartas .runtime node_modules /XF 'Jogar KJH.bat' | Out-Null; if ($LASTEXITCODE -ge 8) { throw 'Falha ao copiar os arquivos' }; Copy-Item (Join-Path $src 'Jogar KJH.bat') '.jogar-novo.bat' -Force; if (Test-Path 'node_modules\.kjh-ok') { Remove-Item 'node_modules\.kjh-ok' }; Remove-Item $tmp -Recurse -Force; exit 3"
+if errorlevel 3 goto :reiniciar
+goto :node
+
+:reiniciar
+echo Jogo atualizado. Reiniciando...
+start "KJH FUT BASKA" cmd /c "timeout /t 1 /nobreak >nul & move /y .jogar-novo.bat "Jogar KJH.bat" >nul & "Jogar KJH.bat""
+exit
+
 rem ---------------------------------------------------------------- Node.js
+:node
 if exist ".runtime\node\node.exe" goto :node_portatil
 where node >nul 2>nul
 if errorlevel 1 goto :baixar_node
@@ -37,11 +53,12 @@ set "PATH=%~dp0.runtime\node;%PATH%"
 
 rem ---------------------------------------------------------------- dependencias
 :deps
-if exist "node_modules\sql.js\package.json" goto :iniciar
+if exist "node_modules\.kjh-ok" goto :iniciar
 echo.
-echo Primeira vez: instalando as dependencias (precisa de internet, leva alguns minutos)...
+echo Instalando as dependencias (primeira vez ou depois de atualizar; precisa de internet)...
 call npm install --no-audit --no-fund
 if errorlevel 1 goto :erro_npm
+echo ok> "node_modules\.kjh-ok"
 
 rem ---------------------------------------------------------------- jogo
 :iniciar

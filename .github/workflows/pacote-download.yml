@@ -18,12 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Montar o .zip
-        run: git archive --format=zip --prefix="KJH-FUT-BASKA/" -o KJH-FUT-BASKA.zip HEAD
+        run: |
+          git archive --format=zip --prefix="KJH-FUT-BASKA/" -o KJH-FUT-BASKA.zip HEAD
+          # versao.txt: o "Jogar KJH.bat" compara com o da release e se atualiza sozinho
+          echo "$GITHUB_SHA" > versao.txt
+          mkdir -p pkg/KJH-FUT-BASKA && cp versao.txt pkg/KJH-FUT-BASKA/
+          (cd pkg && zip -q ../KJH-FUT-BASKA.zip KJH-FUT-BASKA/versao.txt)
       - name: Publicar no link fixo (release "jogo")
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES="Versão mais recente do KJH FUT BASKA (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Baixe o KJH-FUT-BASKA.zip, descompacte e dê dois cliques em 'Jogar KJH.bat'."
           gh release view jogo >/dev/null 2>&1 || gh release create jogo --title "KJH FUT BASKA — baixar o jogo" --notes "$NOTES" --target "$GITHUB_SHA" --latest
-          gh release upload jogo KJH-FUT-BASKA.zip --clobber
+          gh release upload jogo KJH-FUT-BASKA.zip versao.txt --clobber
           gh release edit jogo --notes "$NOTES"

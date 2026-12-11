@@ -29,3 +29,7 @@ minhas-cartas/*
 
 # Node.js portatil baixado pelo "Jogar KJH.bat"
 .runtime/
+
+# versão do pacote baixado (gerada no GitHub Actions; usada pela atualização automática)
+/versao.txt
+.jogar-novo.bat

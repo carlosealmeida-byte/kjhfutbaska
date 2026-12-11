@@ -480,12 +480,22 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
 
 /** Abre o navegador padrão (Windows, macOS ou Linux). Falha em silêncio: o endereço já foi mostrado. */
 function openBrowser(url) {
-  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
-    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-  try {
-    spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
-    console.log(`Abrindo o navegador em ${url} (se não abrir, copie este endereço no navegador)`);
-  } catch { /* sem navegador */ }
+  // Windows: rundll32 (FileProtocolHandler) abre o navegador padrão de forma confiável; se falhar,
+  // tenta "cmd /c start" e por último o explorer.
+  const tries = process.platform === 'win32'
+    ? [['rundll32', ['url.dll,FileProtocolHandler', url]], ['cmd', ['/c', 'start', '""', url]], ['explorer.exe', [url]]]
+    : process.platform === 'darwin' ? [['open', [url]]] : [['xdg-open', [url]]];
+  const attempt = (i) => {
+    if (i >= tries.length) return;
+    try {
+      const child = spawn(tries[i][0], tries[i][1], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: tries[i][0] === 'cmd' });
+      child.on('error', () => attempt(i + 1));
+      child.on('exit', (code) => { if (code && tries[i][0] !== 'explorer.exe') attempt(i + 1); });
+      child.unref();
+    } catch { attempt(i + 1); }
+  };
+  attempt(0);
+  console.log(`Abrindo o navegador em ${url}`);
 }
 
 async function main() {
