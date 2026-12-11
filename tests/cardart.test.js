@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText } from '../server/images/cardart.js';
+import zlib from 'node:zlib';
+import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox } from '../server/images/cardart.js';
 import { memoryDb, demoPlayer } from './helpers.js';
 
 const PNG = (seed) => Buffer.concat([
@@ -102,7 +103,9 @@ test('escolha da arte pelo overall da carta e remoção apaga as cópias', async
   assert.equal(pickArt([], 90), null);
   const arts = [{ id: 3, ovr_hint: 95 }, { id: 2, ovr_hint: 90 }, { id: 1, ovr_hint: null }];
   assert.equal(pickArt(arts, 90).id, 2);
-  assert.equal(pickArt(arts, 80).id, 3, 'sem igual: a mais recente');
+  assert.equal(pickArt(arts, 80).id, 2, 'sem igual: a de overall mais perto');
+  assert.equal(pickArt([{ id: 5, ovr_hint: null }, { id: 4, ovr_hint: null }], 80).id, 5, 'sem overall: a mais recente');
+  assert.equal(pickArt([{ id: 1, ovr_hint: 86 }, { id: 2, ovr_hint: 90 }], 88).id, 2, 'empate: a maior');
 
   const t = tmp();
   try {
@@ -118,5 +121,71 @@ test('escolha da arte pelo overall da carta e remoção apaga as cópias', async
     assert.equal(removeCardArt(db, { artDir: t.artDir, sport: 'basketball' }), 1);
     assert.equal(files(), 0);
     await assert.rejects(importCardArt(db, { sport: 'basketball', dir: path.join(t.root, 'nada'), artDir: t.artDir, sourceLabel: 'x' }), /Pasta não encontrada/);
+  } finally { t.cleanup(); }
+});
+
+// .zip mínimo ("stored" e "deflate") para os testes
+function crc32(buf) {
+  let c = ~0;
+  for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+  return ~c >>> 0;
+}
+function makeZip(files) {
+  const locals = [], cens = [];
+  let off = 0;
+  for (const [i, [name, data]] of files.entries()) {
+    const deflate = i % 2 === 1;
+    const body = deflate ? zlib.deflateRawSync(data) : data;
+    const n = Buffer.from(name, 'utf8');
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x800, 6); lh.writeUInt16LE(deflate ? 8 : 0, 8);
+    lh.writeUInt32LE(crc32(data), 14); lh.writeUInt32LE(body.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x800, 8); ch.writeUInt16LE(deflate ? 8 : 0, 10);
+    ch.writeUInt32LE(crc32(data), 16); ch.writeUInt32LE(body.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, body); cens.push(ch, n);
+    off += 30 + n.length + body.length;
+  }
+  const cd = Buffer.concat(cens);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+test('lista cartas.csv: nome, overall e nome da carta pelo arquivo (extensão diferente)', () => {
+  const m = readCardList('\uFEFFid;nome;overall;carta;arquivo\n"1";"LeBron James";"98";"Season 2 / Fright";"LeBron James - 98 - 1.png"\n');
+  assert.deepEqual(m.get('lebron james - 98 - 1'), { nome: 'LeBron James', overall: 98, carta: 'Season 2 / Fright' });
+  assert.equal(readCardList('a;b\n1;2').size, 0, 'sem coluna arquivo: ignora');
+});
+
+test('importa direto do .zip, usa o cartas.csv e a importação automática roda uma vez só', async () => {
+  const t = tmp();
+  try {
+    const { db, lebron, curry } = await setup();
+    const csv = 'id;nome;overall;carta;arquivo\n"7";"LeBron James";"97";"Season 2 / Fright";"LeBron James - 97 - 7.png"\n';
+    const zip = makeZip([
+      ['NBA 2K27/', Buffer.alloc(0)],
+      ['NBA 2K27/LeBron James - 97 - 7.webp', PNG(11)],
+      ['NBA 2K27/Stephen Curry - 99 - 8.webp', PNG(12)],
+      ['NBA 2K27/Fulana WNBA - 90 - 9.webp', PNG(13)],
+      ['NBA 2K27/cartas.csv', Buffer.from(csv)],
+    ]);
+    const inbox = path.join(t.root, 'minhas-cartas');
+    fs.mkdirSync(path.join(inbox, 'basquete'), { recursive: true });
+    fs.writeFileSync(path.join(inbox, 'basquete', 'NBA 2K27.zip'), zip);
+    const logs = [];
+    const got = await autoImportInbox(db, { inboxDir: inbox, artDir: t.artDir, log: (x) => logs.push(x) });
+    assert.equal(got.length, 1);
+    assert.equal(got[0].importadas, 2);
+    assert.equal(got[0].nao_ligadas, 1, 'jogador que não existe no jogo fica de fora');
+    const lb = artsOf(db, lebron.id)[0];
+    assert.equal(lb.label, 'Season 2 / Fright');
+    assert.equal(lb.ovr_hint, 97);
+    assert.equal(lb.edition, 'NBA 2K27');
+    assert.match(lb.source_label, /minhas-cartas/);
+    assert.equal(fs.readFileSync(path.join(t.artDir, lb.local_path)).toString('latin1').slice(-6), 'fim-11', 'conteúdo do .zip (stored) intacto');
+    assert.equal(fs.readFileSync(path.join(t.artDir, artsOf(db, curry.id)[0].local_path)).toString('latin1').slice(-6), 'fim-12', 'conteúdo do .zip (deflate) intacto');
+    assert.ok(fs.existsSync(path.join(inbox, 'futebol')), 'cria a pasta do futebol');
+    assert.equal((await autoImportInbox(db, { inboxDir: inbox, artDir: t.artDir, log: () => {} })).length, 0, 'segunda vez: nada a fazer');
+    assert.equal(db.get('SELECT COUNT(*) AS n FROM card_art').n, 2);
+    assert.deepEqual(await autoImportInbox(db, { inboxDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
   } finally { t.cleanup(); }
 });

@@ -22,3 +22,7 @@ Thumbs.db
 
 # capturas da verificação visual (npm run test:visual)
 artifacts/
+
+# cartas da sua pasta (uso local; imagens de terceiros não vão para o repositório)
+minhas-cartas/*
+!minhas-cartas/LEIA-ME.md

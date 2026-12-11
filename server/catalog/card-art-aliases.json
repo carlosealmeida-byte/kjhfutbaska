@@ -1,0 +1,14 @@
+{
+  "_comment": "Nome na arte importada → nome do jogador no KJH, quando é a MESMA pessoa com grafia diferente. Conferido à mão; não inclua pai/filho (ex.: Tim Hardaway × Tim Hardaway Jr. são pessoas diferentes).",
+  "basketball": {
+    "Alexandre Sarr": "Alex Sarr",
+    "Herbert Jones": "Herb Jones",
+    "Hugo Gonzalez": "Hugo González Peña",
+    "Mike Conley": "Mike Conley Jr.",
+    "Naz Reid": "Nazreon Reid",
+    "Neemias Queta": "Neemais Queta",
+    "Christian Anderson": "Christian Anderson Jr.",
+    "Yanic Konan Niederhauser": "Yanic Niederhäuser"
+  },
+  "football": {}
+}

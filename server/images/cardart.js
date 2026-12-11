@@ -12,6 +12,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { openZip } from '../lib/zip.js';
+
+const ALIASES = JSON.parse(fs.readFileSync(new URL('../catalog/card-art-aliases.json', import.meta.url), 'utf8'));
+/** Apelidos conferidos (mesma pessoa, grafia diferente) do esporte: Map(nome normalizado → nome no KJH). */
+export function aliasesOf(sport, extra = {}) {
+  return new Map(Object.entries({ ...(ALIASES[sport] ?? {}), ...extra }).map(([k, v]) => [normalizeText(k), v]));
+}
 
 export const ART_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const IGNORE_WORDS = new Set(['nba', '2k', '2k23', '2k24', '2k25', '2k26', '2k27', '2kdb', 'myteam', 'card', 'carta', 'cards', 'cartas', 'png', 'jpg', 'jpeg', 'webp', 'copy', 'copia']);
@@ -95,7 +102,7 @@ function walk(dir, base = dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, e.name);
     if (e.isDirectory()) walk(abs, base, out);
-    else if (ART_EXT.has(path.extname(e.name).toLowerCase())) out.push(path.relative(base, abs));
+    else out.push(path.relative(base, abs));
   }
   return out.sort();
 }
@@ -106,10 +113,58 @@ async function imageSize(buf) {
   return { width: null, height: null };
 }
 
+/** Entradas da origem: pasta ou arquivo .zip. Cada uma { rel, read() }. */
+function sourceEntries(src) {
+  if (/\.zip$/i.test(src) && fs.statSync(src).isFile()) {
+    return openZip(src).map((z) => ({ rel: z.name, read: () => z.read() })).sort((a, b) => a.rel.localeCompare(b.rel));
+  }
+  return walk(src).map((rel) => ({ rel, read: () => fs.readFileSync(path.join(src, rel)) }));
+}
+
+const fileKey = (rel) => path.posix.basename(rel.replace(/\\/g, '/')).replace(/\.[^.]+$/, '').toLowerCase();
+
+function splitCsvLine(line, sep) {
+  const out = [];
+  let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim());
+}
+
 /**
- * Importa a pasta. Retorna o relatório { importadas, repetidas, nao_ligadas, ambiguas, itens }.
+ * Lista de cartas que acompanha a pasta (ex.: cartas.csv com "id;nome;overall;carta;arquivo").
+ * Retorna Map(nome-do-arquivo-sem-extensão → { nome, overall, carta }). Só colunas conhecidas.
+ */
+export function readCardList(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return new Map();
+  const sep = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  const head = splitCsvLine(lines[0], sep).map((h) => normalizeText(h));
+  const col = (...names) => head.findIndex((h) => names.includes(h));
+  const iFile = col('arquivo', 'file', 'filename'), iName = col('nome', 'name', 'jogador', 'player');
+  const iOvr = col('overall', 'ovr'), iCard = col('carta', 'card', 'versao', 'serie');
+  const out = new Map();
+  if (iFile < 0) return out;
+  for (const l of lines.slice(1)) {
+    const c = splitCsvLine(l, sep);
+    if (!c[iFile]) continue;
+    const ovr = iOvr >= 0 ? Number(c[iOvr]) : NaN;
+    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null });
+  }
+  return out;
+}
+
+/**
+ * Importa uma pasta ou um .zip. Retorna o relatório { importadas, repetidas, nao_ligadas, ambiguas, itens }.
+ * Se houver um .csv com a coluna "arquivo" (ex.: cartas.csv), ele dá o nome, o overall e o nome da carta.
  * @param {object} o
- * @param {string} o.dir pasta de origem (do computador do usuário)
+ * @param {string} o.dir pasta ou arquivo .zip de origem (do computador do usuário)
  * @param {string} o.artDir destino (<dados>/card-art)
  * @param {string} o.sourceLabel origem informada pelo usuário (ex.: "2KDB (salvo pelo usuário)")
  * @param {string} [o.edition] edição informada (ex.: "NBA 2K27")
@@ -118,16 +173,26 @@ async function imageSize(buf) {
  */
 export async function importCardArt(db, { sport, dir, artDir, sourceLabel, edition = null, map = new Map(), dryRun = false }) {
   if (!sport) throw new Error('Informe o esporte');
-  if (!dir || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Pasta não encontrada: ${dir}`);
+  if (!dir || !fs.existsSync(dir)) throw new Error(`Pasta não encontrada: ${dir}`);
+  if (!fs.statSync(dir).isDirectory() && !/\.zip$/i.test(dir)) throw new Error(`Informe uma pasta ou um arquivo .zip: ${dir}`);
   if (!sourceLabel) throw new Error('Informe a origem das imagens (--source)');
   const index = playerIndex(db, sport);
   const byId = new Map(db.all('SELECT id, display_name FROM players WHERE sport = ?', [sport]).map((r) => [r.id, r.display_name]));
-  const report = { sport, dir, edition, source_label: sourceLabel, dry_run: dryRun, importadas: 0, repetidas: 0, nao_ligadas: 0, ambiguas: 0, itens: [] };
+  const report = { sport, dir, edition, source_label: sourceLabel, dry_run: dryRun, importadas: 0, repetidas: 0, nao_ligadas: 0, ambiguas: 0, lista: 0, itens: [] };
   const destDir = path.join(artDir, sport);
   if (!dryRun) fs.mkdirSync(destDir, { recursive: true });
 
-  for (const rel of walk(dir)) {
+  const alias = aliasesOf(sport);
+  const entries = sourceEntries(dir);
+  const list = new Map();
+  for (const e of entries.filter((x) => /\.csv$/i.test(x.rel))) for (const [k, v] of readCardList(e.read().toString('utf8'))) list.set(k, v);
+  report.lista = list.size;
+
+  for (const { rel, read } of entries) {
+    if (!ART_EXT.has(path.extname(rel).toLowerCase())) continue;
     const info = parseArtName(rel);
+    const meta = list.get(fileKey(rel));
+    if (meta?.overall != null) info.ovr_hint = meta.overall;
     const relKey = rel.replace(/\\/g, '/').toLowerCase();
     let m;
     let method = 'nome';
@@ -135,19 +200,28 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
     if (mapped) {
       method = 'mapa';
       m = byId.has(mapped) ? { status: 'ok', player_id: mapped, name: byId.get(mapped) } : matchPlayer(index, normalizeText(mapped));
-    } else m = matchPlayer(index, info.text);
+    } else {
+      // nome do jogador: o da lista (cartas.csv) ou o do arquivo no padrão "Nome - 95 - 123"
+      const name = meta?.nome ?? (/^(.+?) - \d{2} - \d+$/.exec(info.base)?.[1] ?? null);
+      const target = name ? alias.get(normalizeText(name)) : null;
+      if (target) { method = 'mapa'; m = matchPlayer(index, normalizeText(target, { camel: false })); }
+      else if (name) {
+        const n = normalizeText(name), f = normalizeText(name, { camel: false });
+        m = matchPlayer(index, n === f ? n : `${n} | ${f}`);
+      } else m = matchPlayer(index, info.text);
+    }
     const item = { arquivo: rel, status: m.status, jogador: m.name ?? null, player_id: m.player_id ?? null, ovr_hint: info.ovr_hint, metodo: method };
     if (m.status === 'ambiguo') { item.candidatos = m.candidates.map((id) => `${id} (${byId.get(id)})`); report.ambiguas++; report.itens.push(item); continue; }
     if (m.status !== 'ok') { report.nao_ligadas++; report.itens.push(item); continue; }
 
-    const buf = fs.readFileSync(path.join(dir, rel));
+    const buf = read();
     const sha = crypto.createHash('sha256').update(buf).digest('hex');
     if (db.get('SELECT id FROM card_art WHERE sport = ? AND sha256 = ?', [sport, sha])) { item.status = 'repetida'; report.repetidas++; report.itens.push(item); continue; }
     const ext = path.extname(rel).toLowerCase().replace('.jpeg', '.jpg');
     const local = path.posix.join(sport, `${sha.slice(0, 16)}${ext}`);
-    // rótulo = o que sobra do nome do arquivo (ex.: "galaxy opal"), sem o nome do jogador e sem números
-    const label = [...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
-      .filter((w) => w && !/^\d+$/.test(w) && !IGNORE_WORDS.has(w) && !m.words?.has(w)))].join(' ') || null;
+    // rótulo = nome da carta na lista; senão, o que sobra do nome do arquivo (ex.: "galaxy opal")
+    const label = meta?.carta ?? ([...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
+      .filter((w) => w && !/^\d+$/.test(w) && !IGNORE_WORDS.has(w) && !m.words?.has(w)))].join(' ') || null);
     if (!dryRun) {
       fs.writeFileSync(path.join(artDir, local), buf);
       const { width, height } = await imageSize(buf);
@@ -162,15 +236,61 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
   return report;
 }
 
+const INBOX_SPORT = { basquete: 'basketball', basketball: 'basketball', nba: 'basketball', futebol: 'football', football: 'football', fc: 'football' };
+
+/**
+ * Importação automática ao iniciar o servidor: tudo o que estiver em <inbox>/basquete e
+ * <inbox>/futebol (arquivos .zip ou pastas) é importado uma vez. Cada item é lembrado pelo
+ * nome, tamanho e data; se mudar, é lido de novo (as imagens repetidas são ignoradas pelo SHA-256).
+ */
+export async function autoImportInbox(db, { inboxDir, artDir, log = console.log }) {
+  if (!inboxDir || !fs.existsSync(inboxDir)) return [];
+  for (const sub of ['basquete', 'futebol']) fs.mkdirSync(path.join(inboxDir, sub), { recursive: true });
+  const key = 'card_art_inbox';
+  const row = db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
+  const seen = new Set(row ? JSON.parse(row.value_json) : []);
+  const done = [];
+  for (const d of fs.readdirSync(inboxDir, { withFileTypes: true })) {
+    const sport = d.isDirectory() ? INBOX_SPORT[normalizeText(d.name)] : null;
+    if (!sport) continue;
+    for (const e of fs.readdirSync(path.join(inboxDir, d.name), { withFileTypes: true })) {
+      const abs = path.join(inboxDir, d.name, e.name);
+      if (!(e.isDirectory() || /\.zip$/i.test(e.name))) continue;
+      const st = fs.statSync(abs);
+      const sig = `${sport}|${e.name}|${e.isDirectory() ? 'pasta' : st.size}|${Math.round(st.mtimeMs)}`;
+      if (seen.has(sig)) continue;
+      const edition = e.name.replace(/\.zip$/i, '');
+      log(`[artes] importando ${d.name}/${e.name}…`);
+      const r = await importCardArt(db, { sport, dir: abs, artDir, sourceLabel: `pasta minhas-cartas (${e.name})`, edition });
+      log(`[artes] ${e.name}: ${r.importadas} novas, ${r.repetidas} repetidas, ${r.nao_ligadas} sem jogador no jogo, ${r.ambiguas} ambíguas`);
+      fs.writeFileSync(path.join(artDir, `relatorio-${sport}-${edition.replace(/[^\w.-]+/g, '_')}.json`), JSON.stringify(r, null, 2));
+      seen.add(sig);
+      done.push({ sport, item: e.name, ...r, itens: undefined });
+    }
+  }
+  if (done.length) {
+    db.run(`INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [key, JSON.stringify([...seen])]);
+  }
+  return done;
+}
+
 /** Artes de um jogador, mais recente primeiro. */
 export function artsOf(db, playerId) {
   return db.all('SELECT * FROM card_art WHERE player_id = ? ORDER BY id DESC', [playerId]);
 }
 
-/** Escolhe a arte para uma carta: a com overall sugerido igual ao da carta; senão a mais recente. */
+/**
+ * Escolhe a arte para uma carta: a de overall sugerido mais perto do overall da carta
+ * (empate: a maior; igual vence sempre). Sem overall sugerido em nenhuma: a mais recente.
+ */
 export function pickArt(arts, overall) {
   if (!arts?.length) return null;
-  return arts.find((a) => a.ovr_hint != null && a.ovr_hint === overall) ?? arts[0];
+  const withOvr = arts.filter((a) => a.ovr_hint != null);
+  if (!withOvr.length || overall == null) return arts[0];
+  return withOvr.reduce((best, a) => {
+    const d = Math.abs(a.ovr_hint - overall), bd = Math.abs(best.ovr_hint - overall);
+    return d < bd || (d === bd && a.ovr_hint > best.ovr_hint) ? a : best;
+  });
 }
 
 /** Remove artes importadas (todas do esporte ou uma só), apagando também as cópias locais. */

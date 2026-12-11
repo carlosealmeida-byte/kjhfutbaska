@@ -77,7 +77,7 @@ function frame(sport, tab) {
     if (!n) return;
     const box = el('input', { type: 'checkbox', checked: importedArtOn() ? true : null, onchange: () => { setImportedArt(box.checked); route(); } });
     artBox.title = `${n} artes de carta importadas da sua pasta (uso local, origem informada por você; não são dados oficiais).`;
-    artBox.replaceChildren(box, ` Artes importadas (${n})`);
+    artBox.replaceChildren(box, ` Artes (${n})`);
   }).catch(() => { artBox.hidden = true; });
   api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
 }

@@ -352,6 +352,13 @@ async function main() {
   const sync = new SyncService({ db, repos, dataDir: path.dirname(DEFAULT_DB_FILE) });
   sync.applySeedsIfEmpty(); // funciona offline: dados reais do seed embutido
   sync.ensureBaseCards(); // cartas base estimadas (modelo KJH) se ainda não existirem
+  // Artes de carta deixadas em minhas-cartas/basquete ou minhas-cartas/futebol (.zip ou pasta):
+  // importadas uma única vez, ficam guardadas em data/card-art. Uso local; a pasta fica fora do git.
+  try {
+    const { autoImportInbox } = await import('./images/cardart.js');
+    const got = await autoImportInbox(db, { inboxDir: process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), artDir: path.join(path.dirname(DEFAULT_DB_FILE), 'card-art') });
+    if (got.length) db.flush();
+  } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
   sync.startAuto();
   const server = createServer({ db, repos, sync });
   server.listen(port, host, () => console.log(`KJH FUT BASKA rodando em http://${host}:${port}`));
