@@ -1,2 +1,6 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
+tests/ export-ignore
+scripts/ export-ignore
+.github/ export-ignore
+docs/img/ export-ignore

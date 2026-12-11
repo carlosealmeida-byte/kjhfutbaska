@@ -1,20 +1,65 @@
-# KJH FUT BASKA
+<p align="center">
+  <img src="docs/img/banner.svg" alt="KJH FUT BASKA" width="100%">
+</p>
 
-Jogo de cartas colecionáveis de **futebol** e **basquete** para jogar com os amigos: pacotes, coleção, Draft, Squad Builder, desafios, Fatal, trocas e multiplayer em rede local ou pela internet.
+<p align="center">
+  <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip"><img src="docs/img/baixar.svg" alt="Baixar o jogo" height="76"></a>
+</p>
 
-Projeto de uso privado, sem fins comerciais. Identidade visual e nomes de raridades próprios. Dados de jogadores reais vêm só de fontes com licença aberta: Wikidata (CC0), elencos da Wikipédia em inglês (CC BY-SA 4.0) e fotos do Wikimedia Commons (licença e autor de cada foto). Também é possível importar planilhas próprias com a fonte declarada. Ver [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+<p align="center">
+  Jogo de cartas de <b>futebol</b> e <b>basquete</b> para jogar com os amigos.<br>
+  Grátis, sem anúncio, sem dinheiro real. Roda no seu PC.
+</p>
 
-> **Estado atual:** Fases 1, 2 e 3 de 12 concluídas (banco de dados, jogadores reais de 16 ligas de futebol e da NBA inteira, e o sistema de cartas). Ainda não há interface jogável. Acompanhe em [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+<p align="center">
+  <img src="docs/img/abertura.gif" alt="Abertura de pacote" width="520">
+</p>
 
-## Jogar no Windows (dois cliques)
-1. Baixe o projeto (GitHub → Code → Download ZIP) e descompacte numa pasta.
-2. Dê dois cliques em **`Jogar KJH.bat`**.
-   - Se o Windows avisar ("O Windows protegeu o computador"), clique em **Mais informações → Executar assim mesmo**.
-   - Na primeira vez, se o computador não tiver o Node.js 20+, o arquivo baixa uma cópia portátil do site oficial (nodejs.org) para a pasta `.runtime`, confere o SHA-256 e instala as dependências. Precisa de internet e leva alguns minutos. Nada é instalado no Windows.
-3. O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta; o progresso fica salvo.
-4. Suas cartas: coloque o `.zip` em `minhas-cartas/basquete/` (ou `futebol/`) antes de abrir. Elas entram sozinhas.
+## Como jogar (Windows)
 
-Clicar de novo com o jogo aberto só abre o navegador. Amigos na mesma rede (Wi‑Fi) podem abrir `http://IP-DO-SEU-PC:7777`.
+| | |
+|---|---|
+| **1. Baixe** | Clique no botão **BAIXAR O JOGO** acima e descompacte o `.zip` numa pasta. |
+| **2. Abra** | Dê dois cliques em **`Jogar KJH.bat`**. Se o Windows avisar, clique em **Mais informações → Executar assim mesmo**. |
+| **3. Jogue** | O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta. O progresso fica salvo. |
+
+Na primeira vez o jogo baixa o Node.js portátil (site oficial, conferido por SHA‑256) se o PC não tiver, e instala o que precisa. Leva alguns minutos e precisa de internet. Nada é instalado no Windows.
+
+Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos na mesma rede (Wi‑Fi) entram por `http://IP-DO-SEU-PC:7777`.
+
+**Suas cartas:** coloque o `.zip` de artes em `minhas-cartas/basquete/` (ou `futebol/`) antes de abrir. Elas entram sozinhas e ficam só no seu PC.
+
+## Telas
+
+<p align="center">
+  <img src="docs/img/inicio.png" alt="Tela inicial" width="49%">
+  <img src="docs/img/revelacao.png" alt="Carta revelada" width="49%">
+</p>
+<p align="center">
+  <img src="docs/img/cartas.png" alt="Cartas" width="70%">
+</p>
+
+## O que já tem
+
+| | Estado |
+|---|---|
+| Jogadores reais de 16 ligas de futebol e da NBA inteira | ✅ |
+| Cartas com 90 visuais próprios por raridade | ✅ |
+| Fotos com licença livre e crédito do autor | ✅ |
+| Suas próprias artes de carta (pasta `minhas-cartas`) | ✅ |
+| Abertura de pacotes com efeito por raridade | ✅ |
+| Moedas, coleção e histórico de pacotes | 🚧 em andamento (Fase 5) |
+| Draft, Squad Builder, partidas, multiplayer | 🔜 próximas fases |
+
+Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+
+<sub>Fotos das capturas (Wikimedia Commons): Kawhi Leonard, Chensiyuan, CC BY-SA 4.0; Kevin Durant, Keith Allison, CC BY-SA 2.0; Amar'e Stoudemire, Keith Allison, CC BY-SA 2.0; Kobe Bryant, Sgt. Joseph A. Lee, domínio público. Projeto de uso privado, sem fins comerciais; identidade visual e nomes de raridades próprios.</sub>
+
+---
+
+# Para desenvolvedores
+
+Dados de jogadores reais vêm só de fontes com licença aberta: Wikidata (CC0), elencos da Wikipédia em inglês (CC BY-SA 4.0) e fotos do Wikimedia Commons (licença e autor de cada foto). Também é possível importar planilhas próprias com a fonte declarada. Ver [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## Requisitos (desenvolvimento)
 - Node.js 20 ou superior

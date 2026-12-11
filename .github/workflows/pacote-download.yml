@@ -1,0 +1,29 @@
+# Gera o .zip "pronto para jogar" a cada atualização da main e publica sempre no mesmo link:
+# https://github.com/<dono>/<repo>/releases/download/jogo/KJH-FUT-BASKA.zip
+# O .zip sai do próprio repositório (git archive): sem testes, sem imagens do README e
+# sem nenhuma pasta local (data/, minhas-cartas/ com imagens, node_modules/, .runtime/).
+name: Pacote para download
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pacote-download
+  cancel-in-progress: true
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o .zip
+        run: git archive --format=zip --prefix="KJH-FUT-BASKA/" -o KJH-FUT-BASKA.zip HEAD
+      - name: Publicar no link fixo (release "jogo")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Versão mais recente do KJH FUT BASKA (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Baixe o KJH-FUT-BASKA.zip, descompacte e dê dois cliques em 'Jogar KJH.bat'."
+          gh release view jogo >/dev/null 2>&1 || gh release create jogo --title "KJH FUT BASKA — baixar o jogo" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          gh release upload jogo KJH-FUT-BASKA.zip --clobber
+          gh release edit jogo --notes "$NOTES"
