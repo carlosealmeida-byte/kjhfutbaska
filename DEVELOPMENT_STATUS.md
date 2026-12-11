@@ -1,8 +1,8 @@
 # Status de desenvolvimento
 
-Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete) e 8 (Fatal e Desafios) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 9 (multiplayer).
+Última atualização: 11/12/2026 — **Fases 1 a 4 concluídas; Fases 5 (pacotes e coleção), 6 (Draft de futebol, Meu time e partidas), 7 (Draft e time do basquete), 8 (Fatal e Desafios) e 9 (multiplayer: salas, trocas) jogáveis**, com itens abertos listados em "O que ficou de fora" de cada fase. Na Fase 4, o critério de 60 fps está pendente de medição com GPU. Próxima: Fase 10 (progressão).
 
-Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md)
+Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
 ## Funcionalidades concluídas
 
@@ -130,6 +130,70 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Fase 9 — Multiplayer (salas, Draft e Fatal entre amigos, trocas), 11/12/2026
+Pedido: "pode continuar as fases".
+- **Aba Amigos** (futebol e basquete). Guia de rede local e internet: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+- **Salas com código** (`server/multi/rooms.js`, tabelas `rooms`/`room_members` que já existiam desde a migration 001):
+  - **Código:** 5 caracteres, sem letras ambíguas.
+  - **Entrar:** aceita o código em minúsculas; quem já está na sala pode entrar de novo.
+  - **Recusas:** sala cheia ou já começada → 409; código errado → 404; quem não é da sala não vê a sala (404).
+  - **Começar:** só o dono, com todos prontos (403/409).
+  - **Dono sai do lobby:** a sala passa para o próximo; sala vazia é fechada.
+  - **Estado:** fica no banco com `state_version`, que sobe a cada mudança.
+- **Draft entre amigos (2 a 8):**
+  - Cada um recebe um draft próprio (tabela `drafts`, `mode = 'room'`, `room_id`), todos com **a mesma semente**: mesmas formações, capitães e opções. A semente aparece no fim.
+  - Não há entrada, e o draft de sala não aparece como "draft em andamento" da aba Draft.
+  - Ao enviar o time, não há partidas contra a IA: quando todos enviaram ou desistiram, a sala fecha o **ranking** (pontos do time, desempate pelo overall) e paga por colocação.
+  - O resultado vai para `matches` (`mode = 'draft_room'`).
+  - A tela de montar o time é a mesma do Draft solo (`draftView` agora aceita um draft de sala).
+- **Fatal entre amigos (2):**
+  - Cada um escolhe 7 cartas da coleção (ou usa as sugeridas). As regras são as do Fatal contra a IA: quem escolhe alterna, a categoria é anunciada, e a carta de quem escolheu **não é enviada** ao outro até a resposta.
+  - **Recusas do servidor:**
+    - jogar fora da vez ou duas vezes (409);
+    - carta que não está na mão ou categoria inválida (400);
+    - baralho inválido (400).
+  - **Fim:** desistência dá vitória ao outro (quem desiste ganha 0). **W.O.** quando o adversário fica 60 s desconectado.
+  - O resultado vai para `matches` (`mode = 'fatal_room'`).
+  - Até 10 partidas de sala premiadas por dia.
+- **Trocas** (`server/multi/trades.js`, tabela `trades`, com o histórico em `history_json`):
+  - **Fluxo:** oferta → aceite (só quem recebeu) → confirmação (só quem propôs). Recusar e cancelar liberam as cartas.
+  - **Reserva:** as cartas oferecidas ficam bloqueadas (`locked`) e não podem ser vendidas nem entrar em outra troca.
+  - **Não podem ser trocadas:** cartas do time ativo, cartas de outro esporte e mais de 20 cartas de cada lado.
+  - **Confirmação atômica:** move cada cópia só se ela ainda pertence ao dono e está reservada. Se qualquer uma falhar, nada muda e a troca vira `failed`.
+  - O histórico guarda quem fez cada passo e a foto das cartas oferecidas.
+- **Tempo real** (`server/multi/hub.js`, dependência nova `ws` 8, licença MIT, sem dependências):
+  - **Conexão:** WebSocket em `/ws?token=…`; token inválido é recusado.
+  - **Mensagens:** `watch` (com a última versão vista), `unwatch` e `ping`.
+  - **Envio:** o servidor manda o estado de cada sala **por pessoa**, sem a mão do adversário, e avisa de trocas novas.
+  - **Reconexão:** a tela reconecta sozinha e mostra o indicador "ao vivo / sem conexão".
+  - **Reinício do servidor:** as salas continuam, e todos começam desconectados.
+  - **Endereço:** `GET /api/network` mostra o endereço da rede local para passar aos amigos.
+- **Conferido no navegador** com dois jogadores ao mesmo tempo (dois contextos do Chromium, cópia do banco real), sem erros no console:
+  - lobby, Fatal completo dos dois lados e fim;
+  - Draft de sala até o ranking;
+  - proposta, aceite e confirmação de troca, com a outra tela atualizando sozinha.
+  - **Reinício do servidor com a sala aberta:** a tela mostrou "sem conexão", voltou sozinha e recebeu a mudança feita enquanto estava fora.
+
+## O que ficou de fora da Fase 9 (para revisar)
+- **Draft de sala:** não tem prazo. Se alguém sumir sem desistir, a sala espera para sempre. A saída hoje é a pessoa voltar e tocar em Desistir.
+- **Salas:**
+  - Sem chat.
+  - Sem convite direto (é só por código).
+  - Sem espectadores.
+  - Sem revanche automática: precisa criar outra sala.
+- **Fatal entre amigos:** sem limite de tempo por jogada. Só há o W.O. por desconexão.
+- **Trocas:**
+  - Sem contraproposta (recusar e propor de novo).
+  - Sem expiração automática das propostas abertas.
+- **Conexão:**
+  - Sem HTTPS: em internet aberta, use Tailscale/ZeroTier (ver o guia).
+  - Não há limite de conexões por usuário.
+- **Pendentes de antes:**
+  - lista de lendas (técnicos);
+  - 60 fps com GPU;
+  - lista de fotos aprovadas;
+  - pacote do campeão do Draft em "Seus pacotes".
+
 ### Fase 8 — Fatal e Desafios, 11/12/2026
 Pedido: "vai seguindo as fases".
 - **Fatal** (abas Fatal no futebol e no basquete). São 7 cartas suas contra 7 da IA.
@@ -171,7 +235,7 @@ Pedido: "vai seguindo as fases".
   - **Clube ou nação específicos:** os ids dependem da importação.
 - **Desafios:** sem prazo (`starts_at`/`ends_at` existem na tabela, mas não são usados) e sem "grupos" de desafios com prêmio final.
 - **Fatal:**
-  - Só contra a IA. Contra amigos fica para a Fase 9 (multiplayer).
+  - Só contra a IA. Contra amigos: feito na Fase 9 (aba Amigos).
   - O baralho não é guardado entre partidas: a tela sugere as 7 melhores de novo.
   - As lendas de futebol que são técnicos (problema já conhecido da lista de lendas) também podem cair no baralho da IA.
 
@@ -260,8 +324,8 @@ Pedido: "vai seguindo com as fases que estavam paradas".
 - **Lista de lendas com técnicos:** as lendas vêm do Wikidata por popularidade entre quem jogou futebol, então técnicos famosos que também jogaram entram com overall alto. Exemplo visto no draft: Jürgen Klopp, Ídolo 92, zagueiro. Precisa de curadoria (lista de exclusão ou de aprovação), na importação da Fase 2.
 - **Partida sem campo animado:** não há jogadores se mexendo. A tela mostra placar, relógio, linha do tempo e eventos, como no vídeo de referência.
 - Sem cartão amarelo ou vermelho, lesões e cansaço.
-- **Draft multiplayer** (mesma semente para todos e ranking): Fase 9.
-- Pontos do draft = overall + química. Não há ranking entre amigos ainda (Fase 9/10).
+- **Draft multiplayer** (mesma semente para todos e ranking): feito na Fase 9.
+- Pontos do draft = overall + química. Ranking entre amigos: Draft de sala (Fase 9).
 - Valores de entrada, prêmios e níveis são uma primeira proposta; ajuste em `server/catalog/squad.json`.
 
 ### Atualização automática e navegador no Windows, 11/12/2026
@@ -449,7 +513,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **128 testes, 128 passando** (Node 22). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **134 testes, 134 passando** (Node 22). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -509,14 +573,13 @@ Verificação manual (10/12/2026):
 
   Fotos reais: `images basketball --limit 5` e detalhe do Jabari Smith Jr. com foto CC BY-SA 4.0 e crédito na carta.
 
-## Próximas tarefas (Fase 9)
-1. **Servidor WebSocket:**
-   - salas com código, participantes, limite, prontidão e início;
-   - reconexão com `state_version`.
-2. **Draft multiplayer:** semente comum e ranking.
-3. **Fatal multiplayer:** contra amigos, com as mesmas regras do Fatal contra a IA.
-4. **Trocas entre amigos:** oferta, aceite, recusa e confirmação, numa transação atômica e com histórico.
+## Próximas tarefas (Fase 10)
+1. **Progressão:** XP e níveis por esporte.
+2. **Missões e conquistas:** diárias e semanais, com recompensas.
+3. **Coleções temáticas:** por exemplo, todos de um clube ou de uma seleção.
+4. **Estatísticas e histórico de partidas:** usar a tabela `matches`, que já recebe Draft, Fatal e salas.
 5. **Pendências:**
+   - prazo para o draft de sala;
    - curadoria da lista de lendas (técnicos famosos);
    - 60 fps com GPU;
    - lista de fotos aprovadas no repositório;

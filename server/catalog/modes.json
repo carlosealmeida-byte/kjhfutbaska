@@ -31,6 +31,16 @@
     "perfect_bonus": 300,
     "rewarded_per_day": 10
   },
+  "multiplayer": {
+    "_comment": "Fase 9: salas entre amigos. Prêmios em moedas do jogo; as partidas premiadas por dia valem por pessoa.",
+    "code_length": 5,
+    "max_players": { "draft": 8, "fatal": 2 },
+    "draft_prizes_by_place": [1500, 800, 400],
+    "draft_participation": 150,
+    "fatal": { "win": 300, "draw": 100, "loss": 50 },
+    "rewarded_per_day": 10,
+    "walkover_seconds": 60
+  },
   "challenges": {
     "football": [
       { "id": "fb_ch_primeiros", "category": "Iniciante", "name": "Primeiros passos", "description": "Entregue 3 cartas quaisquer.",

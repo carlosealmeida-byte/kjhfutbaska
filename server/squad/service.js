@@ -62,6 +62,7 @@ export function squadServices(db, repos, packs) {
     return rulesCache.get(rid);
   };
   const cat = (sport) => rulesFor(sport).squadCatalog();
+  const hooks = {}; // Fase 9: a sala é avisada quando um draft de sala termina
 
   /** Cartas atuais e obtíveis numa faixa de overall e em certas posições, sem jogadores já usados. */
   function candidates({ sport, positions = null, min = 1, max = 100, excludePlayers = [] }) {
@@ -157,7 +158,7 @@ export function squadServices(db, repos, packs) {
     const ids = new Set([...st.slots, ...st.bench, ...(st.captain_options ?? []), ...Object.values(st.options ?? {}).flat()].filter(Boolean));
     const f = st.formation ? R.formationById(st.formation) : null;
     return {
-      id: d.id, sport: d.sport, status: d.status, seed: d.seed, created_at: d.created_at, finished_at: d.finished_at ?? null,
+      id: d.id, sport: d.sport, status: d.status, seed: d.seed, mode: d.mode ?? 'solo', room_id: d.room_id ?? null, created_at: d.created_at, finished_at: d.finished_at ?? null,
       step: st.step, formation: f ? R.publicFormation(f) : null,
       formation_options: (st.formation_options ?? []).map((id) => R.publicFormation(R.formationById(id))),
       captain_options: st.captain_options ?? [], captain: st.captain ?? null,
@@ -183,7 +184,7 @@ export function squadServices(db, repos, packs) {
     },
 
     current(userId, sport) {
-      const row = db.get(`SELECT id FROM drafts WHERE user_id = ? AND sport = ? AND status IN ('building','playing')
+      const row = db.get(`SELECT id FROM drafts WHERE user_id = ? AND sport = ? AND mode = 'solo' AND status IN ('building','playing')
                           ORDER BY created_at DESC, rowid DESC LIMIT 1`, [userId, sport]);
       return row ? draftOut(getDraft(userId, row.id)) : null;
     },
@@ -191,27 +192,32 @@ export function squadServices(db, repos, packs) {
     get(userId, draftId) { return draftOut(getDraft(userId, draftId)); },
 
     history(userId, sport, { limit = 20 } = {}) {
-      return db.all(`SELECT id FROM drafts WHERE user_id = ? AND sport = ? AND status IN ('finished','abandoned')
+      return db.all(`SELECT id FROM drafts WHERE user_id = ? AND sport = ? AND mode = 'solo' AND status IN ('finished','abandoned')
                      ORDER BY COALESCE(finished_at, created_at) DESC, rowid DESC LIMIT ?`, [userId, sport, limit])
         .map((r) => draftOut(getDraft(userId, r.id)));
     },
 
-    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex') } = {}) {
+    /**
+     * Começa um draft. Com roomId (Fase 9): draft de sala — sem entrada, semente comum a todos da
+     * sala, e no fim vai para o ranking da sala em vez dos jogos contra a IA.
+     */
+    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex'), roomId = null } = {}) {
       const R = rulesFor(sport);
       const c = R.squadCatalog().draft;
       const id = newId('dr');
+      const entry = roomId ? 0 : c.entry_cost;
       db.transaction(() => {
-        if (this.current(userId, sport)) throw new PackError(409, 'Você já tem um draft em andamento. Termine ou abandone antes de começar outro.');
+        if (!roomId && this.current(userId, sport)) throw new PackError(409, 'Você já tem um draft em andamento. Termine ou abandone antes de começar outro.');
         const prog = repos.users.progress(userId, sport);
         if (!prog) throw new PackError(404, 'Jogador não encontrado');
-        if (prog.coins < c.entry_cost) throw new PackError(402, `Moedas insuficientes: o draft custa ${c.entry_cost} e você tem ${prog.coins}`);
-        if (c.entry_cost) repos.users.addCoins(userId, sport, -c.entry_cost);
+        if (prog.coins < entry) throw new PackError(402, `Moedas insuficientes: o draft custa ${entry} e você tem ${prog.coins}`);
+        if (entry) repos.users.addCoins(userId, sport, -entry);
         const forms = sample(rngFrom(`${seed}:formations`), R.squadCatalog().formations.map((f) => f.id), c.formation_choices);
         const size = R.squadCatalog().formations[0].slots.length;
         const state = { step: 'formation', formation_options: forms, formation: null, captain_options: [], captain: null,
-          slots: Array(size).fill(null), bench: Array(R.squadCatalog().bench_size).fill(null), options: {}, rounds: [], rewards: null, entry_cost: c.entry_cost };
-        db.run('INSERT INTO drafts (id, sport, user_id, mode, seed, state_json, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, sport, userId, 'solo', seed, state, 'building']);
+          slots: Array(size).fill(null), bench: Array(R.squadCatalog().bench_size).fill(null), options: {}, rounds: [], rewards: null, entry_cost: entry };
+        db.run('INSERT INTO drafts (id, sport, user_id, room_id, mode, seed, state_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, sport, userId, roomId, roomId ? 'room' : 'solo', seed, state, 'building']);
         repos.users.incrementStat(userId, sport, 'drafts_started');
       });
       // Só uma formação possível (basquete): já escolhe e vai direto para o capitão.
@@ -319,9 +325,17 @@ export function squadServices(db, repos, packs) {
       building(d, 'squad');
       if (d.state.slots.some((x) => !x)) throw new PackError(400, `Complete os ${d.state.slots.length} titulares antes de jogar`);
       d.state.step = 'done';
-      d.status = 'playing';
       d.state.options = {};
       d.score = draftSummary(d).points;
+      if (d.mode === 'room') {
+        // Draft de sala: o time vai direto para o ranking da sala.
+        d.status = 'finished';
+        d.finished_at = nowIso();
+        save(d);
+        hooks.roomDraftDone?.(d.room_id, userId);
+        return draftOut(getDraft(userId, d.id));
+      }
+      d.status = 'playing';
       save(d);
       return draftOut(d);
     },
@@ -366,6 +380,7 @@ export function squadServices(db, repos, packs) {
         if (!['building', 'playing'].includes(d.status)) throw new PackError(409, 'Este draft já terminou');
         if (d.status === 'playing') finishDraft(userId, d); // já jogou: recebe pelo que ganhou
         else { d.status = 'abandoned'; d.finished_at = nowIso(); save(d); }
+        if (d.mode === 'room') hooks.roomDraftDone?.(d.room_id, userId);
         out = draftOut(d);
       });
       return { ...out, coins: repos.users.progress(userId, out.sport).coins };
@@ -545,5 +560,5 @@ export function squadServices(db, repos, packs) {
     },
   };
 
-  return { draft, squad, match: { get: getMatch }, load, candidates, activeSquad };
+  return { draft, squad, match: { get: getMatch }, load, candidates, activeSquad, hooks, summaryOf: draftSummary, getDraftRow: getDraft };
 }

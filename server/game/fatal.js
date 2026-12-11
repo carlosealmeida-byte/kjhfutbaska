@@ -206,6 +206,16 @@ export function fatalService(db, repos, squads) {
         perfect_bonus: c.perfect_bonus, rewarded_per_day: c.rewarded_per_day, excluded_positions: excluded(sport) };
     },
 
+    /** Baralho validado (cartas escolhidas) ou sugerido: ids de carta. Usado também pelo Fatal entre amigos. */
+    deckOf(userId, sport, userCardIds = null) {
+      categoriesOf(sport);
+      const deck = userCardIds?.length ? checkDeck(userId, sport, userCardIds) : autoDeck(userId, sport).map((x) => x.card);
+      if (deck.length < cfg().deck_size) {
+        throw new PackError(400, `Você precisa de ${cfg().deck_size} jogadores diferentes${excluded(sport).length ? ' (sem goleiros)' : ''} na coleção. Abra pacotes para conseguir mais.`);
+      }
+      return deck;
+    },
+
     rewardedLeft(userId, sport) { return Math.max(0, cfg().rewarded_per_day - playedToday(userId, sport)); },
 
     current(userId, sport) {

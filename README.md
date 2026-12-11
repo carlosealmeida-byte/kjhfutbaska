@@ -52,7 +52,8 @@ Se o navegador não abrir, abra você mesmo: **http://localhost:7777**. Amigos n
 | Draft de futebol, Meu time (Squad Builder), química e partidas simuladas contra a IA | ✅ (Fase 6) |
 | Draft do basquete, quinteto da coleção e jogos simulados com box score | ✅ (Fase 7) |
 | Fatal (comparação de atributos contra a IA) e Desafios (entregar cartas por pacotes e moedas) | ✅ (Fase 8) |
-| Multiplayer, trocas entre amigos | 🔜 próximas fases |
+| Jogar com amigos: salas de Draft e Fatal com código, trocas de cartas ([como conectar](docs/MULTIPLAYER.md)) | ✅ (Fase 9) |
+| Progressão: níveis, missões e conquistas | 🔜 próxima fase |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 

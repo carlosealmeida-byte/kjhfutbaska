@@ -1,0 +1,319 @@
+// Fase 9: salas, Draft e Fatal entre amigos, trocas e reconexão. Jogadores daqui são de demonstração.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import WebSocket from 'ws';
+import { memoryDb, demoPlayer, demoCard, footballAttrs, goalkeeperAttrs } from './helpers.js';
+import { syncPackDefinitions } from '../server/packs/engine.js';
+import { createServer } from '../server/index.js';
+
+const POS = ['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'MD', 'ME', 'PD', 'PE', 'SA', 'ATA'];
+
+async function world() {
+  const ctx = await memoryDb();
+  let n = 0;
+  for (const pos of POS) {
+    for (let i = 0; i < 12; i++) {
+      const ovr = 70 + i * 2;
+      const p = demoPlayer(ctx.repos, 'football', ++n, { primary_position: pos });
+      demoCard(ctx.repos, 'football', p, { overall: ovr, position: pos, attributes: pos === 'GOL' ? goalkeeperAttrs(ovr) : footballAttrs(ovr) });
+    }
+  }
+  syncPackDefinitions(ctx.db);
+  const server = createServer({ db: ctx.db, repos: ctx.repos });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}/api`;
+  const call = async (method, url, body, token) => {
+    const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    return { status: res.status, body: await res.json() };
+  };
+  const ok = async (...a) => {
+    const r = await call(...a);
+    assert.ok(r.status < 300, `${a[0]} ${a[1]} → ${r.status} ${JSON.stringify(r.body)}`);
+    return r.body;
+  };
+  const players = async (names) => {
+    const out = [];
+    for (const username of names) {
+      const { token, user } = await ok('POST', '/profiles', { username, pin: '1234' });
+      out.push({ username, token, id: user.id });
+    }
+    return out;
+  };
+  /** Dá cartas de linha (sem goleiro) a um jogador; devolve user_card_ids. */
+  const give = (userId, lo, hi) => ctx.db.all("SELECT id FROM cards WHERE position <> 'GOL' AND overall BETWEEN ? AND ? ORDER BY overall DESC, id", [lo, hi])
+    .map((r) => ctx.repos.collection.grant(userId, r.id, { via: 'admin' }).id);
+  const close = () => new Promise((r) => { server.closeAllConnections?.(); server.close(r); });
+  return { ...ctx, server, port, call, ok, players, give, close };
+}
+
+/** Cliente WebSocket que guarda as mensagens e permite esperar por uma condição. */
+function client(port, token) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
+  const msgs = [];
+  const waiters = [];
+  ws.on('message', (raw) => {
+    const m = JSON.parse(String(raw));
+    msgs.push(m);
+    for (const w of [...waiters]) if (w.pred(m)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(m); }
+  });
+  const wait = (pred, ms = 4000) => new Promise((resolve, reject) => {
+    const hit = msgs.find(pred);
+    if (hit) return resolve(hit);
+    const t = setTimeout(() => reject(new Error('tempo esgotado esperando mensagem')), ms);
+    waiters.push({ pred, resolve: (m) => { clearTimeout(t); resolve(m); } });
+  });
+  const opened = new Promise((r, j) => { ws.once('open', r); ws.once('error', j); });
+  return { ws, msgs, wait, opened, send: (m) => ws.send(JSON.stringify(m)),
+    close: () => new Promise((r) => { if (ws.readyState === ws.CLOSED) return r(); ws.once('close', r); ws.close(); }) };
+}
+const lastRoom = (c) => [...c.msgs].reverse().find((m) => m.type === 'room')?.room;
+
+/** Monta um draft inteiro pela API: formação → capitão → cada posição. */
+async function buildDraft(ok, token, draftId) {
+  let d = await ok('GET', `/drafts/${draftId}`, null, token);
+  if (d.step === 'formation') d = await ok('POST', `/drafts/${draftId}/formation`, { formation: d.formation_options[0].id }, token);
+  d = await ok('POST', `/drafts/${draftId}/captain`, { card_id: d.captain_options[0] }, token);
+  for (let i = 0; i < d.slots.length; i++) {
+    if (d.slots[i]) continue;
+    d = await ok('POST', `/drafts/${draftId}/options`, { slot: `s${i}` }, token);
+    d = await ok('POST', `/drafts/${draftId}/pick`, { slot: `s${i}`, card_id: d.options[`s${i}`][0] }, token);
+  }
+  return ok('POST', `/drafts/${draftId}/finish`, {}, token);
+}
+
+test('salas: código, limite, prontidão, só o dono começa', async () => {
+  const w = await world();
+  try {
+    const [a, b, c] = await w.players(['ana', 'bia', 'caio']);
+    assert.equal((await w.call('POST', '/football/rooms', { mode: 'xadrez' }, a.token)).status, 400);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 2 }, a.token);
+    assert.match(room.code, /^[A-Z2-9]{5}$/);
+    assert.equal(room.max_players, 2);
+    assert.equal((await w.call('POST', '/rooms/join', { code: 'ZZZZZ' }, b.token)).status, 404);
+    await w.ok('POST', '/rooms/join', { code: room.code.toLowerCase() }, b.token);
+    assert.equal((await w.call('POST', '/rooms/join', { code: room.code }, c.token)).status, 409, 'sala cheia');
+    assert.equal((await w.call('GET', `/rooms/${room.id}`, null, c.token)).status, 404, 'quem não está na sala não vê');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/start`, {}, a.token)).status, 409, 'ninguém pronto');
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, b.token);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/start`, {}, b.token)).status, 403, 'só o dono');
+    // dono sai: a outra pessoa vira dona
+    await w.ok('POST', `/rooms/${room.id}/leave`, {}, a.token);
+    const r2 = await w.ok('GET', `/rooms/${room.id}`, null, b.token);
+    assert.equal(r2.host_user_id, b.id);
+    assert.equal(r2.members.length, 1);
+  } finally { await w.close(); }
+});
+
+test('4 clientes ao mesmo tempo: criar sala, entrar, pronto, draft com a mesma semente, ranking e prêmio', async () => {
+  const w = await world();
+  const cs = [];
+  try {
+    const ps = await w.players(['jog1', 'jog2', 'jog3', 'jog4']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 4 }, ps[0].token);
+    await Promise.all(ps.slice(1).map((p) => w.ok('POST', '/rooms/join', { code: room.code }, p.token)));
+    for (const p of ps) cs.push(client(w.port, p.token));
+    await Promise.all(cs.map((c) => c.opened));
+    for (const c of cs) c.send({ type: 'watch', room_id: room.id });
+    await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.members.length === 4 && m.room.members.every((x) => x.connected))));
+    await Promise.all(ps.map((p) => w.ok('POST', `/rooms/${room.id}/ready`, {}, p.token)));
+    const coins0 = await Promise.all(ps.map(async (p) => (await w.ok('GET', '/me', null, p.token)).progress.football.coins));
+    const started = await w.ok('POST', `/rooms/${room.id}/start`, {}, ps[0].token);
+    assert.equal(started.status, 'playing');
+    // todo mundo recebe o início pelo WebSocket, cada um com o seu draft
+    const views = await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.status === 'playing')));
+    const draftIds = views.map((v) => v.room.draft.my_draft_id);
+    assert.equal(new Set(draftIds).size, 4);
+    // mesma semente: as mesmas opções de formação para todos, e o draft de sala é grátis
+    const ds = await Promise.all(ps.map((p, i) => w.ok('GET', `/drafts/${draftIds[i]}`, null, p.token)));
+    assert.equal(new Set(ds.map((d) => d.seed)).size, 1);
+    assert.deepEqual(ds[1].formation_options, ds[0].formation_options);
+    assert.ok(ds.every((d) => d.mode === 'room'));
+    assert.equal((await w.call('GET', `/drafts/${draftIds[1]}`, null, ps[0].token)).status, 404, 'draft de outra pessoa');
+    await Promise.all(ps.map((p, i) => buildDraft(w.ok, p.token, draftIds[i])));
+    const finals = await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.status === 'finished')));
+    const ranking = finals[0].room.draft.ranking;
+    assert.equal(ranking.length, 4);
+    assert.ok(ranking.every((r, i) => i === 0 || r.points <= ranking[i - 1].points), 'ordenado por pontos');
+    assert.ok(finals.every((f) => JSON.stringify(f.room.draft.ranking) === JSON.stringify(ranking)), 'todos veem o mesmo ranking');
+    const coins1 = await Promise.all(ps.map(async (p) => (await w.ok('GET', '/me', null, p.token)).progress.football.coins));
+    for (const r of ranking) {
+      const i = ps.findIndex((p) => p.id === r.user_id);
+      assert.equal(coins1[i] - coins0[i], r.coins, 'prêmio pago conforme o ranking (sem cobrar entrada)');
+    }
+    assert.equal(ranking.find((r) => r.place === 1).coins, 1500);
+  } finally { await Promise.all(cs.map((c) => c.close())); await w.close(); }
+});
+
+test('reconexão: quem cai fica desconectado e, ao voltar com versão antiga, recebe o estado atual', async () => {
+  const w = await world();
+  try {
+    const [a, b] = await w.players(['ana', 'bia']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 3 }, a.token);
+    await w.ok('POST', '/rooms/join', { code: room.code }, b.token);
+    const ca = client(w.port, a.token), cb = client(w.port, b.token);
+    await Promise.all([ca.opened, cb.opened]);
+    ca.send({ type: 'watch', room_id: room.id });
+    cb.send({ type: 'watch', room_id: room.id });
+    await ca.wait((m) => m.type === 'room' && m.room.members.every((x) => x.connected));
+    await cb.wait((m) => m.type === 'room' && m.room.members.every((x) => x.connected));
+    const seen = lastRoom(cb);
+    await cb.close();
+    await ca.wait((m) => m.type === 'room' && m.room.members.find((x) => x.user_id === b.id).connected === false);
+    // enquanto a Bia está fora, a sala muda
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
+    const cb2 = client(w.port, b.token);
+    await cb2.opened;
+    cb2.send({ type: 'watch', room_id: room.id, version: seen.version });
+    const fresh = await cb2.wait((m) => m.type === 'room');
+    assert.ok(fresh.room.version > seen.version);
+    assert.equal(fresh.room.members.find((x) => x.user_id === a.id).ready, true);
+    // token inválido é recusado; quem não é da sala não acompanha
+    const bad = new WebSocket(`ws://127.0.0.1:${w.port}/ws?token=falso`);
+    await new Promise((r) => bad.once('error', r));
+    const [c] = await w.players(['caio']);
+    const cc = client(w.port, c.token);
+    await cc.opened;
+    cc.send({ type: 'watch', room_id: room.id });
+    assert.equal((await cc.wait((m) => m.type === 'error')).message, 'Sala não encontrada');
+    await Promise.all([ca.close(), cb2.close(), cc.close()]);
+  } finally { await w.close(); }
+});
+
+test('fatal entre amigos: carta escondida, jogadas inválidas recusadas, partida até o fim, W.O.', async () => {
+  const w = await world();
+  try {
+    const [a, b] = await w.players(['ana', 'bia']);
+    w.give(a.id, 80, 92);
+    w.give(b.id, 70, 78); // cartas diferentes das da Ana, para checar o que fica escondido
+    const room = await w.ok('POST', '/football/rooms', { mode: 'fatal', max_players: 6 }, a.token);
+    assert.equal(room.max_players, 2);
+    await w.ok('POST', '/rooms/join', { code: room.code }, b.token);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/ready`, { user_card_ids: ['x'] }, b.token)).status, 400, 'baralho inválido');
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, b.token);
+    await w.ok('POST', `/rooms/${room.id}/start`, {}, a.token);
+    const tok = { [a.id]: a.token, [b.id]: b.token };
+    let ra;
+    for (let n = 0; n < 7; n++) {
+      ra = await w.ok('GET', `/rooms/${room.id}`, null, a.token);
+      const chooser = ra.fatal.seats[ra.fatal.chooser];
+      const responder = ra.fatal.seats.find((u) => u !== chooser);
+      const cv = await w.ok('GET', `/rooms/${room.id}`, null, tok[chooser]);
+      const rv = await w.ok('GET', `/rooms/${room.id}`, null, tok[responder]);
+      // fora da vez / carta que não é sua / categoria inválida
+      assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: rv.fatal.hand[0], category: 'pace' }, tok[responder])).status, 409);
+      assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: 'nao-tenho', category: 'pace' }, tok[chooser])).status, 400);
+      assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: cv.fatal.hand[0], category: 'nada' }, tok[chooser])).status, 400);
+      const chosen = cv.fatal.hand[0];
+      await w.ok('POST', `/rooms/${room.id}/play`, { card_id: chosen, category: 'shooting' }, tok[chooser]);
+      const hidden = await w.ok('GET', `/rooms/${room.id}`, null, tok[responder]);
+      assert.equal(hidden.fatal.pending.category, 'shooting');
+      assert.equal(hidden.fatal.pending.my_card, null);
+      assert.ok(!hidden.card_ids.includes(chosen), 'a carta escolhida fica escondida de quem responde');
+      assert.equal((await w.ok('GET', `/rooms/${room.id}`, null, tok[chooser])).fatal.pending.my_card, chosen);
+      assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: cv.fatal.hand[1], category: 'pace' }, tok[chooser])).status, 409, 'não joga duas vezes');
+      await w.ok('POST', `/rooms/${room.id}/play`, { card_id: rv.fatal.hand[0] }, tok[responder]);
+    }
+    ra = await w.ok('GET', `/rooms/${room.id}`, null, a.token);
+    assert.equal(ra.status, 'finished');
+    assert.equal(ra.fatal.rounds.length, 7);
+    assert.equal(ra.fatal.score[0] + ra.fatal.score[1] + ra.fatal.draws, 7);
+    assert.ok(ra.fatal.prizes[a.id] > 0 && ra.fatal.prizes[b.id] > 0);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: 'x' }, a.token)).status, 409);
+    // W.O.: só depois de o outro ficar desconectado pelo tempo configurado
+    const r2 = await w.ok('POST', '/football/rooms', { mode: 'fatal' }, a.token);
+    await w.ok('POST', '/rooms/join', { code: r2.code }, b.token);
+    await w.ok('POST', `/rooms/${r2.id}/ready`, {}, a.token);
+    await w.ok('POST', `/rooms/${r2.id}/ready`, {}, b.token);
+    await w.ok('POST', `/rooms/${r2.id}/start`, {}, a.token);
+    assert.equal((await w.call('POST', `/rooms/${r2.id}/walkover`, {}, a.token)).status, 409);
+    w.db.run("UPDATE room_members SET is_connected = 0, last_seen_at = '2000-01-01T00:00:00Z' WHERE room_id = ? AND user_id = ?", [r2.id, b.id]);
+    const wo = await w.ok('POST', `/rooms/${r2.id}/walkover`, {}, a.token);
+    assert.equal(wo.fatal.result.winner, a.id);
+    assert.equal(wo.fatal.ended_by, 'wo');
+  } finally { await w.close(); }
+});
+
+test('trocas: oferta, aceite, confirmação atômica; recusa desbloqueia; histórico', async () => {
+  const w = await world();
+  try {
+    const [a, b] = await w.players(['ana', 'bia']);
+    const ca = w.give(a.id, 70, 74), cb = w.give(b.id, 90, 92);
+    const ws = client(w.port, b.token);
+    await ws.opened;
+    assert.equal((await w.call('POST', '/football/trades', { to: 'ana', offer: { user_card_ids: [ca[0]] } }, a.token)).status, 400, 'consigo mesma');
+    assert.equal((await w.call('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [cb[0]] } }, a.token)).status, 409, 'carta de outra pessoa');
+    assert.equal((await w.call('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[0]], coins: 10 ** 9 } }, a.token)).status, 402);
+    const coinsA = (await w.ok('GET', '/me', null, a.token)).progress.football.coins;
+    const coinsB = (await w.ok('GET', '/me', null, b.token)).progress.football.coins;
+    let t = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[0], ca[1]], coins: 100 }, request: { user_card_ids: [cb[0]] } }, a.token);
+    await ws.wait((m) => m.type === 'trades');
+    assert.equal(t.status, 'pending');
+    assert.ok(t.cards[t.offer.cards[0].card_id].player_name);
+    // carta oferecida fica bloqueada: não vende nem entra em outra troca
+    assert.equal((await w.call('POST', '/collection/sell', { user_card_ids: [ca[0]] }, a.token)).status, 409);
+    assert.equal((await w.call('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[0]] } }, a.token)).status, 409);
+    assert.equal((await w.call('POST', `/trades/${t.id}/confirm`, {}, a.token)).status, 409, 'antes do aceite');
+    assert.equal((await w.call('POST', `/trades/${t.id}/accept`, {}, a.token)).status, 403, 'quem ofereceu não aceita');
+    t = await w.ok('POST', `/trades/${t.id}/accept`, {}, b.token);
+    assert.equal(t.status, 'accepted');
+    t = await w.ok('POST', `/trades/${t.id}/confirm`, {}, a.token);
+    assert.equal(t.status, 'completed');
+    const owner = (uc) => w.db.get('SELECT user_id, locked, acquired_via FROM user_cards WHERE id = ?', [uc]);
+    assert.equal(owner(ca[0]).user_id, b.id);
+    assert.equal(owner(ca[1]).user_id, b.id);
+    assert.equal(owner(cb[0]).user_id, a.id);
+    assert.equal(owner(cb[0]).locked, 0);
+    assert.equal(owner(cb[0]).acquired_via, 'trade');
+    assert.equal((await w.ok('GET', '/me', null, a.token)).progress.football.coins, coinsA - 100);
+    assert.equal((await w.ok('GET', '/me', null, b.token)).progress.football.coins, coinsB + 100);
+    assert.deepEqual(t.history.map((h) => h.action), ['offer', 'accept', 'confirm']);
+    assert.equal((await w.call('POST', `/trades/${t.id}/confirm`, {}, a.token)).status, 409, 'não confirma duas vezes');
+    // recusa desbloqueia
+    const t2 = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[2]] } }, a.token);
+    assert.equal(owner(ca[2]).locked, 1);
+    await w.ok('POST', `/trades/${t2.id}/reject`, {}, b.token);
+    assert.equal(owner(ca[2]).locked, 0);
+    const list = await w.ok('GET', '/football/trades', null, a.token);
+    assert.deepEqual(list.map((x) => x.status).sort(), ['completed', 'rejected']);
+    const tradeable = await w.ok('GET', '/football/tradeable/bia', null, a.token);
+    assert.ok(tradeable.some((x) => x.user_card_id === ca[0]));
+    await ws.close();
+  } finally { await w.close(); }
+});
+
+test('trocas concorrentes não duplicam nem perdem cartas', async () => {
+  const w = await world();
+  try {
+    const [a, b, c] = await w.players(['ana', 'bia', 'caio']);
+    const ca = w.give(a.id, 70, 72), cb = w.give(b.id, 90, 90), cc = w.give(c.id, 88, 88);
+    const total = () => w.db.get('SELECT COUNT(*) AS n FROM user_cards').n;
+    const n0 = total();
+    // Bia e Caio pedem a MESMA carta da Ana ao mesmo tempo; Ana aceita as duas ao mesmo tempo.
+    const [t1, t2] = await Promise.all([
+      w.ok('POST', '/football/trades', { to: 'ana', offer: { user_card_ids: [cb[0]] }, request: { user_card_ids: [ca[0]] } }, b.token),
+      w.ok('POST', '/football/trades', { to: 'ana', offer: { user_card_ids: [cc[0]] }, request: { user_card_ids: [ca[0]] } }, c.token),
+    ]);
+    const acc = await Promise.all([t1, t2].map((t) => w.call('POST', `/trades/${t.id}/accept`, {}, a.token)));
+    assert.deepEqual(acc.map((r) => r.status).sort(), [200, 409], 'só um aceite reserva a carta');
+    const winner = acc[0].status === 200 ? t1 : t2;
+    const winnerTok = winner === t1 ? b.token : c.token;
+    // confirmações simultâneas da mesma troca: só uma vale
+    const conf = await Promise.all([1, 2, 3].map(() => w.call('POST', `/trades/${winner.id}/confirm`, {}, winnerTok)));
+    assert.equal(conf.filter((r) => r.status === 200).length, 1);
+    assert.equal(total(), n0, 'nenhuma carta criada ou perdida');
+    assert.equal(w.db.get('SELECT user_id FROM user_cards WHERE id = ?', [ca[0]]).user_id, winner === t1 ? b.id : c.id);
+    // carta sumiu entre o aceite e a confirmação: a troca falha e nada muda
+    const [x] = w.give(a.id, 74, 74);
+    const t3 = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [x] } }, a.token);
+    await w.ok('POST', `/trades/${t3.id}/accept`, {}, b.token);
+    w.db.run('DELETE FROM user_cards WHERE id = ?', [x]);
+    const n1 = total();
+    const f = await w.call('POST', `/trades/${t3.id}/confirm`, {}, a.token);
+    assert.equal(f.status, 409);
+    assert.equal(total(), n1);
+    assert.equal((await w.ok('GET', '/football/trades', null, a.token)).find((t) => t.id === t3.id).status, 'failed');
+  } finally { await w.close(); }
+});

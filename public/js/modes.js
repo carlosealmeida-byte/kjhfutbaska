@@ -20,7 +20,7 @@ async function needLogin(deps, title, again) {
 }
 
 /** Grade de cartas da coleção para escolher (uma cópia por carta). */
-async function collectionPicker(deps, { title, max, chosen, exclude = () => false, note = null, onChange }) {
+export async function collectionPicker(deps, { title, max, chosen, exclude = () => false, note = null, onChange }) {
   const { el, api, sport, profiles } = deps;
   const data = await api(`/api/${sport}/collection?limit=500`);
   const state = { q: '', dup: false };

@@ -119,10 +119,10 @@ Critérios:
 Servidor WebSocket: salas com código, participantes, limite, prontidão, início. Draft multiplayer com seed comum e ranking. Fatal multiplayer. Trocas (oferta, aceite, recusa, confirmação, histórico, transação atômica). Reconexão com `state_version`, tolerância a desconexão e persistência das partidas. Documentação LAN/internet.
 
 Critérios:
-- [ ] Teste com 4 clientes simultâneos: criar sala, entrar, pronto, jogar, terminar.
-- [ ] Cliente desconectado reconecta e recebe o estado correto.
-- [ ] Troca concorrente não duplica nem perde cartas (teste).
-- [ ] Jogada inválida é rejeitada pelo servidor (teste).
+- [x] Teste com 4 clientes simultâneos: criar sala, entrar, pronto, jogar, terminar (`tests/multi.test.js`, Draft de sala com 4 WebSockets até o ranking).
+- [x] Cliente desconectado reconecta e recebe o estado correto (teste com versão antiga + reinício do servidor conferido no navegador).
+- [x] Troca concorrente não duplica nem perde cartas (teste: aceites simultâneos da mesma carta, confirmação tripla, carta sumida no meio).
+- [x] Jogada inválida é rejeitada pelo servidor (teste: fora da vez, carta fora da mão, categoria inválida, jogada dupla, baralho inválido).
 
 ### Fase 10 — Progressão
 XP, níveis, missões diárias/semanais, conquistas, coleções temáticas, estatísticas e histórico de partidas.

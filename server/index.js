@@ -7,6 +7,7 @@
 // os amigos na rede local jogam, mas não disparam importações.
 
 import http from 'node:http';
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,9 @@ import { packService, syncPackDefinitions, sellValue, PackError } from './packs/
 import { squadServices } from './squad/service.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
+import { roomService } from './multi/rooms.js';
+import { tradeService } from './multi/trades.js';
+import { attachHub } from './multi/hub.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -119,6 +123,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   const fatal = fatalService(db, repos, squads);
   syncChallenges(db);
   const challenges = challengeService(db, repos, packs, squads);
+  const rooms = roomService(db, repos, { squads, fatal });
+  const trades = tradeService(db, repos, { squads });
   /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
   const withCards = (obj) => {
     if (!obj) return obj;
@@ -231,6 +237,41 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
       if (method === 'POST' && parts[3] === 'abandon' && parts.length === 4) { const out = game(() => fatal.abandon(u.id, id)); db.flush(); return { body: withCards(out) }; }
     }
+    // ---- Salas entre amigos (Fase 9)
+    if (parts[1] === 'rooms' && parts[2]) {
+      const u = me();
+      const id = parts[2];
+      if (method === 'GET' && parts.length === 3) {
+        if (!rooms.isMember(id, u.id)) throw new HttpError(404, 'Sala não encontrada');
+        return { body: withCards(game(() => rooms.out(id, u.id))) };
+      }
+      if (method === 'POST' && parts.length === 4) {
+        const b = await readJson(req);
+        const run = {
+          leave: () => rooms.leave(u.id, id),
+          ready: () => rooms.ready(u.id, id, { ready: b.ready !== false, user_card_ids: Array.isArray(b.user_card_ids) ? b.user_card_ids : null }),
+          start: () => rooms.start(u.id, id),
+          play: () => rooms.play(u.id, id, { card_id: String(b.card_id ?? ''), category: b.category == null ? null : String(b.category) }),
+          forfeit: () => rooms.forfeit(u.id, id),
+          walkover: () => rooms.claimWalkover(u.id, id),
+        }[parts[3]];
+        if (run) { const out = game(run); db.flush(); return { body: out.members ? withCards(out) : out }; }
+      }
+    }
+    if (route === 'POST /rooms/join') {
+      const u = me();
+      const b = await readJson(req);
+      const out = game(() => rooms.join(u.id, b.code));
+      db.flush();
+      return { body: withCards(out) };
+    }
+    // ---- Trocas (Fase 9)
+    if (parts[1] === 'trades' && parts[2] && parts.length === 4 && method === 'POST') {
+      const u = me();
+      const run = { accept: trades.accept, reject: trades.reject, cancel: trades.cancel, confirm: trades.confirm }[parts[3]];
+      if (run) { const out = game(() => run.call(trades, u.id, parts[2])); db.flush(); return { body: withCards(out) }; }
+    }
+
     // ---- Pacotes de recompensa guardados
     if (parts[1] === 'user-packs' && parts[2] && parts[3] === 'open' && parts.length === 4 && method === 'POST') {
       const u = me();
@@ -287,6 +328,34 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         db.flush();
         return { body: out };
       }
+    }
+    if (parts[2] === 'rooms' && parts.length === 3) {
+      const u = me();
+      if (method === 'GET') return { body: { config: rooms.config(), rooms: rooms.mine(u.id, sport) } };
+      if (method === 'POST') {
+        const b = await readJson(req);
+        const out = game(() => rooms.create(u.id, { sport, mode: String(b.mode ?? ''), max_players: b.max_players }));
+        db.flush();
+        return { status: 201, body: withCards(out) };
+      }
+    }
+    if (parts[2] === 'trades' && parts.length === 3) {
+      const u = me();
+      if (method === 'GET') return { body: trades.list(u.id, sport).map(withCards) };
+      if (method === 'POST') {
+        const b = await readJson(req);
+        const out = game(() => trades.offer(u.id, { sport, to: b.to, offer: b.offer, request: b.request }));
+        db.flush();
+        return { status: 201, body: withCards(out) };
+      }
+    }
+    if (method === 'GET' && parts[2] === 'tradeable' && parts[3] && parts.length === 4) {
+      me();
+      const owner = repos.users.getByUsername(decodeURIComponent(parts[3]));
+      if (!owner) throw new HttpError(404, 'Jogador não encontrado');
+      const list = trades.tradeable(owner.id, sport);
+      const views = viewCards(list.map((x) => x.card_id));
+      return { body: list.map((x, i) => ({ ...x, card: views[i] })) };
     }
     if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport) };
     const sub = parts.slice(2).join('/');
@@ -459,6 +528,13 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
 
     if (method !== 'GET') throw new HttpError(405, 'Método não suportado');
 
+    // Endereços desta máquina na rede local: é o que os amigos abrem no navegador (Fase 9).
+    if (url.pathname === '/api/network') {
+      const port = req.socket.localPort;
+      const lan = Object.values(os.networkInterfaces()).flat()
+        .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n.address}:${port}`);
+      return send(res, 200, { port, lan });
+    }
     if (url.pathname === '/api/health') {
       const schema = db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0;
       return send(res, 200, {
@@ -577,13 +653,17 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     throw new HttpError(404, 'Rota não encontrada');
   }
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     handle(req, res).catch((err) => {
       if (err instanceof HttpError) return send(res, err.status, { error: err.message, ...(err.details ? { details: err.details } : {}) });
       console.error('[http]', err);
       return send(res, 500, { error: 'Erro interno' });
     });
   });
+  // Tempo real (Fase 9): salas e trocas por WebSocket em /ws. O banco é gravado após cada mudança.
+  attachHub(server, { repos, rooms, trades, decorate: withCards });
+  rooms.onChange(() => db.flush());
+  return server;
 }
 
 /** Abre o navegador padrão (Windows, macOS ou Linux). Falha em silêncio: o endereço já foi mostrado. */

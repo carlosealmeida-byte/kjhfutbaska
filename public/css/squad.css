@@ -268,3 +268,59 @@
 .pk-mine { margin-bottom: 1rem; }
 @media (prefers-reduced-motion: reduce) { .ft-rev, .ft-end { animation: none; } }
 .sq-modal-body.ch-build { width: min(820px, 100%); background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.4rem; box-shadow: 0 20px 60px #000a; }
+
+/* ---------------------------------------------------------------- Amigos: salas e trocas (Fase 9) */
+.mp { display: flex; flex-direction: column; gap: .9rem; }
+.mp-head { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.mp-head p { max-width: 75ch; margin: .3rem 0; }
+.mp-head code { background: var(--bg3); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .4rem; user-select: all; }
+.mp-conn { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); padding: .25rem .7rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); }
+.mp-conn i { width: .6rem; height: .6rem; border-radius: 50%; background: #fbbf24; }
+.mp-conn[data-s="on"] i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.mp-conn[data-s="off"] i { background: var(--danger); }
+.mp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 900px) { .mp-cols { grid-template-columns: 1fr; } }
+.mp-box { display: flex; flex-direction: column; gap: .55rem; padding: 1rem 1.1rem; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); }
+.mp-box h3 { margin: .3rem 0 0; }
+.mp-new { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+@media (max-width: 560px) { .mp-new { grid-template-columns: 1fr; } }
+.mp-mode { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .8rem; border-radius: 12px; background: var(--bg3); border: 1px solid var(--line); }
+.mp-mode b { font-size: 1.1rem; }
+.mp-mode .row { margin-top: auto; flex-wrap: wrap; }
+.mp-code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .14em; color: #ffd76a; }
+.mp-code.big { font-size: 2.2rem; }
+.mp-code-in { width: 9ch; text-transform: uppercase; letter-spacing: .2em; font-family: ui-monospace, Consolas, monospace; font-size: 1.1rem; }
+.mp-rooms { display: flex; flex-direction: column; gap: .35rem; }
+.mp-room { display: grid; grid-template-columns: 6.5rem 3.5rem 1fr auto; gap: .2rem .6rem; align-items: center; padding: .45rem .7rem; border-radius: 10px;
+  background: var(--bg3); border-left: 3px solid var(--line); color: var(--text); text-decoration: none; }
+.mp-room:hover { border-left-color: var(--teal); }
+.mp-room.playing { border-left-color: var(--teal); } .mp-room.lobby { border-left-color: #fbbf24; } .mp-room.finished, .mp-room.abandoned { opacity: .7; }
+.mp-room > small { grid-column: 3 / -1; }
+.mp-tag { font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; background: #ffffff10; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.mp-roomhead { display: flex; flex-direction: column; gap: .1rem; }
+.mp-members { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mp-member { display: flex; align-items: center; gap: .45rem; padding: .5rem .8rem; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); min-width: 10rem; }
+.mp-member.ready { border-color: #34d39966; }
+.mp-member.empty { border-style: dashed; background: none; }
+.mp-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #5b6677; flex: none; }
+.mp-member.on .mp-dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.mp-member.ready small:not(.mp-tag):not(.muted) { color: #34d399; font-weight: 700; }
+.mp-body { display: flex; flex-direction: column; gap: .7rem; }
+.mp-actions { flex-wrap: wrap; align-items: center; }
+.mp-wait { padding: 1.2rem; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); text-align: center; }
+.mp-wait ul { list-style: none; padding: 0; display: inline-flex; flex-direction: column; gap: .25rem; text-align: left; }
+.mp-rank table { width: 100%; max-width: 760px; border-collapse: collapse; }
+.mp-rank th, .mp-rank td { padding: .45rem .6rem; text-align: left; border-bottom: 1px solid var(--line); }
+.mp-rank tr.me td { background: #14b8a61a; font-weight: 700; }
+.mp-rank tbody tr:first-child td:first-child { color: #ffd76a; font-weight: 800; }
+.mp-trades { display: flex; flex-direction: column; gap: .55rem; }
+.mp-trades > .btn { align-self: flex-start; }
+.mp-trade { display: flex; flex-direction: column; gap: .45rem; padding: .7rem .8rem; border-radius: 12px; background: var(--bg3); border-left: 3px solid var(--line); }
+.mp-trade.pending { border-left-color: #fbbf24; } .mp-trade.accepted { border-left-color: var(--teal); } .mp-trade.completed { border-left-color: #34d399; }
+.mp-trade.rejected, .mp-trade.cancelled, .mp-trade.failed { opacity: .65; }
+.mp-trade .row { flex-wrap: wrap; align-items: center; }
+.mp-tgrid { display: grid; grid-template-columns: 6rem 1fr; gap: .4rem .6rem; align-items: center; }
+.mp-tgrid > small { color: var(--muted); }
+.mp-tside { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; min-height: 2rem; }
+.mp-newtrade { display: flex; flex-direction: column; gap: .7rem; width: min(820px, 100%); background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.4rem; box-shadow: 0 20px 60px #000a; }
+.mp-newtrade input[type=number] { width: 7rem; }

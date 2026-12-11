@@ -309,20 +309,30 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
 
 // ------------------------------------------------------------------ DRAFT
 /** deps = { el, api, profiles, frame, view, cleanup, sport, session, toast } */
-export async function draftView(deps) {
+/**
+ * Draft. Sozinho (aba Draft) ou dentro de uma sala de amigos (Fase 9): com `room`, monta o
+ * draft `room.draftId` dentro de `room.mount` e, ao terminar, avisa `room.onDone(draft)` —
+ * no draft de sala não há partidas contra a IA, o ranking é feito pela sala.
+ */
+export async function draftView(deps, room = null) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
-  frame(sport, 'draft');
+  if (!room) frame(sport, 'draft');
   if (!session.user) {
     view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Draft'), await loginPanel({ el, api, session, onDone: () => draftView(deps) })));
     return;
   }
   const { config, current } = await api(`/api/${sport}/draft`);
-  let d = current;
+  let d = room ? await api(`/api/drafts/${room.draftId}`) : current;
   let selected = null;
   const root = el('section', { class: 'sq-wrap' });
-  view.replaceChildren(root);
+  (room?.mount ?? view).replaceChildren(root);
   const call = async (path, body = {}) => {
-    try { d = await api(`/api/drafts/${d.id}/${path}`, { method: 'POST', body }); render(); return d; } catch (e) { toast(e.message); return null; }
+    try {
+      d = await api(`/api/drafts/${d.id}/${path}`, { method: 'POST', body });
+      if (room && d.status !== 'building') { room.onDone?.(d); return d; }
+      render();
+      return d;
+    } catch (e) { toast(e.message); return null; }
   };
 
   async function intro() {
@@ -403,8 +413,11 @@ export async function draftView(deps) {
 
   function building() {
     const s = d.summary;
-    const play = el('button', { class: 'btn', disabled: s.filled < s.size ? true : null, onclick: () => call('finish') }, 'Time pronto · jogar');
-    const quit = el('button', { class: 'btn danger', onclick: () => { if (confirm('Abandonar este draft? A entrada não é devolvida.')) call('abandon').then(() => { d = null; render(); }); } }, 'Abandonar');
+    const play = el('button', { class: 'btn', disabled: s.filled < s.size ? true : null, onclick: () => call('finish') }, room ? 'Time pronto · enviar para o ranking' : 'Time pronto · jogar');
+    const quit = el('button', { class: 'btn danger', onclick: () => {
+      if (!confirm(room ? 'Desistir deste draft? Você fica fora do ranking da sala.' : 'Abandonar este draft? A entrada não é devolvida.')) return;
+      call('abandon').then(() => { if (!room) { d = null; render(); } });
+    } }, room ? 'Desistir' : 'Abandonar');
     put(root, header([play, quit]),
       el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar os dois de lugar (ou na mesma para cancelar).'
         : s.filled < s.size ? `Toque numa posição vazia para ver ${config.pick_choices} opções. Toque em um jogador para trocá-lo de lugar.`
@@ -444,6 +457,7 @@ export async function draftView(deps) {
   }
 
   function render() {
+    if (room && d.status !== 'building') return room.onDone?.(d);
     if (!d) return intro();
     if (d.status === 'building' && d.step === 'formation') return chooseFormation();
     if (d.status === 'building' && d.step === 'captain') return chooseCaptain();

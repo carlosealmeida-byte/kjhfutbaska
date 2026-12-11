@@ -1,0 +1,369 @@
+// Salas entre amigos (Fase 9): código de 5 letras, participantes, limite, prontidão e início.
+//
+// Modos:
+// - draft: todos montam um draft com a MESMA semente (mesmas opções nas mesmas posições);
+//   quando todos entregam o time, a sala fecha com o ranking por pontos (overall + química)
+//   e prêmio em moedas por colocação.
+// - fatal: 1 contra 1 com o baralho de cada um (7 cartas da coleção). Quem escolhe a categoria
+//   alterna; a carta de quem escolheu fica escondida até o outro responder.
+//
+// Toda mudança aumenta state_version; o hub de WebSocket envia o estado novo a quem está na sala,
+// e quem reconecta manda a última versão que viu para receber o estado atual.
+// Tudo é validado aqui, no servidor: jogada fora da vez, carta que não está na mão etc. são recusadas.
+
+import crypto from 'node:crypto';
+import { newId, nowIso } from '../lib/ids.js';
+import { PackError, rngFrom } from '../packs/engine.js';
+import { modesCatalog, categoriesOf, categoryValue, cardValues, fatalConfig } from '../game/fatal.js';
+
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I/L
+const today = () => Math.floor(Date.now() / 86400e3);
+export const mpConfig = () => modesCatalog().multiplayer;
+
+export function roomService(db, repos, { squads, fatal }) {
+  const load = squads.load;
+  const listeners = new Set(); // (roomId) => void — o hub se inscreve aqui
+  const changed = (roomId) => { for (const fn of listeners) fn(roomId); };
+  // Servidor acabou de subir: ninguém está conectado ainda. Quem estava "conectado" quando o
+  // servidor caiu passa a contar como desconectado desde agora (vale para o W.O.).
+  db.run("UPDATE room_members SET is_connected = 0, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE is_connected = 1");
+
+  function getRoom(roomId) {
+    const r = db.get('SELECT * FROM rooms WHERE id = ?', [roomId]);
+    if (!r) throw new PackError(404, 'Sala não encontrada');
+    return { ...r, settings: JSON.parse(r.settings_json), state: JSON.parse(r.state_json) };
+  }
+  const members = (roomId) => db.all(
+    `SELECT m.user_id, m.seat, m.is_ready, m.is_connected, m.last_seen_at, u.username, u.display_name
+     FROM room_members m JOIN users u ON u.id = m.user_id WHERE m.room_id = ? ORDER BY m.seat`, [roomId]);
+  const memberOf = (roomId, userId) => db.get('SELECT * FROM room_members WHERE room_id = ? AND user_id = ?', [roomId, userId]);
+  function mustBeMember(room, userId) {
+    if (!memberOf(room.id, userId)) throw new PackError(404, 'Sala não encontrada');
+  }
+  /** Grava estado e aumenta a versão (chamar dentro de transação). */
+  function bump(room) {
+    db.run('UPDATE rooms SET state_json = ?, settings_json = ?, status = ?, host_user_id = ?, state_version = state_version + 1, updated_at = ? WHERE id = ?',
+      [room.state, room.settings, room.status, room.host_user_id, nowIso(), room.id]);
+  }
+  const touch = (roomId) => db.run('UPDATE rooms SET state_version = state_version + 1, updated_at = ? WHERE id = ?', [nowIso(), roomId]);
+
+  function newCode() {
+    const n = mpConfig().code_length;
+    for (let tries = 0; tries < 50; tries++) {
+      const code = Array.from(crypto.randomBytes(n), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+      if (!db.get("SELECT 1 AS x FROM rooms WHERE code = ? AND status IN ('lobby','playing')", [code])) return code;
+    }
+    throw new PackError(503, 'Não foi possível gerar um código de sala');
+  }
+
+  const setStat = (userId, sport, k, v) => db.run(`INSERT INTO user_statistics (user_id, sport, key, value) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, sport, key) DO UPDATE SET value = excluded.value`, [userId, sport, k, v]);
+  /** Paga moedas respeitando o limite diário de partidas premiadas entre amigos. */
+  function payPrize(userId, sport, coins) {
+    const s = repos.users.stats(userId, sport);
+    const n = (s.mp_day ?? -1) === today() ? (s.mp_today ?? 0) : 0;
+    setStat(userId, sport, 'mp_day', today());
+    setStat(userId, sport, 'mp_today', n + 1);
+    if (n >= mpConfig().rewarded_per_day || !coins) return 0;
+    repos.users.addCoins(userId, sport, coins);
+    return coins;
+  }
+
+  // ------------------------------------------------------------------ visão para o cliente
+  /** O que cada participante vê. No Fatal, a carta escondida de quem escolheu não aparece para o outro. */
+  function roomOut(room, viewerId) {
+    const ms = members(room.id);
+    const out = {
+      id: room.id, code: room.code, sport: room.sport, mode: room.mode, status: room.status, version: room.state_version,
+      max_players: room.max_players, host_user_id: room.host_user_id, me: viewerId, created_at: room.created_at,
+      members: ms.map((m) => ({ user_id: m.user_id, username: m.username, display_name: m.display_name, seat: m.seat,
+        ready: !!m.is_ready, connected: !!m.is_connected, host: m.user_id === room.host_user_id, deck_ready: !!room.settings.decks?.[m.user_id] })),
+      card_ids: [],
+    };
+    const st = room.state;
+    if (room.mode === 'draft' && st.drafts) {
+      out.draft = {
+        seed: room.status === 'finished' ? st.seed : null,
+        my_draft_id: st.drafts[viewerId] ?? null,
+        entries: ms.map((m) => {
+          const id = st.drafts[m.user_id];
+          const row = id ? db.get('SELECT status, score FROM drafts WHERE id = ?', [id]) : null;
+          return { user_id: m.user_id, status: row?.status ?? 'left', points: row?.status === 'finished' ? row.score : null };
+        }),
+        ranking: st.ranking ?? null,
+      };
+    }
+    if (room.mode === 'fatal' && st.seats) {
+      const mine = st.seats.indexOf(viewerId);
+      const other = mine === 0 ? 1 : 0;
+      const revealed = st.rounds.flatMap((r) => r.cards);
+      const myCards = mine >= 0 ? st.decks[mine] : [];
+      const ids = [...new Set([...myCards, ...revealed])];
+      out.fatal = {
+        seats: st.seats, my_seat: mine, chooser: st.chooser, deck_size: st.decks[0].length,
+        categories: categoriesOf(room.sport).map(({ key, short, name }) => ({ key, short, name })),
+        hand: mine >= 0 ? st.hands[mine] : [], opponent_left: mine >= 0 ? st.hands[other].length : null,
+        pending: st.pending ? { category: st.pending.category, by: st.seats[st.pending.by], my_card: st.pending.by === mine ? st.pending.card : null } : null,
+        rounds: st.rounds, score: st.score, draws: st.draws, result: st.result ?? null, prizes: st.prizes ?? null, ended_by: st.ended_by ?? null,
+        values: Object.fromEntries(ids.map((id) => [id, cardValues(load(id), room.sport)])),
+      };
+      out.card_ids = ids;
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ fim de draft de sala
+  function finishDraftRoom(room) {
+    const st = room.state;
+    const rows = Object.entries(st.drafts).map(([uid, did]) => {
+      const d = squads.getDraftRow(uid, did);
+      const sum = squads.summaryOf(d);
+      return { user_id: uid, draft_id: did, status: d.status, points: d.status === 'finished' ? sum.points : null, rating: sum.rating, chemistry: sum.chemistry };
+    });
+    rows.sort((a, b) => (b.points ?? -1) - (a.points ?? -1) || b.rating - a.rating || a.user_id.localeCompare(b.user_id));
+    const prizes = mpConfig().draft_prizes_by_place;
+    let place = 0;
+    st.ranking = rows.map((r, i) => {
+      if (i === 0 || r.points !== rows[i - 1].points || r.rating !== rows[i - 1].rating) place = i + 1;
+      const due = r.points == null ? 0 : (prizes[place - 1] ?? mpConfig().draft_participation);
+      const coins = payPrize(r.user_id, room.sport, due);
+      repos.users.incrementStat(r.user_id, room.sport, place === 1 && r.points != null ? 'room_draft_wins' : 'room_drafts');
+      return { ...r, place, coins };
+    });
+    room.status = 'finished';
+    db.run('INSERT INTO matches (id, sport, mode, room_id, seed, participants_json, result_json, winner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [newId('mt'), room.sport, 'draft_room', room.id, st.seed, rows.map((r) => ({ user_id: r.user_id, draft_id: r.draft_id })), { ranking: st.ranking },
+        st.ranking[0]?.points != null ? st.ranking[0].user_id : null]);
+  }
+
+  squads.hooks.roomDraftDone = (roomId) => {
+    if (!roomId) return;
+    db.transaction(() => {
+      const room = getRoom(roomId);
+      if (room.status !== 'playing' || room.mode !== 'draft') return;
+      const done = Object.values(room.state.drafts).every((did) => ['finished', 'abandoned'].includes(db.get('SELECT status FROM drafts WHERE id = ?', [did])?.status));
+      if (done) finishDraftRoom(room);
+      bump(room);
+    });
+    changed(roomId);
+  };
+
+  // ------------------------------------------------------------------ Fatal entre amigos
+  function finishFatal(room, endedBy = null) {
+    const st = room.state;
+    const [a, b] = st.score;
+    st.result = endedBy ? { winner: endedBy.winner } : { winner: a > b ? st.seats[0] : b > a ? st.seats[1] : null };
+    st.ended_by = endedBy?.reason ?? null;
+    const cfg = mpConfig().fatal;
+    st.prizes = Object.fromEntries(st.seats.map((uid) => {
+      const res = st.result.winner == null ? 'draw' : st.result.winner === uid ? 'win' : 'loss';
+      const due = endedBy?.reason === 'desistencia' && res === 'loss' ? 0 : cfg[res];
+      repos.users.incrementStat(uid, room.sport, { win: 'room_fatal_wins', draw: 'room_fatal_draws', loss: 'room_fatal_losses' }[res]);
+      return [uid, payPrize(uid, room.sport, due)];
+    }));
+    st.pending = null;
+    room.status = 'finished';
+    db.run('INSERT INTO matches (id, sport, mode, room_id, seed, participants_json, result_json, winner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [newId('mt'), room.sport, 'fatal_room', room.id, st.seed, st.seats.map((uid, i) => ({ user_id: uid, deck: st.decks[i] })),
+        { score: st.score, rounds: st.rounds, result: st.result, ended_by: st.ended_by, prizes: st.prizes }, st.result.winner]);
+  }
+  function forfeitTx(room, userId) {
+    if (room.mode !== 'fatal' || room.status !== 'playing') throw new PackError(409, 'Nada para desistir');
+    finishFatal(room, { winner: room.state.seats.find((u) => u !== userId), reason: 'desistencia' });
+    bump(room);
+  }
+
+  // ------------------------------------------------------------------ API
+  const api = {
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    out: (roomId, viewerId) => roomOut(getRoom(roomId), viewerId),
+    isMember: (roomId, userId) => !!memberOf(roomId, userId),
+    viewers: (roomId) => members(roomId).map((m) => m.user_id),
+    version: (roomId) => db.get('SELECT state_version AS v FROM rooms WHERE id = ?', [roomId])?.v ?? null,
+    config: () => ({ ...mpConfig(), deck_size: fatalConfig().deck_size }),
+
+    /** Salas do jogador (abertas primeiro, depois as últimas encerradas). */
+    mine(userId, sport) {
+      return db.all(`SELECT r.id FROM rooms r JOIN room_members m ON m.room_id = r.id WHERE m.user_id = ? AND r.sport = ?
+                     ORDER BY CASE WHEN r.status IN ('lobby','playing') THEN 0 ELSE 1 END, r.updated_at DESC LIMIT 12`, [userId, sport])
+        .map((r) => roomOut(getRoom(r.id), userId));
+    },
+
+    create(userId, { sport, mode, max_players = null }) {
+      categoriesOf(sport);
+      if (!['draft', 'fatal'].includes(mode)) throw new PackError(400, 'Modo inválido: draft ou fatal');
+      const cap = mpConfig().max_players[mode];
+      const max = mode === 'fatal' ? 2 : Math.min(cap, Math.max(2, Number(max_players) || cap));
+      const id = newId('rm');
+      db.transaction(() => {
+        db.run('INSERT INTO rooms (id, code, sport, mode, host_user_id, max_players, settings_json, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, newCode(), sport, mode, userId, max, { decks: {} }, {}]);
+        db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, 0, ?)', [id, userId, nowIso()]);
+      });
+      changed(id);
+      return roomOut(getRoom(id), userId);
+    },
+
+    join(userId, code) {
+      const c = String(code ?? '').trim().toUpperCase();
+      let roomId;
+      db.transaction(() => {
+        const r = db.get("SELECT id FROM rooms WHERE code = ? AND status IN ('lobby','playing') ORDER BY created_at DESC LIMIT 1", [c]);
+        if (!r) throw new PackError(404, 'Nenhuma sala aberta com esse código');
+        const room = getRoom(r.id);
+        roomId = room.id;
+        if (memberOf(room.id, userId)) return; // já está: só volta para a sala
+        if (room.status !== 'lobby') throw new PackError(409, 'A partida dessa sala já começou');
+        const ms = members(room.id);
+        if (ms.length >= room.max_players) throw new PackError(409, `Sala cheia (${room.max_players} jogadores)`);
+        const used = new Set(ms.map((m) => m.seat));
+        let seat = 0;
+        while (used.has(seat)) seat++;
+        db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, ?, ?)', [room.id, userId, seat, nowIso()]);
+        touch(room.id);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    leave(userId, roomId) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.status === 'playing') {
+          if (room.mode === 'fatal') return forfeitTx(room, userId);
+          throw new PackError(409, 'O draft já começou: termine ou abandone o seu draft');
+        }
+        if (room.status !== 'lobby') return;
+        db.run('DELETE FROM room_members WHERE room_id = ? AND user_id = ?', [roomId, userId]);
+        delete room.settings.decks[userId];
+        const rest = members(roomId);
+        if (!rest.length) room.status = 'abandoned';
+        else if (room.host_user_id === userId) room.host_user_id = rest[0].user_id;
+        bump(room);
+      });
+      changed(roomId);
+      return { ok: true };
+    },
+
+    /** Pronto / não pronto. No Fatal, "pronto" exige o baralho (7 cartas da coleção). */
+    ready(userId, roomId, { ready = true, user_card_ids = null } = {}) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.status !== 'lobby') throw new PackError(409, 'A partida já começou');
+        if (ready && room.mode === 'fatal') room.settings.decks[userId] = fatal.deckOf(userId, room.sport, user_card_ids);
+        if (!ready) delete room.settings.decks[userId];
+        db.run('UPDATE room_members SET is_ready = ? WHERE room_id = ? AND user_id = ?', [ready ? 1 : 0, roomId, userId]);
+        bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /** Só o dono da sala começa, com todos prontos e pelo menos 2 jogadores (Fatal: exatamente 2). */
+    start(userId, roomId, { seed = crypto.randomBytes(16).toString('hex') } = {}) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.host_user_id !== userId) throw new PackError(403, 'Só quem criou a sala pode começar');
+        if (room.status !== 'lobby') throw new PackError(409, 'A partida já começou');
+        const ms = members(roomId);
+        if (ms.length < 2) throw new PackError(409, 'Espere pelo menos mais um jogador');
+        if (room.mode === 'fatal' && ms.length !== 2) throw new PackError(409, 'O Fatal é 1 contra 1');
+        const notReady = ms.filter((m) => !m.is_ready);
+        if (notReady.length) throw new PackError(409, `Ainda não estão prontos: ${notReady.map((m) => m.display_name || m.username).join(', ')}`);
+        room.state = { seed };
+        if (room.mode === 'draft') {
+          room.state.drafts = {};
+          for (const m of ms) room.state.drafts[m.user_id] = squads.draft.start(m.user_id, room.sport, { seed, roomId }).id;
+        } else {
+          const seats = ms.map((m) => m.user_id);
+          const decks = seats.map((uid) => room.settings.decks[uid]);
+          if (decks.some((d) => !d)) throw new PackError(409, 'Falta o baralho de alguém');
+          const first = rngFrom(`${seed}:first`)() < 0.5 ? 0 : 1; // quem começa escolhendo
+          Object.assign(room.state, { seats, decks, hands: decks.map((d) => [...d]), rounds: [], score: [0, 0], draws: 0, chooser: first, pending: null });
+        }
+        room.status = 'playing';
+        bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /**
+     * Fatal entre amigos. Quem escolhe manda card_id + category (a carta fica escondida);
+     * quem responde manda só card_id e a rodada é revelada.
+     */
+    play(userId, roomId, { card_id, category = null }) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.mode !== 'fatal') throw new PackError(400, 'Essa sala não é de Fatal');
+        if (room.status !== 'playing') throw new PackError(409, 'A partida não está em andamento');
+        const st = room.state;
+        const seat = st.seats.indexOf(userId);
+        if (seat < 0) throw new PackError(403, 'Você não joga nesta partida');
+        // Primeiro a vez, depois a carta: quem joga fora de hora recebe o motivo certo.
+        if (!st.pending && seat !== st.chooser) throw new PackError(409, 'Não é a sua vez: espere o outro jogador escolher');
+        if (st.pending && seat === st.pending.by) throw new PackError(409, 'Você já escolheu: espere a resposta');
+        if (!st.hands[seat].includes(card_id)) throw new PackError(400, 'Essa carta não está na sua mão');
+        if (!st.pending) {
+          const cat = String(category ?? '');
+          if (!categoriesOf(room.sport).some((c) => c.key === cat)) throw new PackError(400, 'Escolha uma categoria válida');
+          st.pending = { by: seat, card: card_id, category: cat };
+        } else {
+          const catDef = categoriesOf(room.sport).find((c) => c.key === st.pending.category);
+          const cards = [];
+          cards[st.pending.by] = st.pending.card;
+          cards[seat] = card_id;
+          const values = cards.map((id) => categoryValue(load(id), catDef));
+          const winner = values[0] > values[1] ? 0 : values[1] > values[0] ? 1 : null;
+          st.rounds.push({ n: st.rounds.length + 1, chooser: st.pending.by, category: catDef.key, cards, values, winner });
+          if (winner == null) st.draws += 1; else st.score[winner] += 1;
+          st.hands = st.hands.map((h, i) => h.filter((c) => c !== cards[i]));
+          st.pending = null;
+          st.chooser = 1 - st.chooser;
+          if (!st.hands[0].length) finishFatal(room);
+        }
+        bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    forfeit(userId, roomId) {
+      db.transaction(() => { const room = getRoom(roomId); mustBeMember(room, userId); forfeitTx(room, userId); });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /** W.O.: o outro jogador está desconectado há mais de walkover_seconds. */
+    claimWalkover(userId, roomId, { now = Date.now() } = {}) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.mode !== 'fatal' || room.status !== 'playing') throw new PackError(409, 'Nada para reivindicar');
+        const other = members(roomId).find((m) => m.user_id !== userId);
+        const since = other?.last_seen_at ? Date.parse(other.last_seen_at) : 0;
+        if (!other || other.is_connected || now - since < mpConfig().walkover_seconds * 1000) {
+          throw new PackError(409, `O outro jogador precisa estar desconectado por ${mpConfig().walkover_seconds} segundos`);
+        }
+        finishFatal(room, { winner: userId, reason: 'wo' });
+        bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /** Conectado/desconectado (chamado pelo hub de WebSocket). */
+    setConnected(roomId, userId, on) {
+      const m = memberOf(roomId, userId);
+      if (!m || !!m.is_connected === !!on) return;
+      db.run('UPDATE room_members SET is_connected = ?, last_seen_at = ? WHERE room_id = ? AND user_id = ?', [on ? 1 : 0, nowIso(), roomId, userId]);
+      touch(roomId);
+      changed(roomId);
+    },
+  };
+  return api;
+}
