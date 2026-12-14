@@ -318,7 +318,7 @@ export async function draftView(deps, room = null) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   if (!room) frame(sport, 'draft');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Draft'), await loginPanel({ el, api, session, onDone: () => draftView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => draftView(deps) }));
     return;
   }
   const { config, current } = await api(`/api/${sport}/draft`);
@@ -341,14 +341,15 @@ export async function draftView(deps, room = null) {
     const start = el('button', { class: 'btn', disabled: coins < config.entry_cost ? true : null, onclick: async () => {
       start.disabled = true;
       try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: {} }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); start.disabled = false; }
-    } }, `Começar draft · ${fmt(config.entry_cost)} moedas`);
+    } }, 'Começar draft', el('span', { class: 'btn-price' }, el('i', { class: 'coin' }), fmt(config.entry_cost)));
     put(root, el('div', { class: 'sq-intro' },
       el('div', {},
         el('h2', {}, 'Draft'),
-        el('p', { class: 'muted' }, sport === 'basketball'
-          ? 'Monte um quinteto com cartas sorteadas na hora: escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. Depois, playoffs contra a IA. As cartas do draft não entram na sua coleção; o prêmio, sim.'
-          : 'Monte um time com cartas sorteadas na hora: escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. Depois, mata-mata contra a IA. As cartas do draft não entram na sua coleção; o prêmio, sim.'),
-        el('div', { class: 'row' }, start, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Moedas insuficientes. Pegue as moedas do dia em Pacotes ou venda repetidas.') : null)),
+        el('p', { class: 'lead' }, sport === 'basketball' ? 'Monte um quinteto com cartas sorteadas e encare os playoffs contra a IA.' : 'Monte um time com cartas sorteadas e encare o mata-mata contra a IA.'),
+        el('div', { class: 'row' }, start, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: pegue as do dia em Pacotes ou venda repetidas.') : null),
+        el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, sport === 'basketball'
+          ? 'Escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. As cartas do draft não entram na sua coleção; o prêmio, sim.'
+          : 'Escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. As cartas do draft não entram na sua coleção; o prêmio, sim.'))),
       el('table', { class: 'sq-rewards' }, el('thead', {}, el('tr', {}, el('th', {}, 'Vitórias'), el('th', {}, 'Prêmio'))),
         el('tbody', {}, config.rewards_by_wins.map((c, w) => el('tr', {}, el('td', {}, w === config.rounds.length ? `${w} · campeão` : `${w}${w ? ` (até ${config.rounds[w - 1].name.toLowerCase()})` : ''}`),
           el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack_name ? ` + pacote ${config.champion_pack_name}` : '')))))),
@@ -474,7 +475,7 @@ export async function squadView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'time');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Meu time'), await loginPanel({ el, api, session, onDone: () => squadView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => squadView(deps) }));
     return;
   }
   let sq = await api(`/api/${sport}/squad`);

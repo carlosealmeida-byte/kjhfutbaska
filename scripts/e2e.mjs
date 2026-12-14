@@ -98,7 +98,8 @@ async function main() {
     });
 
     await step('perfil: sair e entrar de novo com o PIN (PIN errado é recusado)', async () => {
-      await A.click('#wallet button:has-text("sair")');
+      await A.click('#wallet .who-menu summary'); // menu do perfil
+      await A.click('#wallet button:has-text("Sair")');
       const errs0 = consoleErrors.length;
       await A.waitForSelector('input[name=pin]');
       await A.fill('input[name=username]', 'ana_e2e');

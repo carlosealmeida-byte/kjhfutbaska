@@ -16,25 +16,35 @@ const coinIcon = (el) => el('i', { class: 'coin', 'aria-hidden': 'true' });
 /** Tela para entrar com um perfil local (nome + PIN) ou criar um novo. */
 export async function loginPanel({ el, api, session, onDone }) {
   const list = await api('/api/profiles').catch(() => []);
-  const msg = el('div', { class: 'msg', hidden: true });
-  const fail = (e) => { msg.hidden = false; msg.className = 'msg err'; msg.textContent = e.message; };
-  const user = el('input', { name: 'username', placeholder: 'nome de usuário', autocomplete: 'username', required: true });
-  const pin = el('input', { name: 'pin', type: 'password', inputmode: 'numeric', placeholder: 'PIN (4+ dígitos)', autocomplete: 'current-password', required: true });
+  const msg = el('div', { class: 'msg err', hidden: true, role: 'alert' });
+  const fail = (e) => { msg.hidden = false; msg.textContent = e.message; };
+  const field = (label, input, hint) => el('label', { class: 'pf-field' }, label, input, hint ? el('small', {}, hint) : null);
+  const user = el('input', { name: 'username', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: 'false' });
+  const pin = el('input', { name: 'pin', type: 'password', inputmode: 'numeric', autocomplete: 'current-password', required: true });
   const login = el('form', { class: 'pf-form', onsubmit: async (e) => {
     e.preventDefault();
     try { await session.login(user.value.trim(), pin.value); onDone(); } catch (err) { fail(err); }
-  } }, el('h3', {}, 'Entrar'),
-    list.length ? el('div', { class: 'pf-list' }, list.map((p) => el('button', { type: 'button', class: 'pf-chip', onclick: () => { user.value = p.username; pin.focus(); } }, p.display_name))) : null,
-    user, pin, el('button', { class: 'btn' }, 'Entrar'));
-  const nu = el('input', { name: 'new-username', placeholder: 'nome de usuário (3 a 24 letras)', required: true });
-  const nd = el('input', { name: 'new-display', placeholder: 'nome para mostrar (opcional)' });
-  const np = el('input', { name: 'new-pin', type: 'password', inputmode: 'numeric', placeholder: 'escolha um PIN (4+ dígitos)', autocomplete: 'new-password', required: true });
-  const create = el('form', { class: 'pf-form', onsubmit: async (e) => {
+  } },
+    list.length ? el('div', { class: 'pf-list' }, list.map((p) => el('button', { type: 'button', class: 'pf-chip', onclick: () => { user.value = p.username; pin.focus(); } },
+      el('span', { class: 'avatar', 'aria-hidden': 'true' }, p.display_name.slice(0, 1).toUpperCase()), p.display_name))) : null,
+    field('Usuário', user), field('PIN', pin), el('button', { class: 'btn' }, 'Entrar'));
+  const nu = el('input', { name: 'new-username', required: true, autocapitalize: 'none', spellcheck: 'false' });
+  const nd = el('input', { name: 'new-display' });
+  const np = el('input', { name: 'new-pin', type: 'password', inputmode: 'numeric', autocomplete: 'new-password', required: true });
+  const create = el('form', { class: 'pf-form', hidden: true, onsubmit: async (e) => {
     e.preventDefault();
     try { await session.create(nu.value.trim(), nd.value.trim(), np.value); onDone(); } catch (err) { fail(err); }
-  } }, el('h3', {}, 'Criar perfil'), el('p', { class: 'muted small' }, 'Cada amigo tem o seu perfil, com moedas e coleção separadas por esporte. O PIN fica só neste computador (guardado com hash).'),
-    nu, nd, np, el('button', { class: 'btn' }, 'Criar e começar'));
-  return el('section', { class: 'pf-box' }, el('div', { class: 'pf-cols' }, login, create), msg);
+  } }, field('Usuário', nu, '3 a 24 letras ou números'), field('Nome que os amigos veem', nd, 'Opcional'), field('PIN', np, 'Pelo menos 4 dígitos'),
+    el('button', { class: 'btn' }, 'Criar e começar'));
+  const tab = (name, form) => el('button', { type: 'button', role: 'tab', 'aria-selected': form === login ? 'true' : 'false', onclick: (e) => {
+    for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-selected', String(b === e.currentTarget));
+    login.hidden = form !== login; create.hidden = form !== create; msg.hidden = true;
+    form.querySelector('input:not([type=hidden])')?.focus();
+  } }, name);
+  // sem nenhum perfil ainda: começa em "Criar perfil"
+  const tabs = el('div', { class: 'pf-tabs', role: 'tablist' }, tab('Entrar', login), tab('Criar perfil', create));
+  if (!list.length) queueMicrotask(() => tabs.children[1].click());
+  return el('section', { class: 'pf-box' }, el('h2', {}, list.length ? 'Quem vai jogar?' : 'Crie seu perfil'), tabs, login, create, msg);
 }
 
 // ------------------------------------------------------------------ loja
@@ -43,7 +53,7 @@ export async function packsView(deps) {
   const { el, api, profiles, frame, view, cleanup, sport, session, toast } = deps;
   frame(sport, 'pacotes');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Pacotes'), await loginPanel({ el, api, session, onDone: () => packsView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => packsView(deps) }));
     return;
   }
   const shop = await api(`/api/${sport}/packs`);
@@ -53,8 +63,7 @@ export async function packsView(deps) {
 
   const fastBox = el('input', { type: 'checkbox', checked: fast ? true : null, onchange: () => { fast = fastBox.checked; localStorage.setItem('kjh.packFast', fast ? '1' : '0'); } });
   const soundBox = el('input', { type: 'checkbox', checked: sfx.on ? true : null, onchange: () => sfx.toggle() });
-  const coinsEl = el('b', {}, fmt(coins()));
-  const dailyBtn = el('button', { class: 'btn warn', onclick: async () => {
+    const dailyBtn = el('button', { class: 'btn warn', onclick: async () => {
     try { const r = await api(`/api/${sport}/daily`, { method: 'POST', body: {} }); toast(`+${fmt(r.coins_earned)} moedas`); await session.refresh(); render(); } catch (e) { toast(e.message); }
   } }, 'Pegar moedas do dia');
   const grid = el('div', { class: 'pk-list' });
@@ -62,7 +71,7 @@ export async function packsView(deps) {
   const historyBox = el('section', { class: 'pk-history' });
 
   function oddsTable(p) {
-    return el('details', { class: 'pk-odds' }, el('summary', {}, 'Ver chances'),
+    return el('details', { class: 'pk-odds' }, el('summary', {}, 'Chances'),
       p.slots.map((s) => el('div', { class: 'pk-slot' },
         el('div', { class: 'pk-slot-h' }, `${s.count} ${s.count === 1 ? 'carta' : 'cartas'}`, s.guarantee ? el('span', { class: 'pk-guar' }, `garantia: ${s.guarantee}`) : null),
         el('table', {}, el('tbody', {}, s.options.map((o) => el('tr', {}, el('td', {}, o.label), el('td', { class: 'num' }, `${String(o.percent).replace('.', ',')}%`), el('td', { class: 'muted small' }, `${o.cards} cartas no grupo`))))))),
@@ -72,13 +81,13 @@ export async function packsView(deps) {
   async function loadMine() {
     const mine = await api(`/api/${sport}/user-packs`).catch(() => []);
     mineBox.hidden = !mine.length;
-    mineBox.replaceChildren(el('h3', {}, 'Seus pacotes'), el('p', { class: 'muted small' }, 'Pacotes ganhos em desafios. Abrir é de graça.'),
+    mineBox.replaceChildren(el('h3', {}, 'Seus pacotes', el('span', { class: 'pk-n' }, mine.length)),
       el('div', { class: 'pk-list' }, mine.map((m) => el('article', { class: 'pk-item' },
         packEl(el, m, sport, 'small'),
         el('div', { class: 'pk-info' }, el('h3', {}, m.name),
-          el('p', { class: 'muted small' }, m.pick ? `${m.cards} opções, você escolhe ${m.pick}` : `${m.cards} ${m.cards === 1 ? 'carta' : 'cartas'}`),
-          el('div', { class: 'pk-buy' }, el('span', { class: 'pk-price' }, 'Grátis'),
-            el('button', { class: 'btn warn', 'data-user-pack': m.id, onclick: (e) => openMine(m, e.currentTarget) }, 'Abrir')))))));
+          el('p', { class: 'muted small' }, m.pick ? `${m.cards} opções, escolha ${m.pick}` : `${m.cards} ${m.cards === 1 ? 'carta' : 'cartas'}`)),
+        el('div', { class: 'pk-buy' }, el('span', { class: 'pk-price free' }, 'Grátis'),
+          el('button', { class: 'btn warn', 'data-user-pack': m.id, onclick: (e) => openMine(m, e.currentTarget) }, 'Abrir'))))));
   }
   async function openMine(m, btn) {
     if (busy) return;
@@ -91,17 +100,16 @@ export async function packsView(deps) {
   }
 
   function render() {
-    coinsEl.textContent = fmt(coins());
     dailyBtn.hidden = !session.progress?.[sport]?.daily_available;
     grid.replaceChildren(...shop.map((p) => el('article', { class: 'pk-item' },
       packEl(el, p, sport, 'small'),
       el('div', { class: 'pk-info' },
         el('h3', {}, p.name),
-        el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, você escolhe ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`),
-        el('div', { class: 'pk-buy' },
-          el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price)),
-          el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, onclick: (e) => open(p, e.currentTarget) }, coins() < p.price ? 'Sem moedas' : 'Abrir')),
-        oddsTable(p)))));
+        el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),
+      el('div', { class: 'pk-buy' },
+        el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price)),
+        el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, title: coins() < p.price ? `Faltam ${fmt(p.price - coins())} moedas` : null, onclick: (e) => open(p, e.currentTarget) }, 'Abrir')),
+      oddsTable(p))));
     loadHistory();
     loadMine();
   }
@@ -120,12 +128,10 @@ export async function packsView(deps) {
   }
 
   view.replaceChildren(el('section', { class: 'pk-shop' },
-    el('div', { class: 'pk-head' },
-      el('div', {}, el('h2', {}, 'Loja de pacotes'), el('p', { class: 'muted small' }, 'Sorteio no servidor, chances abertas, moedas do jogo (sem dinheiro real).')),
-      el('div', { class: 'pk-wallet' }, el('span', { class: 'pk-coins' }, coinIcon(el), coinsEl), dailyBtn)),
+    el('div', { class: 'page-head' }, el('h2', {}, 'Pacotes'),
+      el('div', { class: 'pk-wallet' }, el('div', { class: 'pk-opts' }, el('label', {}, fastBox, 'Abertura rápida'), el('label', {}, soundBox, 'Som')), dailyBtn)),
     mineBox,
     grid,
-    el('div', { class: 'pk-opts' }, el('label', {}, fastBox, ' Abertura rápida (vai direto para as cartas)'), el('label', {}, soundBox, ' Som')),
     historyBox));
   render();
 
@@ -230,7 +236,7 @@ export async function collectionView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'colecao');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Minha coleção'), await loginPanel({ el, api, session, onDone: () => collectionView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => collectionView(deps) }));
     return;
   }
   const state = { rarity: '', q: '', mode: 'owned' };
@@ -256,8 +262,7 @@ export async function collectionView(deps) {
       api(`/api/${sport}/collection/seen`, { method: 'POST', body: {} }).catch(() => {});
     }
     const c = data.completion;
-    head.replaceChildren(el('div', {}, el('h2', {}, 'Minha coleção'), el('p', { class: 'muted' }, `${fmt(c.discovered)} de ${fmt(c.total)} cartas descobertas (${String(c.percent).replace('.', ',')}%) · ${fmt(c.owned)} na coleção agora`)),
-      el('span', { class: 'pk-coins' }, coinIcon(el), el('b', {}, fmt(session.progress?.[sport]?.coins))));
+    head.replaceChildren(el('div', {}, el('h2', {}, 'Coleção'), el('p', { class: 'muted' }, `${fmt(c.discovered)} de ${fmt(c.total)} cartas descobertas (${String(c.percent).replace('.', ',')}%), ${fmt(c.owned)} com você agora`)));
     bars.replaceChildren(...data.by_rarity.map((r) => el('button', { class: `col-bar${state.rarity === r.id ? ' on' : ''}`, onclick: () => { state.rarity = state.rarity === r.id ? '' : r.id; rarSel.value = state.rarity; load(); } },
       el('span', {}, r.name), el('i', { style: `--p:${r.percent}%;--rc:${profiles.for({ id: r.id }).accentColor ?? 'var(--teal)'}` }), el('small', {}, `${r.discovered}/${r.total}`))));
 

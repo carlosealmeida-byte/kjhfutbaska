@@ -24,7 +24,7 @@ export async function progressView(deps) {
   const { el, api, frame, view, sport, session } = deps;
   frame(sport, 'progresso');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Progresso'), await loginPanel({ el, api, session, onDone: () => progressView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => progressView(deps) }));
     return;
   }
   const section = deps.sub?.[0] ?? '';
@@ -67,8 +67,8 @@ async function levelSection(ctx) {
       el('div', { class: 'pg-lvinfo' },
         o.next ? [el('div', { class: 'row' }, el('span', {}, `${fmt(o.into)} / ${fmt(o.next)} XP para o nível ${o.level + 1}`), el('span', { style: 'flex:1' }),
           el('small', { class: 'muted' }, `XP total ${fmt(o.xp)}`)), bar(el, o.into, o.next, 'big')] : el('p', {}, `Nível máximo (${o.max_level}).`),
-        o.next_reward ? el('p', { class: 'muted small' }, `Prêmio do próximo nível: ${fmt(o.next_reward.coins)} moedas${o.next_reward.pack ? ` + pacote ${o.next_reward.pack}` : ''}. A cada 5 níveis vem um pacote.`) : null,
-        el('p', { class: 'muted small' }, `XP de partidas hoje: ${fmt(o.xp_today)} / ${fmt(o.xp_cap)} (o limite renova à meia-noite; missões não entram no limite). Cada esporte tem o seu nível.`))),
+        o.next_reward ? el('p', { class: 'muted small' }, `Próximo nível: ${fmt(o.next_reward.coins)} moedas${o.next_reward.pack ? ` + pacote ${o.next_reward.pack}` : ''}`) : null,
+        el('p', { class: 'muted small', title: 'O limite renova à meia-noite; missões não entram no limite. Cada esporte tem o seu nível.' }, `XP de partidas hoje: ${fmt(o.xp_today)} de ${fmt(o.xp_cap)}`))),
     el('div', { class: 'pg-cols' },
       el('div', { class: 'pg-box' }, el('div', { class: 'row' }, el('h3', {}, 'Missões do dia'), el('span', { style: 'flex:1' }), el('small', { class: 'muted' }, `renovam em ${until(o.missions.daily.resets_at)}`)),
         o.missions.daily.list.map(mission)),

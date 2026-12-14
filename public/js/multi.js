@@ -69,7 +69,7 @@ export async function multiView(deps) {
   const { el, api, frame, view, sport, session, cleanup } = deps;
   frame(sport, 'amigos');
   if (!session.user) {
-    view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, 'Jogar com amigos'), await loginPanel({ el, api, session, onDone: () => multiView(deps) })));
+    view.replaceChildren(await loginPanel({ el, api, session, onDone: () => multiView(deps) }));
     return;
   }
   const conn = statusDot(el);
@@ -116,24 +116,24 @@ async function homeView(ctx) {
   put(view, el('section', { class: 'mp' },
     el('div', { class: 'mp-head' },
       el('div', {}, el('h2', {}, 'Jogar com amigos'),
-        el('p', { class: 'muted' }, 'Crie uma sala e passe o código. Todos usam o mesmo servidor: quem hospeda deixa o KJH aberto e os amigos entram pelo endereço abaixo, cada um com o próprio perfil.'),
-        net.lan.length ? el('p', { class: 'small' }, 'Na mesma rede (Wi-Fi/cabo): ', net.lan.flatMap((u, i) => [i ? ' ou ' : '', el('code', {}, u)])) : null,
-        net.hosting === false ? el('p', { class: 'small mp-warn' }, 'O jogo está aberto só para este computador. Para os amigos entrarem, abra pelo atalho "Hospedar para amigos" (ou no menu Jogo → Hospedar para amigos).') : null,
-        el('p', { class: 'muted small' }, 'Pela internet: veja o guia docs/MULTIPLAYER.md (Tailscale, ZeroTier ou redirecionamento de porta).')),
+        el('p', { class: 'lead' }, 'Crie uma sala e passe o código.'),
+        net.hosting === false ? el('p', { class: 'small mp-warn' }, 'Aberto só neste computador. Para os amigos entrarem, ligue "Hospedar para amigos" no menu Jogo.') : null,
+        net.lan.length && net.hosting !== false ? el('p', { class: 'small' }, 'Endereço para os amigos na mesma rede: ', net.lan.flatMap((u, i) => [i ? ' ou ' : '', el('code', {}, u)])) : null,
+        el('details', { class: 'how' }, el('summary', {}, 'Jogar pela internet'), el('p', {}, 'Use Tailscale ou ZeroTier (veja o guia em docs/MULTIPLAYER.md). Cada amigo entra com o próprio perfil.'))),
       conn.node),
     el('div', { class: 'mp-cols' },
       el('div', { class: 'mp-box' },
         el('h3', {}, 'Nova sala'),
         el('div', { class: 'mp-new' },
           el('div', { class: 'mp-mode' }, el('b', {}, 'Draft'),
-            el('small', { class: 'muted' }, 'Todos montam um time com a mesma semente (mesmas opções). Ranking por pontos do time. Sem custo de entrada.'),
+            el('small', { class: 'muted' }, 'Todos montam um time com as mesmas opções. Grátis.'),
             el('div', { class: 'row' }, size, el('button', { class: 'btn', onclick: () => create('draft') }, 'Criar sala de Draft'))),
           el('div', { class: 'mp-mode' }, el('b', {}, 'Fatal 1×1'),
-            el('small', { class: 'muted' }, 'Dois jogadores, baralho com cartas da coleção, rodadas alternadas como no Fatal contra a IA.'),
+            el('small', { class: 'muted' }, 'Você contra um amigo, com cartas da coleção.'),
             el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => create('fatal') }, 'Criar sala de Fatal')))),
         el('h3', {}, 'Entrar com código'),
         el('form', { class: 'row', onsubmit: join }, code, el('button', { class: 'btn', type: 'submit' }, 'Entrar')),
-        el('p', { class: 'muted small' }, `Prêmios do Draft: ${config.draft_prizes_by_place.map((c, i) => `${i + 1}º ${fmt(c)}`).join(' · ')} · demais ${fmt(config.draft_participation)}. Fatal: vitória ${fmt(config.fatal.win)}, empate ${fmt(config.fatal.draw)}, derrota ${fmt(config.fatal.loss)}. Até ${config.rewarded_per_day} partidas premiadas por dia.`),
+        el('details', { class: 'how' }, el('summary', {}, 'Prêmios'), el('p', {}, `Draft: ${config.draft_prizes_by_place.map((c, i) => `${i + 1}º lugar ${fmt(c)}`).join(', ')}, demais ${fmt(config.draft_participation)}. Fatal: vitória ${fmt(config.fatal.win)}, empate ${fmt(config.fatal.draw)}, derrota ${fmt(config.fatal.loss)}. Até ${config.rewarded_per_day} partidas premiadas por dia.`)),
         el('h3', {}, 'Suas salas'),
         rooms.length ? el('div', { class: 'mp-rooms' }, rooms.map(roomRow)) : el('p', { class: 'muted' }, 'Nenhuma sala ainda.')),
       el('div', { class: 'mp-box' }, el('h3', {}, 'Trocas'), tradesBox))));
@@ -181,7 +181,7 @@ async function tradesPanel(ctx, box) {
   const open = list.filter((t) => ['pending', 'accepted'].includes(t.status));
   const done = list.filter((t) => !['pending', 'accepted'].includes(t.status));
   put(box,
-    el('p', { class: 'muted small' }, 'Quem recebe aceita; depois quem propôs confirma. Cartas em troca ficam reservadas (não dá para vender). Cartas do time ativo não entram em troca.'),
+    el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'Quem recebe aceita; depois quem propôs confirma. Cartas em troca ficam reservadas (não dá para vender). Cartas do time ativo não entram em troca.')),
     el('button', { class: 'btn', onclick: () => newTrade(ctx, () => tradesPanel(ctx, box)) }, 'Propor troca'),
     open.length ? open.map(row) : el('p', { class: 'muted' }, 'Nenhuma troca em aberto.'),
     done.length ? el('details', {}, el('summary', {}, `Histórico (${done.length})`), done.map(row)) : null);

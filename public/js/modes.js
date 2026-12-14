@@ -15,7 +15,7 @@ const RESULT = { win: 'Vitória', draw: 'Empate', loss: 'Derrota' };
 async function needLogin(deps, title, again) {
   const { el, api, session, view } = deps;
   if (session.user) return false;
-  view.replaceChildren(el('div', { class: 'pk-shop' }, el('h2', {}, title), await loginPanel({ el, api, session, onDone: again })));
+  view.replaceChildren(await loginPanel({ el, api, session, onDone: again }));
   return true;
 }
 
@@ -90,14 +90,12 @@ export async function fatalView(deps) {
   put(view, el('section', { class: 'ft' },
     el('div', { class: 'ft-head' },
       el('div', {}, el('h2', {}, 'Fatal'),
-        el('p', { class: 'muted' }, `${cfg.deck_size} cartas suas contra ${cfg.deck_size} da IA. Em cada rodada um lado escolhe a carta e a categoria; o outro responde já sabendo a categoria. Quem escolhe alterna. Maior valor ganha a rodada.`),
-        el('p', { class: 'muted small' }, sport === 'basketball'
-          ? 'Os valores são atributos da carta (0–99). Pontos, Rebotes, Assistências, Roubos e Tocos são médias de atributos da carta, não estatísticas de jogo.'
-          : 'Os valores são os atributos da carta (0–99).')),
+        el('p', { class: 'lead' }, `${cfg.deck_size} cartas suas contra ${cfg.deck_size} da IA. Maior atributo ganha a rodada.`),
+        el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, `Em cada rodada um lado escolhe a carta e a categoria; o outro responde já sabendo a categoria. Quem escolhe alterna. Vencer as ${cfg.deck_size} rodadas dá mais ${fmt(cfg.perfect_bonus)} moedas. `,
+          sport === 'basketball' ? 'Pontos, Rebotes, Assistências, Roubos e Tocos são médias de atributos da carta (0–99), não estatísticas de jogo.' : 'Os valores são os atributos da carta (0–99).'))),
       el('div', { class: 'ft-left' }, el('b', {}, info.rewarded_left), el('small', {}, 'partidas com prêmio hoje'))),
     el('h3', {}, 'Seu baralho'), deckBox,
     el('h3', {}, 'Dificuldade'), startBtns,
-    el('p', { class: 'muted small' }, `Vencer as ${cfg.deck_size} rodadas dá mais ${fmt(cfg.perfect_bonus)} moedas.`),
     hist.length ? el('div', { class: 'ft-hist' }, el('h3', {}, 'Últimas partidas'), hist.map((h) => el('div', { class: `ft-hrow ${h.result}` },
       el('b', {}, h.status === 'abandoned' ? 'Desistência' : RESULT[h.result]), el('span', {}, `${h.score.player} × ${h.score.ai}`),
       el('span', { class: 'muted small' }, h.difficulty_name), el('span', { class: 'muted small' }, h.reward?.coins ? `+${fmt(h.reward.coins)}` : '')))) : null));
@@ -202,7 +200,8 @@ export async function challengesView(deps) {
   put(view, el('section', { class: 'ch' },
     el('div', { class: 'ft-head' },
       el('div', {}, el('h2', {}, 'Desafios'),
-        el('p', { class: 'muted' }, 'Entregue cartas da sua coleção que cumprem os requisitos e ganhe moedas ou pacotes. As cartas entregues saem da coleção (continuam contando como descobertas). Cartas escaladas no Meu time não podem ser entregues.')),
+        el('p', { class: 'lead' }, 'Entregue cartas que cumprem os requisitos e ganhe moedas ou pacotes.'),
+        el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'As cartas entregues saem da coleção, mas continuam contando como descobertas. Cartas escaladas no Meu time não podem ser entregues.'))),
       packs.length ? el('a', { class: 'btn warn', href: `#/${location.hash.split('/')[1]}/pacotes` }, `${packs.length} pacote(s) para abrir`) : null),
     cats.map((cat) => el('div', { class: 'ch-group' }, el('h3', {}, cat), el('div', { class: 'ch-list' },
       list.filter((c) => c.category === cat).map((c) => el('article', { class: `ch-item${c.available ? '' : ' done'}`, 'data-ch': c.id },

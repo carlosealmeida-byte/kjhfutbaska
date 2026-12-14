@@ -104,6 +104,12 @@ const session = {
   },
 };
 let walletSport = null;
+const chevron = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** Fecha os menus (details) ao clicar fora ou escolher um item. */
+document.addEventListener('click', (e) => {
+  for (const d of document.querySelectorAll('details.more-menu[open]')) if (!d.contains(e.target) || e.target.closest('.menu-pop a, .menu-pop button')) d.open = false;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const d of document.querySelectorAll('details.more-menu[open]')) { d.open = false; d.querySelector('summary')?.focus(); } });
 function paintWallet() {
   const box = document.getElementById('wallet') ?? document.getElementById('topbar')?.appendChild(el('div', { id: 'wallet', class: 'wallet' }));
   if (!box) return;
@@ -112,36 +118,54 @@ function paintWallet() {
     box.replaceChildren(el('a', { class: 'btn ghost', href: `#/${SLUG[walletSport]}/pacotes` }, 'Entrar'));
     return;
   }
+  const p = session.progress?.[walletSport];
   box.replaceChildren(
-    el('a', { class: 'lv-chip', href: `#/${SLUG[walletSport]}/progresso`, title: 'Seu nível neste esporte (veja missões e conquistas)' }, 'Nv ', el('b', {}, session.progress?.[walletSport]?.level ?? 1)),
-    el('span', { class: 'pk-coins', title: `${session.user.display_name}: moedas do jogo (deste esporte)` }, el('i', { class: 'coin' }), el('b', {}, Number(session.progress?.[walletSport]?.coins ?? 0).toLocaleString('pt-BR'))),
-    el('button', { class: 'linkish', title: `Sair do perfil ${session.user.display_name}`, onclick: async () => { await session.logout(); route(); } }, 'sair'));
+    el('a', { class: 'lv-chip', href: `#/${SLUG[walletSport]}/progresso`, title: 'Seu nível neste esporte' }, 'Nível ', el('b', {}, p?.level ?? 1)),
+    el('span', { class: 'pk-coins', title: `${session.user.display_name}: moedas deste esporte` }, el('i', { class: 'coin' }), el('b', {}, Number(p?.coins ?? 0).toLocaleString('pt-BR'))),
+    el('details', { class: 'more-menu who-menu' },
+      el('summary', { 'aria-label': `Perfil ${session.user.display_name}` }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()), el('span', { html: chevron })),
+      el('div', { class: 'menu-pop right' },
+        el('div', { class: 'hint' }, session.user.display_name),
+        el('a', { href: `#/${SLUG[walletSport]}/progresso` }, 'Progresso e conquistas'),
+        el('hr'),
+        el('button', { onclick: async () => { await session.logout(); route(); } }, 'Sair'))));
 }
 
 // ---------------------------------------------------------------- moldura
+const GAME_TABS = [['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['amigos', 'Amigos'], ['progresso', 'Progresso']];
 function frame(sport, tab) {
   const top = document.getElementById('topbar');
   top.hidden = !sport;
+  if (sport) document.body.dataset.sport = sport; else delete document.body.dataset.sport;
   walletSport = sport;
   paintWallet();
   if (!sport) return;
   const slug = SLUG[sport];
-  document.getElementById('sport-switch').replaceChildren(
-    ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'cartas'}`, class: s === sport ? 'on' : null }, SPORT_NAME[s])),
-  );
-  const tabs = [['cartas', 'Cartas'], ['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['amigos', 'Amigos'], ['progresso', 'Progresso'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  document.getElementById('sport-switch').replaceChildren(el('div', { class: 'seg', role: 'group', 'aria-label': 'Esporte' },
+    ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'pacotes'}`, class: s === sport ? 'on' : null, 'aria-current': s === sport ? 'true' : null }, SPORT_NAME[s]))));
+  // Ferramentas (consulta e cadastro) ficam no menu Mais; as abas do topo são só o jogo.
+  const tools = [['cartas', 'Todas as cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
-  document.getElementById('tabs').replaceChildren(...tabs.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)));
+  const artItem = el('label', { hidden: true });
+  const more = el('details', { class: `more-menu ${tools.some(([t]) => t === tab) ? 'on' : ''}` },
+    el('summary', {}, 'Mais', el('span', { html: chevron })),
+    el('div', { class: 'menu-pop' },
+      ...tools.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)),
+      artItem));
+  document.getElementById('tabs').replaceChildren(
+    ...GAME_TABS.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null, 'aria-current': t === tab ? 'page' : null }, name)),
+    more);
   // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.
-  const artBox = document.getElementById('art-toggle') ?? top.appendChild(el('label', { id: 'art-toggle', class: 'art-toggle', hidden: true }));
+  document.getElementById('art-toggle')?.remove();
   api('/api/card-art').then((r) => {
     const n = r.counts?.[sport] ?? 0;
-    artBox.hidden = !n;
     if (!n) return;
-    const box = el('input', { type: 'checkbox', checked: importedArtOn() ? true : null, onchange: () => { setImportedArt(box.checked); route(); } });
-    artBox.title = `${n} artes de carta importadas da sua pasta (uso local, origem informada por você; não são dados oficiais).`;
-    artBox.replaceChildren(box, ` Artes (${n})`);
-  }).catch(() => { artBox.hidden = true; });
+    const box = el('input', { type: 'checkbox', id: 'art-toggle', checked: importedArtOn() ? true : null, onchange: () => { setImportedArt(box.checked); route(); } });
+    artItem.title = `${n} artes de carta importadas da sua pasta (uso local).`;
+    artItem.replaceChildren(box, `Usar minhas artes (${n})`);
+    artItem.hidden = false;
+    more.querySelector('.menu-pop').insertBefore(el('hr'), artItem);
+  }).catch(() => {});
   api(`/api/admin/cards/reviews?sport=${sport}&limit=1000`).then((r) => { if (r.length) { count.textContent = r.length; count.hidden = false; } }).catch(() => {});
 }
 
@@ -149,16 +173,16 @@ function frame(sport, tab) {
 async function homeView() {
   frame(null);
   const health = await api('/api/health').catch(() => null);
-  const ball = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#14b8a6" stroke-width="4"/><path d="M32 18l12 9-5 14H25l-5-14z" fill="#14b8a6"/></svg>';
-  const hoop = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#ff8a3d" stroke-width="4"/><path d="M4 32h56M32 4v56M12 12c10 10 10 30 0 40M52 12c-10 10-10 30 0 40" fill="none" stroke="#ff8a3d" stroke-width="3"/></svg>';
-  const tile = (sport, svg) => el('button', { class: `sport-tile ${sport === 'basketball' ? 'bk' : ''}`, onclick: () => { location.hash = `#/${SLUG[sport]}/cartas`; } },
+  // Ilustrações próprias: bola de futebol (gomos) e bola de basquete (costuras), traço na cor do esporte.
+  const ball = '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#22c58b" stroke-width="2.2" stroke-linejoin="round"><circle cx="50" cy="50" r="44"/><path d="M50 30l15 11-6 18H41l-6-18z" fill="rgba(34,197,139,.18)"/><path d="M50 30V8M65 41l20-8M59 59l13 18M41 59L28 77M35 41l-20-8"/></svg>';
+  const hoop = '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#ff8a3d" stroke-width="2.2"><circle cx="50" cy="50" r="44"/><path d="M6 50h88M50 6v88M20 18c14 14 14 50 0 64M80 18c-14 14-14 50 0 64"/></svg>';
+  const tile = (sport, svg) => el('button', { class: `sport-tile ${sport === 'basketball' ? 'bk' : ''}`, onclick: () => { location.hash = `#/${SLUG[sport]}/pacotes`; } },
     el('span', { html: svg }), el('b', {}, SPORT_NAME[sport]),
-    el('span', { class: 'muted' }, health ? `${health.sports[sport].players.toLocaleString('pt-BR')} jogadores · ${health.sports[sport].cards.toLocaleString('pt-BR')} cartas · temporada ${health.sports[sport].season}` : 'Servidor indisponível'));
-  $view.replaceChildren(el('section', { class: 'home' }, el('div', {},
+    el('span', { class: 'muted' }, health ? `${health.sports[sport].players.toLocaleString('pt-BR')} jogadores, ${health.sports[sport].cards.toLocaleString('pt-BR')} cartas` : 'Servidor indisponível'));
+  $view.replaceChildren(el('section', { class: 'home' },
     el('h1', {}, 'KJH ', el('span', {}, 'FUT'), ' ', el('span', {}, 'BASKA')),
-    el('p', { class: 'muted' }, 'Escolha o esporte'),
     el('div', { class: 'sport-tiles' }, tile('football', ball), tile('basketball', hoop)),
-  )));
+  ));
 }
 
 async function cardsView(sport, params) {

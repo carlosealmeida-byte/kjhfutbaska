@@ -6,47 +6,63 @@
 /* ================================================================ moedas / perfil */
 .coin { display: inline-block; width: 1em; height: 1em; border-radius: 50%; vertical-align: -.12em; margin-right: .3em;
   background: radial-gradient(circle at 35% 30%, #fff6c8, #ffd34d 35%, #d18b12 70%, #8a5300); box-shadow: inset 0 0 0 .08em rgba(120, 70, 0, .6); }
-.pk-coins { display: inline-flex; align-items: center; gap: .1rem; padding: .3rem .75rem; border-radius: 999px; background: rgba(255, 210, 80, .1);
-  border: 1px solid rgba(255, 210, 80, .35); color: #ffe39a; font-variant-numeric: tabular-nums; }
-.wallet { display: flex; align-items: center; gap: .6rem; margin-left: auto; font-size: .85rem; white-space: nowrap; }
-.art-toggle + .wallet, .art-toggle:not([hidden]) ~ .wallet { margin-left: .8rem; }
-.wallet .who { color: var(--muted); }
-.linkish { background: none; border: 0; color: var(--teal); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.pk-coins { display: inline-flex; align-items: center; gap: .1rem; color: #ffe6a3; font: 700 1.15rem/1 var(--cond); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.wallet { display: flex; align-items: center; gap: 1rem; margin-left: auto; white-space: nowrap; }
+.wallet .who-menu > summary { display: flex; align-items: center; gap: .3rem; padding: 0 .2rem; color: var(--muted); }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg3); color: var(--text);
+  font: 700 1rem/1 var(--cond); box-shadow: inset 0 0 0 1px var(--line); }
+.wallet .who-menu > summary svg { width: 12px; height: 12px; }
+.linkish { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
 
-.pf-box { max-width: 820px; }
-.pf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-.pf-form { display: flex; flex-direction: column; gap: .55rem; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem; }
-.pf-form h3 { margin: 0; }
+/* entrar / criar perfil */
+.pf-box { max-width: 420px; margin: 3vh auto 0; background: var(--bg2); border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); padding: 1.6rem; }
+.pf-box h2 { font-size: 1.9rem; margin: 0 0 1.1rem; }
+.pf-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 1.2rem; }
+.pf-tabs button { border: 0; background: none; color: var(--muted); padding: .5rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.pf-tabs button[aria-selected="true"] { background: var(--bg3); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.pf-form { display: flex; flex-direction: column; gap: .9rem; }
+.pf-form .btn { margin-top: .3rem; min-height: 44px; }
+.pf-field { display: flex; flex-direction: column; gap: .35rem; font-size: .88rem; font-weight: 500; color: #c3cbd8; }
+.pf-field small { color: var(--muted); font-weight: 400; }
 .pf-list { display: flex; flex-wrap: wrap; gap: .4rem; }
-.pf-chip { background: var(--bg3); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; cursor: pointer; }
-.pf-chip:hover { border-color: var(--teal); }
+.pf-chip { display: inline-flex; align-items: center; gap: .45rem; background: var(--bg3); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: .25rem .8rem .25rem .3rem; cursor: pointer; font-weight: 500; }
+.pf-chip .avatar { width: 24px; height: 24px; font-size: .8rem; }
+@media (hover: hover) { .pf-chip:hover { border-color: var(--accent); } }
+.pf-box .msg { margin: 1rem 0 0; }
 
 /* ================================================================ loja */
-.pk-shop { max-width: 1200px; margin: 0 auto; padding: 1.2rem; display: flex; flex-direction: column; gap: 1.2rem; }
-.pk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
-.pk-head h2 { margin: 0; }
-.pk-wallet { display: flex; gap: .7rem; align-items: center; font-size: 1.1rem; }
-.pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; }
-.pk-item { display: flex; gap: 1.1rem; align-items: flex-start; background: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
-  border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; padding: 1rem; }
-.pk-item:hover .pk-pack.small { transform: translateY(-5px) rotate(-2deg); }
-.pk-info { flex: 1; min-width: 0; }
-.pk-info h3 { margin: 0 0 .15rem; }
-.pk-info p { margin: .1rem 0 .55rem; }
-.pk-buy { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
-.pk-price { font-weight: 800; font-size: 1.1rem; color: #ffe39a; font-variant-numeric: tabular-nums; }
-.pk-odds summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.pk-shop { display: flex; flex-direction: column; gap: 1.4rem; }
+.pk-wallet { display: flex; gap: 1.2rem; align-items: center; }
+.pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+.pk-item { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: .8rem; padding: 1.3rem 1rem 1rem; border-radius: 16px;
+  background: radial-gradient(90% 55% at 50% 22%, rgba(255,255,255,.06), transparent 70%), var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
+.pk-item > .pk-pack { justify-self: center; font-size: 12px; transition: transform .35s var(--ease-out); }
+@media (hover: hover) { .pk-item:hover > .pk-pack { transform: translateY(-6px) rotate(-2deg); } }
+.pk-info { min-width: 0; text-align: center; }
+.pk-info h3 { margin: 0; font-size: 1.45rem; }
+.pk-info p { margin: .15rem 0 0; }
+.pk-buy { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-top: .8rem; box-shadow: 0 -1px 0 var(--line); }
+.pk-price { display: inline-flex; align-items: center; font: 700 1.35rem/1 var(--cond); color: #ffe6a3; font-variant-numeric: tabular-nums; }
+.pk-price.free { color: var(--accent); }
+.pk-odds { position: absolute; top: .6rem; right: .7rem; }
+.pk-odds[open] { position: static; grid-column: 1; }
+.pk-mine h3, .pk-history h3 { font-size: 1.4rem; margin: 0 0 .7rem; display: flex; align-items: center; gap: .5rem; }
+.pk-n { font: 700 .85rem/1 Barlow, sans-serif; background: var(--gold); color: #2a1c00; border-radius: 999px; padding: .2em .55em; }
+.pk-odds summary { cursor: pointer; color: var(--muted); font-size: .8rem; list-style: none; text-decoration: underline; text-decoration-color: var(--line); }
+.pk-odds summary::-webkit-details-marker { display: none; }
 .pk-slot { margin-top: .5rem; }
 .pk-slot-h { font-size: .8rem; font-weight: 700; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .pk-guar { font-size: .72rem; font-weight: 700; color: #04120f; background: var(--teal); border-radius: 999px; padding: .05rem .5rem; }
 .pk-odds table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: .2rem; }
 .pk-odds td { padding: .12rem .3rem; border-bottom: 1px solid rgba(255, 255, 255, .05); }
 .pk-odds td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-.pk-opts { display: flex; gap: 1.5rem; color: var(--muted); font-size: .9rem; flex-wrap: wrap; }
+.pk-opts { display: flex; gap: 1.1rem; color: var(--muted); font-size: .9rem; flex-wrap: wrap; }
 .pk-opts label { display: flex; gap: .45rem; align-items: center; cursor: pointer; }
 .pk-history h3 { margin: 0 0 .5rem; }
 .pk-hist { display: flex; flex-direction: column; gap: .3rem; }
-.pk-hrow { display: grid; grid-template-columns: 8.5rem 9rem 1fr auto auto; gap: .8rem; align-items: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: .4rem .7rem; }
+.pk-hist { gap: 0 !important; background: var(--bg2); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.pk-hrow { display: grid; grid-template-columns: 8.5rem 9rem 1fr auto auto; gap: .8rem; align-items: center; padding: .55rem .9rem; }
+.pk-hrow + .pk-hrow { box-shadow: 0 -1px 0 var(--line); }
 @media (max-width: 700px) { .pk-hrow { grid-template-columns: 1fr auto; } .pk-hrow > span:first-child { grid-column: 1 / -1; } }
 
 /* ================================================================ pacote (arte própria) */
@@ -266,3 +282,6 @@
   .pk-deal { transform: rotateY(180deg); }
   .pk-cell .cap, .pk-cell .pkt-tag { opacity: 1; }
 }
+.col-head h2 { font-size: 2.4rem; }
+.col-head p { margin: .3rem 0 0; }
+.col-bar.on { box-shadow: inset 0 0 0 1px var(--accent); }

@@ -326,8 +326,8 @@
 .mp-newtrade input[type=number] { width: 7rem; }
 
 /* ---------------------------------------------------------------- Progresso (Fase 10) */
-.lv-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .6rem; border-radius: 999px; border: 1px solid #14b8a666; background: #14b8a614; color: var(--text); text-decoration: none; font-size: .85rem; }
-.lv-chip b { color: var(--teal); }
+.lv-chip { display: inline-flex; align-items: baseline; gap: .3rem; color: var(--muted); text-decoration: none; font: 600 1rem/1 var(--cond); letter-spacing: .02em; }
+.lv-chip b { color: var(--text); font-size: 1.15rem; }
 .pg { display: flex; flex-direction: column; gap: .9rem; }
 .pg-nav { display: flex; gap: .4rem; flex-wrap: wrap; }
 .pg-nav a { padding: .35rem .9rem; border-radius: 999px; text-decoration: none; color: var(--muted); border: 1px solid var(--line); }
@@ -379,3 +379,30 @@
 .pg-res.win { color: #34d399; background: #34d39922; } .pg-res.loss { color: #f87171; background: #f8717122; } .pg-res.draw { color: #fbbf24; background: #fbbf2422; }
 .mp-warn { color: #ffd38a; border-left: 3px solid #ffb020; padding-left: .6rem; }
 .mp-deadline { margin-top: 1rem; padding: .7rem .9rem; border: 1px solid #ffffff1f; border-radius: 10px; }
+
+/* ---------- redesign "noite de jogo": painéis sem borda dura, rótulos em caixa normal ---------- */
+.sq-intro h2, .ft-head h2, .mp-head h2 { font-size: 2.4rem; margin: 0; }
+.sq-intro { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; }
+.sq-intro .row .btn { min-height: 46px; font-size: 1rem; padding-inline: 1.3rem; }
+.sq-rewards { box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--radius-lg); }
+.sq-rewards th { text-transform: none; font-size: .85rem; letter-spacing: 0; }
+.sq-rewards td:last-child { font-variant-numeric: tabular-nums; }
+.sq-rewards tr:last-child td { border-bottom: 0; color: #ffe6a3; font-weight: 600; }
+.sq-hist li, .mp-box, .mp-mode, .pg-box, .pg-set, .ch-item, .pg-level, .ft-left, .col-bar { border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--line); }
+.mp-mode { background: var(--bg3); }
+.ch-req.live li { border-left: 0; position: relative; padding-left: 1.7rem; }
+.ch-req.live li::before { content: ""; position: absolute; left: .6rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.25rem; border-radius: 50%; background: #f87171; }
+.ch-req.live li.ok::before { background: #34d399; }
+.mp-warn { border-left: 0; padding: .55rem .8rem; border-radius: 10px; background: rgba(255, 176, 32, .1); color: #ffd38a; }
+.pg-nav { gap: 0; padding: 3px; border-radius: 10px; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); align-self: flex-start; display: inline-flex; }
+.pg-nav a { border: 0; border-radius: 8px; padding: .4rem .9rem; font-weight: 600; }
+.pg-nav a.on { background: var(--bg3); border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.pg-lv small { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+.pg-bar i { background: var(--accent); }
+.ft-left b { font: 700 2rem/1 var(--cond); }
+.lv-chip b, .pg-lv b { font-family: var(--cond); }
+.sq-stat small, .sq-bench-h, .ft-vs small { text-transform: none; letter-spacing: 0; font-size: .82rem; }
+.sq-stat b { font-family: var(--cond); }
+.sq-top { border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--line); }
+.mp-code-in { font-family: var(--cond); font-weight: 700; font-size: 1.2rem; }
+.mp-code { font-family: var(--cond); font-weight: 700; }
