@@ -28,6 +28,8 @@
 
 **Jogar com amigos:** abra pelo atalho **Hospedar para amigos (KJH)** (ou ligue no menu **Jogo → Hospedar para amigos**). A janela mostra o endereço que os amigos abrem no navegador, por exemplo `http://192.168.0.10:7777`. Se o Windows perguntar sobre o firewall, permita em **Redes privadas**. Pela internet: veja o [guia](docs/MULTIPLAYER.md).
 
+**Suas cartas:** para usar as imagens de cartas que você baixou (com uma extensão de baixar imagens do navegador) ou importar uma planilha, veja [como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md).
+
 **Versão nova:** o aplicativo avisa sozinho quando sai uma atualização (ou em Ajuda → Procurar nova versão). É só baixar o instalador e rodar por cima.
 
 **Onde ficam os dados:** em `%APPDATA%\KJH FUT BASKA` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
