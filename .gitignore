@@ -33,3 +33,6 @@ minhas-cartas/*
 # versão do pacote baixado (gerada no GitHub Actions; usada pela atualização automática)
 /versao.txt
 .jogar-novo.bat
+
+# commit do app gerado (escrito pelo GitHub Actions; aviso de nova versão)
+electron/build-info.json

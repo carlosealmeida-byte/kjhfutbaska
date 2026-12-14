@@ -21,6 +21,7 @@ export function appPaths(userData) {
     dataDir: path.join(userData, 'dados'), // banco (kjh.sqlite), fotos e artes importadas
     cardsDir: path.join(userData, 'minhas-cartas'), // artes de carta do usuário, lidas ao abrir
     configFile: path.join(userData, 'config.json'),
+    updateFile: path.join(userData, 'atualizacao.json'), // versão nova que o usuário pediu para não lembrar
   };
 }
 
@@ -77,4 +78,57 @@ export function importLegacyData(fromDir, toDir) {
     copied.push(`${dir.name}/`);
   }
   return copied;
+}
+
+// ---- Aviso de nova versão (sem instalar nada sozinho: só avisa e abre o link do instalador) ----
+
+export const RELEASE_BASE = 'https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo';
+export const UPDATE_URL = `${RELEASE_BASE}/versao-app.txt`; // gravado pelo GitHub Actions depois de publicar os .exe
+export const INSTALLER_URL = `${RELEASE_BASE}/KJH-FUT-BASKA-Instalador.exe`;
+
+const COMMIT_RE = /^[0-9a-f]{40}$/;
+
+/** Commit com que este aplicativo foi gerado (electron/build-info.json, escrito pelo GitHub Actions). */
+export function readBuildInfo(file) {
+  try {
+    const info = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return COMMIT_RE.test(info.commit) ? { commit: info.commit } : null;
+  } catch {
+    return null; // rodando do código (npm run app): não há como comparar, não avisa
+  }
+}
+
+/**
+ * Compara o commit do app com o da release "jogo". Sem internet, resposta estranha ou demora:
+ * devolve null (nunca atrapalha abrir o jogo).
+ */
+export async function checkForUpdate({ local, fetchImpl = fetch, url = UPDATE_URL, timeoutMs = 8000 }) {
+  if (!local?.commit) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error('demorou')), timeoutMs);
+  try {
+    const res = await fetchImpl(url, { signal: ctrl.signal, cache: 'no-store' });
+    if (!res.ok) return null;
+    const remote = String(await res.text()).trim();
+    if (!COMMIT_RE.test(remote)) return null;
+    return { available: remote !== local.commit, local: local.commit, remote };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Avisa uma vez por versão nova: "Agora não" guarda o commit e só volta a avisar quando sair outra. */
+export function shouldNotify(check, ignoredCommit) {
+  return !!check?.available && check.remote !== ignoredCommit;
+}
+
+export function readIgnoredUpdate(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')).ignored ?? null; } catch { return null; }
+}
+
+export function writeIgnoredUpdate(file, commit) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ ignored: commit }));
 }

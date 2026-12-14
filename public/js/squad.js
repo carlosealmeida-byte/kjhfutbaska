@@ -449,7 +449,9 @@ export async function draftView(deps, room = null) {
       res ? el('div', { class: `sq-final ${res.champion ? 'champ' : ''}` },
         el('h2', {}, res.champion ? 'Campeão do draft!' : `Fim do draft: ${res.wins} vitória(s)`),
         el('p', {}, el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(res.coins)}`)),
-          res.pack ? [' e ', el('b', {}, res.pack.pack_name), ' (as cartas já estão na sua coleção; veja em ', el('a', { href: '#/futebol/pacotes' }, 'Pacotes › histórico'), ')'] : null),
+          res.pack ? [' e o pacote ', el('b', {}, res.pack.pack_name), res.pack.user_pack_id
+            ? [' — está em ', el('a', { href: `#/${d.sport === 'basketball' ? 'basquete' : 'futebol'}/pacotes` }, 'Pacotes › Seus pacotes'), ', é só abrir.']
+            : ' (as cartas já estão na sua coleção).'] : null),
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => { d = null; render(); } }, 'Novo draft'))) : null,
       el('div', { class: 'sq-field' },
         pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: d.summary.chem_per, inPos: d.summary.in_position, captain: d.captain }),

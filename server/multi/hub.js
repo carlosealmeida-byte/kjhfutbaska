@@ -18,6 +18,7 @@ import { WebSocketServer } from 'ws';
 
 export function attachHub(server, { repos, rooms, trades, decorate = (x) => x }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+  const MAX_SOCKETS_PER_IP = 20;
   const sockets = new Set(); // ws com ws.userId e ws.rooms (Set de room ids)
 
   const send = (ws, msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); };
@@ -29,10 +30,17 @@ export function attachHub(server, { repos, rooms, trades, decorate = (x) => x })
   server.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname !== '/ws') { socket.destroy(); return; }
+    // até 20 conexões ao vivo por aparelho da rede (o computador que hospeda não tem limite)
+    const ip = req.socket.remoteAddress ?? '?';
+    const local = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    if (!local && [...sockets].filter((s) => s.ip === ip).length >= MAX_SOCKETS_PER_IP) {
+      socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n'); socket.destroy(); return;
+    }
     const user = repos.users.userBySession(url.searchParams.get('token') ?? '');
     if (!user) { socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); socket.destroy(); return; }
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.userId = user.id;
+      ws.ip = ip;
       ws.rooms = new Set();
       ws.alive = true;
       sockets.add(ws);

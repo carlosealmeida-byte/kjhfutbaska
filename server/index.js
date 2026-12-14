@@ -30,6 +30,7 @@ import { roomService } from './multi/rooms.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
 import { progressService, syncProgression } from './game/progress.js';
+import { applyLegendReview } from './cards/legends.js';
 
 const SPORTS = new Set(['football', 'basketball']);
 const MAX_BODY = 20 * 1024 * 1024;
@@ -119,6 +120,29 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   // Proteção contra adivinhar o PIN: a cada 5 erros seguidos o perfil trava, e cada nova trava
   // dura o dobro da anterior (30 s, 1 min, 2 min... até 1 h). Só um acerto zera a contagem.
   const failedLogins = new Map(); // usuário → { n, strikes, until }
+  // Limite de pedidos por IP para quem vem pela rede (o computador que hospeda não tem limite):
+  // ações (POST) e criação de perfis. Janela fixa por IP; o mapa é limpo quando cresce demais.
+  const RATE = { write: { max: 120, windowMs: 10e3 }, profiles: { max: 10, windowMs: 3600e3 } };
+  const hits = { write: new Map(), profiles: new Map() };
+  const limited = (kind, req) => {
+    if (isLocalRequest(req)) return;
+    const ip = req.socket.remoteAddress ?? '?';
+    const { max, windowMs } = RATE[kind];
+    const map = hits[kind];
+    const now = Date.now();
+    let h = map.get(ip);
+    if (!h || now - h.start >= windowMs) {
+      if (map.size > 5000) for (const [k, v] of map) if (now - v.start >= windowMs) map.delete(k);
+      h = { start: now, n: 0 };
+      map.set(ip, h);
+    }
+    if (++h.n > max) {
+      const wait = Math.ceil((h.start + windowMs - now) / 1000);
+      throw new HttpError(429, kind === 'profiles'
+        ? `Muitos perfis criados a partir deste aparelho. Tente de novo em ${wait >= 120 ? `${Math.ceil(wait / 60)} minutos` : `${wait} segundos`}.`
+        : `Muitas ações seguidas deste aparelho. Espere ${wait} segundo${wait === 1 ? '' : 's'}.`);
+    }
+  };
   const viewCards = (ids) => {
     const view = cardViewer(repos, db, imagesDir);
     return ids.map((id) => { const c = repos.cards.get(id); return c ? view(c) : null; });
@@ -160,6 +184,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
 
     if (route === 'GET /profiles') return { body: repos.users.list().map((u) => ({ id: u.id, username: u.username, display_name: u.display_name })) };
     if (route === 'POST /profiles') {
+      limited('profiles', req);
       const b = await readJson(req);
       let user;
       try { user = repos.users.create({ username: b.username, displayName: b.display_name, pin: String(b.pin ?? ''), startingCoins: packs.startingCoins() }); }
@@ -269,6 +294,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           play: () => rooms.play(u.id, id, { card_id: String(b.card_id ?? ''), category: b.category == null ? null : String(b.category) }),
           forfeit: () => rooms.forfeit(u.id, id),
           walkover: () => rooms.claimWalkover(u.id, id),
+          close: () => rooms.closeDraft(u.id, id),
         }[parts[3]];
         if (run) { const out = game(run); db.flush(); return { body: out.members ? withCards(out) : out }; }
       }
@@ -439,6 +465,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const url = new URL(req.url, 'http://localhost');
     const parts = url.pathname.split('/').filter(Boolean);
     const method = req.method;
+
+    if (parts[0] === 'api' && method !== 'GET' && method !== 'HEAD') limited('write', req);
 
     // ------------------------------------------------------------ administração
     if (parts[0] === 'api' && parts[1] === 'admin') {
@@ -741,6 +769,8 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
   const sync = new SyncService({ db, repos, dataDir });
   sync.applySeedsIfEmpty(); // funciona offline: dados reais do seed embutido
   sync.ensureBaseCards(); // cartas base estimadas (modelo KJH) se ainda não existirem
+  const retired = applyLegendReview(db); // curadoria das lendas (server/catalog/legends-review.json)
+  if (retired) console.log(`[lendas] ${retired} carta(s) de lenda excluída(s) pela curadoria saíram dos pacotes`);
   // Artes de carta deixadas em minhas-cartas/basquete ou minhas-cartas/futebol (.zip ou pasta):
   // importadas uma única vez, ficam guardadas em <dados>/card-art. Uso local; a pasta fica fora do git.
   try {

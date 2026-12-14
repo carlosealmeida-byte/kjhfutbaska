@@ -28,6 +28,8 @@
 
 **Jogar com amigos:** abra pelo atalho **Hospedar para amigos (KJH)** (ou ligue no menu **Jogo → Hospedar para amigos**). A janela mostra o endereço que os amigos abrem no navegador, por exemplo `http://192.168.0.10:7777`. Se o Windows perguntar sobre o firewall, permita em **Redes privadas**. Pela internet: veja o [guia](docs/MULTIPLAYER.md).
 
+**Versão nova:** o aplicativo avisa sozinho quando sai uma atualização (ou em Ajuda → Procurar nova versão). É só baixar o instalador e rodar por cima.
+
 **Onde ficam os dados:** em `%APPDATA%\KJH FUT BASKA` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
 
 **Já jogava pelo `Jogar KJH.bat`?** No menu **Jogo → Importar dados do "Jogar KJH.bat"**, escolha a pasta `data` do jogo antigo. Perfis, moedas e coleções passam para o aplicativo (o banco anterior do aplicativo fica guardado como cópia).
@@ -134,7 +136,7 @@ O comando captura os 90 modelos da galeria, mede o fps com 200 cartas e testa pe
 ```bash
 npm run test:e2e
 ```
-Abre o jogo no Chromium e joga como uma pessoa faria: cria o perfil, sai e entra com o PIN, pega as moedas do dia, abre pacotes, monta um Draft, joga o Fatal, entrega um desafio, resgata missões e, com uma segunda janela, joga uma sala de Fatal e faz uma troca. Falha se algum passo não acontecer ou se aparecer erro no console. As capturas ficam em `artifacts/e2e/`.
+Abre o jogo no Chromium e joga como uma pessoa faria: cria o perfil, sai e entra com o PIN, pega as moedas do dia, abre pacotes, monta um Draft, joga o Fatal, entrega um desafio, resgata missões, monta um Draft e o Meu time do basquete (com box score do jogo) e, com uma segunda janela, joga uma sala de Fatal e faz uma troca. Falha se algum passo não acontecer ou se aparecer erro no console. As capturas ficam em `artifacts/e2e/`.
 ```bash
 npm run test:load
 ```

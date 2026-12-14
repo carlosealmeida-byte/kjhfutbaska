@@ -1,0 +1,17 @@
+{
+  "_comment": "Curadoria das lendas (revisão manual). As lendas vêm do Wikidata pela fama (número de artigos), então entram pessoas famosas por outro motivo que constam como jogadores. Quem está em 'exclude' não vira carta de lenda: a carta sai dos pacotes, do Draft e da IA (cópias já obtidas continuam na coleção) e o importador pega o próximo da lista. Use o QID do Wikidata.",
+  "football": {
+    "exclude": [
+      { "external_id": "Q169963", "name": "Jason Statham", "reason": "Ator; consta no Wikidata por ter sido atleta de saltos ornamentais e jogado futebol amador." },
+      { "external_id": "Q122003", "name": "Julio Iglesias", "reason": "Cantor; foi goleiro só nas categorias de base do Real Madrid." },
+      { "external_id": "Q44980", "name": "Alex Ferguson", "reason": "Fama como técnico; a carreira de jogador não justifica carta de lenda." },
+      { "external_id": "Q79983", "name": "José Mourinho", "reason": "Fama como técnico; carreira curta de jogador em divisões menores." },
+      { "external_id": "Q83106", "name": "Jürgen Klopp", "reason": "Fama como técnico; jogador da 2. Bundesliga (saía como Ídolo 92)." },
+      { "external_id": "Q4462", "name": "Joachim Löw", "reason": "Fama como técnico da seleção alemã; carreira modesta de jogador." },
+      { "external_id": "Q207431", "name": "Louis van Gaal", "reason": "Fama como técnico; carreira modesta de jogador." }
+    ]
+  },
+  "basketball": {
+    "exclude": []
+  }
+}

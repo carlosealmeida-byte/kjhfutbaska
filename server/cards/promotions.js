@@ -11,6 +11,7 @@
 
 import { newId, parseJsonColumns } from '../lib/ids.js';
 import { computeOverall, loadRatingModel } from './model.js';
+import { excludedLegendIds } from './legends.js';
 
 export function promotionsRepository(db) {
   return {
@@ -74,6 +75,9 @@ export function applyPromotion(db, repos, promotionId, { model = loadRatingModel
   if (sel.max_overall != null) { where.push('c.overall <= ?'); params.push(sel.max_overall); }
   if (sel.legends === true) where.push('p.is_legend = 1');
   if (sel.legends === false) where.push('p.is_legend = 0');
+  // lendas excluídas pela curadoria (técnicos, artistas) não ganham carta especial
+  const excluded = [...excludedLegendIds(promo.sport)];
+  if (excluded.length) { where.push(`NOT (p.is_legend = 1 AND COALESCE(p.external_id, '') IN (${excluded.map(() => '?').join(',')}))`); params.push(...excluded); }
   const candidates = db
     .all(`SELECT c.* FROM cards c JOIN players p ON p.id = c.player_id WHERE ${where.join(' AND ')} ORDER BY c.overall DESC, c.id`, params)
     .map(parseJsonColumns);

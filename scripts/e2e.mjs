@@ -235,6 +235,45 @@ async function main() {
       await shot(A, '08-progress-history');
     });
 
+    // ---- basquete: Draft com quinteto, jogo com box score e Meu time
+    for (const pk of ['bk_safira', 'bk_esmeralda']) await api('POST', `/basketball/packs/${pk}/open`, {}, token);
+
+    await step('basquete: Draft (capitão → quinteto e banco → jogo com box score)', async () => {
+      await go(A, '#/basquete/draft');
+      await A.click('.sq-intro .btn');
+      await A.waitForSelector('.sq-opt');
+      await A.click('.sq-opt');
+      await A.waitForSelector('.sq-court');
+      for (let k = 0; k < 12; k++) {
+        await A.waitForTimeout(150);
+        if (!(await A.$('.sq-slot.empty'))) break;
+        await A.locator('.sq-slot.empty').first().click();
+        await A.waitForSelector('.sq-modal .sq-opt');
+        await A.click('.sq-modal .sq-opt');
+        await A.waitForFunction(() => !document.querySelector('.sq-modal'));
+      }
+      await shot(A, '11-bk-draft-court');
+      await A.click('text=Time pronto');
+      await A.waitForSelector('.sq-rounds');
+      await A.click('.sq-top .btn');
+      await A.waitForSelector('.mt-stage.bk');
+      await A.waitForTimeout(1500);
+      await A.click('text=Pular');
+      await A.waitForSelector('.mt-boxes .mt-box');
+      expect((await A.$$('.mt-boxes .mt-box')).length === 2, 'box score dos dois times');
+      await shot(A, '12-bk-boxscore');
+      await A.click('.mt-foot .btn');
+      await A.waitForSelector('.sq-rounds');
+    });
+
+    await step('basquete: Meu time preenchido com a coleção', async () => {
+      await go(A, '#/basquete/time');
+      await A.waitForSelector('.sq-court');
+      await A.click('text=Preencher com as melhores');
+      await A.waitForFunction(() => document.querySelectorAll('.sq-court .sq-slot:not(.empty)').length >= 5);
+      await shot(A, '13-bk-squad');
+    });
+
     // ---- dois jogadores: sala de Fatal e troca
     const B = await newPage(browser, 'bia');
     await step('amigos: segunda pessoa entra pelo código e as duas jogam o Fatal', async () => {

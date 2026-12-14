@@ -163,3 +163,45 @@ test('administração só no computador que hospeda (pedido vindo da rede é rec
     assert.equal((await w.raw('GET', '/api/health', undefined, null, { base: `http://${lan}:${w.port}` })).status, 200);
   } finally { await w.close(); }
 });
+
+test('limite por aparelho da rede: perfis por hora, ações por 10 s e conexões ao vivo; quem hospeda não tem limite', async (t) => {
+  const lan = Object.values(os.networkInterfaces()).flat().find((n) => n && n.family === 'IPv4' && !n.internal)?.address;
+  if (!lan) return t.skip('sem interface de rede além do loopback');
+  const w = await world({ host: '0.0.0.0' });
+  const net = { base: `http://${lan}:${w.port}` };
+  try {
+    // perfis: 10 por hora vindos da rede
+    for (let i = 0; i < 10; i++) assert.equal((await w.raw('POST', '/api/profiles', JSON.stringify({ username: `rede${i}`, pin: '1234' }), null, net)).status, 201);
+    const blocked = await w.raw('POST', '/api/profiles', JSON.stringify({ username: 'rede10', pin: '1234' }), null, net);
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.body.error, /perfis/);
+    assert.equal((await w.raw('POST', '/api/profiles', JSON.stringify({ username: 'local1', pin: '1234' }))).status, 201, 'no computador que hospeda, sem limite');
+    // ações: 120 por 10 s (as 11 tentativas de criar perfil já contaram)
+    const statuses = [];
+    for (let i = 0; i < 112; i++) statuses.push((await w.raw('POST', '/api/logout', '{}', null, net)).status);
+    assert.ok(statuses.slice(0, 109).every((s) => s !== 429), 'até o limite passa');
+    assert.equal(statuses[109], 429, 'a 121ª ação em 10 s é recusada');
+    assert.match((await w.raw('POST', '/api/logout', '{}', null, net)).body.error, /Espere \d+ segundo/);
+    for (let i = 0; i < 130; i++) assert.notEqual((await w.raw('POST', '/api/logout', '{}')).status, 429, 'local sem limite');
+    // leitura (GET) não entra na conta
+    assert.equal((await w.raw('GET', '/api/health', undefined, null, net)).status, 200);
+    // conexões ao vivo: até 20 por aparelho da rede
+    const { default: WebSocket } = await import('ws');
+    const tok = (await w.profile('ws_local')).token;
+    const open = (host) => new Promise((resolve) => {
+      const ws = new WebSocket(`ws://${host}:${w.port}/ws?token=${tok}`);
+      ws.once('open', () => resolve({ ws, ok: true }));
+      ws.once('unexpected-response', (_req, res) => resolve({ ws, ok: false, status: res.statusCode }));
+      ws.once('error', () => resolve({ ws, ok: false }));
+    });
+    const socks = [];
+    for (let i = 0; i < 20; i++) socks.push(await open(lan));
+    assert.ok(socks.every((s) => s.ok));
+    const extra = await open(lan);
+    assert.equal(extra.ok, false);
+    assert.equal(extra.status, 429);
+    const local = await open('127.0.0.1');
+    assert.equal(local.ok, true, 'conexão local continua');
+    for (const s of [...socks, local]) s.ws.terminate();
+  } finally { await w.close(); }
+});

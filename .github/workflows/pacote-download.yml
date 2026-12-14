@@ -51,7 +51,11 @@ jobs:
         continue-on-error: true
         run: npm test
       - name: Gerar instalador e versão portátil
-        run: npx electron-builder --win nsis portable --publish never
+        shell: bash
+        # build-info.json: o app sabe de qual commit foi gerado (aviso de nova versão)
+        run: |
+          echo "{\"commit\":\"$GITHUB_SHA\"}" > electron/build-info.json
+          npx electron-builder --win nsis portable --publish never
       - name: Abrir o aplicativo gerado (teste rápido)
         shell: pwsh
         run: |
@@ -60,10 +64,15 @@ jobs:
           $p = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke", "--user-data-dir=$ud" -PassThru
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "o aplicativo não respondeu em 3 minutos" }
           $r = Get-Content (Join-Path $ud "smoke.json") -Raw | ConvertFrom-Json
-          Write-Host "resultado: ready=$($r.ready) health=$($r.health_ok) dados=$($r.data) versao=$($r.version)"
+          Write-Host "resultado: ready=$($r.ready) health=$($r.health_ok) dados=$($r.data) versao=$($r.version) commit=$($r.commit)"
           if (-not ($r.ready -and $r.health_ok -and $r.data)) { throw "o jogo não abriu dentro do aplicativo" }
+          if ($r.commit -ne $env:GITHUB_SHA) { throw "o app não sabe de qual versão é (build-info.json)" }
       - name: Publicar no link fixo (release "jogo")
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload jogo dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber
+        # versao-app.txt sobe por último: o aviso de nova versão do app só aparece com o instalador novo já no ar
+        run: |
+          gh release upload jogo dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber
+          echo "$GITHUB_SHA" > versao-app.txt
+          gh release upload jogo versao-app.txt --clobber

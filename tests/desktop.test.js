@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT } from '../electron/config.mjs';
+import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
+  readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, UPDATE_URL } from '../electron/config.mjs';
 import { startServer } from '../server/index.js';
 
 const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `kjh-${name}-`));
@@ -52,6 +53,39 @@ test('app: importar os dados do "Jogar KJH.bat" guarda o banco atual e copia fot
   assert.equal(fs.readFileSync(path.join(app, 'card-art', 'a.webp'), 'utf8'), 'arte');
   assert.throws(() => importLegacyData(app, app), /já é a pasta/);
   for (const d of [old, app]) fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('app: aviso de nova versão compara o commit do app com o da release, sem travar sem internet', async () => {
+  const A = 'a'.repeat(40);
+  const B = 'b'.repeat(40);
+  const dir = tmpDir('upd');
+  const info = path.join(dir, 'build-info.json');
+  assert.equal(readBuildInfo(info), null, 'rodando do código: sem commit, sem aviso');
+  fs.writeFileSync(info, JSON.stringify({ commit: 'abc' }));
+  assert.equal(readBuildInfo(info), null, 'commit inválido é ignorado');
+  fs.writeFileSync(info, JSON.stringify({ commit: A }));
+  assert.deepEqual(readBuildInfo(info), { commit: A });
+
+  const answer = (status, body) => async (url) => { assert.equal(url, UPDATE_URL); return { ok: status === 200, status, text: async () => body }; };
+  assert.deepEqual(await checkForUpdate({ local: { commit: A }, fetchImpl: answer(200, `${A}\n`) }), { available: false, local: A, remote: A });
+  const novo = await checkForUpdate({ local: { commit: A }, fetchImpl: answer(200, `${B}\r\n`) });
+  assert.deepEqual(novo, { available: true, local: A, remote: B });
+  assert.equal(await checkForUpdate({ local: { commit: A }, fetchImpl: answer(404, 'Not Found') }), null);
+  assert.equal(await checkForUpdate({ local: { commit: A }, fetchImpl: answer(200, '<html>página de login</html>') }), null, 'resposta estranha não vira aviso');
+  assert.equal(await checkForUpdate({ local: { commit: A }, fetchImpl: async () => { throw new Error('offline'); } }), null);
+  assert.equal(await checkForUpdate({ local: null, fetchImpl: () => assert.fail('nem tenta sem commit') }), null);
+  const slow = (_url, { signal }) => new Promise((_r, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  assert.equal(await checkForUpdate({ local: { commit: A }, fetchImpl: slow, timeoutMs: 50 }), null, 'demora: desiste sem travar');
+
+  const file = path.join(dir, 'atualizacao.json');
+  assert.equal(readIgnoredUpdate(file), null);
+  assert.equal(shouldNotify(novo, readIgnoredUpdate(file)), true);
+  writeIgnoredUpdate(file, B); // "Agora não"
+  assert.equal(shouldNotify(novo, readIgnoredUpdate(file)), false, 'não lembra de novo da mesma versão');
+  assert.equal(shouldNotify({ available: true, local: A, remote: 'c'.repeat(40) }, readIgnoredUpdate(file)), true, 'versão mais nova ainda avisa');
+  assert.equal(shouldNotify({ available: false, local: A, remote: A }, null), false);
+  assert.equal(shouldNotify(null, null), false);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('servidor embutido: pasta de dados própria, só este computador × hospedar, dados mantidos ao reabrir', async () => {

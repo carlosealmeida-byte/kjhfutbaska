@@ -5,7 +5,8 @@ import { app, BrowserWindow, Menu, dialog, shell, clipboard } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT } from './config.mjs';
+import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
+  readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, INSTALLER_URL } from './config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = parseArgs(process.argv.slice(1));
@@ -16,6 +17,8 @@ if (args.hosting !== null) config = { ...config, hosting: args.hosting };
 let win = null;
 let game = null; // { url, port, host, lan, close }
 let quitting = false;
+const build = readBuildInfo(path.join(ROOT, 'electron', 'build-info.json')); // null fora do app gerado
+let update = null; // { available, local, remote } da última checagem
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -75,6 +78,33 @@ async function boot() {
   buildMenu();
   await win.loadURL(game.url);
   if (args.smoke) return smoke();
+  checkUpdate({ quiet: true }); // em segundo plano: sem internet, nada acontece
+}
+
+/** Aviso de nova versão: compara com a release "jogo" e oferece baixar o instalador novo (não instala sozinho). */
+async function checkUpdate({ quiet }) {
+  if (!build) {
+    if (!quiet) dialog.showMessageBox(win, { type: 'info', message: 'Esta cópia foi aberta pelo código (npm run app).', detail: 'O aviso de nova versão só funciona no aplicativo instalado ou portátil.', buttons: ['OK'] });
+    return;
+  }
+  const check = await checkForUpdate({ local: build });
+  if (check) { update = check; buildMenu(); }
+  if (!check) {
+    if (!quiet) dialog.showMessageBox(win, { type: 'warning', message: 'Não deu para verificar agora.', detail: 'Sem internet ou o GitHub não respondeu. Tente mais tarde.', buttons: ['OK'] });
+    return;
+  }
+  if (!check.available) {
+    if (!quiet) dialog.showMessageBox(win, { type: 'info', message: 'Você já está na versão mais recente.', detail: `Versão ${app.getVersion()} (${check.local.slice(0, 7)}).`, buttons: ['OK'] });
+    return;
+  }
+  if (quiet && !shouldNotify(check, readIgnoredUpdate(paths.updateFile))) return;
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info', title: 'Nova versão', buttons: ['Baixar o instalador', 'Agora não'], defaultId: 0, cancelId: 1,
+    message: 'Saiu uma versão nova do KJH FUT BASKA.',
+    detail: `Sua versão: ${check.local.slice(0, 7)} · nova: ${check.remote.slice(0, 7)}.\n\nBaixe e rode o instalador: ele atualiza por cima e mantém perfis, moedas e coleções (ficam em %APPDATA%\\KJH FUT BASKA). Usa o portátil? Baixe o KJH-FUT-BASKA-Portatil.exe na mesma página.`,
+  });
+  if (response === 0) shell.openExternal(INSTALLER_URL);
+  else writeIgnoredUpdate(paths.updateFile, check.remote); // não lembra de novo desta versão
 }
 
 /** Usado no teste: confere que a página do jogo carregou dentro do app e sai. */
@@ -82,7 +112,7 @@ async function smoke() {
   const ready = await win.webContents.executeJavaScript(
     'new Promise((r) => { const t = Date.now(); (function w() { if (document.body?.dataset.ready === "1") r(true); else if (Date.now() - t > 20000) r(false); else setTimeout(w, 100); })(); })');
   const health = await fetch(`${game.url}/api/health`).then((r) => r.json());
-  const result = { ready, health_ok: health.ok, host: game.host, data: fs.existsSync(path.join(paths.dataDir, 'kjh.sqlite')), version: app.getVersion() };
+  const result = { ready, health_ok: health.ok, host: game.host, data: fs.existsSync(path.join(paths.dataDir, 'kjh.sqlite')), version: app.getVersion(), commit: build?.commit ?? null };
   console.log(`SMOKE ${JSON.stringify(result)}`);
   // no Windows o console de um app gráfico nem sempre aparece: o resultado também vai para um arquivo
   fs.writeFileSync(path.join(app.getPath('userData'), 'smoke.json'), JSON.stringify(result));
@@ -167,9 +197,10 @@ function buildMenu() {
       submenu: [
         { label: 'Como jogar com amigos (guia)', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska/blob/main/docs/MULTIPLAYER.md') },
         { label: 'Página do jogo no GitHub', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska') },
+        { label: update?.available ? 'Nova versão disponível — baixar…' : 'Procurar nova versão…', click: () => (update?.available ? shell.openExternal(INSTALLER_URL) : checkUpdate({ quiet: false })) },
         { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
         { type: 'separator' },
-        { label: `Versão ${app.getVersion()} · porta ${game?.port ?? DEFAULT_PORT}`, enabled: false },
+        { label: `Versão ${app.getVersion()}${build ? ` (${build.commit.slice(0, 7)})` : ''} · porta ${game?.port ?? DEFAULT_PORT}`, enabled: false },
       ],
     },
   ];

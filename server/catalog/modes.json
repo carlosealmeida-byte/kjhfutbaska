@@ -39,7 +39,8 @@
     "draft_participation": 150,
     "fatal": { "win": 300, "draw": 100, "loss": 50 },
     "rewarded_per_day": 10,
-    "walkover_seconds": 60
+    "walkover_seconds": 60,
+    "draft_deadline_minutes": 15
   },
   "challenges": {
     "football": [

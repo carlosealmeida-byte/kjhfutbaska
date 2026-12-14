@@ -331,7 +331,8 @@ async function roomView(ctx, roomId) {
     if (room.status === 'playing') {
       put(body, el('div', { class: 'mp-wait' }, el('h3', {}, mine?.status === 'abandoned' ? 'Você desistiu deste draft' : 'Time enviado!'),
         el('p', { class: 'muted' }, 'Esperando os outros terminarem. O ranking aparece aqui sozinho.'),
-        el('ul', {}, room.draft.entries.map((e) => el('li', {}, el('b', {}, name(e.user_id)), ' · ', entryText(e) || 'saiu')))));
+        el('ul', {}, room.draft.entries.map((e) => el('li', {}, el('b', {}, name(e.user_id)), ' · ', entryText(e) || 'saiu'))),
+        deadlineBox(mine)));
       return;
     }
     const rk = room.draft.ranking ?? [];
@@ -341,8 +342,21 @@ async function roomView(ctx, roomId) {
         el('tbody', {}, rk.map((r) => el('tr', { class: r.user_id === room.me ? 'me' : null },
           el('td', {}, r.points == null ? '–' : `${r.place}º`), el('td', {}, name(r.user_id)), el('td', {}, r.points ?? 'desistiu'),
           el('td', {}, r.rating), el('td', {}, r.chemistry), el('td', {}, r.coins ? `+${fmt(r.coins)}` : '–'))))),
+      room.draft.closed_by ? el('p', { class: 'muted small' }, `${name(room.draft.closed_by.user_id)} encerrou a sala ${room.draft.closed_by.reason === 'prazo' ? 'depois do prazo' : 'porque quem faltava tinha saído'}; quem não terminou ficou sem colocação.`) : null,
       room.draft.seed ? el('p', { class: 'muted small' }, `Semente do sorteio: ${room.draft.seed}`) : null,
       el('a', { class: 'btn', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas')));
+  }
+
+  /** Prazo do draft: depois dele (ou se quem falta saiu), quem terminou pode encerrar a sala. */
+  function deadlineBox(mine) {
+    const at = room.draft.deadline_at ? new Date(room.draft.deadline_at) : null;
+    if (!at || mine?.status !== 'finished') return null;
+    const hhmm = at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const late = Date.now() >= at.getTime();
+    return el('div', { class: 'mp-deadline' },
+      el('p', { class: 'small' }, late ? `O prazo acabou às ${hhmm}.` : `Prazo para todos terminarem: ${hhmm}.`,
+        ' Depois do prazo, ou se quem falta tiver saído do jogo, você pode encerrar a sala com quem já terminou.'),
+      el('button', { class: 'btn ghost', onclick: async () => { if (confirm('Encerrar a sala agora? Quem não terminou fica sem colocação.')) await post('close'); } }, 'Encerrar com quem terminou'));
   }
 
   // ---------------------------------------------------------------- fatal

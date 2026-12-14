@@ -66,7 +66,7 @@ Escolha **uma** destas opções. As duas primeiras não abrem nada no roteador e
 - **Draft:**
   - Quem cai pode voltar e continuar o próprio time de onde parou.
   - Quem toca em **Desistir** fica fora do ranking.
-  - A sala termina quando todos enviaram o time ou desistiram. Ainda não há prazo: se alguém sumir sem desistir, a sala fica esperando.
+  - A sala termina quando todos enviaram o time ou desistiram. Há um prazo (15 min, em `multiplayer.draft_deadline_minutes`): depois dele, quem já terminou pode tocar em **Encerrar com quem terminou**. Também dá para encerrar antes, se todos que faltam caíram há mais que o tempo de W.O. Quem não terminou fica sem colocação e sem moedas.
 - Se o servidor for fechado e aberto de novo, as salas continuam de onde pararam, e todos aparecem como desconectados até voltarem.
 
 ## Segurança
@@ -78,5 +78,10 @@ Escolha **uma** destas opções. As duas primeiras não abrem nada no roteador e
 - **Rede:** o servidor escuta em todas as interfaces (`HOST=0.0.0.0`) para a rede local funcionar.
   - Para jogar só no próprio computador, use `HOST=127.0.0.1`.
 - **Admin:** as rotas de administração (importação de dados, revisão) continuam respondendo só no computador que hospeda.
+- **Limites para quem vem pela rede** (o computador que hospeda não tem):
+  - 120 ações a cada 10 segundos (leituras não contam);
+  - 10 perfis novos por hora;
+  - 20 conexões ao mesmo tempo.
+  - Acima disso, a tela pede para esperar alguns segundos. Amigos que aparecem com o mesmo IP dividem o limite.
 - **PIN:** os PINs são guardados com hash (scrypt), mas a conexão é HTTP simples, sem HTTPS. Use PINs que você não usa em mais nada. Em Tailscale/ZeroTier o tráfego já vai criptografado pela própria VPN.
 - **Tentativas de PIN:** depois de 5 PINs errados seguidos, o perfil fica travado por 30 segundos (vale até com o PIN certo). Cada nova série de erros dobra a espera (1 min, 2 min, 4 min…), até no máximo 1 hora. A trava é só daquele perfil: os outros continuam entrando normalmente. Fechar o servidor zera as travas.

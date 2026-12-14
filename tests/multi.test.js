@@ -146,6 +146,79 @@ test('4 clientes ao mesmo tempo: criar sala, entrar, pronto, draft com a mesma s
   } finally { await Promise.all(cs.map((c) => c.close())); await w.close(); }
 });
 
+test('prazo do draft de sala: quem terminou encerra depois do prazo; quem sumiu fica sem colocação', async () => {
+  const w = await world();
+  const cs = [];
+  try {
+    const ps = await w.players(['jog1', 'jog2', 'jog3']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 3 }, ps[0].token);
+    for (const p of ps.slice(1)) await w.ok('POST', '/rooms/join', { code: room.code }, p.token);
+    for (const p of ps) cs.push(client(w.port, p.token));
+    await Promise.all(cs.map((c) => c.opened));
+    for (const c of cs) c.send({ type: 'watch', room_id: room.id });
+    await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.members.every((x) => x.connected))));
+    for (const p of ps) await w.ok('POST', `/rooms/${room.id}/ready`, {}, p.token);
+    const started = await w.ok('POST', `/rooms/${room.id}/start`, {}, ps[0].token);
+    const deadline = Date.parse(started.draft.deadline_at);
+    assert.ok(Math.abs(deadline - Date.now() - 15 * 60e3) < 60e3, 'prazo de 15 minutos');
+    const ids = await Promise.all(ps.map(async (p) => (await w.ok('GET', `/rooms/${room.id}`, null, p.token)).draft.my_draft_id));
+    // só a jog1 e a jog2 terminam; a jog3 continua conectada montando
+    await buildDraft(w.ok, ps[0].token, ids[0]);
+    await buildDraft(w.ok, ps[1].token, ids[1]);
+    const early = await w.call('POST', `/rooms/${room.id}/close`, {}, ps[0].token);
+    assert.equal(early.status, 409, 'antes do prazo, com quem falta conectado, não encerra');
+    assert.match(early.body.error, /prazo/);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/close`, {}, ps[2].token)).status, 409, 'quem não terminou não encerra');
+    // o prazo passa (início da sala 16 minutos atrás)
+    const st = JSON.parse(w.db.get('SELECT state_json FROM rooms WHERE id = ?', [room.id]).state_json);
+    st.started_at = new Date(Date.now() - 16 * 60e3).toISOString();
+    w.db.run('UPDATE rooms SET state_json = ? WHERE id = ?', [JSON.stringify(st), room.id]);
+    const closed = await w.ok('POST', `/rooms/${room.id}/close`, {}, ps[1].token);
+    assert.equal(closed.status, 'finished');
+    assert.deepEqual(closed.draft.closed_by.reason, 'prazo');
+    const rk = closed.draft.ranking;
+    assert.equal(rk.filter((r) => r.points != null).length, 2);
+    const late = rk.find((r) => r.user_id === ps[2].id);
+    assert.equal(late.points, null);
+    assert.equal(late.coins, 0);
+    assert.equal(w.db.get('SELECT status FROM drafts WHERE id = ?', [ids[2]]).status, 'abandoned');
+    // todo mundo recebe o fim pelo WebSocket
+    await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.status === 'finished')));
+    assert.equal((await w.call('POST', `/rooms/${room.id}/close`, {}, ps[0].token)).status, 409, 'não encerra duas vezes');
+  } finally { await Promise.all(cs.map((c) => c.close())); await w.close(); }
+});
+
+test('prazo do draft de sala: antes do prazo, encerra se quem falta caiu há mais que o tempo de W.O.', async () => {
+  const w = await world();
+  const cs = [];
+  try {
+    const ps = await w.players(['ana', 'bia']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 3 }, ps[0].token);
+    await w.ok('POST', '/rooms/join', { code: room.code }, ps[1].token);
+    for (const p of ps) cs.push(client(w.port, p.token));
+    await Promise.all(cs.map((c) => c.opened));
+    for (const c of cs) c.send({ type: 'watch', room_id: room.id });
+    await Promise.all(cs.map((c) => c.wait((m) => m.type === 'room' && m.room.members.every((x) => x.connected))));
+    for (const p of ps) await w.ok('POST', `/rooms/${room.id}/ready`, {}, p.token);
+    await w.ok('POST', `/rooms/${room.id}/start`, {}, ps[0].token);
+    const myId = (await w.ok('GET', `/rooms/${room.id}`, null, ps[0].token)).draft.my_draft_id;
+    await buildDraft(w.ok, ps[0].token, myId);
+    // a Bia fecha o jogo no meio do draft
+    await cs[1].close();
+    await cs[0].wait((m) => m.type === 'room' && m.room.members.find((x) => x.user_id === ps[1].id).connected === false);
+    const now = await w.call('POST', `/rooms/${room.id}/close`, {}, ps[0].token);
+    assert.equal(now.status, 409, 'acabou de cair: ainda pode voltar');
+    // passa o tempo de W.O. (última vez vista bem antes)
+    w.db.run('UPDATE room_members SET last_seen_at = ? WHERE room_id = ? AND user_id = ?', [new Date(Date.now() - 3600e3).toISOString(), room.id, ps[1].id]);
+    const closed = await w.ok('POST', `/rooms/${room.id}/close`, {}, ps[0].token);
+    assert.equal(closed.status, 'finished');
+    assert.equal(closed.draft.closed_by.reason, 'ausentes');
+    assert.ok(Date.parse(closed.draft.deadline_at) > Date.now(), 'encerrou antes do prazo');
+    assert.equal(closed.draft.ranking.find((r) => r.user_id === ps[1].id).points, null);
+    assert.notEqual(closed.draft.ranking.find((r) => r.user_id === ps[0].id).points, null);
+  } finally { await Promise.all(cs.map((c) => c.close())); await w.close(); }
+});
+
 test('reconexão: quem cai fica desconectado e, ao voltar com versão antiga, recebe o estado atual', async () => {
   const w = await world();
   try {

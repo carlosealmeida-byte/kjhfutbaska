@@ -91,6 +91,8 @@ export function roomService(db, repos, { squads, fatal }) {
           return { user_id: m.user_id, status: row?.status ?? 'left', points: row?.status === 'finished' ? row.score : null };
         }),
         ranking: st.ranking ?? null,
+        deadline_at: draftDeadline(st) ? new Date(draftDeadline(st)).toISOString() : null,
+        closed_by: st.closed_by ?? null,
       };
     }
     if (room.mode === 'fatal' && st.seats) {
@@ -113,6 +115,11 @@ export function roomService(db, repos, { squads, fatal }) {
   }
 
   // ------------------------------------------------------------------ fim de draft de sala
+  /** Prazo do draft de sala (ms desde 1970), ou null para salas antigas sem horário de início. */
+  function draftDeadline(st) {
+    const start = st?.started_at ? Date.parse(st.started_at) : NaN;
+    return Number.isFinite(start) ? start + (mpConfig().draft_deadline_minutes ?? 15) * 60e3 : null;
+  }
   function finishDraftRoom(room) {
     const st = room.state;
     const rows = Object.entries(st.drafts).map(([uid, did]) => {
@@ -277,6 +284,7 @@ export function roomService(db, repos, { squads, fatal }) {
         room.state = { seed };
         if (room.mode === 'draft') {
           room.state.drafts = {};
+          room.state.started_at = nowIso(); // o prazo do draft conta daqui
           for (const m of ms) room.state.drafts[m.user_id] = squads.draft.start(m.user_id, room.sport, { seed, roomId }).id;
         } else {
           const seats = ms.map((m) => m.user_id);
@@ -352,6 +360,43 @@ export function roomService(db, repos, { squads, fatal }) {
         }
         finishFatal(room, { winner: userId, reason: 'wo' });
         bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /**
+     * Encerrar o draft de sala sem esperar quem sumiu. Só quem já terminou pode encerrar, e só
+     * depois do prazo ou quando todos que faltam estão desconectados há mais de walkover_seconds.
+     * Os drafts não terminados contam como desistência; o ranking sai com quem terminou.
+     */
+    closeDraft(userId, roomId, { now = Date.now() } = {}) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.mode !== 'draft' || room.status !== 'playing') throw new PackError(409, 'Não há draft em andamento nesta sala');
+        const st = room.state;
+        const statusOf = (uid) => db.get('SELECT status FROM drafts WHERE id = ?', [st.drafts[uid]])?.status;
+        if (statusOf(userId) !== 'finished') throw new PackError(409, 'Termine o seu time antes de encerrar a sala');
+        const pending = Object.keys(st.drafts).filter((uid) => !['finished', 'abandoned'].includes(statusOf(uid)));
+        if (!pending.length) throw new PackError(409, 'Todos já terminaram');
+        const deadline = draftDeadline(st);
+        const away = (uid) => {
+          const m = memberOf(roomId, uid);
+          const since = m?.last_seen_at ? Date.parse(m.last_seen_at) : 0;
+          return !m || (!m.is_connected && now - since >= mpConfig().walkover_seconds * 1000);
+        };
+        const afterDeadline = deadline != null && now >= deadline;
+        if (!afterDeadline && !pending.every(away)) {
+          const left = deadline != null ? Math.ceil((deadline - now) / 60e3) : null;
+          throw new PackError(409, left != null
+            ? `Ainda dá tempo para os outros terminarem: falta${left === 1 ? '' : 'm'} ${left} min para o prazo`
+            : 'Espere os outros terminarem');
+        }
+        st.closed_by = { user_id: userId, reason: afterDeadline ? 'prazo' : 'ausentes', at: new Date(now).toISOString() };
+        bump(room);
+        // o último abandono dispara o fim da sala (squads.hooks.roomDraftDone → finishDraftRoom)
+        for (const uid of pending) squads.draft.abandon(uid, st.drafts[uid]);
       });
       changed(roomId);
       return roomOut(getRoom(roomId), userId);

@@ -10,6 +10,7 @@
 // - Temporada nova = cartas novas; as das temporadas antigas ficam intactas.
 
 import { estimatePopulation, loadRatingModel } from './model.js';
+import { isExcludedLegend } from './legends.js';
 
 const qidOfExternal = (ext) => (ext && /^Q\d+$/.test(ext) ? ext : null);
 
@@ -45,7 +46,10 @@ export function generateBaseCards(db, repos, sport, { seasonId = null, trigger =
           WHERE p.sport = ?`,
         [sport],
       ).map((r) => ({ ...r, extra: JSON.parse(r.extra_json || '{}') }));
-      const active = rows.filter((r) => r.is_active);
+      // lenda excluída pela curadoria conta como desativada: a carta sai dos pacotes (cópias ficam)
+      const excludedLegend = (r) => isExcludedLegend(sport, r);
+      const active = rows.filter((r) => r.is_active && !excludedLegend(r));
+      stats.excluded_legends = rows.filter((r) => r.is_active && excludedLegend(r)).length;
       stats.players = active.length;
       const est = estimatePopulation(sport, active, {
         refDate,
@@ -96,7 +100,7 @@ export function generateBaseCards(db, repos, sport, { seasonId = null, trigger =
       }
 
       // jogadores desativados: carta vigente sai dos pacotes, mas continua existindo
-      for (const p of rows.filter((r) => !r.is_active)) {
+      for (const p of rows.filter((r) => !r.is_active || excludedLegend(r))) {
         const cur = repos.cards.currentOf(p.id, season.id);
         if (cur?.is_obtainable) { repos.cards.setObtainable(cur.id, false); stats.retired++; }
       }

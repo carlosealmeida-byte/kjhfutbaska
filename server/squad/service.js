@@ -403,8 +403,9 @@ export function squadServices(db, repos, packs) {
     if (coins) repos.users.addCoins(userId, d.sport, coins);
     let pack = null;
     if (champion && c.champion_pack) {
-      const o = packs.open(userId, d.sport, c.champion_pack, { free: true, seed: `${d.seed}:premio` });
-      pack = { opening_id: o.id, pack_id: o.pack_id, pack_name: o.pack_name };
+      // vai para "Seus pacotes" (abre quando quiser, com a animação), como os prêmios de desafio e de nível
+      const g = packs.grantPack(userId, d.sport, c.champion_pack, `draft:${d.id}`);
+      pack = { user_pack_id: g.id, pack_id: g.pack_id, pack_name: g.pack_name };
     }
     d.state.rewards = { wins, coins, champion, pack };
     d.status = 'finished';

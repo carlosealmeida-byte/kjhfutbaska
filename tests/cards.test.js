@@ -383,3 +383,33 @@ test('distribuição no seed real do basquete: faixa plausível, lendas no topo,
   assert.ok(cur.every((c) => c.overall <= 96));
   db.close();
 });
+
+test('curadoria das lendas: técnicos e artistas do seed do futebol não viram carta obtenível (cópias ficam)', async () => {
+  const { readSnapshotFile, applySnapshot } = await import('../server/import/apply.js');
+  const { SEED_DIR } = await import('../server/import/service.js');
+  const { applyLegendReview, excludedLegendIds } = await import('../server/cards/legends.js');
+  const path = await import('node:path');
+  const { repos, db } = await memoryDb();
+  applySnapshot(db, repos, readSnapshotFile(path.join(SEED_DIR, 'football.wikidata.json')), { trigger: 'test' });
+  const excluded = [...excludedLegendIds('football')];
+  assert.ok(excluded.includes('Q83106') && excluded.includes('Q122003'), 'Klopp e Julio Iglesias na lista');
+  const out = generateBaseCards(db, repos, 'football', { trigger: 'test' });
+  assert.ok(out.stats.excluded_legends >= 6);
+  const cardsOf = (qids) => db.all(`SELECT p.display_name, c.is_obtainable FROM cards c JOIN players p ON p.id = c.player_id
+    WHERE c.superseded_by IS NULL AND p.external_id IN (${qids.map(() => '?').join(',')})`, qids);
+  assert.deepEqual(cardsOf(excluded), [], 'gerando do zero: nenhuma carta para os excluídos');
+  // banco antigo (cartas geradas antes da curadoria): a abertura do servidor tira dos pacotes, sem apagar
+  const klopp = db.get("SELECT id FROM players WHERE external_id = 'Q83106'");
+  const legendRarity = db.get("SELECT rarity_id, season_id FROM cards WHERE kind = 'legend' LIMIT 1");
+  const old = repos.cards.create({ sport: 'football', player_id: klopp.id, rarity_id: legendRarity.rarity_id, season_id: legendRarity.season_id,
+    overall: 92, position: 'ZAG', attributes: { pace: 80, shooting: 70, passing: 75, dribbling: 72, defending: 85, physical: 84 }, rating_model: 'teste', origin: 'project', kind: 'legend', source_id: 'kjh_model' });
+  const user = repos.users.create({ username: 'dono_klopp', pin: '1234' });
+  repos.collection.grant(user.id, old.id, { via: 'admin' });
+  assert.equal(applyLegendReview(db), 1);
+  assert.equal(applyLegendReview(db), 0, 'rodar de novo não muda nada');
+  assert.deepEqual(cardsOf(['Q83106']), [{ display_name: 'Jürgen Klopp', is_obtainable: 0 }]);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE card_id = ?', [old.id]).n, 1, 'quem já tinha continua com a carta');
+  // lendas de verdade continuam
+  assert.ok(cardsOf(['Q12897', 'Q1835']).every((c) => c.is_obtainable === 1) && cardsOf(['Q12897', 'Q1835']).length === 2, 'Pelé e Zidane continuam');
+  db.close();
+});

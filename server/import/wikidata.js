@@ -8,6 +8,7 @@
 
 import { readCatalogFile } from '../db/catalog.js';
 import { HttpClient } from './http.js';
+import { excludedLegendIds } from '../cards/legends.js';
 import { ROSTER_KINDS, fetchRaw, parseInfoboxLeague, resolveUpdaterLeague, normalizeLeagueTitle } from './rosters.js';
 
 const NATIONAL_TEAM_CLASS = 'Q1194951'; // "seleção nacional" (national sports team)
@@ -512,7 +513,8 @@ export class WikidataSource {
       // importadas. Isso elimina pessoas famosas por outro motivo que constam
       // como jogadores no Wikidata (ex.: atuaram na juventude em clubes amadores).
       const playedHere = (a) => (careers.get(a.qid) ?? []).some((m) => !m.national && !m.youth && clubLeague.has(m.team));
-      const top = candidates.filter(playedHere).sort((a, b) => b.links - a.links || byQid(a.qid, b.qid)).slice(0, cfg.legends.limit);
+      const excluded = excludedLegendIds(sport); // curadoria: técnicos, artistas (server/catalog/legends-review.json)
+      const top = candidates.filter((a) => playedHere(a) && !excluded.has(a.qid)).sort((a, b) => b.links - a.links || byQid(a.qid, b.qid)).slice(0, cfg.legends.limit);
       stats.legend_candidates = candidates.length;
       legendAgg = new Map(top.map((a) => [a.qid, a]));
       for (const a of top) {

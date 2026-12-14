@@ -154,7 +154,7 @@ test('draft: entrada, formação, capitão, opções gravadas, escolhas válidas
 });
 
 test('draft: joga até perder ou ser campeão, paga recompensa uma vez e encerra', async () => {
-  const { sq, user, repos } = await fbWorld();
+  const { sq, user, repos, db } = await fbWorld();
   let d = buildDraft(sq, user.id);
   const players = [...d.slots, ...d.bench].map((id) => sq.load(id).player_id);
   assert.equal(new Set(players).size, players.length, 'sem jogador repetido');
@@ -179,7 +179,10 @@ test('draft: joga até perder ou ser campeão, paga recompensa uma vez e encerra
   const cfg = squadCatalog().draft;
   assert.equal(d.rewards.coins, cfg.rewards_by_wins[wins]);
   assert.equal(repos.users.progress(user.id, 'football').coins, coins0 + cfg.rewards_by_wins[wins]);
-  if (wins === cfg.rounds.length) assert.ok(d.rewards.pack?.opening_id, 'campeão ganha pacote');
+  if (wins === cfg.rounds.length) {
+    assert.ok(d.rewards.pack?.user_pack_id, 'campeão ganha pacote');
+    assert.equal(db.get('SELECT source, opened_at FROM user_packs WHERE id = ?', [d.rewards.pack.user_pack_id]).source, `draft:${d.id}`, 'fica em "Seus pacotes", fechado');
+  }
   else assert.equal(d.rounds.at(-1).won, false, 'só termina antes da final se perder');
   assert.throws(() => sq.draft.play(user.id, d.id), /fase de jogos/);
   assert.equal(sq.draft.current(user.id, 'football'), null);
@@ -197,6 +200,26 @@ test('draft: mesma semente no mesmo banco dá as mesmas opções e os mesmos jog
     return { slots: d.slots, score: m.match.score, away: m.match.away.players.map((p) => p.card_id) };
   };
   assert.deepEqual(run(), run());
+});
+
+test('draft: o pacote do campeão vai para "Seus pacotes" (fechado), não abre na hora', async () => {
+  const { sq, user, db, packs } = await fbWorld();
+  const d = sq.draft.finish(user.id, buildDraft(sq, user.id).id);
+  sq.draft.play(user.id, d.id);
+  // força a campanha perfeita: todas as rodadas como vitória e o draft ainda em fase de jogos
+  const row = db.get('SELECT state_json FROM drafts WHERE id = ?', [d.id]);
+  const st = JSON.parse(row.state_json);
+  const total = squadCatalog().draft.rounds.length;
+  st.rounds = Array.from({ length: total }, (_, i) => ({ ...(st.rounds[0] ?? {}), round: i, won: true }));
+  db.run("UPDATE drafts SET state_json = ?, status = 'playing' WHERE id = ?", [JSON.stringify(st), d.id]);
+  const openingsBefore = db.get('SELECT COUNT(*) AS n FROM pack_openings').n;
+  const out = sq.draft.abandon(user.id, d.id); // em fase de jogos, desistir paga o que já ganhou
+  assert.equal(out.rewards.champion, true);
+  const mine = packs.ownedPacks(user.id, 'football');
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].id, out.rewards.pack.user_pack_id);
+  assert.equal(mine[0].source, `draft:${d.id}`);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM pack_openings').n, openingsBefore, 'nada foi aberto sozinho');
 });
 
 test('draft: abandonar na montagem não devolve a entrada; sem moedas não começa', async () => {
