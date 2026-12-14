@@ -242,3 +242,81 @@
   padding: .15em .6em; border-radius: 999px; background: rgba(5, 8, 12, .72); color: #e6edf3; border: 1px solid rgba(255, 255, 255, .25); letter-spacing: .02em; pointer-events: auto; }
 .art-toggle { margin-left: auto; display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .art-toggle[hidden] { display: none; }
+
+/* ================================================================ MATÉRIA VIVA (camada .pro-fx)
+   Fica entre a moldura de trás e o jogador. Só transform/opacity; desliga com reduced-motion. */
+.kcard.mt.pro .pro-fx { position: absolute; inset: .25em; z-index: 2; pointer-events: none; overflow: hidden; contain: strict; }
+.kcard.mt.pro .pro-fx i { position: absolute; display: block; will-change: transform, opacity; }
+
+/* Magma: céu pulsando com a erupção, cratera respirando, jato de lava, brasas subindo */
+[data-live="magma"] .lv-sky { inset: -10% -10% 40%; background: radial-gradient(50% 45% at 50% 55%, rgba(255,110,20,.55), transparent 70%); mix-blend-mode: screen; opacity: .25; animation: lv-flare 3.6s var(--ease-out, ease-out) infinite; }
+[data-live="magma"] .lv-crater { left: 30%; top: 30%; width: 40%; height: 16%; background: radial-gradient(closest-side, rgba(255,241,192,.95), rgba(255,140,30,.55) 45%, transparent); mix-blend-mode: screen; animation: lv-breathe 2.4s ease-in-out infinite; }
+[data-live="magma"] .lv-jet { left: 46.5%; top: 14%; width: 7%; height: 24%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%; transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgba(255,241,192,.95), rgba(255,170,60,.8) 45%, rgba(255,90,0,0)); filter: blur(1.5px); mix-blend-mode: screen; animation: lv-jet 3.6s cubic-bezier(.3,0,.2,1) infinite; }
+[data-live="magma"] .lv-pool { left: -5%; right: -5%; bottom: -4%; height: 28%; background: radial-gradient(60% 70% at 50% 100%, rgba(255,150,40,.7), transparent 70%); mix-blend-mode: screen; animation: lv-breathe 4.2s ease-in-out infinite -1.3s; }
+[data-live="magma"] .lv-ember { left: var(--x); top: var(--y); width: .3em; height: .3em; margin: -.15em; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff1c0 0 30%, #ffb347 55%, rgba(255,90,0,0) 72%); animation: lv-ember var(--t) linear var(--d) infinite; }
+@keyframes lv-flare { 0%, 100% { opacity: .2; } 12% { opacity: .75; } 40% { opacity: .35; } }
+@keyframes lv-breathe { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes lv-jet { 0% { opacity: 0; transform: scaleY(.35); } 10% { opacity: 1; transform: scaleY(1.12); } 30% { opacity: .85; transform: scaleY(.9); } 55%, 100% { opacity: 0; transform: scaleY(.5); } }
+@keyframes lv-ember {
+  0% { opacity: 0; transform: translate(0, 0) scale(var(--s)); }
+  12% { opacity: 1; }
+  70% { opacity: .8; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--rise)) scale(calc(var(--s) * .4)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kcard.mt.pro .pro-fx i { animation: none !important; }
+  [data-live="magma"] .lv-ember { display: none; }
+}
+
+/* Diamante: brilhos de lapidação (estrela de 4 pontas) */
+[data-live="glint"] .lv-glint { left: var(--x); top: var(--y); width: 1.6em; height: 1.6em; margin: -.8em; opacity: 0; transform: scale(.3) rotate(0deg);
+  background: radial-gradient(closest-side, #fff, rgba(255,255,255,0) 40%), linear-gradient(90deg, transparent 46%, #fff 50%, transparent 54%), linear-gradient(0deg, transparent 46%, #fff 50%, transparent 54%);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent);
+  mix-blend-mode: screen; animation: lv-glint var(--t) var(--ease-out, ease-out) var(--d) infinite; }
+@keyframes lv-glint { 0%, 70%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 78% { opacity: 1; transform: scale(var(--s)) rotate(45deg); } 90% { opacity: 0; transform: scale(calc(var(--s) * .5)) rotate(90deg); } }
+
+/* Nebulosa: estrelas piscando + gás girando */
+[data-live="stars"] .lv-star { left: var(--x); top: var(--y); width: .22em; height: .22em; border-radius: 50%; background: #fff; box-shadow: 0 0 .4em .1em rgba(200,230,255,.8);
+  transform: scale(var(--s)); animation: lv-twinkle var(--t) ease-in-out var(--d) infinite; }
+[data-live="stars"] .lv-swirl { inset: -30%; background: conic-gradient(from 0deg, transparent, rgba(255,122,217,.18), transparent 30%, rgba(122,252,255,.16), transparent 60%, rgba(176,122,255,.18), transparent);
+  mix-blend-mode: screen; animation: lv-spin 40s linear infinite; }
+@keyframes lv-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+@keyframes lv-spin { to { transform: rotate(1turn); } }
+
+/* Pérola: bolhas subindo */
+[data-live="bubbles"] .lv-bubble { left: var(--x); top: var(--y); width: .9em; height: .9em; margin: -.45em; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 12%, rgba(255,255,255,.12) 30%, rgba(214,200,255,.25) 70%, rgba(255,255,255,.7) 74%, transparent 78%);
+  animation: lv-bubble var(--t) cubic-bezier(.4,0,.6,1) var(--d) infinite; }
+@keyframes lv-bubble { 0% { opacity: 0; transform: translate(0,0) scale(calc(var(--s) * .6)); } 15% { opacity: .9; } 50% { transform: translate(var(--dx), calc(var(--rise) * .5)) scale(var(--s)); } 85% { opacity: .7; } 100% { opacity: 0; transform: translate(0, var(--rise)) scale(var(--s)); } }
+
+/* Gama / Mítico: anel de energia + clarão */
+[data-live="surge"] .lv-ring { left: 10%; top: 12%; width: 80%; aspect-ratio: 1; border-radius: 50%; border: .2em solid color-mix(in srgb, var(--a2) 80%, #fff); filter: blur(1px);
+  box-shadow: 0 0 1.2em color-mix(in srgb, var(--a2) 70%, transparent), inset 0 0 1.2em color-mix(in srgb, var(--a2) 60%, transparent); opacity: 0; animation: lv-ring 3.2s var(--ease-out, ease-out) infinite; }
+[data-live="surge"] .lv-flash { inset: 0; background: radial-gradient(60% 45% at 50% 40%, color-mix(in srgb, var(--a2) 70%, #fff), transparent 70%); mix-blend-mode: screen; opacity: 0; animation: lv-flash 3.2s linear infinite; }
+@keyframes lv-ring { 0% { opacity: 0; transform: scale(.45); } 8% { opacity: .9; } 60%, 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes lv-flash { 0%, 100% { opacity: 0; } 3% { opacity: .55; } 6% { opacity: .1; } 9% { opacity: .4; } 18% { opacity: 0; } }
+
+/* Kintsugi / Invicto / GOAT: faixa de luz correndo pela superfície */
+[data-live="shimmer"] .lv-sweep { top: -20%; bottom: -20%; left: 0; width: 45%; transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--a3) 55%, transparent) 45%, rgba(255,255,255,.75) 50%, color-mix(in srgb, var(--a3) 55%, transparent) 55%, transparent);
+  mix-blend-mode: overlay; animation: lv-sweep 4.8s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes lv-sweep { 0%, 55% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+
+/* Antimatéria: vórtice girando */
+[data-live="void"] .lv-vortex { left: -25%; top: -10%; width: 150%; aspect-ratio: 1; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(0,0,0,0) 0 14deg, color-mix(in srgb, var(--a2) 35%, transparent) 18deg, rgba(0,0,0,0) 26deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 8%, #000 30%, #000 60%, transparent); mask: radial-gradient(closest-side, transparent 8%, #000 30%, #000 60%, transparent);
+  mix-blend-mode: screen; opacity: .6; animation: lv-spin 18s linear infinite reverse; }
+
+/* moldura de cristal: escudo com coroa e ponta (mesmos pontos de shieldPts em mtpro.js) */
+.kcard.mt.pro[data-outline="crystal"] .k-face { clip-path: polygon(0.00% 7.59%, 5.63% 3.57%, 38.75% 3.57%, 43.75% 1.56%, 46.88% 2.68%, 50.00% 0.00%, 53.13% 2.68%, 56.25% 1.56%, 61.25% 3.57%, 94.38% 3.57%, 100.00% 7.59%, 100.00% 90.63%, 50.00% 100.00%, 0.00% 90.63%); background: transparent; }
+.kcard.mt.pro[data-outline="crystal"] .mt-art { inset: 0; clip-path: polygon(0.00% 7.59%, 5.63% 3.57%, 38.75% 3.57%, 43.75% 1.56%, 46.88% 2.68%, 50.00% 0.00%, 53.13% 2.68%, 56.25% 1.56%, 61.25% 3.57%, 94.38% 3.57%, 100.00% 7.59%, 100.00% 90.63%, 50.00% 100.00%, 0.00% 90.63%); }
+.kcard.mt.pro[data-outline="crystal"] { filter: drop-shadow(0 .5em .8em rgba(0,0,0,.5)); }
+.kcard.mt.pro[data-outline="crystal"] .pro-ovr { top: .6em; left: .3em; }
+.kcard.mt.pro[data-outline="crystal"] .pro-pos { left: 1.2em; top: 18.6em; }
+.kcard.mt.pro[data-outline="crystal"] .pro-team { left: 22.07em; top: 32.16em; }
+.kcard.mt.pro[data-outline="crystal"] .pro-mark { top: 1.85em; right: 1.45em; }
+.kcard.mt.pro[data-outline="crystal"] .pro-ovr { top: .75em; }
+.kcard.mt.pro[data-outline="crystal"] .pro-fx { inset: 0; }

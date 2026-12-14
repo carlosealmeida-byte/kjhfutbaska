@@ -36,6 +36,7 @@ export function timingFor(lvl) {
 }
 
 const NEUTRAL = '#cfd9ea';
+const CONFETTI = [[255, 90, 120], [255, 210, 80], [80, 220, 160], [90, 160, 255], [200, 120, 255], [255, 255, 255]];
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -74,7 +75,10 @@ export class StageFX {
     this.rings = [];
     this.sprites = new Map();
     // valores atuais e alvos (interpolados a cada quadro)
-    this.v = { glow: 0.25, rays: 0.18, speed: 0.05, flash: 0, implode: 0, ambient: 6 };
+    this.v = { glow: 0.25, rays: 0.18, speed: 0.05, flash: 0, implode: 0, ambient: 6, floor: 0 };
+    this.mat = 'dot';           // matéria da carta: muda poeira, explosão e luz (ver material())
+    this.matCol = null;
+    this.bolts = [];
     this.t = { ...this.v };
     this.col = rgb(NEUTRAL); this.colT = this.col;
     this.angle = 0;
@@ -99,16 +103,65 @@ export class StageFX {
     if (color) this.colT = vivid(rgb(color));
   }
   flash(a) { this.v.flash = Math.max(this.v.flash, a); }
+  /** Matéria da carta (forma das partículas do perfil): ember, star, bubble, bolt, confetti, pixel, flake… */
+  material(shape, color) { this.mat = shape || 'dot'; this.matCol = color ? rgb(color) : null; }
   ring(x, y, color, { speed = 900, width = 26, life = 0.9, delay = 0 } = {}) { this.rings.push({ x, y, c: rgb(color), speed, width, life, age: -delay }); }
   add(o) { if (this.p.length < 900) this.p.push({ life: 0, drag: 0, g: 0, ...o }); }
   burst(x, y, color, n, power = 1) {
     const c = rgb(color);
     n = Math.round(n * (0.5 + this.q * 0.6)); // menos faíscas quando a qualidade cai
+    const m = this.mat, mc = this.matCol ?? c;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = (160 + Math.random() * 640) * power;
+      // parte das partículas vira a matéria da carta; o resto continua faísca/luz
+      if (i % 3 === 0 && m !== 'dot' && m !== 'spark' && m !== 'dust') { this.matter(x, y, a, sp, mc); continue; }
       const spark = Math.random() < 0.6;
       this.add({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, drag: spark ? 2.2 : 3.2, g: spark ? 160 : 20,
         size: spark ? 2 + Math.random() * 3 : 5 + Math.random() * 12, ttl: 0.6 + Math.random() * (spark ? 1.0 : 1.4), c: Math.random() < 0.3 ? [255, 255, 255] : c, spark });
+    }
+  }
+  /** Uma partícula com a forma da matéria. */
+  matter(x, y, a, sp, c) {
+    const R = Math.random;
+    switch (this.mat) {
+      case 'ember': // bomba de lava: sobe em leque e cai, esfriando de amarelo para vermelho escuro
+        return this.add({ x, y, vx: Math.cos(a) * sp * 0.5, vy: -Math.abs(Math.sin(a)) * sp * 1.1 - 200, drag: 0.6, g: 900, size: 4 + R() * 7, ttl: 1.4 + R() * 1.2, c, shape: 'lava' });
+      case 'bubble':
+        return this.add({ x, y, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp * 0.6, drag: 2.6, g: -60, size: 6 + R() * 14, ttl: 1.6 + R() * 1.4, c, shape: 'ring' });
+      case 'confetti':
+        return this.add({ x, y, vx: Math.cos(a) * sp * 0.9, vy: Math.sin(a) * sp * 0.9 - 260, drag: 2.4, g: 420, size: 5 + R() * 5, ttl: 2 + R() * 1.5, c: CONFETTI[Math.floor(R() * CONFETTI.length)], shape: 'rect', spin: (R() - 0.5) * 16, rot: R() * 6 });
+      case 'pixel':
+        return this.add({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3, g: 0, size: 4 + Math.floor(R() * 3) * 3, ttl: 0.8 + R(), c, shape: 'sq', step: true });
+      case 'flake':
+        return this.add({ x, y, vx: Math.cos(a) * sp * 0.7, vy: Math.sin(a) * sp * 0.7, drag: 2.8, g: 40, size: 5 + R() * 7, ttl: 1.6 + R() * 1.4, c, shape: 'flake', spin: (R() - 0.5) * 4, rot: R() * 6 });
+      case 'star':
+        return this.add({ x, y, vx: Math.cos(a) * sp * 0.8, vy: Math.sin(a) * sp * 0.8, drag: 3, g: 0, size: 6 + R() * 10, ttl: 0.9 + R() * 1.1, c, shape: 'glint', spin: (R() - 0.5) * 3, rot: 0 });
+      case 'bolt':
+        return this.add({ x, y, vx: Math.cos(a) * sp * 1.2, vy: Math.sin(a) * sp * 1.2, drag: 2, g: 0, size: 2 + R() * 2, ttl: 0.4 + R() * 0.5, c, spark: true });
+      default:
+        return this.add({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 3, g: 60, size: 3 + R() * 6, ttl: 1 + R(), c });
+    }
+  }
+  /** Erupção (magma): coluna de bombas de lava saindo de (x, y), mais o chão em brasa. */
+  erupt(x, y, color, n) {
+    const c = rgb(color);
+    n = Math.round(n * (0.5 + this.q * 0.6));
+    for (let i = 0; i < n; i++) {
+      const spread = (Math.random() - 0.5) * 1.1, sp = 700 + Math.random() * 700;
+      this.add({ x: x + (Math.random() - 0.5) * 30, y, vx: Math.sin(spread) * sp * 0.75, vy: -Math.cos(spread) * sp, drag: 0.5, g: 1100, size: 3 + Math.random() * 8, ttl: 1.6 + Math.random() * 1.2, c, shape: 'lava' });
+    }
+  }
+  /** Raios (tempestade/gama): descargas do alto da tela até (x, y). */
+  strike(x, y, color, n = 3) {
+    for (let i = 0; i < n; i++) {
+      const pts = [];
+      let px = x + (Math.random() - 0.5) * this.w * 0.6, py = -20;
+      const steps = 12;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        pts.push([px + (x - px) * t + (k && k < steps ? (Math.random() - 0.5) * 70 : 0), py + (y - py) * t]);
+      }
+      this.bolts.push({ pts, c: rgb(color), age: -i * 0.07, life: 0.45 });
     }
   }
   start() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); } }
@@ -140,6 +193,20 @@ export class StageFX {
     return s;
   }
 
+  /** Poeira de fundo na forma da matéria. */
+  ambientOne(w, h, ct) {
+    const d = Math.random(), R = Math.random, mc = this.matCol ?? ct;
+    switch (this.mat) {
+      case 'ember': return this.add({ x: R() * w, y: h + 8, vx: (R() - 0.5) * 30, vy: -(60 + 120 * d), size: 1.5 + d * 3.5, ttl: 3 + R() * 2.5, c: mc, depth: d, flicker: R() * 6, spark: true });
+      case 'bubble': return this.add({ x: R() * w, y: h + 20, vx: (R() - 0.5) * 10, vy: -(30 + 50 * d), size: 4 + d * 12, ttl: 6 + R() * 3, c: mc, depth: d, shape: 'ring', sway: R() * 6 });
+      case 'flake': return this.add({ x: R() * w, y: -20, vx: (R() - 0.5) * 20, vy: 25 + 45 * d, size: 3 + d * 6, ttl: 9 + R() * 4, c: [235, 245, 255], depth: d, shape: 'flake', spin: (R() - 0.5), rot: R() * 6, sway: R() * 6 });
+      case 'confetti': return this.add({ x: R() * w, y: -20, vx: (R() - 0.5) * 30, vy: 50 + 60 * d, size: 3 + d * 4, ttl: 9 + R() * 3, c: CONFETTI[Math.floor(R() * CONFETTI.length)], depth: d, shape: 'rect', spin: (R() - 0.5) * 6, rot: R() * 6, sway: R() * 6 });
+      case 'star': return this.add({ x: R() * w, y: R() * h, vx: 0, vy: 0, size: 3 + d * 8, ttl: 1.2 + R() * 2, c: [255, 255, 255], depth: 0.6 + d * 0.4, shape: 'glint', rot: 0, spin: 0.4 });
+      case 'pixel': return this.add({ x: Math.round(R() * w / 8) * 8, y: h + 8, vx: 0, vy: -(30 + 60 * d), size: 3 + Math.floor(d * 3) * 3, ttl: 5 + R() * 3, c: mc, depth: d, shape: 'sq', step: true });
+      default: return this.add({ x: R() * w, y: h + 8, vx: (R() - 0.5) * 12, vy: -(18 + 40 * d), size: 2 + d * 6, ttl: 5 + R() * 3, c: ct, depth: d, flicker: R() * 6 });
+    }
+  }
+
   tick(now) {
     const raw = now - this.last;
     const dt = Math.min(0.05, raw / 1000);
@@ -150,7 +217,7 @@ export class StageFX {
     if (this.frames > 40 && this.avg > 22 && this.q > 0.45) { this.q = Math.max(0.45, this.q - 0.15); this.frames = 0; this.resize(); }
     const v = this.v, t = this.t, x = this.x, w = this.w, h = this.h;
     const ease = 1 - Math.exp(-dt * 5);
-    for (const k of ['glow', 'rays', 'speed', 'implode', 'ambient']) v[k] += (t[k] - v[k]) * ease;
+    for (const k of ['glow', 'rays', 'speed', 'implode', 'ambient', 'floor']) v[k] += (t[k] - v[k]) * ease;
     // gradientes usam a cor interpolada (suave); sprites usam a cor-alvo (criados uma vez por cor)
     this.col = mix(this.col, this.colT, 1 - Math.exp(-dt * 4));
     v.flash *= Math.exp(-dt * 5.5);
@@ -198,8 +265,7 @@ export class StageFX {
     this.carry = (this.carry ?? 0) + v.ambient * dt;
     while (this.carry >= 1) {
       this.carry--;
-      const d = Math.random();
-      this.add({ x: Math.random() * w, y: h + 8, vx: (Math.random() - 0.5) * 12, vy: -(18 + 40 * d), size: 2 + d * 6, ttl: 5 + Math.random() * 3, c: ct, depth: d, flicker: Math.random() * 6 });
+      this.ambientOne(w, h, ct);
     }
     this.icarry = (this.icarry ?? 0) + v.implode * 90 * dt;
     while (this.icarry >= 1) {
@@ -217,13 +283,62 @@ export class StageFX {
       let a = tt < 0.12 ? tt / 0.12 : 1 - (tt - 0.12) / 0.88;
       if (q.flicker != null) a *= (0.5 + 0.5 * Math.sin(now / 280 + q.flicker * 9)) * (0.25 + q.depth * 0.45);
       x.globalAlpha = clamp(a, 0, 1);
-      const spr = this.sprite('dot', q.c);
-      if (q.spark) {
-        const ang = Math.atan2(q.vy, q.vx), len = Math.min(34, Math.hypot(q.vx, q.vy) * 0.05) + q.size * 2;
+      if (q.sway != null) q.x += Math.sin(now / 700 + q.sway) * 12 * dt;
+      if (q.spin) q.rot += q.spin * dt;
+      if (q.shape === 'lava') {
+        // esfria com o tempo: branco-amarelo → laranja → vermelho escuro; rastro na direção do movimento
+        const heat = 1 - tt;
+        const col = heat > 0.6 ? mix([255, 170, 60], [255, 241, 192], (heat - 0.6) / 0.4) : mix([120, 20, 0], [255, 120, 20], heat / 0.6);
+        const spr = this.sprite('dot', col);
+        const ang = Math.atan2(q.vy, q.vx), len = Math.min(60, Math.hypot(q.vx, q.vy) * 0.06) + q.size * 2;
         x.save(); x.translate(q.x, q.y); x.rotate(ang);
-        x.drawImage(spr, -len, -q.size, len * 2, q.size * 2);
+        x.drawImage(spr, -len * 1.4, -q.size, len * 1.6, q.size * 2);
         x.restore();
-      } else x.drawImage(spr, q.x - q.size * 1.6, q.y - q.size * 1.6, q.size * 3.2, q.size * 3.2);
+        x.drawImage(spr, q.x - q.size * 1.8, q.y - q.size * 1.8, q.size * 3.6, q.size * 3.6);
+      } else if (q.shape === 'ring') {
+        x.strokeStyle = css(mix(q.c, [255, 255, 255], 0.6), 0.85); x.lineWidth = 1.5;
+        x.beginPath(); x.arc(q.x, q.y, q.size, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(q.x - q.size * 0.35, q.y - q.size * 0.35, q.size * 0.18, 0, Math.PI * 2); x.fill();
+      } else if (q.shape === 'rect') {
+        x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.scale(1, Math.cos(q.rot * 2.3));
+        x.fillStyle = css(q.c); x.fillRect(-q.size, -q.size * 0.45, q.size * 2, q.size * 0.9); x.restore();
+      } else if (q.shape === 'sq') {
+        x.fillStyle = css(mix(q.c, [255, 255, 255], 0.2));
+        x.fillRect(Math.round(q.x / 4) * 4, Math.round(q.y / 4) * 4, q.size, q.size);
+      } else if (q.shape === 'flake' || q.shape === 'glint') {
+        const spr = this.sprite('dot', q.c), arms = q.shape === 'flake' ? 3 : 2, L = q.size * (q.shape === 'glint' ? 2.4 * Math.sin(Math.PI * tt) : 1.6);
+        x.save(); x.translate(q.x, q.y); x.rotate(q.rot);
+        for (let k = 0; k < arms; k++) { x.rotate(Math.PI / arms); x.drawImage(spr, -L, -L * 0.09, L * 2, L * 0.18); }
+        x.restore();
+      } else {
+        const spr = this.sprite('dot', q.c);
+        if (q.spark) {
+          const ang = Math.atan2(q.vy, q.vx), len = Math.min(34, Math.hypot(q.vx, q.vy) * 0.05) + q.size * 2;
+          x.save(); x.translate(q.x, q.y); x.rotate(ang);
+          x.drawImage(spr, -len, -q.size, len * 2, q.size * 2);
+          x.restore();
+        } else x.drawImage(spr, q.x - q.size * 1.6, q.y - q.size * 1.6, q.size * 3.2, q.size * 3.2);
+      }
+    }
+    // raios
+    this.bolts = this.bolts.filter((b) => (b.age += dt) < b.life);
+    for (const b of this.bolts) {
+      if (b.age < 0) continue;
+      const k = b.age / b.life, flick = k < 0.15 || (k > 0.3 && k < 0.45) ? 1 : 0.35;
+      x.globalAlpha = (1 - k) * flick;
+      x.lineJoin = 'round';
+      for (const [lw, col] of [[14, css(b.c, 0.35)], [5, css(mix(b.c, [255, 255, 255], 0.5))], [1.6, '#fff']]) {
+        x.strokeStyle = col; x.lineWidth = lw; x.beginPath();
+        b.pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py)));
+        x.stroke();
+      }
+    }
+    // chão em brasa (magma): luz subindo da base da tela
+    if (v.floor > 0.01) {
+      x.globalAlpha = clamp(v.floor, 0, 1);
+      const fl = x.createLinearGradient(0, h, 0, h * 0.45);
+      fl.addColorStop(0, 'rgba(255,170,60,.9)'); fl.addColorStop(0.25, 'rgba(255,80,0,.45)'); fl.addColorStop(1, 'rgba(120,20,0,0)');
+      x.fillStyle = fl; x.fillRect(0, h * 0.45, w, h * 0.55);
     }
     // flash
     if (v.flash > 0.01) {
@@ -363,6 +478,12 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
   stage.style.setProperty('--rc2', prof.primaryColor ?? rc);
   document.body.append(stage);
   const fx = new StageFX(canvas);
+  // A matéria da melhor carta (brasa, bolha, raio, confete…) só se revela a partir do nível 3:
+  // abaixo disso a cena fica neutra para não entregar o resultado nem cansar.
+  const mat = ['energy', 'lightning'].includes(prof.background) ? 'bolt' : prof.particles?.shape ?? 'dot';
+  const matCol = prof.particles?.color ?? rc;
+  const themed = lvl >= 3;
+  stage.dataset.mat = themed ? mat : 'dot';
   fx.start();
   stage.focus();
 
@@ -403,7 +524,7 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     stage.dataset.phase = 'summary';
     for (const n of stage.querySelectorAll('.pk-tilt,.pk-reveal,.pk-hint,.pk-skip,.pk-clue')) n.remove();
     fx.center = [0.5, 0.45];
-    fx.set({ glow: 0.3, rays: 0.12, speed: 0.04, implode: 0, ambient: 5, color: rc });
+    fx.set({ glow: 0.3, rays: 0.12, speed: 0.04, implode: 0, ambient: 5, floor: Math.min(fx.t.floor, 0.18), color: rc });
     summary(stage, { order, close, fx, sfx, levelOf, later });
   }
   skipBtn.onclick = toSummary;
@@ -426,6 +547,11 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     stage.style.setProperty('--charge', `${T.charge}ms`);
     const chargeColor = lvl >= 2 ? rc : NEUTRAL;
     fx.set({ color: chargeColor, glow: 0.35 + lvl * 0.1, rays: 0.3 + lvl * 0.12, speed: 0.25 + lvl * 0.25, implode: lvl >= 3 ? 0.4 + lvl * 0.25 : 0.15, ambient: 4 });
+    if (themed) {
+      fx.material(mat, matCol);
+      // magma: a lava sobe pelo chão durante a carga
+      if (mat === 'ember') fx.set({ floor: 0.25 + lvl * 0.08, ambient: 14 + lvl * 4 });
+    }
     sfx.riser(T.charge / 1000, lvl);
     await wait(T.charge); if (done) return;
 
@@ -498,6 +624,15 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     fx.set({ color: rc, glow: 0.45 + lvl * 0.1, rays: 0.35 + lvl * 0.15, speed: 0.05 + lvl * 0.04, ambient: 6 + lvl * 6 });
     fx.flash(0.25 + lvl * 0.14);
     if (lvl >= 2) fx.burst(cx, cy, rc, [0, 0, 60, 120, 190, 260][lvl], 0.75 + lvl * 0.15);
+    if (themed && mat === 'ember') {
+      // erupção: colunas de lava saindo da base da carta, chão em brasa e tremor mais longo
+      const base = flip.getBoundingClientRect().bottom;
+      fx.erupt(cx, base, matCol, 40 + lvl * 18);
+      later(() => fx.erupt(cx - 60, base, matCol, 20 + lvl * 8), 180);
+      later(() => fx.erupt(cx + 60, base, matCol, 20 + lvl * 8), 320);
+      fx.set({ floor: 0.55 + lvl * 0.06, ambient: 20 + lvl * 6 });
+    }
+    if (themed && mat === 'bolt') { fx.strike(cx, cy, matCol, 2 + lvl); later(() => fx.strike(cx, cy, '#ffffff', 2), 260); }
     if (lvl >= 3) fx.ring(cx, cy, rc, { speed: 1300, width: 30, life: 1.0 });
     if (lvl >= 4) { fx.ring(cx, cy, '#ffffff', { speed: 1700, width: 16, life: 1.1, delay: 0.12 }); later(() => fx.burst(cx, cy, '#ffffff', 70, 1.3), 140); }
     if (lvl >= 5) later(() => { fx.ring(cx, cy, rc, { speed: 900, width: 50, life: 1.3 }); fx.flash(0.4); }, 300);

@@ -47,6 +47,63 @@ function outline(kind, inset = 0) {
   return `M${i + c} ${i}H${VW - i - c}L${VW - i} ${i + c}V${VH - i - c}L${VW - i - c} ${VH - i}H${i + c}L${i} ${VH - i - c}V${i + c}Z`;
 }
 
+/** Escudo de cristal: coroa no alto, ponta embaixo. Pontos em unidades do viewBox, recuados `i`. */
+export function shieldPts(i = 0) {
+  const cx = VW / 2, c = 9;
+  return [[i, i + c + 8], [i + c, i + 8], [cx - 18, i + 8], [cx - 10, i + 3.5], [cx - 5, i + 6], [cx, i], [cx + 5, i + 6], [cx + 10, i + 3.5], [cx + 18, i + 8],
+    [VW - i - c, i + 8], [VW - i, i + c + 8], [VW - i, VH - 21], [cx, VH - i], [i, VH - 21]];
+}
+const ptsPath = (pts) => `M${pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join('L')}Z`;
+/** Ponto na fração t (0–1) do perímetro de um polígono. */
+function along(pts, t) {
+  const segs = pts.map((p, k) => [p, pts[(k + 1) % pts.length]]);
+  const lens = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
+  let d = (((t % 1) + 1) % 1) * lens.reduce((x, y) => x + y, 0);
+  for (let k = 0; k < segs.length; k++) {
+    if (d <= lens[k]) { const [a, b] = segs[k], u = d / lens[k]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
+    d -= lens[k];
+  }
+  return pts[0];
+}
+/**
+ * Faixa de cristal lapidado (moldura "crystal"): triângulos entre o contorno externo e o interno,
+ * cada um numa cor da moldura e num brilho diferente, mais um estilhaço de vidro na diagonal
+ * e brilhos de lapidação. Desenho gerado por semente: o mesmo estilo sempre igual.
+ */
+function crystalBand(id, colors, seedKey) {
+  const r = seeded(`crystal:${seedKey}`);
+  const outer = shieldPts(0.6), inner = shieldPts(7.5);
+  const n = 64;
+  let tris = '';
+  const pick = () => colors[Math.floor(r() * colors.length)];
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n, t1 = (k + 1) / n, jt = (r() - 0.5) * 0.4 / n;
+    const o0 = along(outer, t0), o1 = along(outer, t1), i0 = along(inner, t0 + jt), i1 = along(inner, t1 + jt);
+    const m = along(r() < 0.5 ? outer : inner, (t0 + t1) / 2);
+    tris += `<path d="M${o0.map((v) => v.toFixed(2)).join(' ')}L${o1.map((v) => v.toFixed(2)).join(' ')}L${i0.map((v) => v.toFixed(2)).join(' ')}Z" fill="${pick()}" opacity="${(0.45 + r() * 0.55).toFixed(2)}"/>`
+      + `<path d="M${i0.map((v) => v.toFixed(2)).join(' ')}L${i1.map((v) => v.toFixed(2)).join(' ')}L${o1.map((v) => v.toFixed(2)).join(' ')}Z" fill="${pick()}" opacity="${(0.3 + r() * 0.5).toFixed(2)}"/>`;
+    if (r() < 0.18) tris += `<path d="M${o1.map((v) => v.toFixed(2)).join(' ')}L${m.map((v) => v.toFixed(2)).join(' ')}" stroke="#fff" stroke-width=".35" opacity=".8"/>`;
+  }
+  // estilhaço de vidro atravessando o canto de cima à direita
+  const sx = VW * (0.66 + r() * 0.08);
+  const shard = `<path d="M${sx} 8L${VW - 0.6} 8V${VH * 0.42}L${VW - 7} ${VH * 0.47}Z" fill="url(#gl${id})" opacity=".55"/>`
+    + `<path d="M${sx + 9} 5L${VW - 0.6} ${VH * 0.3}" stroke="#fff" stroke-width=".4" opacity=".6"/>`;
+  let glints = '';
+  for (let k = 0; k < 5; k++) {
+    const [x, y] = along(outer, r());
+    const L = 2.5 + r() * 3;
+    glints += `<path d="M${(x - L).toFixed(1)} ${y.toFixed(1)}H${(x + L).toFixed(1)}M${x.toFixed(1)} ${(y - L).toFixed(1)}V${(y + L).toFixed(1)}" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`;
+  }
+  const band = `${ptsPath(outer)}${ptsPath(inner)}`;
+  return {
+    defs: `<clipPath id="cb${id}"><path d="${band}" clip-rule="evenodd"/></clipPath>`
+      + `<linearGradient id="gl${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="${colors[0]}" stop-opacity=".2"/></linearGradient>`,
+    body: `<g clip-path="url(#cb${id})"><path d="${band}" fill="${colors[colors.length - 1]}" fill-rule="evenodd"/>${tris}</g>`
+      + `<path d="${ptsPath(outer)}" fill="none" stroke="url(#g${id})" stroke-width="1.1"/><path d="${ptsPath(inner)}" fill="none" stroke="url(#g${id})" stroke-width=".7"/>`,
+    extra: `${shard}<g opacity=".9">${glints}</g>`,
+  };
+}
+
 /** Selo do overall: hexágono (padrão), escudo, círculo ou losango, centrado em (cx, cy). */
 function badgePath(shape, cx, cy, r) {
   if (shape === 'circle') return `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
@@ -110,6 +167,7 @@ export function frameSvg(spec) {
   const pt = 172;
   const plateEdge = plateEdgeOf(spec.plateShape, pt);
   const ornament = ornamentOf(spec.ornament, `url(#g${id})`);
+  if (kind === 'crystal') return crystalFrame(spec, id, grad, pt, plateEdge, ornament);
   const back = `<svg class="pro-frame back" xmlns="${NS}" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" aria-hidden="true">`
     + `<defs>${grad}<filter id="f${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>`
     + `<path d="${outline(kind, 1.2)}" fill="none" stroke="url(#g${id})" stroke-width="3.4" filter="url(#f${id})" opacity=".85"/>`
@@ -132,12 +190,80 @@ export function frameSvg(spec) {
   return { back, front };
 }
 
+/** Moldura de cristal: a faixa lapidada fica atrás do jogador no alto e na frente dele embaixo. */
+function crystalFrame(spec, id, grad, pt, plateEdge, ornament) {
+  const colors = spec.frameColors ?? ['#ffffff', '#999999'];
+  const key = JSON.stringify([colors, spec.mark]);
+  const b1 = crystalBand(id, colors, key);
+  const back = `<svg class="pro-frame back" xmlns="${NS}" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" aria-hidden="true">`
+    + `<defs>${grad}${b1.defs}<filter id="f${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>`
+    + `<path d="${ptsPath(shieldPts(4))}" fill="none" stroke="${colors[Math.min(2, colors.length - 1)]}" stroke-width="7" filter="url(#f${id})" opacity=".7"/>`
+    + b1.body + b1.extra + ornament + '</svg>';
+  const id2 = uid();
+  const b2 = crystalBand(id2, colors, key); // mesma semente: desenho idêntico ao de trás
+  const plate = spec.plate ?? '#0b0b12';
+  const front = `<svg class="pro-frame front" xmlns="${NS}" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" aria-hidden="true">`
+    + `<defs>${grad.replace(`g${id}`, `g${id2}`)}${b2.defs}`
+    + `<linearGradient id="p${id2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${plate}" stop-opacity=".82"/><stop offset=".35" stop-color="${plate}" stop-opacity=".97"/><stop offset="1" stop-color="#000"/></linearGradient>`
+    + `<linearGradient id="m${id2}" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient><mask id="k${id2}"><rect width="${VW}" height="${VH}" fill="url(#m${id2})"/></mask></defs>`
+    + `<path d="${plateEdge}V${VH}H0Z" fill="url(#p${id2})"/>`
+    + `<path d="${plateEdge}" fill="none" stroke="url(#g${id2})" stroke-width="1.1"/>`
+    + `<g mask="url(#k${id2})">${b2.body}</g>`
+    + `<path d="${badgePath(spec.badge, 21, 24, 15)}" fill="#07070c" fill-opacity=".8" stroke="url(#g${id2})" stroke-width="1.6"/>`
+    + `<path d="${badgePath(spec.badge, 21, 24, 12.2)}" fill="none" stroke="url(#g${id2})" stroke-width=".4" opacity=".7"/>`
+    + `<rect x="12" y="${VH - 38}" width="19" height="21" rx="1.5" fill="#07070c" fill-opacity=".85" stroke="url(#g${id2})" stroke-width=".8"/>`
+    + `<circle cx="${VW - 22}" cy="${VH - 27.5}" r="10" fill="#07070c" fill-opacity=".85" stroke="url(#g${id2})" stroke-width=".8"/></svg>`;
+  return { back, front };
+}
+
 /**
  * Monta a face da carta do piloto.
  * @param face elemento .k-face
  * @param card carta (server/cards/view.js)
  * @param spec especificação do estilo (campo `pro` do perfil em config/reveal-profiles.json)
  */
+/**
+ * Matéria viva: camada animada entre a arte e o jogador, escolhida pelo material.
+ * Só transform/opacity (barato para a GPU); parada com prefers-reduced-motion e em cartas .still.
+ * As posições vêm de um gerador com semente (mesma carta, mesmo desenho).
+ */
+function seeded(str) {
+  let a = 2166136261;
+  for (const ch of String(str)) a = Math.imul(a ^ ch.codePointAt(0), 16777619) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const LIVE = {
+  magma(fx, card) {
+    const r = seeded(card.id ?? 'magma');
+    fx.append(h('i', 'lv-sky'), h('i', 'lv-crater'), h('i', 'lv-jet'), h('i', 'lv-pool'));
+    for (let i = 0; i < 16; i++) {
+      const e = h('i', 'lv-ember');
+      // metade sai da cratera (erupção), metade sobe do lago de lava
+      const fromCrater = i % 2 === 0;
+      e.style.cssText = `--x:${fromCrater ? 44 + r() * 12 : 6 + r() * 88}%;--y:${fromCrater ? 38 : 70 + r() * 22}%;`
+        + `--dx:${((r() - 0.5) * (fromCrater ? 90 : 30)).toFixed(0)}px;--rise:${(fromCrater ? -70 - r() * 60 : -90 - r() * 120).toFixed(0)}px;`
+        + `--s:${(0.6 + r() * 0.9).toFixed(2)};--t:${(2.2 + r() * 2.6).toFixed(2)}s;--d:${(-r() * 5).toFixed(2)}s`;
+      fx.append(e);
+    }
+  },
+  // brilhos de lapidação que acendem e somem em pontos diferentes da gema
+  glint(fx, card) { scatter(fx, card, 'lv-glint', 7, (r) => `--x:${8 + r() * 84}%;--y:${6 + r() * 66}%;--s:${(0.6 + r() * 0.8).toFixed(2)};--t:${(2.4 + r() * 2.4).toFixed(2)}s;--d:${(-r() * 4).toFixed(2)}s`); },
+  // estrelas que piscam em ritmos diferentes + nuvem de gás girando devagar
+  stars(fx, card) { fx.append(h('i', 'lv-swirl')); scatter(fx, card, 'lv-star', 18, (r) => `--x:${r() * 100}%;--y:${r() * 78}%;--s:${(0.4 + r() * 0.9).toFixed(2)};--t:${(1.6 + r() * 2.8).toFixed(2)}s;--d:${(-r() * 4).toFixed(2)}s`); },
+  // bolhas de nácar subindo e balançando
+  bubbles(fx, card) { scatter(fx, card, 'lv-bubble', 12, (r) => `--x:${4 + r() * 92}%;--y:${78 + r() * 18}%;--dx:${((r() - 0.5) * 24).toFixed(0)}px;--rise:${(-160 - r() * 160).toFixed(0)}px;--s:${(0.5 + r() * 1.1).toFixed(2)};--t:${(4 + r() * 4).toFixed(2)}s;--d:${(-r() * 8).toFixed(2)}s`); },
+  // descargas de energia: clarões curtos e um anel que pulsa
+  surge(fx) { fx.append(h('i', 'lv-ring'), h('i', 'lv-flash')); },
+  // faixa de luz que corre pela superfície (ouro, armadura)
+  shimmer(fx) { fx.append(h('i', 'lv-sweep')); },
+  // espiral do vazio girando
+  void(fx) { fx.append(h('i', 'lv-vortex')); },
+};
+function scatter(fx, card, cls, n, style) {
+  const r = seeded(`${card.id ?? cls}:${cls}`);
+  for (let i = 0; i < n; i++) { const e = h('i', cls); e.style.cssText = style(r); fx.append(e); }
+}
+
 export function buildPro(face, card, { playerName, ovrText, spec, splitName, seasonLabel }) {
   const [first, last] = splitName(playerName);
   const framing = card.image?.framing ?? 'meio_corpo';
@@ -168,6 +294,8 @@ export function buildPro(face, card, { playerName, ovrText, spec, splitName, sea
     photo.append(na);
   }
   const fx = h('div', 'pro-fx');
+  fx.setAttribute('aria-hidden', 'true');
+  if (LIVE[spec.live]) { face.dataset.live = spec.live; LIVE[spec.live](fx, card); }
   const ovr = h('div', 'pro-ovr', ovrText);
   const pos = h('div', 'pro-pos');
   for (const p of [card.position, ...(card.alt_positions ?? [])].filter(Boolean).slice(0, 2)) pos.append(h('span', null, p));

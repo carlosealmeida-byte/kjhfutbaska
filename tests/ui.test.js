@@ -284,7 +284,7 @@ test('composição em camadas: os 28 estilos do basquete têm especificação co
     assert.ok(sp, `${s.id}: sem especificação`);
     assert.ok(ART_KINDS.includes(sp.art.kind), `${s.id}: arte desconhecida ${sp.art.kind}`);
     assert.ok(sp.art.colors.length >= 4 && sp.art.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)), `${s.id}: cores da arte`);
-    assert.ok(['chamfer', 'stepped', 'round', 'deco', 'notch'].includes(sp.frame), `${s.id}: contorno ${sp.frame}`);
+    assert.ok(['chamfer', 'stepped', 'round', 'deco', 'notch', 'crystal'].includes(sp.frame), `${s.id}: contorno ${sp.frame}`);
     if (sp.frame !== 'chamfer' && sp.frame !== 'notch') assert.ok(MYTEAM_CSS.includes(`[data-outline="${sp.frame}"]`), `${s.id}: contorno sem recorte da face`);
     assert.ok(['hex', 'shield', 'circle', 'diamond'].includes(sp.badge), `${s.id}: selo ${sp.badge}`);
     assert.ok(['chevron', 'flat', 'arc', 'wing'].includes(sp.plateShape), `${s.id}: placa ${sp.plateShape}`);
@@ -298,6 +298,52 @@ test('composição em camadas: os 28 estilos do basquete têm especificação co
   }
   // Cada estilo tem a própria composição de fundo: nenhuma arte é só a de outro estilo com outra cor.
   assert.equal(kinds.size, bk.length, 'há estilos repetindo a mesma arte');
+});
+
+test('matéria viva e moldura de cristal: efeito por material, só transform/opacity, desliga com reduced-motion', async () => {
+  const { shieldPts, frameSvg } = await import('../public/js/mtpro.js');
+  const { artSvg } = await import('../public/js/art.js');
+  const css = read('public/css/myteam.css');
+  const js = read('public/js/mtpro.js');
+  const lives = new Set();
+  for (const [id, raw] of Object.entries(PROFILES)) {
+    const live = raw.pro?.live;
+    if (!live) continue;
+    lives.add(live);
+    assert.ok(js.includes(`${live}(fx`), `${id}: matéria viva ${live} sem construtor`);
+    assert.ok(css.includes(`[data-live="${live}"]`), `${id}: matéria viva ${live} sem CSS`);
+  }
+  assert.ok(lives.has('magma') && lives.size >= 5, 'magma e pelo menos mais quatro matérias');
+  // as animações da matéria viva só mexem em transform/opacity
+  const block = css.slice(css.indexOf('MATÉRIA VIVA'));
+  for (const kf of block.matchAll(/@keyframes lv-[\w-]+ \{([\s\S]*?)\}\s*\n/g)) {
+    const props = [...kf[1].matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+    for (const pr of props) assert.ok(['opacity', 'transform'].includes(pr), `keyframe com ${pr}`);
+  }
+  assert.ok(/prefers-reduced-motion[\s\S]*pro-fx i \{ animation: none/.test(block), 'reduced-motion desliga a matéria viva');
+  // magma = vulcão
+  const magma = resolveProfile(PROFILES, 'bk_t11_magma');
+  assert.equal(magma.pro.art.kind, 'volcano');
+  const v = artSvg(magma.pro.art);
+  assert.ok(v.includes('clipPath id="cone"') && !/NaN|undefined/.test(v), 'vulcão com cone');
+  // cristal: escudo com coroa e ponta; o recorte da face no CSS usa os mesmos pontos
+  const pts = shieldPts(0);
+  const poly = pts.map(([x, y]) => `${(x / 160 * 100).toFixed(2)}% ${(y / 224 * 100).toFixed(2)}%`).join(', ');
+  assert.ok(css.includes(`polygon(${poly})`), 'recorte da face igual ao contorno do escudo');
+  const f = frameSvg({ frame: 'crystal', frameColors: ['#fff', '#f0a', '#503'], plate: '#100', badge: 'hex', plateShape: 'chevron', mark: 'X' });
+  const f2 = frameSvg({ frame: 'crystal', frameColors: ['#fff', '#f0a', '#503'], plate: '#100', badge: 'hex', plateShape: 'chevron', mark: 'X' });
+  assert.ok(f.back.includes('clip-rule="evenodd"') && !/NaN/.test(f.back + f.front), 'faixa de cristal');
+  const strip = (x) => x.replace(/p[0-9a-z]+/g, '');
+  assert.equal(strip(f.back), strip(f2.back), 'desenho estável (semente)');
+});
+
+test('abertura de pacotes: matéria da melhor carta (erupção, raios, bolhas…) só a partir do nível 3', () => {
+  const js = read('public/js/packfx.js');
+  for (const shape of ['ember', 'bubble', 'confetti', 'pixel', 'flake', 'star', 'bolt']) assert.ok(js.includes(`case '${shape}'`), `matéria ${shape}`);
+  assert.ok(/themed = lvl >= 3/.test(js), 'carta comum não ganha tema');
+  assert.ok(js.includes('fx.erupt(') && js.includes('fx.strike('), 'erupção do magma e raios');
+  const css = read('public/css/packs.css');
+  assert.ok(!/rotateY\(-1080deg\)/.test(css), 'entrada sem giro que mostra a frente antes da virada');
 });
 
 test('abertura de pacotes: nível do efeito, tempos por nível e cena só com transform/opacity', async () => {

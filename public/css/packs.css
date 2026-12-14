@@ -100,18 +100,18 @@
 .pk-crimp { position: absolute; left: 0; right: 0; height: .9em; opacity: .8;
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .45) 0 .22em, rgba(255, 255, 255, .22) .22em .44em); }
 .pk-crimp.top { top: 0; } .pk-crimp.bottom { bottom: 0; }
-.pk-brand { position: absolute; top: 13%; left: 0; right: 0; text-align: center; line-height: .85; }
-.pk-brand span { display: block; font-size: 3em; font-weight: 900; letter-spacing: .03em; font-style: italic;
-  background: linear-gradient(180deg, #fff, var(--p3) 55%, var(--p4)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.pk-brand small { font-size: 1em; font-weight: 800; letter-spacing: .5em; color: var(--teal, #14b8a6); padding-left: .5em; }
+.pk-brand { position: absolute; top: 8%; left: 0; right: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.pk-brand span { display: block; font-family: var(--cond); font-size: 2.6em; line-height: .9; font-weight: 700; letter-spacing: .02em; font-style: italic; color: var(--p3);
+  text-shadow: 0 .04em 0 color-mix(in srgb, var(--p2) 70%, #000), 0 0 .5em color-mix(in srgb, var(--p4) 45%, transparent); }
+.pk-brand small { font-family: var(--cond); font-size: .95em; font-weight: 700; letter-spacing: .28em; padding-left: .28em; line-height: 1; color: var(--teal, #14b8a6); }
 .pk-pack.bk .pk-brand small { color: var(--orange, #ff8a3d); }
-.pk-gem { position: absolute; left: 50%; top: 44%; width: 2.2em; height: 2.2em; translate: -50% -50%; rotate: 45deg; border-radius: .25em;
+.pk-gem { position: absolute; left: 50%; top: 47%; width: 2em; height: 2em; translate: -50% -50%; rotate: 45deg; border-radius: .25em;
   background: linear-gradient(135deg, #fff, var(--p4) 40%, var(--p1) 70%, var(--p2));
   box-shadow: 0 0 1.2em color-mix(in srgb, var(--p4) 80%, transparent), inset 0 0 0 .1em rgba(255, 255, 255, .6); }
-.pk-name { position: absolute; top: 58%; left: 7%; right: 7%; text-align: center; font-weight: 900; font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .06em;
-  padding: .35em 0; border-block: .08em solid color-mix(in srgb, var(--p3) 60%, transparent); color: var(--p3); line-height: 1.1; }
+.pk-name { position: absolute; top: 61%; left: 7%; right: 7%; text-align: center; font-family: var(--cond); font-weight: 700; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .05em;
+  padding: .3em 0; border-block: .08em solid color-mix(in srgb, var(--p3) 60%, transparent); color: var(--p3); line-height: 1.1; }
 .pk-count { position: absolute; bottom: 8%; left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.pk-count b { font-size: 2.2em; font-weight: 900; }
+.pk-count b { font-family: var(--cond); font-size: 2.3em; font-weight: 700; }
 .pk-count small { font-size: .65em; letter-spacing: .3em; opacity: .8; }
 .pk-seam { position: absolute; left: -4%; right: -4%; top: 34%; height: .14em; translate: 0 -50%; opacity: 0; border-radius: 9em;
   background: linear-gradient(90deg, transparent, #fff 15%, #fff 85%, transparent);
@@ -131,7 +131,7 @@
   transform: rotateY(calc(var(--mx) * 26deg)) rotateX(calc(var(--my) * -18deg)); transition: transform .25s ease-out; }
 .pk-pack.big::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: -9%; height: 8%; border-radius: 50%; background: rgba(0, 0, 0, .6); filter: blur(10px); z-index: -1; }
 
-.pk-hint { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; color: rgba(255, 255, 255, .75); font-size: .95rem; letter-spacing: .2em; text-transform: uppercase; z-index: 6;
+.pk-hint { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; color: rgba(255, 255, 255, .75); font-size: .95rem; letter-spacing: .04em; z-index: 6;
   animation: pk-blink 1.8s ease-in-out infinite; transition: opacity .3s; }
 .pk-hint.out { opacity: 0; animation: none; }
 .pk-hint.late { opacity: 0; animation: pk-blink 1.8s ease-in-out .9s infinite; }
@@ -162,8 +162,8 @@
 
 /* ---------------- pistas (nível 4–5) */
 .pk-clue { position: absolute; left: 0; right: 0; top: 45%; translate: 0 -50%; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .3rem; opacity: 0; pointer-events: none; }
-.pk-clue small { font-size: 1.1rem; font-weight: 700; letter-spacing: .5em; color: color-mix(in srgb, var(--rc) 60%, #fff); padding-left: .5em; }
-.pk-clue b { font-size: clamp(2.2rem, 7vw, 5.2rem); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .04em; line-height: 1; text-align: center;
+.pk-clue small { font-size: 1rem; font-weight: 600; letter-spacing: .3em; color: color-mix(in srgb, var(--rc) 60%, #fff); padding-left: .5em; }
+.pk-clue b { font-family: var(--cond); font-size: clamp(2.4rem, 7.5vw, 5.6rem); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: .04em; line-height: 1; text-align: center;
   text-shadow: 0 0 .35em color-mix(in srgb, var(--rc) 80%, transparent), 0 .05em 0 rgba(0, 0, 0, .4); }
 .pk-clue.in { animation: pk-clue .62s cubic-bezier(.2, 1.4, .4, 1) forwards; }
 @keyframes pk-clue { 0% { opacity: 0; transform: scale(1.9); } 35% { opacity: 1; transform: scale(.97); } 60% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.94); } }
@@ -173,8 +173,9 @@
 .pk-halo { position: absolute; left: 50%; top: 40%; width: 220%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 70%, #fff) 0%, color-mix(in srgb, var(--rc) 45%, transparent) 30%, transparent 70%); will-change: transform, opacity; }
 .pk-cardtilt { perspective: 1400px; transform: rotateY(calc(var(--mx) * 16deg)) rotateX(calc(var(--my) * -12deg)); transition: transform .3s ease-out; }
-.pk-spin { animation: pk-spinin var(--spin) cubic-bezier(.15, .7, .25, 1) both; transform-style: preserve-3d; will-change: transform; }
-@keyframes pk-spinin { from { transform: translateZ(-1200px) rotateY(-1080deg) rotateZ(-10deg); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }
+.pk-spin { animation: pk-spinin var(--spin) var(--ease-out, cubic-bezier(.22, 1, .36, 1)) both; transform-style: preserve-3d; will-change: transform; }
+/* a carta sobe de dentro do pacote aberto, de costas: sem giro que mostre a frente antes da hora */
+@keyframes pk-spinin { from { transform: translateY(38vh) rotateX(58deg) rotateZ(-6deg) scale(.72); opacity: 0; } 30% { opacity: 1; } 70% { transform: translateY(-2vh) rotateX(-6deg) rotateZ(1deg) scale(1.02); } to { transform: none; } }
 .pk-flip { position: relative; width: var(--size); height: calc(var(--size) * 1.4); transform-style: preserve-3d; transition: transform var(--flip) cubic-bezier(.55, 0, .2, 1); will-change: transform; }
 .pk-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .pk-face.front { transform: rotateY(180deg); }
@@ -193,14 +194,14 @@
   box-shadow: inset 0 0 0 calc(var(--size, 300px) * .012) color-mix(in srgb, var(--bc) 85%, #fff), inset 0 0 calc(var(--size, 300px) * .08) color-mix(in srgb, var(--bc) 50%, transparent); }
 .pk-back::after { content: ""; position: absolute; inset: 6%; border-radius: 4%; border: 1px solid color-mix(in srgb, var(--bc) 50%, transparent); }
 .pk-back-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; font-size: calc(var(--size, 300px) / 14); }
-.pk-back-in b { font-size: 3.4em; font-weight: 900; font-style: italic; letter-spacing: .02em; line-height: 1;
-  background: linear-gradient(180deg, #fff, var(--bc)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.pk-back-in small { font-size: .8em; letter-spacing: .45em; color: color-mix(in srgb, var(--bc) 70%, #fff); padding-left: .45em; }
+.pk-back-in b { font-family: var(--cond); font-size: 3.6em; font-weight: 700; font-style: italic; letter-spacing: .02em; line-height: 1; color: color-mix(in srgb, var(--bc) 35%, #fff);
+  text-shadow: 0 0 .4em color-mix(in srgb, var(--bc) 60%, transparent); }
+.pk-back-in small { font-family: var(--cond); font-weight: 700; font-size: .85em; letter-spacing: .3em; color: color-mix(in srgb, var(--bc) 70%, #fff); padding-left: .45em; }
 
 /* ---------------- impacto: halo explode, tremor, reflexo passando */
 .pk-stage[data-phase="impact"] .pk-halo { animation: pk-halo 1.4s cubic-bezier(.1, .7, .3, 1) forwards; }
 .pk-stage[data-phase="show"] .pk-halo { opacity: .45; transform: scale(.9); animation: pk-halo-breathe 3s ease-in-out infinite; }
-@keyframes pk-halo { 0% { opacity: 1; transform: scale(.2); } 30% { opacity: .9; transform: scale(1.1); } 100% { opacity: .45; transform: scale(.9); } }
+@keyframes pk-halo { 0% { opacity: 1; transform: scale(.6); } 30% { opacity: .9; transform: scale(1.1); } 100% { opacity: .45; transform: scale(.9); } }
 @keyframes pk-halo-breathe { 50% { opacity: .6; transform: scale(.97); } }
 .pk-stage[data-phase="impact"]:is([data-lvl="3"], [data-lvl="4"], [data-lvl="5"]) .pk-cardtilt { animation: pk-quake calc(.25s + var(--lvl) * .08s) linear; }
 @keyframes pk-quake { 15% { translate: calc(var(--lvl) * -3px) calc(var(--lvl) * 2px); } 35% { translate: calc(var(--lvl) * 3px) calc(var(--lvl) * -1.5px); }
@@ -218,10 +219,10 @@
 /* título: overall grande, raridade, nome */
 .pk-title { display: flex; flex-direction: column; align-items: center; margin-top: 1.1rem; gap: .05rem; text-align: center; min-height: 6.5rem; }
 .pk-title > span { opacity: 0; }
-.pkt-ovr { font-size: clamp(2rem, 5vh, 3.2rem); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 0 .4em color-mix(in srgb, var(--rc) 85%, transparent); font-variant-numeric: tabular-nums; }
-.pkt-rarity { font-size: clamp(1.2rem, 3vh, 1.9rem); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .14em;
+.pkt-ovr { font-family: var(--cond); font-size: clamp(2.2rem, 5.5vh, 3.6rem); font-weight: 700; line-height: 1; color: #fff; text-shadow: 0 0 .4em color-mix(in srgb, var(--rc) 85%, transparent); font-variant-numeric: tabular-nums; }
+.pkt-rarity { font-family: var(--cond); font-size: clamp(1.3rem, 3.2vh, 2rem); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: .08em;
   color: color-mix(in srgb, var(--rc) 55%, #fff); text-shadow: 0 0 .5em color-mix(in srgb, var(--rc) 70%, transparent); }
-.pkt-name { font-size: 1.05rem; letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 255, 255, .88); }
+.pkt-name { font-size: 1rem; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: rgba(255, 255, 255, .88); }
 .pkt-tag { display: inline-block; margin-top: .35rem; font-size: .72rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; padding: .12rem .6rem; border-radius: 999px; }
 .pkt-tag.new { background: var(--teal); color: #04120f; }
 .pkt-tag.dup { background: rgba(255, 255, 255, .14); color: #fff; }
@@ -285,3 +286,12 @@
 .col-head h2 { font-size: 2.4rem; }
 .col-head p { margin: .3rem 0 0; }
 .col-bar.on { box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ---------------- matéria na abertura (nível 3+): magma treme mais e a carta sai em brasa */
+.pk-stage[data-mat="ember"][data-phase="charge"] .pk-half { animation-name: pk-rumble; }
+.pk-stage[data-mat="ember"][data-phase="impact"] .pk-cardtilt { animation: pk-quake calc(.45s + var(--lvl) * .1s) linear; }
+.pk-stage[data-mat="ember"]:is([data-phase="impact"], [data-phase="show"]) .pk-halo {
+  background: radial-gradient(closest-side, #fff1c0 0%, rgba(255, 140, 30, .7) 22%, rgba(255, 60, 0, .35) 45%, transparent 70%); }
+/* brilho de calor seguindo o contorno da carta (drop-shadow fixo; só o halo de trás pulsa) */
+.pk-stage[data-mat="ember"]:is([data-phase="impact"], [data-phase="show"]) .kcard.pk-hero { filter: drop-shadow(0 0 1.1em rgba(255, 110, 20, .7)) drop-shadow(0 1em 1.6em rgba(255, 60, 0, .45)) !important; }
+.pk-stage[data-mat="bolt"][data-phase="impact"] .pk-cardtilt { animation: pk-quake .3s steps(6) 2; }

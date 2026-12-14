@@ -815,7 +815,7 @@
       "#fff4c8"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#fff4c8",
      "#e9c46a",
@@ -870,7 +870,7 @@
       "#d4ffe9"
      ]
     },
-    "frame": "notch",
+    "frame": "crystal",
     "frameColors": [
      "#d4ffe9",
      "#2fcf8a",
@@ -925,7 +925,7 @@
       "#cfe6ff"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#cfe6ff",
      "#3c8cff",
@@ -983,7 +983,7 @@
       "#ffc2cc"
      ]
     },
-    "frame": "notch",
+    "frame": "crystal",
     "frameColors": [
      "#ffc2cc",
      "#ff3b54",
@@ -1039,7 +1039,7 @@
       "#f0dcff"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#f0dcff",
      "#b66cff",
@@ -1095,7 +1095,7 @@
       "#ffffff"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#ffffff",
      "#bdeeff",
@@ -1104,6 +1104,7 @@
     ],
     "plate": "#04121b",
     "mark": "DIAMANTE",
+    "live": "glint",
     "badge": "diamond",
     "plateShape": "chevron",
     "ornament": "gem",
@@ -1152,7 +1153,7 @@
       "#fff0f8"
      ]
     },
-    "frame": "notch",
+    "frame": "crystal",
     "frameColors": [
      "#fff0f8",
      "#ffa6d2",
@@ -1160,6 +1161,7 @@
     ],
     "plate": "#1c0411",
     "mark": "DIAMANTE ROSA",
+    "live": "glint",
     "badge": "diamond",
     "plateShape": "wing",
     "ornament": "gem",
@@ -1218,7 +1220,7 @@
       "#ff5fb0"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#ffffff",
      "#ff9be4",
@@ -1227,6 +1229,7 @@
     ],
     "plate": "#0c0620",
     "mark": "NEBULOSA",
+    "live": "stars",
     "grade": "opal",
     "showcase": "bkp_wikidata_Q72941595"
    }
@@ -1278,7 +1281,7 @@
       "#9b5cff"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#ff4fd8",
      "#9b5cff",
@@ -1287,6 +1290,7 @@
     ],
     "plate": "#0a0612",
     "mark": "ANTIMATÉRIA",
+    "live": "void",
     "grade": "void",
     "showcase": "bkp_wikidata_Q36159"
    }
@@ -1373,7 +1377,7 @@
    },
    "pro": {
     "art": {
-     "kind": "magmaPro",
+     "kind": "volcano",
      "colors": [
       "#0d0402",
       "#ff5a00",
@@ -1381,7 +1385,7 @@
       "#fff1c0"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#fff1c0",
      "#ffb347",
@@ -1390,6 +1394,7 @@
     ],
     "plate": "#120502",
     "mark": "MAGMA",
+    "live": "magma",
     "badge": "shield",
     "plateShape": "wing",
     "ornament": null,
@@ -1447,6 +1452,7 @@
     ],
     "plate": "#2a2430",
     "mark": "PÉROLA",
+    "live": "bubbles",
     "badge": "circle",
     "plateShape": "arc",
     "ornament": null,
@@ -1495,7 +1501,7 @@
       "#e8ffe0"
      ]
     },
-    "frame": "notch",
+    "frame": "crystal",
     "frameColors": [
      "#e8ffe0",
      "#3dff7a",
@@ -1503,6 +1509,7 @@
     ],
     "plate": "#021006",
     "mark": "GAMA",
+    "live": "surge",
     "badge": "hex",
     "plateShape": "chevron",
     "ornament": "rune",
@@ -1559,6 +1566,7 @@
     ],
     "plate": "#0d111c",
     "mark": "KINTSUGI",
+    "live": "shimmer",
     "badge": "circle",
     "plateShape": "flat",
     "ornament": null,
@@ -1616,6 +1624,7 @@
     ],
     "plate": "#0a0203",
     "mark": "INVICTO",
+    "live": "shimmer",
     "badge": "shield",
     "plateShape": "wing",
     "ornament": "star",
@@ -1685,7 +1694,7 @@
       "#fff0b8"
      ]
     },
-    "frame": "chamfer",
+    "frame": "crystal",
     "frameColors": [
      "#fff0b8",
      "#d8a93a",
@@ -1694,6 +1703,7 @@
     ],
     "plate": "#070604",
     "mark": "GOAT",
+    "live": "shimmer",
     "grade": "goat",
     "showcase": "bkp_wikidata_Q41421"
    }
@@ -2195,6 +2205,7 @@
     ],
     "plate": "#0c0306",
     "mark": "ESPETÁCULO",
+    "live": "glint",
     "badge": "hex",
     "plateShape": "arc",
     "ornament": "star",
@@ -2250,6 +2261,7 @@
     ],
     "plate": "#07031a",
     "mark": "MÍTICO",
+    "live": "surge",
     "badge": "diamond",
     "plateShape": "chevron",
     "ornament": "rune",

@@ -416,6 +416,105 @@ function magmaPro(c, r, seed) {
     + full('fill="url(#crust)"') + `<g filter="url(#eb)" style="mix-blend-mode:screen">${em}</g>${em}`;
 }
 
+/**
+ * Vulcão em erupção: céu de cinzas avermelhado, cone de basalto com rachaduras
+ * acesas, cratera incandescente, rios de lava descendo as encostas e
+ * lago de lava na base. Fica atrás do jogador; a camada viva (css) anima por cima.
+ */
+function volcano(c, r, seed) {
+  const cx = 160, top = 168, lip = 30;                       // cratera
+  const glowC = mix(c[1], c[2], 0.4);
+  // contorno do cone (flancos levemente côncavos + irregulares)
+  const flank = (dir) => {
+    let d = '';
+    const n = 9;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const x = cx + dir * (lip + (210 - lip) * Math.pow(t, 1.35)) + (r() - 0.5) * 10 * t;
+      const y = top + 6 + (H - top + 10) * t;
+      d += ` L${f1(x)} ${f1(y)}`;
+    }
+    return d;
+  };
+  const rightSide = flank(1);
+  const leftSide = flank(-1).split(' L').filter(Boolean).reverse().map((p) => ` L${p}`).join('');
+  const cone = `M${cx - lip} ${top + 4} Q${cx - lip / 2} ${top - 6} ${cx} ${top - 2} Q${cx + lip / 2} ${top - 7} ${cx + lip} ${top + 3}${rightSide} L${W + 30} ${H + 20} L-30 ${H + 20}${leftSide} Z`;
+  // rios de lava: partem da borda da cratera e serpenteiam encosta abaixo
+  const streams = [];
+  for (const [x0, dir, len] of [[cx - 18, -1, 0.95], [cx + 6, 0.35, 0.7], [cx + 20, 1, 1], [cx - 4, -0.45, 0.55]]) {
+    let x = x0, y = top + 2, d = `M${f1(x)} ${f1(y)}`;
+    const steps = 8;
+    for (let i = 1; i <= steps; i++) {
+      const ny = y + ((H - top) * len) / steps;
+      const nx = x + dir * (6 + r() * 14) + (r() - 0.5) * 12;
+      d += ` Q${f1(x + (r() - 0.5) * 22)} ${f1((y + ny) / 2)} ${f1(nx)} ${f1(ny)}`;
+      x = nx; y = ny;
+    }
+    streams.push(d);
+  }
+  const lava = streams.map((d, i) => {
+    const w = i === 3 ? 3 : 5;
+    return `<path d="${d}" stroke="${c[1]}" stroke-width="${w * 3.2}" opacity=".55" filter="url(#vb)"/>`
+      + `<path d="${d}" stroke="${c[1]}" stroke-width="${w * 1.4}"/>`
+      + `<path d="${d}" stroke="${c[2]}" stroke-width="${w * 0.75}"/>`
+      + `<path d="${d}" stroke="${c[3]}" stroke-width="${w * 0.25}" opacity=".9"/>`;
+  }).join('');
+  // bombas de lava arremessadas da cratera (arcos curtos)
+  let bombs = '';
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (r() - 0.5) * 1.6;
+    const d = 30 + r() * 70;
+    const x = cx + Math.cos(a) * d, y = top - 10 + Math.sin(a) * d;
+    bombs += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${(1.2 + r() * 2.2).toFixed(1)}" fill="${r() < 0.5 ? c[2] : c[3]}"/>`;
+  }
+  // pluma de cinzas: bolhas que crescem e se abrem para cima
+  let puffs = '';
+  for (let i = 0; i < 26; i++) {
+    const t = i / 25;
+    const y = top - 20 - t * (top + 10);
+    const spread = 18 + t * 120;
+    puffs += `<circle cx="${f1(cx + (r() - 0.5) * 2 * spread + t * 30)}" cy="${f1(y + (r() - 0.5) * 20)}" r="${f1(16 + t * 46 + r() * 14)}"/>`;
+  }
+  // montanhas ao fundo (silhueta escura)
+  const ridge = `M0 ${H * 0.55} L40 ${H * 0.5} L78 ${H * 0.56} L110 ${H * 0.52} L130 ${H * 0.6} L190 ${H * 0.62} L228 ${H * 0.5} L262 ${H * 0.54} L300 ${H * 0.47} L${W} ${H * 0.52} L${W} ${H} L0 ${H} Z`;
+  return `<defs>`
+    + `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${mix(c[0], c[1], 0.28)}"/><stop offset=".62" stop-color="${mix(c[0], c[1], 0.5)}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient>`
+    + `<radialGradient id="crat" cx="${cx / W}" cy="${top / H}" r=".42"><stop offset="0" stop-color="${c[3]}"/><stop offset=".08" stop-color="${c[2]}"/><stop offset=".3" stop-color="${c[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[1]}" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="rock" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050101"/><stop offset=".45" stop-color="${mix(c[0], '#3a2a24', 0.5)}"/><stop offset=".6" stop-color="${mix(c[0], '#2a1d18', 0.6)}"/><stop offset="1" stop-color="#030000"/></linearGradient>`
+    + `<linearGradient id="rockHeat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[1]}" stop-opacity=".55"/><stop offset=".25" stop-color="${c[1]}" stop-opacity="0"/><stop offset=".8" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".6"/></linearGradient>`
+    + `<linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[1]}" stop-opacity="0"/><stop offset=".6" stop-color="${c[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[2]}" stop-opacity=".85"/></linearGradient>`
+    + `<clipPath id="cone"><path d="${cone}"/></clipPath>`
+    + `<filter id="vb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>`
+    + `<filter id="vb2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>`
+    + `<filter id="ash" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="${seed}" result="n"/>`
+    + `<feDisplacementMap in="SourceGraphic" in2="n" scale="38" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.5"/></filter>`
+    + `<linearGradient id="plume" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${mix(c[1], '#2a1410', 0.35)}"/><stop offset=".25" stop-color="#2a1612"/><stop offset="1" stop-color="#120a09"/></linearGradient>`
+    + noise('rk2', 0.09, 3, seed + 5, '0 0 0 0.55 0', '#000000')
+    + `<filter id="seam" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="turbulence" baseFrequency="0.03 0.05" numOctaves="2" seed="${seed + 9}"/>`
+    + `<feColorMatrix type="matrix" values="0 0 0 0 ${rgb01(c[1]).join(' 0 0 0 0 ')} -14 0 0 0 1.25"/></filter>`
+    + `</defs>`
+    + full('fill="url(#sky)"')
+    // brilho da erupção iluminando o céu e a pluma de cinzas
+    + `<ellipse cx="${cx}" cy="${top - 40}" rx="190" ry="150" fill="${c[1]}" opacity=".35" filter="url(#vb2)"/>`
+    + `<g filter="url(#ash)" fill="url(#plume)">${puffs}</g>`
+    + `<path d="${ridge}" fill="${mix(c[0], '#000000', 0.3)}" opacity=".9"/>`
+    + full('fill="url(#crat)" style="mix-blend-mode:screen"')
+    // cone
+    + `<path d="${cone}" fill="url(#rock)"/>`
+    + `<g clip-path="url(#cone)">${full('filter="url(#rk2)"')}<g style="mix-blend-mode:screen" opacity=".45">${full('filter="url(#seam)"')}</g>${full('fill="url(#rockHeat)" style="mix-blend-mode:screen"')}`
+    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="mix-blend-mode:screen">${lava}</g></g>`
+    // boca da cratera
+    + `<ellipse cx="${cx}" cy="${top + 1}" rx="${lip + 6}" ry="7" fill="${c[1]}" filter="url(#vb)"/>`
+    + `<ellipse cx="${cx}" cy="${top}" rx="${lip - 2}" ry="4.5" fill="${c[2]}"/><ellipse cx="${cx}" cy="${top - 1}" rx="${lip - 12}" ry="2.2" fill="${c[3]}"/>`
+    // jato de lava subindo da cratera
+    + `<path d="M${cx - 9} ${top} Q${cx - 4} ${top - 50} ${cx - 14} ${top - 95} Q${cx} ${top - 70} ${cx + 6} ${top - 110} Q${cx + 8} ${top - 55} ${cx + 10} ${top} Z" fill="${c[2]}" opacity=".85" filter="url(#vb)"/>`
+    + `<path d="M${cx - 4} ${top} Q${cx - 2} ${top - 40} ${cx - 6} ${top - 70} Q${cx + 3} ${top - 45} ${cx + 5} ${top} Z" fill="${c[3]}" opacity=".9"/>`
+    + `<g filter="url(#vb)" opacity=".8">${bombs}</g>${bombs}`
+    // lago de lava e calor na base (atrás da placa do nome)
+    + `<rect y="${H * 0.72}" width="${W}" height="${H * 0.28}" fill="url(#pool)" style="mix-blend-mode:screen"/>`
+    + full('fill="url(#vig)" opacity=".55"');
+}
+
 /** Pérola: nácar iridescente em camadas + pérolas com reflexo. */
 function nacre(c, r) {
   let orbs = '';
@@ -597,7 +696,7 @@ function confettiReward(c, r) {
 
 const KINDS = {
   pixelPro, voidSpiral, opal, arena, goldBurst,
-  goldPlate, emeraldCut, caustics, crystalColumns, geode, brilliant, shatter, magmaPro, nacre, gammaPro, kintsugiPro, armor,
+  goldPlate, emeraldCut, caustics, crystalColumns, geode, brilliant, shatter, magmaPro, volcano, nacre, gammaPro, kintsugiPro, armor,
   retroPrint, spotlight, mythic, marble, focusRings, hiddenGem, clawGem, courtGem, artDeco, topo, confettiReward,
   facets, metal, nebula, darkMatter, pixels, magma, pearl, gamma, kintsugi, burst, paper, split,
   shards: (c, r, s) => facets(c, r, s, { cols: 4, rows: 6, contrast: 1.9, edge: 0.6 }),
