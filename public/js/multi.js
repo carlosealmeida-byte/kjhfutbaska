@@ -84,7 +84,7 @@ export async function multiView(deps) {
 
 async function homeView(ctx) {
   const { el, api, view, sport, toast, handlers, conn } = ctx;
-  const { config, rooms } = await api(`/api/${sport}/rooms`);
+  const { config, rooms, invites = [] } = await api(`/api/${sport}/rooms`);
   const net = await api('/api/network').catch(() => ({ lan: [] }));
   const go = (room) => { location.hash = `#/${slug(sport)}/amigos/sala/${room.id}`; };
 
@@ -113,6 +113,15 @@ async function homeView(ctx) {
   const refreshTrades = () => tradesPanel(ctx, tradesBox);
   handlers.add((m) => { if (m.type === 'trades') refreshTrades(); });
 
+  // Convites diretos: aparecem aqui e chegam ao vivo pelo WebSocket.
+  const invitesBox = el('div', { class: 'mp-invites' });
+  const drawInvites = (list) => put(invitesBox, list.length ? [el('h3', {}, 'Convites'), el('div', { class: 'mp-rooms' }, list.map((i) =>
+    el('div', { class: 'mp-room lobby mp-invite' }, el('b', { class: 'mp-code' }, i.code), el('span', {}, MODE_NAME[i.mode]),
+      el('span', { class: 'muted small' }, `${i.by ? `${i.by.username} chamou você` : 'Convite'} · ${i.players}/${i.max_players}`),
+      el('button', { class: 'btn', onclick: async () => { try { go(await api('/api/rooms/join', { method: 'POST', body: { code: i.code } })); } catch (e) { toast(e.message); } } }, 'Entrar'))))] : null);
+  drawInvites(invites);
+  handlers.add((m) => { if (m.type === 'invites') api(`/api/${sport}/rooms`).then((r) => { drawInvites(r.invites ?? []); if (r.invites?.length) toast('Você recebeu um convite para uma sala'); }, () => {}); });
+
   put(view, el('section', { class: 'mp' },
     el('div', { class: 'mp-head' },
       el('div', {}, el('h2', {}, 'Jogar com amigos'),
@@ -131,6 +140,7 @@ async function homeView(ctx) {
           el('div', { class: 'mp-mode' }, el('b', {}, 'Fatal 1×1'),
             el('small', { class: 'muted' }, 'Você contra um amigo, com cartas da coleção.'),
             el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => create('fatal') }, 'Criar sala de Fatal')))),
+        invitesBox,
         el('h3', {}, 'Entrar com código'),
         el('form', { class: 'row', onsubmit: join }, code, el('button', { class: 'btn', type: 'submit' }, 'Entrar')),
         el('details', { class: 'how' }, el('summary', {}, 'Prêmios'), el('p', {}, `Draft: ${config.draft_prizes_by_place.map((c, i) => `${i + 1}º lugar ${fmt(c)}`).join(', ')}, demais ${fmt(config.draft_participation)}. Fatal: vitória ${fmt(config.fatal.win)}, empate ${fmt(config.fatal.draw)}, derrota ${fmt(config.fatal.loss)}. Até ${config.rewarded_per_day} partidas premiadas por dia.`)),
@@ -365,6 +375,21 @@ async function roomView(ctx, roomId) {
     } else {
       parts.push(el('p', { class: 'muted' }, `Quando todos estiverem prontos, o dono começa. Cada um monta o próprio time ao mesmo tempo, com as mesmas opções sorteadas; quem fizer mais pontos vence (${sport === 'basketball' ? 'overall do time' : 'overall + química'}).`),
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => post('ready', { ready: !me.ready }) }, me.ready ? 'Não estou pronto' : 'Estou pronto')));
+    }
+    if (room.members.length < room.max_players) {
+      const who = el('input', { placeholder: 'nome de usuário', maxlength: 40, 'aria-label': 'Nome de usuário do amigo', list: 'mp-users' });
+      const users = el('datalist', { id: 'mp-users' });
+      api('/api/profiles').then((ps) => put(users, ps.filter((p) => !room.members.some((m) => m.user_id === p.id)).map((p) => el('option', { value: p.username })))).catch(() => {});
+      const invite = async (e) => {
+        e.preventDefault();
+        try {
+          const out = await api(`/api/rooms/${room.id}/invite`, { method: 'POST', body: { username: who.value.trim() } });
+          toast(`Convite enviado para ${out.invited.username}`); who.value = '';
+        } catch (err) { toast(err.message); }
+      };
+      parts.push(el('h3', {}, 'Convidar amigo'),
+        el('form', { class: 'row mp-invite-form', onsubmit: invite }, who, users, el('button', { class: 'btn ghost', type: 'submit' }, 'Convidar')),
+        el('p', { class: 'muted small' }, 'O amigo recebe o convite na tela "Jogar com amigos" e entra com um clique. O código também funciona.'));
     }
     const start = me.host ? el('button', { class: 'btn', disabled: everyone && enough ? null : true, onclick: () => post('start') }, 'Começar') : null;
     put(body, parts, el('div', { class: 'row mp-actions' }, start,

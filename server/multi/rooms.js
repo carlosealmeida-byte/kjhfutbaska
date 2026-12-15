@@ -24,6 +24,9 @@ export function roomService(db, repos, { squads, fatal }) {
   const load = squads.load;
   const listeners = new Set(); // (roomId) => void — o hub se inscreve aqui
   const changed = (roomId) => { for (const fn of listeners) fn(roomId); };
+  const inviteListeners = new Set(); // (userIds) => void — avisa convidados ao vivo
+  const invited = (userIds) => { for (const fn of inviteListeners) fn(userIds); };
+  const INVITES_KEEP = 20;
   // Servidor acabou de subir: ninguém está conectado ainda. Quem estava "conectado" quando o
   // servidor caiu passa a contar como desconectado desde agora (vale para o W.O.).
   db.run("UPDATE room_members SET is_connected = 0, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE is_connected = 1");
@@ -233,6 +236,52 @@ export function roomService(db, repos, { squads, fatal }) {
   // ------------------------------------------------------------------ API
   const api = {
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    onInvite(fn) { inviteListeners.add(fn); return () => inviteListeners.delete(fn); },
+
+    /**
+     * Convite direto (Etapa 6): um membro chama um amigo pelo nome de usuário, sem passar o
+     * código. O convite fica guardado na sala enquanto ela espera jogadores; o convidado recebe
+     * aviso ao vivo e entra com um clique (o mesmo caminho do código).
+     */
+    invite(userId, roomId, username) {
+      const name = String(username ?? '').trim();
+      if (!name) throw new PackError(400, 'Informe o nome de usuário');
+      const target = repos.users.getByUsername(name);
+      if (!target) throw new PackError(404, 'Nenhum jogador com esse nome de usuário');
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        if (room.status !== 'lobby') throw new PackError(409, 'Só dá para convidar enquanto a sala espera jogadores');
+        if (target.id === userId) throw new PackError(400, 'Você já está na sala');
+        if (memberOf(room.id, target.id)) throw new PackError(409, 'Esse jogador já está na sala');
+        if (members(room.id).length >= room.max_players) throw new PackError(409, `Sala cheia (${room.max_players} jogadores)`);
+        const list = (room.settings.invites ?? []).filter((i) => i.user_id !== target.id);
+        list.push({ user_id: target.id, by: userId, at: nowIso() });
+        room.settings.invites = list.slice(-INVITES_KEEP);
+        bump(room);
+      });
+      changed(roomId);
+      invited([target.id]);
+      return { ok: true, invited: { id: target.id, username: target.username, display_name: target.display_name } };
+    },
+
+    /** Convites abertos para o jogador: salas ainda esperando, onde ele não entrou. */
+    invites(userId, sport = null) {
+      const rows = db.all(`SELECT id FROM rooms WHERE status = 'lobby' ${sport ? 'AND sport = ?' : ''} AND settings_json LIKE ?
+                           ORDER BY updated_at DESC LIMIT 30`, sport ? [sport, `%${userId}%`] : [`%${userId}%`]);
+      const out = [];
+      for (const { id } of rows) {
+        const room = getRoom(id);
+        const inv = (room.settings.invites ?? []).find((i) => i.user_id === userId);
+        if (!inv || memberOf(id, userId)) continue;
+        const ms = members(id);
+        if (ms.length >= room.max_players) continue;
+        const by = ms.find((m) => m.user_id === inv.by) ?? db.get('SELECT username, display_name FROM users WHERE id = ?', [inv.by]);
+        out.push({ room_id: id, code: room.code, sport: room.sport, mode: room.mode, players: ms.length, max_players: room.max_players,
+          by: by ? { username: by.username, display_name: by.display_name } : null, at: inv.at });
+      }
+      return out;
+    },
     out: (roomId, viewerId) => roomOut(getRoom(roomId), viewerId),
     isMember: (roomId, userId) => !!memberOf(roomId, userId),
     viewers: (roomId) => members(roomId).map((m) => m.user_id),

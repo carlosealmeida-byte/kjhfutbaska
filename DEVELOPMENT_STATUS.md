@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 5 (convite direto para a sala), 15/12/2026
+- Quem está numa sala esperando jogadores convida um amigo **pelo nome de usuário** (campo "Convidar amigo", com sugestão dos perfis do servidor). Não precisa mais passar o código.
+- O convite fica guardado na própria sala (até 20) e só vale enquanto ela espera jogadores. Não dá para convidar a si mesmo, quem já está na sala ou numa sala cheia.
+- O convidado recebe **aviso ao vivo** (mensagem `invites` do WebSocket) e vê a lista "Convites" em "Jogar com amigos", com o botão **Entrar** (usa o mesmo caminho do código). O convite some quando ele entra, a sala começa ou enche.
+- Rotas: `POST /api/rooms/:id/invite {username}`; os convites vêm junto em `GET /api/:esporte/rooms` (`invites`).
+- Testes: `tests/multi.test.js` (convite, erros, aviso ao vivo, só o convidado vê, some ao entrar). O e2e agora coloca a segunda pessoa na sala de Fatal **pelo convite**. 177 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 4 (tempo por jogada no Fatal entre amigos), 15/12/2026
 - **Cada jogada tem 45 segundos** (`multiplayer.move_seconds` em `modes.json`). A tela mostra "Você tem Ns para jogar" ou "Fulano tem Ns para jogar", em vermelho nos últimos 10 s.
 - **Tempo esgotado:** o servidor joga pelo atrasado a melhor carta e a melhor categoria (a mesma regra da IA gulosa). Isso vale tanto para escolher quanto para responder, e a partida não trava mais quando alguém some sem cair. Quem teve jogada automática vê "O tempo acabou N× e o jogo jogou por você".
@@ -564,7 +571,7 @@ Pedido: "pode continuar as fases".
 - ~~**Draft de sala:** não tem prazo.~~ Feito em 14/12/2026: prazo de 15 min e "Encerrar com quem terminou".
 - **Salas:**
   - ~~Sem chat.~~ Fase 13: chat de texto curto.
-  - Sem convite direto (é só por código).
+  - ~~Sem convite direto (é só por código).~~ Feito na Etapa 6, parte 5.
   - Sem espectadores.
   - ~~Sem revanche automática.~~ Fase 13: botão "Revanche".
 - **Fatal entre amigos:** sem limite de tempo por jogada. Só há o W.O. por desconexão.
@@ -957,6 +964,6 @@ Pendências que continuam:
 2. **Pendências das fases:**
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
-   - salas: convite direto e espectadores (✅ tempo por jogada no Fatal entre amigos, Etapa 6, parte 4);
+   - salas: espectadores (✅ tempo por jogada no Fatal entre amigos, Etapa 6, parte 4; ✅ convite direto, parte 5);
    - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); faltam química e clube específico.
 3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.

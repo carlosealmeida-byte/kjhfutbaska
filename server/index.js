@@ -322,6 +322,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           close: () => rooms.closeDraft(u.id, id),
           chat: () => rooms.chat(u.id, id, b.text),
           rematch: () => rooms.rematch(u.id, id),
+          invite: () => rooms.invite(u.id, id, b.username),
         }[parts[3]];
         if (run) { const out = game(run); db.flush(); return { body: out.members ? withCards(out) : out }; }
       }
@@ -439,7 +440,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     }
     if (parts[2] === 'rooms' && parts.length === 3) {
       const u = me();
-      if (method === 'GET') return { body: { config: rooms.config(), rooms: rooms.mine(u.id, sport) } };
+      if (method === 'GET') return { body: { config: rooms.config(), rooms: rooms.mine(u.id, sport), invites: rooms.invites(u.id, sport) } };
       if (method === 'POST') {
         const b = await readJson(req);
         const out = game(() => rooms.create(u.id, { sport, mode: String(b.mode ?? ''), max_players: b.max_players }));

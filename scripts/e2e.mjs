@@ -358,7 +358,7 @@ async function main() {
 
     // ---- dois jogadores: sala de Fatal e troca
     const B = await newPage(browser, 'bia');
-    await step('amigos: segunda pessoa entra pelo código e as duas jogam o Fatal', async () => {
+    await step('amigos: segunda pessoa entra por convite direto e as duas jogam o Fatal', async () => {
       const bia = await api('POST', '/profiles', { username: 'bia_e2e', pin: '1234' });
       for (let i = 0; i < 8; i++) { const r = await api('POST', '/football/packs/fb_prata/open', {}, bia.token); if (r.error) break; }
       await B.goto(`${base}/`);
@@ -371,8 +371,11 @@ async function main() {
       await go(B, '#/futebol/amigos');
       await B.reload(); // mudar só o "#" não recarrega: a sessão gravada agora só vale depois de recarregar
       await B.waitForSelector('body[data-ready="1"]');
-      await B.fill('.mp-code-in', code.toLowerCase());
-      await B.click('form >> text=Entrar');
+      // convite direto: A chama B pelo nome; o convite chega ao vivo e B entra com um clique
+      await A.fill('.mp-invite-form input', 'bia_e2e');
+      await A.click('.mp-invite-form button');
+      await B.waitForSelector(`.mp-invite:has-text("${code}")`);
+      await B.click('.mp-invite >> text=Entrar');
       await B.waitForSelector('.mp-code.big');
       await A.waitForSelector('.mp-member:nth-child(2).on');
       await A.click('text=Pronto com este baralho');

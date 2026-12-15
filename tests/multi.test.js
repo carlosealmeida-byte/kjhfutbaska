@@ -515,3 +515,29 @@ test('fatal entre amigos: tempo por jogada esgotado joga sozinho pelo atrasado (
     assert.ok(Date.parse(r.fatal.move_deadline) > Date.now(), 'novo prazo para a próxima jogada');
   } finally { await w.close(); }
 });
+
+test('convite direto: pelo nome de usuário, aviso ao vivo, aparece na lista e some ao entrar', async () => {
+  const w = await world();
+  try {
+    const [a, b, c] = await w.players(['ana', 'bia', 'caio']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 2 }, a.token);
+    const cb = client(w.port, b.token);
+    await cb.opened;
+    assert.equal((await w.call('POST', `/rooms/${room.id}/invite`, { username: 'ninguem' }, a.token)).status, 404);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/invite`, { username: 'ana' }, a.token)).status, 400, 'a si mesmo');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/invite`, { username: 'bia' }, c.token)).status, 404, 'quem não está na sala não convida');
+    const out = await w.ok('POST', `/rooms/${room.id}/invite`, { username: 'bia' }, a.token);
+    assert.equal(out.invited.username, 'bia');
+    await cb.wait((m) => m.type === 'invites');
+    const list = (await w.ok('GET', '/football/rooms', null, b.token)).invites;
+    assert.equal(list.length, 1);
+    assert.equal(list[0].code, room.code);
+    assert.equal(list[0].by.username, 'ana');
+    assert.equal((await w.ok('GET', '/basketball/rooms', null, b.token)).invites.length, 0, 'outro esporte');
+    assert.equal((await w.ok('GET', '/football/rooms', null, c.token)).invites.length, 0, 'só o convidado vê');
+    await w.ok('POST', '/rooms/join', { code: list[0].code }, b.token);
+    assert.equal((await w.ok('GET', '/football/rooms', null, b.token)).invites.length, 0, 'some depois de entrar');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/invite`, { username: 'caio' }, a.token)).status, 409, 'sala cheia');
+    await cb.close();
+  } finally { await w.close(); }
+});

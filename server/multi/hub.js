@@ -73,6 +73,7 @@ export function attachHub(server, { repos, rooms, trades, decorate = (x) => x })
 
   // Sala mudou: cada um recebe a SUA visão (no Fatal, a carta escondida muda conforme quem vê).
   const offRooms = rooms.onChange((roomId) => { for (const ws of sockets) if (ws.rooms.has(roomId)) sendRoom(ws, roomId); });
+  const offInvites = rooms.onInvite((userIds) => { for (const ws of sockets) if (userIds.includes(ws.userId)) send(ws, { type: 'invites' }); });
   const offTrades = trades.onChange((userIds) => { for (const ws of sockets) if (userIds.includes(ws.userId)) send(ws, { type: 'trades' }); });
 
   // Conexões mortas (Wi-Fi caiu sem fechar): ping a cada 20 s, fecha quem não respondeu.
@@ -84,7 +85,7 @@ export function attachHub(server, { repos, rooms, trades, decorate = (x) => x })
     }
   }, 20000);
   beat.unref?.();
-  server.on('close', () => { clearInterval(beat); offRooms(); offTrades(); for (const ws of sockets) ws.terminate(); wss.close(); });
+  server.on('close', () => { clearInterval(beat); offRooms(); offTrades(); offInvites(); for (const ws of sockets) ws.terminate(); wss.close(); });
 
   return { clients: () => sockets.size };
 }
