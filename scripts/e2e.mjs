@@ -158,6 +158,22 @@ async function main() {
       await shot(A, '03-collection');
     });
 
+    await step('início e perfil: barra de 6 destinos, melhor carta real e níveis', async () => {
+      await go(A, '#/');
+      const nav = await A.$$eval('#mainnav a', (as) => as.map((a) => a.textContent.trim()));
+      expect(nav.join('|') === 'Início|Futebol|Basquete|Coleção|Social|Perfil', `barra principal: ${nav.join('|')}`);
+      await A.waitForSelector('.hm-hero .kcard');
+      const best = await A.$eval('.hm-hero', (a) => a.getAttribute('href'));
+      expect(best?.startsWith('#/carta/'), 'melhor carta sem link para o detalhe');
+      expect((await A.$$('.hm-recent a')).length > 0, 'últimas cartas vazias');
+      await shot(A, '03b-home');
+      await A.click('#mainnav a:has-text("Perfil")');
+      await A.waitForSelector('.pf-sport.fb dd');
+      expect((await A.$$('.pf-sport')).length === 2, 'perfil sem os dois esportes');
+      await A.click('#mainnav a:has-text("Coleção")');
+      await A.waitForSelector('#sport-switch .seg a.on');
+    });
+
     await step('Draft: formação → capitão → 11 posições → partida', async () => {
       await go(A, '#/futebol/draft');
       await A.click('.sq-intro .btn');

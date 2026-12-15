@@ -9,6 +9,7 @@ import { draftView, squadView } from './squad.js';
 import { fatalView, challengesView } from './modes.js';
 import { multiView } from './multi.js';
 import { progressView } from './progress.js';
+import { homeView, profileView } from './home.js';
 
 const SPORTS = { futebol: 'football', basquete: 'basketball' };
 const SLUG = { football: 'futebol', basketball: 'basquete' };
@@ -110,40 +111,59 @@ document.addEventListener('click', (e) => {
   for (const d of document.querySelectorAll('details.more-menu[open]')) if (!d.contains(e.target) || e.target.closest('.menu-pop a, .menu-pop button')) d.open = false;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const d of document.querySelectorAll('details.more-menu[open]')) { d.open = false; d.querySelector('summary')?.focus(); } });
+/** Esporte da vez fora das telas de um esporte (Início, Perfil): o último visitado. */
+function lastSport() { try { return localStorage.getItem('kjh.sport') === 'basketball' ? 'basketball' : 'football'; } catch { return 'football'; } }
+function rememberSport(sport) { try { localStorage.setItem('kjh.sport', sport); } catch { /* sem armazenamento */ } }
+const coinSvg = (sport) => `<svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f2c14e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#a77d1c" stroke-width="1.6"/><circle cx="19" cy="19" r="4.5" fill="${sport === 'basketball' ? '#ff7a2e' : '#22c58b'}" stroke="#0a0d12" stroke-width="2"/></svg>`;
+
+/** Carteira: as duas moedas (cada esporte tem a sua), a do esporte da vez primeiro, com legenda. */
 function paintWallet() {
-  const box = document.getElementById('wallet') ?? document.getElementById('topbar')?.appendChild(el('div', { id: 'wallet', class: 'wallet' }));
+  const box = document.getElementById('wallet');
   if (!box) return;
-  if (!walletSport) { box.replaceChildren(); return; }
   if (!session.user) {
-    box.replaceChildren(el('a', { class: 'btn ghost', href: `#/${SLUG[walletSport]}/pacotes` }, 'Entrar'));
+    box.replaceChildren(el('a', { class: 'btn ghost', href: '#/perfil' }, 'Entrar'));
     return;
   }
-  const p = session.progress?.[walletSport];
+  const first = walletSport ?? lastSport();
+  const order = first === 'basketball' ? ['basketball', 'football'] : ['football', 'basketball'];
   box.replaceChildren(
-    el('a', { class: 'lv-chip', href: `#/${SLUG[walletSport]}/progresso`, title: 'Seu nível neste esporte' }, 'Nível ', el('b', {}, p?.level ?? 1)),
-    el('span', { class: 'pk-coins', title: `${session.user.display_name}: moedas deste esporte` }, el('i', { class: 'coin' }), el('b', {}, Number(p?.coins ?? 0).toLocaleString('pt-BR'))),
+    ...order.map((sp) => el('a', { class: `pk-coins ${sp === 'basketball' ? 'bk' : 'fb'}`, href: `#/${SLUG[sp]}/pacotes`, title: `${session.user.display_name}: moedas do ${SPORT_NAME[sp].toLowerCase()}` },
+      el('span', { html: coinSvg(sp) }), el('b', {}, Number(session.progress?.[sp]?.coins ?? 0).toLocaleString('pt-BR')), el('small', {}, `moedas · ${SPORT_NAME[sp].toLowerCase()}`))),
     el('details', { class: 'more-menu who-menu' },
       el('summary', { 'aria-label': `Perfil ${session.user.display_name}` }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()), el('span', { html: chevron })),
       el('div', { class: 'menu-pop right' },
         el('div', { class: 'hint' }, session.user.display_name),
-        el('a', { href: `#/${SLUG[walletSport]}/progresso` }, 'Progresso e conquistas'),
+        el('a', { href: '#/perfil' }, 'Perfil'),
+        el('a', { href: `#/${SLUG[first]}/progresso` }, 'Progresso e conquistas'),
         el('hr'),
         el('button', { onclick: async () => { await session.logout(); route(); } }, 'Sair'))));
 }
 
 // ---------------------------------------------------------------- moldura
-const GAME_TABS = [['pacotes', 'Pacotes'], ['colecao', 'Coleção'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['amigos', 'Amigos'], ['progresso', 'Progresso']];
+// Barra principal (6 destinos) e, abaixo, a barra do esporte: abas de jogo no Futebol/Basquete,
+// ou só a escolha do esporte na Coleção e no Social (que continuam separados por esporte).
+const GAME_TABS = [['pacotes', 'Pacotes'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['progresso', 'Progresso']];
+const AREA_OF_TAB = { colecao: 'colecao', amigos: 'social' };
 function frame(sport, tab) {
-  const top = document.getElementById('topbar');
-  top.hidden = !sport;
-  if (sport) document.body.dataset.sport = sport; else delete document.body.dataset.sport;
+  const area = !sport ? (tab === 'perfil' ? 'perfil' : 'inicio') : AREA_OF_TAB[tab] ?? sport;
+  if (sport) { document.body.dataset.sport = sport; rememberSport(sport); } else delete document.body.dataset.sport;
+  document.body.dataset.area = area;
   walletSport = sport;
+  const nav = lastSport();
+  const items = [['inicio', 'Início', '#/'], ['football', 'Futebol', '#/futebol/pacotes'], ['basketball', 'Basquete', '#/basquete/pacotes'],
+    ['colecao', 'Coleção', `#/${SLUG[sport ?? nav]}/colecao`], ['social', 'Social', `#/${SLUG[sport ?? nav]}/amigos`], ['perfil', 'Perfil', '#/perfil']];
+  document.getElementById('mainnav').replaceChildren(...items.map(([id, name, href]) => el('a', { href, class: `${id === area ? 'on' : ''} ${id === 'football' ? 'fb' : id === 'basketball' ? 'bk' : ''}`.trim() || null, 'aria-current': id === area ? 'page' : null }, name)));
   paintWallet();
+  const sub = document.getElementById('subbar');
+  sub.hidden = !sport;
   if (!sport) return;
   const slug = SLUG[sport];
-  document.getElementById('sport-switch').replaceChildren(el('div', { class: 'seg', role: 'group', 'aria-label': 'Esporte' },
-    ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab ?? 'pacotes'}`, class: s === sport ? 'on' : null, 'aria-current': s === sport ? 'true' : null }, SPORT_NAME[s]))));
-  // Ferramentas (consulta e cadastro) ficam no menu Mais; as abas do topo são só o jogo.
+  const shared = area === 'colecao' || area === 'social';
+  document.getElementById('sport-switch').replaceChildren(shared ? el('div', { class: 'seg', role: 'group', 'aria-label': 'Esporte' },
+    ...Object.entries(SLUG).map(([s, sl]) => el('a', { href: `#/${sl}/${tab}`, class: s === sport ? 'on' : null, 'aria-current': s === sport ? 'true' : null }, SPORT_NAME[s]))) : '');
+  const tabsBox = document.getElementById('tabs');
+  if (shared) { tabsBox.replaceChildren(); return; }
+  // Ferramentas (consulta e cadastro) ficam no menu Mais; as abas são só o jogo.
   const tools = [['cartas', 'Todas as cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
   const count = el('span', { class: 'count', hidden: true });
   const artItem = el('label', { hidden: true });
@@ -152,7 +172,7 @@ function frame(sport, tab) {
     el('div', { class: 'menu-pop' },
       ...tools.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null }, name, t === 'revisao' ? count : null)),
       artItem));
-  document.getElementById('tabs').replaceChildren(
+  tabsBox.replaceChildren(
     ...GAME_TABS.map(([t, name]) => el('a', { href: `#/${slug}/${t}`, class: t === tab ? 'on' : null, 'aria-current': t === tab ? 'page' : null }, name)),
     more);
   // Chave das artes importadas: só aparece se houver artes deste esporte na pasta de dados.
@@ -170,21 +190,6 @@ function frame(sport, tab) {
 }
 
 // ---------------------------------------------------------------- telas
-async function homeView() {
-  frame(null);
-  const health = await api('/api/health').catch(() => null);
-  // Ilustrações próprias: bola de futebol (gomos) e bola de basquete (costuras), traço na cor do esporte.
-  const ball = '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#22c58b" stroke-width="2.2" stroke-linejoin="round"><circle cx="50" cy="50" r="44"/><path d="M50 30l15 11-6 18H41l-6-18z" fill="rgba(34,197,139,.18)"/><path d="M50 30V8M65 41l20-8M59 59l13 18M41 59L28 77M35 41l-20-8"/></svg>';
-  const hoop = '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#ff8a3d" stroke-width="2.2"><circle cx="50" cy="50" r="44"/><path d="M6 50h88M50 6v88M20 18c14 14 14 50 0 64M80 18c-14 14-14 50 0 64"/></svg>';
-  const tile = (sport, svg) => el('button', { class: `sport-tile ${sport === 'basketball' ? 'bk' : ''}`, onclick: () => { location.hash = `#/${SLUG[sport]}/pacotes`; } },
-    el('span', { html: svg }), el('b', {}, SPORT_NAME[sport]),
-    el('span', { class: 'muted' }, health ? `${health.sports[sport].players.toLocaleString('pt-BR')} jogadores, ${health.sports[sport].cards.toLocaleString('pt-BR')} cartas` : 'Servidor indisponível'));
-  $view.replaceChildren(el('section', { class: 'home' },
-    el('h1', {}, 'DRAFT ', el('span', {}, 'RIVALS')),
-    el('div', { class: 'sport-tiles' }, tile('football', ball), tile('basketball', hoop)),
-  ));
-}
-
 async function cardsView(sport, params) {
   frame(sport, 'cartas');
   const [rars, cat, lgs] = await Promise.all([rarities(sport), attributes(sport), sport === 'football' ? leagues(sport) : []]);
@@ -753,7 +758,9 @@ async function route() {
   const parts = path.split('/').filter(Boolean);
   const params = new URLSearchParams(query);
   try {
-    if (!parts.length) await homeView();
+    const shell = { el, api, profiles, frame, view: $view, cleanup, session, toast, route, SLUG, SPORT_NAME };
+    if (!parts.length) await homeView(shell);
+    else if (parts[0] === 'perfil') await profileView(shell);
     else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];

@@ -141,6 +141,19 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 3, parte 1 (barra, Início e Perfil), 15/12/2026
+- **Barra principal com 6 destinos:** Início · Futebol · Basquete · Coleção · Social · Perfil. Abaixo, a barra do esporte com as abas de jogo (Pacotes, Meu time, Draft, Fatal, Desafios, Progresso e "Mais"). Na Coleção e no Social, a barra de baixo só escolhe o esporte. Nenhuma tela saiu; as rotas antigas (`#/futebol/colecao`, `#/futebol/amigos`…) continuam as mesmas.
+- **Carteira legível:** as duas moedas sempre visíveis, com ícone e legenda "moedas · futebol" / "moedas · basquete"; a do esporte aberto vem primeiro.
+- **Início novo** (`public/js/home.js`): palco com a sua melhor carta de verdade (link para o detalhe), "Abrir pacote", "Pegar bônus diário" (só quando disponível; usa o bônus real), entradas Estádio/Arena com seus números, últimas cartas dos pacotes e atalhos. Sem perfil, o palco mostra a entrada; sem cartas, o primeiro pacote.
+- **Perfil novo** (`#/perfil`): nível, moedas, cartas e % da coleção por esporte, chave "Usar minhas artes de carta" e sair.
+- Paleta "Noite de jogo" nos tokens de `base.css` (fundo #0A0D12, laranja #FF7A2E…).
+- Teste de ponta a ponta novo: barra de 6 destinos, melhor carta, últimas cartas, perfil e Coleção (18/18). Capturas "depois" em `docs/auditoria/depois/`.
+
+## O que ficou de fora da Etapa 3, parte 1 (para revisar)
+- Coleção, telas dos esportes e abertura de pacotes ainda com o visual anterior (próximas partes).
+- Verso das cartas e arte do pacote ainda com "DR" em texto.
+- Layout de celular só ajustado no básico (a barra quebra em duas linhas).
+
 ### Logo "Duelo", 15/12/2026
 - Duas setas frente a frente (verde × laranja), formas próprias. Aplicado no ícone do app/instalador (`build/icon.svg`/`icon.png`), favicon, barra do jogo e banner do README (agora `docs/img/banner.png`). Escolha "por enquanto": trocar é só refazer esses quatro arquivos.
 
@@ -809,7 +822,7 @@ Verificação manual (10/12/2026):
 ## Próximas tarefas
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
 1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Logo: Duelo (seção 11).
-2. **Etapa 3 — Interface:** Home, navegação (Home, Futebol, Basquete, Coleção, Social, Perfil), telas dos esportes, coleção, abertura de pacotes.
+2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Faltam: Coleção (álbum por raridade + painel de detalhe), telas dos esportes e abertura de pacotes (resumo com a melhor carta em destaque).
 3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
 4. **Etapas 5 e 6 — Testes e refinamento.**
 5. **Identidade da marca:** logotipo do Draft Rivals; checar domínio e marca.

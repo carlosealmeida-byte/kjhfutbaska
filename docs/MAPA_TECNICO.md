@@ -53,8 +53,8 @@
 
 ## Onde mexer para…
 - **Cor, fonte, espaçamento:** `public/css/base.css` (tokens). Direção proposta: `docs/design/FASE2_DIRECAO_VISUAL.md`.
-- **Navegação/abas:** `frame()` e `route()` em `public/js/app.js`.
-- **Home:** `homeView()` em `public/js/app.js`.
+- **Navegação/abas:** `frame()` e `route()` em `public/js/app.js` (barra principal `#mainnav`, barra do esporte `#subbar`, carteira `paintWallet()`).
+- **Início e Perfil:** `homeView()` e `profileView()` em `public/js/home.js`.
 - **Coleção:** `collectionView` em `public/js/squad.js`.
 - **Abertura de pacotes:** `public/js/packs.js` (fluxo) + `packfx.js` (palco) + `reveal-profiles.json` (por raridade).
 - **Artes importadas:** `server/images/cardart.js` + rotas `/api/card-art*` em `server/index.js`.
