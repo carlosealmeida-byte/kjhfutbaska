@@ -126,3 +126,22 @@ test('servidor embutido: pasta de dados própria, só este computador × hospeda
     await assert.rejects(startServer({ port: a.port, host: '127.0.0.1', dataDir: path.join(tmpDir('d3'), 'dados'), cardsDir, autoSync: false }), { code: 'EADDRINUSE' });
   } finally { await a.close(); }
 });
+
+test('ao abrir, o jogo lê a pasta da extensão "Baixar Cartas" (Downloads/2kdb-cartas/<jogo>)', async () => {
+  const dataDir = path.join(tmpDir('data-ext'), 'dados');
+  const cardsDir = tmpDir('cards-ext');
+  const downloads = tmpDir('downloads-ext');
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 1, 0, 0, 0, 1, 0x80, 8, 6, 0, 0, 0]),
+    Buffer.from('lebron'),
+  ]);
+  fs.mkdirSync(path.join(downloads, 'NBA 2K27'), { recursive: true });
+  fs.writeFileSync(path.join(downloads, 'NBA 2K27', 'LeBron James - 97 - 7.png'), png);
+  const game = await startServer({ port: 0, host: '127.0.0.1', dataDir, cardsDir, downloadsCardsDir: downloads, autoSync: false });
+  try {
+    const report = JSON.parse(fs.readFileSync(path.join(dataDir, 'card-art', 'relatorio-basketball-NBA_2K27.json'), 'utf8'));
+    assert.equal(report.importadas, 1, 'a carta baixada pela extensão entrou no jogo');
+    assert.match(report.source_label, /extensão/);
+    assert.ok(fs.existsSync(path.join(downloads, 'NBA 2K27', 'LeBron James - 97 - 7.png')), 'o arquivo baixado continua no lugar');
+  } finally { await game.close(); }
+});

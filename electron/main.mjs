@@ -49,17 +49,23 @@ function prepareCardsDir() {
   if (!fs.existsSync(readme) && fs.existsSync(src)) fs.copyFileSync(src, readme);
 }
 
+/** Pasta onde a extensão "Baixar Cartas" salva (a pasta Downloads do Windows, mesmo se foi mudada de lugar). */
+function extensionCardsDir() {
+  if (process.env.KJH_DOWNLOADS_CARDS_DIR !== undefined) return process.env.KJH_DOWNLOADS_CARDS_DIR;
+  return path.join(app.getPath('downloads'), '2kdb-cartas');
+}
+
 async function startGame() {
   const { startServer } = await import('../server/index.js');
   const opts = listenOptions(config);
   try {
-    game = await startServer({ ...opts, dataDir: paths.dataDir, cardsDir: paths.cardsDir });
+    game = await startServer({ ...opts, dataDir: paths.dataDir, cardsDir: paths.cardsDir, downloadsCardsDir: extensionCardsDir() });
   } catch (err) {
     if (err?.code !== 'EADDRINUSE') throw err;
     if (config.hosting) {
       throw new Error(`A porta ${opts.port} já está em uso (o jogo pelo "Jogar Draft Rivals.bat" ou outro programa está aberto?). Feche-o e abra de novo.`);
     }
-    game = await startServer({ ...opts, port: 0, dataDir: paths.dataDir, cardsDir: paths.cardsDir }); // só este PC: qualquer porta livre serve
+    game = await startServer({ ...opts, port: 0, dataDir: paths.dataDir, cardsDir: paths.cardsDir, downloadsCardsDir: extensionCardsDir() }); // só este PC: qualquer porta livre serve
   }
   return game;
 }
@@ -185,6 +191,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Abrir pasta de dados', click: () => shell.openPath(paths.dataDir) },
         { label: 'Abrir pasta minhas-cartas', click: () => shell.openPath(paths.cardsDir) },
+        { label: 'Abrir pasta das cartas baixadas (extensão)', click: () => { const d = extensionCardsDir(); if (d) { fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } } },
         { label: 'Importar dados da versão de navegador (.bat)…', click: importOldData },
         { type: 'separator' },
         { label: 'Abrir no navegador', click: () => game && shell.openExternal(game.url) },

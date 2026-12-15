@@ -784,10 +784,14 @@ function openBrowser(url) {
  * @param {string} [o.host] '0.0.0.0' = amigos na rede entram; '127.0.0.1' = só este computador
  * @param {string} [o.dataDir] pasta do banco, fotos e artes (padrão: KJH_DATA_DIR ou ./data)
  * @param {string} [o.cardsDir] pasta minhas-cartas lida na abertura
+ * @param {string} [o.downloadsCardsDir] pasta onde a extensão "Baixar Cartas" salva, lida na abertura
+ *   (padrão: KJH_DOWNLOADS_CARDS_DIR ou Downloads/2kdb-cartas; vazio = não lê)
  * @param {boolean} [o.autoSync] atualização automática de jogadores (padrão: sim)
  * @returns {Promise<{ url: string, port: number, host: string, lan: string[], dataDir: string, close: () => Promise<void> }>}
  */
-export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = path.dirname(DEFAULT_DB_FILE), cardsDir = process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), autoSync = true } = {}) {
+const ART_RESCAN_MS = Number(process.env.KJH_ART_RESCAN_MS) || 120_000;
+
+export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = path.dirname(DEFAULT_DB_FILE), cardsDir = process.env.KJH_CARDS_DIR || fileURLToPath(new URL('../minhas-cartas/', import.meta.url)), downloadsCardsDir = process.env.KJH_DOWNLOADS_CARDS_DIR ?? path.join(os.homedir(), 'Downloads', '2kdb-cartas'), autoSync = true } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const { db, repos } = await openDatabase({ file: path.join(dataDir, 'kjh.sqlite') });
   const sync = new SyncService({ db, repos, dataDir });
@@ -798,12 +802,28 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
   // Artes de carta deixadas em minhas-cartas/basquete ou minhas-cartas/futebol (.zip ou pasta):
   // importadas uma única vez, ficam guardadas em <dados>/card-art. Uso local; a pasta fica fora do git.
   try {
-    const { autoImportInbox } = await import('./images/cardart.js');
-    const got = await autoImportInbox(db, { inboxDir: cardsDir, artDir: path.join(dataDir, 'card-art') });
-    if (got.length) db.flush();
+    const { autoImportInbox, autoImportDownloads } = await import('./images/cardart.js');
+    const artDir = path.join(dataDir, 'card-art');
+    const got = await autoImportInbox(db, { inboxDir: cardsDir, artDir });
+    // e as que a extensão "Baixar Cartas" salvou em Downloads/2kdb-cartas/<jogo> (sem precisar mover nada)
+    const fromExt = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir });
+    if (got.length || fromExt.length) db.flush();
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
   syncPackDefinitions(db); // loja de pacotes (server/catalog/packs.json)
   if (autoSync) sync.startAuto();
+  // Com o jogo aberto, confere a pasta da extensão a cada 2 minutos: as cartas que ela baixar em
+  // segundo plano entram sem precisar fechar e abrir o jogo.
+  let artBusy = false;
+  const artTimer = downloadsCardsDir ? setInterval(async () => {
+    if (artBusy) return;
+    artBusy = true;
+    try {
+      const { autoImportDownloads } = await import('./images/cardart.js');
+      const got = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir: path.join(dataDir, 'card-art') });
+      if (got.length) db.flush();
+    } catch (err) { console.error('[artes] falha ao ler a pasta da extensão:', err.message); } finally { artBusy = false; }
+  }, ART_RESCAN_MS) : null;
+  artTimer?.unref?.();
   const server = createServer({ db, repos, sync });
   try {
     await new Promise((resolve, reject) => {
@@ -820,6 +840,7 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
   const close = async () => {
     if (closed) return;
     closed = true;
+    if (artTimer) clearInterval(artTimer);
     sync.stopAuto();
     server.closeAllConnections?.();
     await new Promise((r) => server.close(() => r()));

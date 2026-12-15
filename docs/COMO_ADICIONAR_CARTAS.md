@@ -9,25 +9,34 @@ O uso das imagens é só no seu computador. A pasta `minhas-cartas/` não vai pa
 
 ---
 
-## 1. Arte das cartas com uma extensão de baixar imagens
+## 1. Arte das cartas com a extensão "Baixar Cartas" (do próprio Draft Rivals)
 
-Use uma extensão que baixe todas as imagens de uma página e salve em `.zip` ou numa pasta. Por exemplo, "Image Downloader" ou "Download All Images", no Chrome ou no Edge.
+A extensão fica em [`ferramentas/extensao-cartas`](../ferramentas/extensao-cartas/LEIA-ME.md) e funciona no
+**2kdb.net** (NBA 2K) e no **futbin.com** (FC).
 
 ### Passo a passo
-1. Abra no navegador a página com as cartas e role até o fim, para todas as imagens carregarem.
-2. Na extensão:
-   - filtre pelo tamanho, para pegar só as cartas (ex.: largura maior que 200 px; ícones e logos ficam de fora);
-   - marque, se houver, a opção de usar o **texto alternativo/título como nome do arquivo**;
-   - baixe tudo como `.zip`, ou numa pasta.
-3. Confira os nomes dos arquivos. É pelo nome que o jogo liga a imagem ao jogador:
-   - ✅ `LeBron James - 97 - 123456.webp` (nome, overall, qualquer número)
-   - ✅ `LeBron James - 97.png`
-   - ❌ `img_00231.webp` (sem nome não dá para ligar; veja "Arquivos sem nome" abaixo)
-4. Coloque o `.zip` (do jeito que baixou) ou a pasta em:
-   - `minhas-cartas/basquete/` para o basquete;
-   - `minhas-cartas/futebol/` para o futebol.
-5. Abra o jogo de novo: o `Jogar Draft Rivals.bat`, o aplicativo, ou `npm start`. A importação acontece sozinha na abertura.
-6. No jogo, abra **Mais → Usar minhas artes**. As cartas ligadas passam a usar a imagem.
+1. Instale a extensão (veja o LEIA-ME dela).
+2. Deixe aberta uma lista de jogadores, por exemplo `2kdb.net/players/27` ou `futbin.com/27/players`.
+   Com o **Modo automático** ligado, ela baixa tudo sozinha em segundo plano, sem repetir.
+3. As cartas vão para `Downloads/2kdb-cartas/<jogo>/` (ex.: `NBA 2K27`, `FC 27`), já com o nome certo
+   (`Nome - Overall - número`) e um `cartas.csv`.
+4. O jogo lê essa pasta sozinho, ao abrir e a cada 2 minutos com o jogo aberto. Não precisa mover nada:
+   - `NBA 2K..` entra no basquete;
+   - `FC ..` entra no futebol.
+5. No jogo, abra **Mais → Usar minhas artes**. As cartas ligadas passam a usar a imagem.
+
+No aplicativo de Windows: **Jogo → Abrir pasta das cartas baixadas (extensão)**.
+Outra pasta: defina `KJH_DOWNLOADS_CARDS_DIR`. Vazio desliga.
+
+### Outra extensão ou outro site
+Também dá para usar qualquer extensão de baixar imagens. Coloque o `.zip` (do jeito que baixou) ou a pasta em:
+- `minhas-cartas/basquete/` para o basquete;
+- `minhas-cartas/futebol/` para o futebol.
+
+É pelo nome do arquivo que o jogo liga a imagem ao jogador:
+- ✅ `LeBron James - 97 - 123456.webp` (nome, overall, qualquer número)
+- ✅ `LeBron James - 97.png`
+- ❌ `img_00231.webp` (sem nome não dá para ligar; veja "Arquivos sem nome" abaixo)
 
 ### Arquivos sem nome (ou com nome estranho)
 Crie um `cartas.csv` dentro da pasta ou do `.zip`, separado por ponto e vírgula:
@@ -39,7 +48,9 @@ Stephen Curry;96;;img_00232.webp
 ```
 
 ### O que acontece por trás
-- Cada `.zip` ou pasta entra **uma vez**. Se você trocar o arquivo por um maior, só as imagens novas entram.
+- Cada `.zip` ou pasta entra **uma vez**. Se entrarem arquivos novos (ou você trocar o `.zip` por um maior), só as imagens novas entram.
+- Imagem igual a outra que já está no jogo é pulada, mesmo com outro nome.
+- Linhas do `cartas.csv` marcadas como `repetida` são ignoradas.
 - As imagens ficam guardadas em `data/card-art/`.
 - Imagem de jogador que não existe no jogo, homônimo duvidoso ou arquivo sem nome **fica de fora**: nada é ligado no chute. A lista do que entrou e do que ficou de fora está em `data/card-art/relatorio-*.json`.
 - A carta continua com o overall e os atributos do jogo. A imagem é só aparência.
@@ -80,7 +91,7 @@ Na mesma tela, em "Cadastro manual":
 ## Problemas comuns
 - **Não apareceu nada:**
   - confira se ligou **Mais → Usar minhas artes**;
-  - confira se o arquivo está em `minhas-cartas/basquete` ou `minhas-cartas/futebol`;
+  - confira se o arquivo está em `Downloads/2kdb-cartas/<jogo>`, `minhas-cartas/basquete` ou `minhas-cartas/futebol`;
   - feche e abra o jogo de novo.
 - **Algumas cartas ficaram de fora:** abra o `relatorio-*.json` mais novo em `data/card-art/`. Ele diz o motivo de cada uma. Normalmente o jeito é renomear o arquivo ou usar o `cartas.csv`.
 - **Jogador não existe no jogo:** primeiro ele precisa entrar na base (atualização de jogadores). Imagem sozinha não cria jogador.

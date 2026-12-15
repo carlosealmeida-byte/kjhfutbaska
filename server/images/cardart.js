@@ -149,11 +149,14 @@ export function readCardList(text) {
   const col = (...names) => head.findIndex((h) => names.includes(h));
   const iFile = col('arquivo', 'file', 'filename'), iName = col('nome', 'name', 'jogador', 'player');
   const iOvr = col('overall', 'ovr'), iCard = col('carta', 'card', 'versao', 'serie');
+  const iDup = col('repetida', 'duplicate');
   const out = new Map();
   if (iFile < 0) return out;
   for (const l of lines.slice(1)) {
     const c = splitCsvLine(l, sep);
     if (!c[iFile]) continue;
+    // linha de carta repetida (imagem igual à de outra carta): aponta para o arquivo da outra; não muda nada
+    if (iDup >= 0 && /^(sim|s|yes|y|1|true)$/i.test(c[iDup] || '')) continue;
     const ovr = iOvr >= 0 ? Number(c[iOvr]) : NaN;
     out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null });
   }
@@ -239,6 +242,57 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
 const INBOX_SPORT = { basquete: 'basketball', basketball: 'basketball', nba: 'basketball', futebol: 'football', football: 'football', fc: 'football' };
 
 /**
+ * Esporte pelo nome da pasta de jogo criada pela extensão "Baixar Cartas" (ferramentas/extensao-cartas):
+ * "NBA 2K27" → basquete; "FC 27" (futbin) → futebol. Outras pastas: null (ficam de fora).
+ */
+export function sportOfGameFolder(name) {
+  const n = normalizeText(name, { camel: false });
+  if (/^(nba|2k)\b/.test(n) || /^nba ?2 ?k/.test(n)) return 'basketball';
+  if (/^(fc|fifa|fut|ea sports fc)\b/.test(n)) return 'football';
+  return INBOX_SPORT[n] ?? null;
+}
+
+/**
+ * Assinatura de um item: muda quando o .zip muda ou quando entram/saem/mudam arquivos da pasta
+ * (a data da pasta nem sempre muda quando um arquivo é trocado).
+ */
+function itemSignature(sport, name, abs, isDir) {
+  if (!isDir) {
+    const st = fs.statSync(abs);
+    return `${sport}|${name}|${st.size}|${Math.round(st.mtimeMs)}`;
+  }
+  let n = 0, newest = 0, bytes = 0;
+  for (const rel of walk(abs)) {
+    const st = fs.statSync(path.join(abs, rel));
+    n++; bytes += st.size; newest = Math.max(newest, Math.round(st.mtimeMs));
+  }
+  return `${sport}|${name}|pasta:${n}:${bytes}|${newest}`;
+}
+
+/** Importa cada item { sport, name, abs, isDir } que mudou desde a última vez (lembrado em settings[key]). */
+async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
+  const row = db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
+  const seen = new Set(row ? JSON.parse(row.value_json) : []);
+  const done = [];
+  for (const it of items) {
+    const sig = itemSignature(it.sport, it.name, it.abs, it.isDir);
+    if (seen.has(sig)) continue;
+    const edition = it.name.replace(/\.zip$/i, '');
+    log(`[artes] importando ${it.shown}…`);
+    const r = await importCardArt(db, { sport: it.sport, dir: it.abs, artDir, sourceLabel: sourceLabel(it), edition });
+    log(`[artes] ${it.name}: ${r.importadas} novas, ${r.repetidas} repetidas, ${r.nao_ligadas} sem jogador no jogo, ${r.ambiguas} ambíguas`);
+    fs.mkdirSync(artDir, { recursive: true });
+    fs.writeFileSync(path.join(artDir, `relatorio-${it.sport}-${edition.replace(/[^\w.-]+/g, '_')}.json`), JSON.stringify(r, null, 2));
+    seen.add(sig);
+    done.push({ sport: it.sport, item: it.name, ...r, itens: undefined });
+  }
+  if (done.length) {
+    db.run(`INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [key, JSON.stringify([...seen])]);
+  }
+  return done;
+}
+
+/**
  * Importação automática ao iniciar o servidor: tudo o que estiver em <inbox>/basquete e
  * <inbox>/futebol (arquivos .zip ou pastas) é importado uma vez. Cada item é lembrado pelo
  * nome, tamanho e data; se mudar, é lido de novo (as imagens repetidas são ignoradas pelo SHA-256).
@@ -246,32 +300,33 @@ const INBOX_SPORT = { basquete: 'basketball', basketball: 'basketball', nba: 'ba
 export async function autoImportInbox(db, { inboxDir, artDir, log = console.log }) {
   if (!inboxDir || !fs.existsSync(inboxDir)) return [];
   for (const sub of ['basquete', 'futebol']) fs.mkdirSync(path.join(inboxDir, sub), { recursive: true });
-  const key = 'card_art_inbox';
-  const row = db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
-  const seen = new Set(row ? JSON.parse(row.value_json) : []);
-  const done = [];
+  const items = [];
   for (const d of fs.readdirSync(inboxDir, { withFileTypes: true })) {
     const sport = d.isDirectory() ? INBOX_SPORT[normalizeText(d.name)] : null;
     if (!sport) continue;
     for (const e of fs.readdirSync(path.join(inboxDir, d.name), { withFileTypes: true })) {
-      const abs = path.join(inboxDir, d.name, e.name);
       if (!(e.isDirectory() || /\.zip$/i.test(e.name))) continue;
-      const st = fs.statSync(abs);
-      const sig = `${sport}|${e.name}|${e.isDirectory() ? 'pasta' : st.size}|${Math.round(st.mtimeMs)}`;
-      if (seen.has(sig)) continue;
-      const edition = e.name.replace(/\.zip$/i, '');
-      log(`[artes] importando ${d.name}/${e.name}…`);
-      const r = await importCardArt(db, { sport, dir: abs, artDir, sourceLabel: `pasta minhas-cartas (${e.name})`, edition });
-      log(`[artes] ${e.name}: ${r.importadas} novas, ${r.repetidas} repetidas, ${r.nao_ligadas} sem jogador no jogo, ${r.ambiguas} ambíguas`);
-      fs.writeFileSync(path.join(artDir, `relatorio-${sport}-${edition.replace(/[^\w.-]+/g, '_')}.json`), JSON.stringify(r, null, 2));
-      seen.add(sig);
-      done.push({ sport, item: e.name, ...r, itens: undefined });
+      items.push({ sport, name: e.name, abs: path.join(inboxDir, d.name, e.name), isDir: e.isDirectory(), shown: `${d.name}/${e.name}` });
     }
   }
-  if (done.length) {
-    db.run(`INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [key, JSON.stringify([...seen])]);
+  return importItemsOnce(db, { items, key: 'card_art_inbox', artDir, log, sourceLabel: (it) => `pasta minhas-cartas (${it.name})` });
+}
+
+/**
+ * Lê a pasta onde a extensão "Baixar Cartas" salva (padrão: Downloads/2kdb-cartas). Cada subpasta
+ * de jogo ("NBA 2K27", "FC 27"…) vira uma importação; pastas de outros nomes ficam de fora.
+ * Não move nem apaga nada: só copia as imagens novas para <dados>/card-art.
+ */
+export async function autoImportDownloads(db, { downloadsDir, artDir, log = console.log }) {
+  if (!downloadsDir || !fs.existsSync(downloadsDir) || !fs.statSync(downloadsDir).isDirectory()) return [];
+  const items = [];
+  for (const e of fs.readdirSync(downloadsDir, { withFileTypes: true })) {
+    if (!(e.isDirectory() || /\.zip$/i.test(e.name))) continue;
+    const sport = sportOfGameFolder(e.name.replace(/\.zip$/i, ''));
+    if (!sport) continue;
+    items.push({ sport, name: e.name, abs: path.join(downloadsDir, e.name), isDir: e.isDirectory(), shown: `${path.basename(downloadsDir)}/${e.name}` });
   }
-  return done;
+  return importItemsOnce(db, { items, key: 'card_art_downloads', artDir, log, sourceLabel: (it) => `extensão Baixar Cartas (${it.name})` });
 }
 
 /** Artes de um jogador, mais recente primeiro. */

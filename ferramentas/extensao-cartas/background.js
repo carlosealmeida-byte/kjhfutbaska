@@ -1,0 +1,772 @@
+// Walks 2kdb.net player lists page by page and downloads each player's card,
+// one at a time, into <Downloads>/<folder>/<NBA 2Kxx>/<Name> - <id>.<ext>.
+const DEFAULT_ORIGIN = 'https://2kdb.net';
+let running = false;
+let stopRequested = false;
+let template = null;        // learned card URL pattern: pre + playerId + post
+let workWindowId = null;    // window where helper tabs are opened
+let workTabId = null;       // the list tab, brought back to front after each screenshot
+let stats = { ok: 0, failed: 0, dup: 0 };
+let reloads = 0;
+let quietEmpty = false;
+let endNote = '';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function setStatus(text) {
+  await chrome.storage.local.set({ status: { running, text } });
+  try {
+    const n = stats.ok + stats.dup;
+    await chrome.action.setBadgeBackgroundColor({ color: endNote ? '#d1242f' : '#1f6feb' });
+    await chrome.action.setBadgeText({ text: running ? (n > 999 ? `${Math.floor(n / 1000)}k` : String(n || '…')) : '' });
+  } catch (e) {}
+}
+
+function safeName(s) {
+  return (s || '').replace(/[\\/:*?"<>|~]+/g, '').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 60);
+}
+
+function safeFolder(f) {
+  const parts = (f || '').split(/[\\/]+/).map(safeName).filter((p) => p && p !== '..');
+  return parts.length ? parts.join('/') : '2kdb-cartas';
+}
+
+function extOf(url) {
+  try {
+    const m = new URL(url).pathname.match(/\.(png|jpe?g|webp|gif|avif)$/i);
+    return m ? m[1].toLowerCase() : 'webp';
+  } catch (e) { return 'webp'; }
+}
+
+// ---------- functions injected into pages ----------
+
+// List page: waits for the list to load (and to differ from the previous page),
+// scrolls through it, and returns {id: {name, ovr, sub}} for every player row.
+async function collectPage(prevKey, firstPage) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const players = {};
+  const links = () => {
+    const out = [];
+    for (const a of document.querySelectorAll('a[href*="/player/"]')) {
+      const m = (a.getAttribute('href') || '').match(/\/player\/(\d+)/);
+      if (m) out.push([m[1], a]);
+    }
+    return out;
+  };
+  const lines = (el) => (el && el.innerText ? el.innerText : '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const ovrOf = (a) => {
+    const row = a.closest('tr, [role="row"]');
+    if (!row) return '';
+    const cells = [...row.children];
+    const table = row.closest('table, [role="table"], [role="grid"], [role="treegrid"]');
+    let cell = null;
+    if (table) {
+      const heads = [...table.querySelectorAll('th, [role="columnheader"]')];
+      const idx = heads.findIndex((h) => /\b(OVR|RAT|RATING)\b/i.test(h.innerText || h.textContent || ''));
+      if (idx >= 0 && heads.length === cells.length) cell = cells[idx];
+    }
+    const num = (c) => { const m = (c && c.innerText || '').match(/\b(\d{2,3})\b/); return m ? m[1] : ''; };
+    if (num(cell)) return num(cell);
+    if (!cell) {
+      // No OVR column found: use the first cell after the name whose text is just a number.
+      const c2 = cells.find((c) => !c.contains(a) && /^\s*\d{2,3}\s*$/.test(c.innerText || ''));
+      return c2 ? num(c2) : '';
+    }
+    {
+      const tagged = cell.querySelector('[title], [alt], [aria-label]');
+      const t = tagged && (tagged.getAttribute('title') || tagged.getAttribute('alt') || tagged.getAttribute('aria-label') || '');
+      const m = t.match(/\b(\d{2,3})\b/);
+      if (m) return m[1];
+    }
+    return '';
+  };
+  const read = () => {
+    for (const [id, a] of links()) {
+      const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', href: a.href });
+      const l = lines(a);
+      if (!p.name && l[0]) { p.name = l[0]; p.sub = l[1] || ''; }
+      if (!p.name) {
+        const row = a.closest('tr, [role="row"], li');
+        const rl = lines(row).filter((x) => /[a-z]/i.test(x) && !/^\d/.test(x));
+        if (rl[0]) { p.name = rl[0]; p.sub = rl[1] || ''; }
+      }
+      if (p.name && !p.sub) {
+        const cl = lines(a.closest('td, [role="cell"], [role="gridcell"]'));
+        if (cl[0] === p.name && cl[1]) p.sub = cl[1];
+      }
+      if (!p.ovr) p.ovr = ovrOf(a);
+    }
+  };
+  const tries = firstPage ? 80 : 30;
+  for (let t = 0; t < tries; t++) {
+    const k = links().map((x) => x[0]).sort().join(',');
+    if (k && k !== prevKey) break;
+    await wait(500);
+  }
+  window.scrollTo(0, 0);
+  await wait(300);
+  read();
+  let stable = 0, lastH = -1;
+  for (let step = 0; step < 2000 && stable < 3; step++) {
+    window.scrollBy(0, Math.max(300, window.innerHeight * 0.8));
+    await wait(600);
+    read();
+    const h = document.documentElement.scrollHeight;
+    const atBottom = window.innerHeight + window.scrollY >= h - 5;
+    stable = atBottom && h === lastH ? stable + 1 : 0;
+    lastH = h;
+  }
+  read();
+  let game = '';
+  if (/futbin\./i.test(location.hostname)) {
+    const y = location.pathname.match(/^\/(\d{2})\//);
+    game = y ? `FC ${y[1]}` : 'FC';
+  } else {
+    const fromUrl = location.pathname.match(/\/players\/(\d{2})(?:\/|$)/);
+    const fromText = (document.body.innerText.match(/NBA 2K\s?(\d{2})/i) || [])[1];
+    const year = fromUrl ? fromUrl[1] : fromText;
+    game = year ? `NBA 2K${year}` : '';
+  }
+  const foundTxt = (document.body.innerText.match(/Found:?\s*([\d.,]+)\s*players/i) || [])[1];
+  return {
+    players,
+    total: foundTxt ? parseInt(foundTxt.replace(/[.,]/g, ''), 10) : 0,
+    key: Object.keys(players).sort().join(','),
+    game,
+    origin: location.origin,
+  };
+}
+
+// List page: clicks the "next page" control. Returns false when there is none.
+function clickNext() {
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const cls = (el) => (typeof el.className === 'string' ? el.className : '');
+  const isDisabled = (el) => el.disabled || el.getAttribute('aria-disabled') === 'true' ||
+    /\bdisabled\b/i.test(cls(el)) || !!el.closest('[aria-disabled="true"], .disabled');
+  const label = (el) => `${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''}`.toLowerCase();
+  const els = [...document.querySelectorAll('a, button, [role="button"]')].filter(visible);
+  const lowest = (list) => list.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0];
+
+  let next = lowest(els.filter((el) => {
+    const t = (el.innerText || '').trim().toLowerCase();
+    return /^(next|next page|próxima|próximo|proxima|proximo|›|»|>|→|>>)$/.test(t) ||
+      /\bnext\b|próxim|proxim/.test(label(el)) || /(^|[\s_-])next([\s_-]|$)/i.test(cls(el));
+  }));
+  if (!next) {
+    const current = els.find((el) => /^\d+$/.test((el.innerText || '').trim()) &&
+      (el.getAttribute('aria-current') === 'page' || /\b(active|selected|current)\b/i.test(cls(el)) ||
+       /\b(active|selected|current)\b/i.test(cls(el.parentElement || el))));
+    if (current) {
+      const n = String(parseInt(current.innerText.trim(), 10) + 1);
+      next = els.find((el) => (el.innerText || '').trim() === n);
+    }
+  }
+  if (!next || isDisabled(next)) return false;
+  next.scrollIntoView({ block: 'center' });
+  next.click();
+  return true;
+}
+
+// Player page: waits for the card image and returns {src, data}; data is a data: URL when readable.
+async function findCardInPage(id) {
+  const ratioOk = (i) => i.naturalHeight / i.naturalWidth >= 1.15 && i.naturalHeight / i.naturalWidth <= 1.8;
+  const asData = async (img) => {
+    const src = img.currentSrc || img.src;
+    try {
+      const r = await fetch(src, { credentials: 'include' });
+      const blob = await r.blob();
+      if (r.ok && blob.type.startsWith('image/')) {
+        return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+      }
+    } catch (e) {}
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      return c.toDataURL('image/png');
+    } catch (e) {}
+    return null;
+  };
+  for (let t = 0; t < 40; t++) {
+    const imgs = [...document.images].filter((i) => i.complete && i.naturalWidth >= 150);
+    let card = imgs.find((i) => (i.currentSrc || i.src).includes(id) && ratioOk(i));
+    if (!card && t >= 12) {
+      card = imgs.filter(ratioOk).sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
+    }
+    if (card) return { src: card.currentSrc || card.src, data: await asData(card) };
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return null;
+}
+
+// Player page (screenshot mode): finds the card on screen, scrolls it into view and
+// returns its position. The card is the biggest upright box near the top that holds an image.
+async function cardRectInPage() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const upright = (r) => r.width >= 120 && r.width <= 700 && r.height / r.width >= 1.15 && r.height / r.width <= 1.8;
+  let card = null;
+  for (let t = 0; t < 30 && !card; t++) {
+    const boxes = [...document.querySelectorAll('[class*="card" i]')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return upright(r) && r.top + window.scrollY < 1600 && el.querySelector('img');
+    });
+    card = boxes.sort((a, b) => {
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      return rb.width * rb.height - ra.width * ra.height;
+    })[0] || null;
+    if (!card && t >= 10) {
+      card = [...document.images].filter((i) => i.complete && upright(i.getBoundingClientRect()))
+        .sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0] || null;
+    }
+    if (!card) await wait(500);
+  }
+  if (!card) return null;
+  card.scrollIntoView({ block: 'center', inline: 'center' });
+  for (let t = 0; t < 20; t++) {
+    if ([...card.querySelectorAll('img')].every((i) => i.complete)) break;
+    await wait(250);
+  }
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  await wait(600);
+  const r = card.getBoundingClientRect();
+  return { x: r.left, y: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight };
+}
+
+// Opens the player page as the visible tab, zooms so the card is big, and saves a cropped screenshot.
+async function captureCard(href, fileBase) {
+  const tab = await chrome.tabs.create({ url: href, active: true, windowId: workWindowId ?? undefined });
+  try {
+    await waitTabComplete(tab.id);
+    try { await chrome.tabs.setZoomSettings(tab.id, { mode: 'automatic', scope: 'per-tab' }); } catch (e) {}
+    let rect = await inTab(tab.id, cardRectInPage);
+    if (!rect) return { error: 'carta não encontrada na página do jogador' };
+    const zoom = Math.max(1, Math.min(2.5, Math.floor(Math.min((rect.vh - 40) / rect.h, (rect.vw - 40) / rect.w) * 4) / 4));
+    if (zoom > 1) {
+      try { await chrome.tabs.setZoom(tab.id, zoom); await sleep(800); rect = (await inTab(tab.id, cardRectInPage)) || rect; } catch (e) {}
+    }
+    const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    const bmp = await createImageBitmap(await (await fetch(shot)).blob());
+    const s = bmp.width / rect.vw;
+    const sx = Math.max(0, Math.round(rect.x * s)), sy = Math.max(0, Math.round(rect.y * s));
+    const w = Math.min(bmp.width - sx, Math.round(rect.w * s)), h = Math.min(bmp.height - sy, Math.round(rect.h * s));
+    if (w < 50 || h < 50) return { error: 'a carta ficou fora da tela' };
+    const canvas = new OffscreenCanvas(w, h);
+    canvas.getContext('2d').drawImage(bmp, sx, sy, w, h, 0, 0, w, h);
+    return await saveImageBlob(await canvas.convertToBlob({ type: 'image/png' }), fileBase);
+  } catch (e) {
+    return { error: 'erro ao tirar o print: ' + e.message };
+  } finally {
+    await chrome.tabs.remove(tab.id).catch(() => {});
+    if (workTabId != null) await chrome.tabs.update(workTabId, { active: true }).catch(() => {});
+  }
+}
+
+const isScreenshotSite = (origin) => /futbin\./i.test(origin || '');
+
+// ---------- helpers ----------
+
+async function inTab(tabId, func, args = []) {
+  for (let i = 0; ; i++) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
+      return result;
+    } catch (e) {
+      if (i >= 4) throw e;
+      await sleep(1500);
+    }
+  }
+}
+
+async function waitTabComplete(tabId, ms = 30000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const t = await chrome.tabs.get(tabId);
+    if (t.status === 'complete') return;
+    await sleep(500);
+  }
+}
+
+async function findCardViaTab(origin, id, href) {
+  const opts = { url: href || `${origin}/player/${id}`, active: false };
+  if (workWindowId != null) opts.windowId = workWindowId;
+  const tab = await chrome.tabs.create(opts);
+  try {
+    await waitTabComplete(tab.id);
+    return await inTab(tab.id, findCardInPage, [id]);
+  } catch (e) {
+    return null;
+  } finally {
+    chrome.tabs.remove(tab.id).catch(() => {});
+  }
+}
+
+function waitDownload(downloadId) {
+  return new Promise((resolve) => {
+    let finished = false;
+    const finish = async () => {
+      if (finished) return;
+      finished = true;
+      chrome.downloads.onChanged.removeListener(onChg);
+      const [d] = await chrome.downloads.search({ id: downloadId });
+      resolve(d || null);
+    };
+    const onChg = (d) => { if (d.id === downloadId && d.state && d.state.current !== 'in_progress') finish(); };
+    chrome.downloads.onChanged.addListener(onChg);
+    chrome.downloads.search({ id: downloadId }).then(([d]) => { if (d && d.state !== 'in_progress') finish(); });
+  });
+}
+
+// Returns null on success, or a short reason. Anything that is not an image is deleted.
+async function tryDownload(url, filename) {
+  let downloadId;
+  try {
+    downloadId = await chrome.downloads.download({ url, filename, conflictAction: 'overwrite', saveAs: false });
+  } catch (e) {
+    return 'erro: ' + e.message;
+  }
+  const d = await waitDownload(downloadId);
+  if (!d) return 'download sumiu';
+  if (d.state !== 'complete') return 'falhou (' + (d.error || d.state) + ')';
+  if (!(d.mime || '').startsWith('image/')) {
+    try { await chrome.downloads.removeFile(downloadId); } catch (e) {}
+    try { await chrome.downloads.erase({ id: downloadId }); } catch (e) {}
+    return 'não é imagem (' + (d.mime || 'tipo desconhecido') + ')';
+  }
+  return null;
+}
+
+async function sha256(buf) {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+}
+
+const MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
+
+// Saves an image unless an identical one was saved before. Returns {file} | {dup: file} | {error}.
+async function saveImageBlob(blob, fileBase) {
+  const hash = await sha256(await blob.arrayBuffer());
+  const { hashes = {} } = await chrome.storage.local.get('hashes');
+  if (hashes[hash]) return { dup: hashes[hash] };
+  const file = `${fileBase}.${MIME_EXT[blob.type] || 'png'}`;
+  const reason = await tryDownload(await blobToDataUrl(blob), file);
+  if (reason) return { error: reason };
+  hashes[hash] = file;
+  await chrome.storage.local.set({ hashes });
+  return { file };
+}
+
+// Gets the image itself so it can be compared before saving. If the site does not let the
+// extension read it, falls back to a plain download (then duplicates can't be detected).
+async function saveFromUrl(url, fileBase) {
+  let r;
+  try {
+    r = await fetch(url, { credentials: 'include' });
+  } catch (e) {
+    const file = `${fileBase}.${extOf(url)}`;
+    const reason = await tryDownload(url, file);
+    return reason ? { error: reason } : { file };
+  }
+  if (!r.ok) return { error: `o site respondeu ${r.status}` };
+  const blob = await r.blob();
+  if (!blob.type.startsWith('image/')) return { error: `não é imagem (${blob.type || 'tipo desconhecido'})` };
+  return saveImageBlob(blob, fileBase);
+}
+
+async function saveFromDataUrl(dataUrl, fileBase) {
+  return saveImageBlob(await (await fetch(dataUrl)).blob(), fileBase);
+}
+
+async function logError(id, name, url, reason) {
+  const { errors = [] } = await chrome.storage.local.get('errors');
+  errors.push({ id, name, url: (url || '').slice(0, 300), reason });
+  await chrome.storage.local.set({ errors: errors.slice(-20) });
+}
+
+function cardBase(id, p, game, folder) {
+  const parts = [safeName(p.name), p.ovr, id].filter(Boolean);
+  return `${folder}/${safeName(game) || 'Outros'}/${parts.join(' - ')}`;
+}
+
+// Downloads one card. Returns {file} when saved, {dup: file} when an identical image
+// already exists, or {error}.
+async function downloadCard(id, p, game, origin, folder) {
+  const fileBase = cardBase(id, p, game, folder);
+  if (isScreenshotSite(origin)) {
+    const res = await captureCard(p.href || `${origin}/player/${id}`, fileBase);
+    if (res.error) await logError(id, p.name, p.href, res.error);
+    return res;
+  }
+  let res = { error: 'sem imagem' }, lastUrl = '';
+  if (template) {
+    lastUrl = template.pre + id + template.post;
+    res = await saveFromUrl(lastUrl, fileBase);
+    if (!res.error) return res;
+  }
+  const found = await findCardViaTab(origin, id, p.href);
+  if (!found) {
+    res = { error: 'carta não encontrada na página do jogador' };
+  } else {
+    lastUrl = found.src;
+    res = found.data ? await saveFromDataUrl(found.data, fileBase) : { error: 'sem imagem' };
+    if (res.error) res = await saveFromUrl(found.src, fileBase);
+    const i = found.src.indexOf(id);
+    if (!res.error && i >= 0) template = { pre: found.src.slice(0, i), post: found.src.slice(i + id.length) };
+    if (!res.error) return res;
+  }
+  await logError(id, p.name, lastUrl, res.error);
+  return res;
+}
+
+// Saves <folder>/<game>/cartas.csv listing every card of that game (opens in Excel).
+async function saveCatalog(game, folder) {
+  const { catalog = {} } = await chrome.storage.local.get('catalog');
+  const rows = Object.entries(catalog).filter(([, c]) => c.game === game)
+    .sort((a, b) => (parseInt(b[1].ovr, 10) || 0) - (parseInt(a[1].ovr, 10) || 0));
+  if (!rows.length) return;
+  const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const csv = '﻿' + ['id;nome;overall;carta;arquivo']
+    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : ''].map(esc).join(';')))
+    .join('\r\n');
+  try {
+    await chrome.downloads.download({
+      url: 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv),
+      filename: `${folder}/${safeName(game) || 'Outros'}/cartas.csv`,
+      conflictAction: 'overwrite', saveAs: false,
+    });
+  } catch (e) {}
+}
+
+// Records what the list tab is showing, so the user can send a screenshot of the error list.
+async function logPageProblem(tabId, pageNo, reason) {
+  let url = '', text = '';
+  try {
+    const info = await inTab(tabId, () => ({
+      url: location.href,
+      text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 250),
+    }));
+    url = info.url; text = info.text;
+  } catch (e) {
+    try { url = (await chrome.tabs.get(tabId)).url; } catch (e2) {}
+    text = 'a aba travou (' + e.message + ')';
+  }
+  await logError('lista', `Página ${pageNo} da lista`, url, `${reason}. A página mostrava: "${text || 'nada'}"`);
+}
+
+// Reads the list page; if it is broken or empty, reloads the tab and tries again.
+async function collectWithRecovery(tabId, prevKey, firstPage, pageNo, attempts = 3) {
+  for (let attempt = 0; attempt < attempts && !stopRequested; attempt++) {
+    if (attempt > 0) {
+      await logPageProblem(tabId, pageNo, 'sem jogadores na página');
+      reloads++;
+      await setStatus(`A página ${pageNo} travou. Recarregando (tentativa ${attempt})...`);
+      try { await chrome.tabs.reload(tabId); } catch (e) {}
+      await sleep(3000);
+    }
+    try {
+      await waitTabComplete(tabId);
+      const res = await inTab(tabId, collectPage, [attempt > 0 ? '' : prevKey, firstPage || attempt > 0]);
+      if (Object.keys(res.players).length) return { res, reloaded: attempt > 0 };
+    } catch (e) {}
+  }
+  return null;
+}
+
+// Goes to ?page=N+1 on list pages that keep the page number in the address.
+async function gotoNextPage(tabId) {
+  try {
+    const u = new URL((await chrome.tabs.get(tabId)).url);
+    if (!/\/players(\/|$)/.test(u.pathname)) return false;
+    const cur = parseInt(u.searchParams.get('page') || '1', 10) || 1;
+    u.searchParams.set('page', String(cur + 1));
+    await chrome.tabs.update(tabId, { url: u.toString() });
+    await sleep(2000);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Waits while showing a countdown; the status updates also keep the extension awake.
+async function waitWithCountdown(seconds, textFor) {
+  for (let s = seconds; s > 0 && !stopRequested; s -= 5) {
+    await setStatus(textFor(s));
+    await sleep(5000);
+  }
+}
+
+// Reads the list in tabId page by page, downloading each page's cards before moving on.
+// If a page breaks, it reloads; when that sends it back to page 1, it clicks forward again,
+// skipping pages already handled.
+async function processList(tabId, folder, limits = {}) {
+  workTabId = tabId;
+  const maxPages = parseInt(limits.maxPages, 10) || 0;
+  const startPage = parseInt(limits.startPage, 10) || 0;
+  if (startPage > 1) {
+    try {
+      const u = new URL((await chrome.tabs.get(tabId)).url);
+      u.searchParams.set('page', String(startPage));
+      await chrome.tabs.update(tabId, { url: u.toString() });
+      await sleep(1500);
+    } catch (e) {}
+  }
+  let prevKey = '';
+  let pagesDone = 0;
+  let skips = 0;
+  let clickedNext = false;
+  let usingUrl = false;
+  let listTotal = 0;
+  let peeked = false;
+  let waitRounds = 0;
+  const seen = new Set();
+  const games = new Set();
+  try {
+    for (let iter = 0; iter < 5000 && !stopRequested; iter++) {
+      const pageNo = pagesDone + 1;
+      if (reloads > 15) { endNote = `Parou na página ${pageNo}: o site travou muitas vezes. Rode de novo para continuar.`; break; }
+      await setStatus(`Lendo a página ${pageNo} da lista...`);
+      quietEmpty = usingUrl;
+      const got = await collectWithRecovery(tabId, prevKey, iter === 0, pageNo, usingUrl ? 2 : 3);
+      if (!got) {
+        if (stopRequested) break;
+        if (usingUrl && pagesDone > 0) {
+          if (listTotal && seen.size >= Math.max(listTotal - 5, listTotal * 0.99)) break; // got everybody: the list is over
+          if (!listTotal) {
+            // Size unknown: peek at the next page. Empty too means the list is over.
+            if (peeked) break;
+            peeked = true;
+            await logPageProblem(tabId, pageNo, 'página vazia; pulando para a próxima para ver se a lista acabou');
+            await gotoNextPage(tabId);
+            continue;
+          }
+          if (waitRounds < 3) {
+            waitRounds++;
+            await logPageProblem(tabId, pageNo, `sem jogadores (${seen.size} de ${listTotal} pegos até aqui)`);
+            await waitWithCountdown(60, (s) => `O site parou de responder na página ${pageNo}. Tentando de novo em ${s}s (${waitRounds}/3)...`);
+            try { await chrome.tabs.reload(tabId); } catch (e) {}
+            await sleep(3000);
+            reloads = 0;
+            continue;
+          }
+        }
+        if (!stopRequested) {
+          await logPageProblem(tabId, pageNo, 'a página não carregou nem recarregando');
+          endNote = `Parou na página ${pageNo}: a página não carregou. Veja "Ver erros" e me manda um print.`;
+        }
+        break;
+      }
+      const res = got.res;
+      peeked = false;
+      waitRounds = 0;
+      if (res.total) listTotal = res.total;
+      if (got.reloaded) skips = pagesDone + 2;
+      prevKey = res.key;
+      const game = res.game || 'Outros';
+      games.add(game);
+      await chrome.storage.local.set({ origin: res.origin });
+      const fresh = Object.keys(res.players).filter((id) => !seen.has(id));
+      if (fresh.length) {
+        pagesDone++;
+        fresh.forEach((id) => seen.add(id));
+        const { downloaded = {}, catalog = {} } = await chrome.storage.local.get(['downloaded', 'catalog']);
+        for (const id of fresh) {
+          const p = res.players[id];
+          catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, sub: p.sub });
+        }
+        await chrome.storage.local.set({ catalog });
+        const todo = fresh.filter((id) => !downloaded[id]);
+        for (let i = 0; i < todo.length && !stopRequested; i++) {
+          const id = todo[i];
+          await setStatus(`${game} · página ${pageNo} · carta ${i + 1} de ${todo.length} · total: ${stats.ok} baixadas` +
+            (stats.dup ? `, ${stats.dup} repetidas puladas` : '') + (stats.failed ? `, ${stats.failed} falharam` : ''));
+          const r = await downloadCard(id, res.players[id], game, res.origin, folder);
+          if (r.file || r.dup) {
+            if (r.file) stats.ok++; else stats.dup++;
+            downloaded[id] = true;
+            catalog[id].file = r.file || r.dup;
+            catalog[id].dup = !!r.dup;
+            await chrome.storage.local.set({ downloaded, catalog });
+          } else {
+            stats.failed++;
+          }
+          await sleep(200);
+        }
+      } else {
+        // Same players as before: either the list ended, or we are catching up after a reload.
+        if (skips <= 0) {
+          if (pagesDone > 0 && clickedNext) {
+            await logPageProblem(tabId, pageNo, 'depois de clicar em "próxima", a página mostrou os mesmos jogadores');
+            endNote = `Parou na página ${pageNo}: depois de clicar em "próxima", a lista não mudou. Veja "Ver erros" e me manda um print.`;
+          }
+          break;
+        }
+        skips--;
+        await setStatus(`Voltando para a página ${pageNo} depois de recarregar...`);
+      }
+      if (stopRequested) break;
+      if (maxPages && pagesDone >= maxPages) { endNote = ''; break; }
+      // The site keeps the page number in the address (?page=N): go straight to the next one.
+      if (await gotoNextPage(tabId)) {
+        usingUrl = true;
+        clickedNext = false;
+        continue;
+      }
+      let clicked = false;
+      clickedNext = false;
+      try { clicked = await inTab(tabId, clickNext); clickedNext = clicked; } catch (e) { clicked = true; /* page broke: recover next round */ }
+      if (!clicked) break;
+      await sleep(1500);
+    }
+  } finally {
+    for (const g of games) await saveCatalog(g, folder);
+  }
+}
+
+const SITE_LIST_URL = {
+  '2kdb': (y) => `https://2kdb.net/players/${y}`,
+  futbin: (y) => `https://www.futbin.com/${y}/players`,
+};
+
+async function runYears(site, years, folder, limits) {
+  const urlFor = SITE_LIST_URL[site] || SITE_LIST_URL['2kdb'];
+  const win = await chrome.windows.create({ url: urlFor(years[0]), focused: true });
+  workWindowId = win.id;
+  const tabId = win.tabs[0].id;
+  try {
+    for (let i = 0; i < years.length && !stopRequested; i++) {
+      if (i > 0) {
+        await chrome.tabs.update(tabId, { url: urlFor(years[i]) });
+        await sleep(1500);
+      }
+      reloads = 0;
+      await processList(tabId, folder, limits);
+    }
+  } finally {
+    if (!endNote) chrome.windows.remove(win.id).catch(() => {});
+  }
+}
+
+async function startJob(job) {
+  if (running) return false;
+  running = true;
+  stopRequested = false;
+  template = null;
+  stats = { ok: 0, failed: 0, dup: 0 };
+  reloads = 0;
+  endNote = '';
+  await chrome.storage.local.set({ errors: [] });
+  let final = '';
+  let clean = false;
+  try {
+    const { folder, startPage, maxPages } = await chrome.storage.local.get(['folder', 'startPage', 'maxPages']);
+    await job(safeFolder(folder), { startPage, maxPages });
+    clean = !endNote && !stopRequested;
+    final = `${stopRequested ? 'Parado.' : endNote ? '' : 'Pronto!'} ${stats.ok} cartas baixadas` +
+      (stats.dup ? `, ${stats.dup} repetidas puladas` : '') +
+      (stats.failed ? `, ${stats.failed} falharam (rode de novo para tentar só essas).` : '.') +
+      (endNote && !stopRequested ? ' ' + endNote : '');
+  } catch (e) {
+    final = `Erro: ${e.message}. ${stats.ok} cartas baixadas até aqui; rode de novo para continuar.`;
+  } finally {
+    running = false;
+    workWindowId = null;
+    workTabId = null;
+    await setStatus(final);
+  }
+  return clean;
+}
+
+// ---------- modo automático ----------
+// Com o modo ligado, toda lista de jogadores aberta (2kdb.net/players/27, futbin.com/27/players…)
+// é baixada sozinha, numa janela à parte, sem mexer na aba do usuário. Cada lista é verificada de
+// novo a cada RECHECK_HOURS; só o que é novo é baixado (número do jogador + conteúdo da imagem).
+const RECHECK_HOURS = 12;
+const autoQueue = [];
+
+/** Endereço da lista sem o número da página (os filtros do futbin continuam). */
+function listBase(url) {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('page');
+    u.hash = '';
+    return u.toString();
+  } catch (e) { return null; }
+}
+
+async function autoEnabled() {
+  const { autoMode = true } = await chrome.storage.local.get('autoMode');
+  return autoMode;
+}
+
+async function enqueueAuto(url) {
+  const base = listBase(url);
+  if (!base || !(await autoEnabled())) return;
+  const { lastRun = {} } = await chrome.storage.local.get('lastRun');
+  if (lastRun[base] && Date.now() - lastRun[base] < RECHECK_HOURS * 3600e3) return;
+  if (autoQueue.includes(base)) return;
+  autoQueue.push(base);
+  runAutoQueue();
+}
+
+async function runAutoQueue() {
+  while (!running && autoQueue.length) {
+    const base = autoQueue[0];
+    const futbin = isScreenshotSite(base);
+    if (futbin && !(await chrome.permissions.contains({ origins: ['<all_urls>'] }))) {
+      autoQueue.shift();
+      await setStatus('Modo automático: para o futbin, clique uma vez no ícone da extensão e permita os prints das cartas.');
+      continue;
+    }
+    // 2kdb: janela minimizada (não aparece). futbin: janela comum sem foco, porque o print da carta
+    // só sai de uma janela visível.
+    const win = await chrome.windows.create(futbin
+      ? { url: base, focused: false, state: 'normal', width: 1100, height: 950 }
+      : { url: base, focused: false, state: 'minimized' });
+    let clean = false;
+    try {
+      clean = await startJob((folder, limits) => {
+        workWindowId = win.id;
+        return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages });
+      });
+    } finally {
+      chrome.windows.remove(win.id).catch(() => {});
+      autoQueue.shift();
+    }
+    if (clean) {
+      const { lastRun = {} } = await chrome.storage.local.get('lastRun');
+      lastRun[base] = Date.now();
+      await chrome.storage.local.set({ lastRun });
+    }
+  }
+}
+
+/** Procura listas abertas em qualquer janela e coloca na fila (ao iniciar e de hora em hora). */
+async function scanOpenLists() {
+  if (!(await autoEnabled())) return;
+  const tabs = await chrome.tabs.query({ url: ['https://2kdb.net/players/*', 'https://www.futbin.com/*/players*'] });
+  for (const t of tabs) if (t.url && t.windowId !== workWindowId) await enqueueAuto(t.url);
+}
+
+chrome.alarms.create('auto-recheck', { periodInMinutes: 60 });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'auto-recheck') scanOpenLists(); });
+chrome.runtime.onStartup.addListener(scanOpenLists);
+chrome.runtime.onInstalled.addListener(scanOpenLists);
+
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg.type === 'listOpen') {
+    // a lista aberta pela própria extensão (janela de trabalho) não conta
+    if (sender.tab && sender.tab.windowId !== workWindowId) enqueueAuto(msg.url);
+  } else if (msg.type === 'autoChanged') {
+    scanOpenLists();
+  } else if (msg.type === 'list') {
+    startJob((folder, limits) => { workWindowId = msg.windowId; return processList(msg.tabId, folder, limits); });
+  } else if (msg.type === 'years') {
+    startJob((folder, limits) => runYears(msg.site, msg.years, folder, limits));
+  } else if (msg.type === 'stop') {
+    stopRequested = true;
+    autoQueue.length = 0;
+  }
+});
