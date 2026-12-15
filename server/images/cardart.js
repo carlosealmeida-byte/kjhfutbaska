@@ -211,6 +211,8 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
   if (!dryRun) fs.mkdirSync(destDir, { recursive: true });
 
   const alias = aliasesOf(sport);
+  // ligações manuais da tela Artes valem como mapa (o mapa passado na chamada tem prioridade)
+  map = new Map([...db.all('SELECT file_key, player_id FROM card_art_links WHERE sport = ?', [sport]).map((l) => [l.file_key, l.player_id]), ...map]);
   const entries = sourceEntries(dir);
   const list = new Map();
   for (const e of entries.filter((x) => /\.csv$/i.test(x.rel))) for (const [k, v] of readCardList(e.read().toString('utf8'))) list.set(k, v);
@@ -308,7 +310,7 @@ async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
     log(`[artes] ${it.name}: ${r.importadas} novas, ${r.repetidas} repetidas, ${r.nao_ligadas} sem jogador no jogo, ${r.ambiguas} ambíguas`);
     fs.mkdirSync(artDir, { recursive: true });
     fs.writeFileSync(path.join(artDir, `relatorio-${it.sport}-${edition.replace(/[^\w.-]+/g, '_')}.json`), JSON.stringify(r, null, 2));
-    recordImport(db, it.sport, it.name, r);
+    recordImport(db, it.sport, it.name, r, it.abs);
     seen.add(sig);
     done.push({ sport: it.sport, item: it.name, ...r, itens: undefined });
   }
@@ -319,10 +321,45 @@ async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
 }
 
 /** Histórico (tela "Artes"): resumo + arquivos pendentes (sem jogador / ambíguos), no máximo 500. */
-export function recordImport(db, sport, item, r) {
+export function recordImport(db, sport, item, r, sourcePath = null) {
   const pending = (r.itens ?? []).filter((x) => x.status !== 'importada' && x.status !== 'repetida').slice(0, 500);
-  db.run(`INSERT INTO card_art_imports (sport, item, source_label, importadas, repetidas, nao_ligadas, ambiguas, pending_json)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [sport, item, r.source_label ?? null, r.importadas, r.repetidas, r.nao_ligadas, r.ambiguas, JSON.stringify(pending)]);
+  db.run(`INSERT INTO card_art_imports (sport, item, source_label, importadas, repetidas, nao_ligadas, ambiguas, pending_json, source_path)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [sport, item, r.source_label ?? null, r.importadas, r.repetidas, r.nao_ligadas, r.ambiguas, JSON.stringify(pending), sourcePath]);
+}
+
+/** Busca de jogadores do esporte para ligar um arquivo pendente (tela Artes). */
+export function searchPlayers(db, sport, q) {
+  if (!q || q.length < 2) return [];
+  return db.all(`SELECT id, display_name FROM players WHERE sport = ? AND (display_name LIKE ? OR full_name LIKE ?)
+                 ORDER BY display_name LIMIT 8`, [sport, `%${q}%`, `%${q}%`]);
+}
+
+/**
+ * Liga à mão um arquivo pendente de uma importação a um jogador: grava a ligação (vale nas próximas
+ * importações) e importa de novo a origem, se ela ainda existir. Arquivos já importados são pulados (sha256).
+ */
+export async function linkPending(db, { artDir, importId, arquivo, playerId }) {
+  const imp = db.get('SELECT * FROM card_art_imports WHERE id = ?', [importId]);
+  if (!imp) throw Object.assign(new Error('Importação não encontrada'), { status: 404 });
+  const pending = JSON.parse(imp.pending_json);
+  if (!pending.some((p) => p.arquivo === arquivo)) throw Object.assign(new Error('Arquivo não está pendente nessa importação'), { status: 409 });
+  const player = db.get('SELECT id, display_name FROM players WHERE id = ? AND sport = ?', [playerId, imp.sport]);
+  if (!player) throw Object.assign(new Error('Jogador não encontrado neste esporte'), { status: 404 });
+  const key = arquivo.replace(/\\/g, '/').toLowerCase();
+  db.run(`INSERT INTO card_art_links (sport, file_key, player_id) VALUES (?, ?, ?)
+          ON CONFLICT(sport, file_key) DO UPDATE SET player_id = excluded.player_id`, [imp.sport, key, player.id]);
+  let imported = false;
+  if (imp.source_path && fs.existsSync(imp.source_path)) {
+    const r = await importCardArt(db, { sport: imp.sport, dir: imp.source_path, artDir, sourceLabel: imp.source_label ?? 'importação manual',
+      edition: imp.item.replace(/\.zip$/i, '') });
+    const it = r.itens.find((x) => x.arquivo === arquivo);
+    imported = it?.status === 'importada' || it?.status === 'repetida';
+  }
+  if (imported) {
+    db.run('UPDATE card_art_imports SET pending_json = ?, importadas = importadas + 1 WHERE id = ?',
+      [JSON.stringify(pending.filter((p) => p.arquivo !== arquivo)), imp.id]);
+  }
+  return { player: player.display_name, imported, saved_for_next_import: true };
 }
 
 /** Dados da tela "Artes": estado da regra, artes (com busca) e histórico de importações. */

@@ -144,7 +144,8 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 ### Plano de evolução — Etapa 4, parte 3 (tela Artes e histórico de importação), 15/12/2026
 - **Histórico no banco** (migração 009, `card_art_imports`): cada importação automática (pasta `minhas-cartas` ou `Downloads/2kdb-cartas`) guarda o resumo (importadas, repetidas, sem jogador, ambíguas) e a lista dos arquivos pendentes. Os `relatorio-*.json` na pasta continuam.
 - **Tela "Artes"** (`#/artes`, botão "Gerenciar artes e importações" no Perfil): estado da regra "só com sua arte" por esporte, lista das artes com prévia, busca por jogador ou arquivo, paginação de 60 em 60 e botão **Apagar**, que remove o arquivo e o registro. O histórico mostra cada importação, com "Revisar N arquivo(s)" listando quem não achou jogador ou ficou ambíguo, e os candidatos.
-- **Segurança:** apagar (`DELETE /api/card-art/:id`) só funciona no computador onde o jogo roda. Amigos na rede recebem 403. A listagem (`GET /api/card-art/manage`) é só leitura.
+- **Ligar à mão** (migração 010, `card_art_links`): em "Revisar", cada arquivo pendente tem uma busca de jogador. Escolhido o jogador, a ligação fica salva e o jogo importa o arquivo da origem na hora (o .zip ou a pasta ainda precisam existir; se não existirem, entra na próxima exportação). A ligação vale como o mapa CSV em todas as importações seguintes.
+- **Segurança:** apagar (`DELETE /api/card-art/:id`) e ligar (`POST /api/card-art/link`) só funciona no computador onde o jogo roda. Amigos na rede recebem 403. A listagem (`GET /api/card-art/manage`) é só leitura.
 - Testes: o histórico e a busca entram no teste da importação do .zip; o e2e ganhou o passo "perfil → tela Artes" (19/19).
 
 ### Plano de evolução — Etapa 4, parte 1 (só jogadores com a sua arte), 15/12/2026
@@ -867,7 +868,8 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
    - ✅ **Só jogadores com a foto que você exportou** (feito, parte 1): pacotes, Draft, times da IA, Fatal e a lista "faltando" da Coleção passam a usar só jogadores que têm arte importada daquele esporte. Exemplo: Bill Russell e Yao Ming em Pixel foram gerados pelo jogo e não existem no MyTEAM. A regra liga quando houver artes suficientes para montar times (perto de 30 jogadores); abaixo disso o jogo avisa que faltam artes, em vez de quebrar. Ponto de mudança: a busca de cartas dos pacotes (`poolFor`) e do Draft/IA (`candidates`), mais as contas da Coleção.
    - ✅ Carta só no overall que a arte mostra (±2), sem versões inventadas em outros tiers.
    - ✅ Tela "Artes" (pelo Perfil): lista, busca, apagar (só no computador do jogo), histórico de importações e revisão dos arquivos sem jogador ou ambíguos.
-   - Falta: ligar à mão um arquivo pendente a um jogador pela própria tela, sem renomear o arquivo.
+   - ✅ Ligar à mão um arquivo pendente a um jogador pela tela (busca o jogador, liga; vale para as próximas exportações).
+   - Falta: fila visível durante a importação (hoje ela roda ao abrir o jogo e aparece no histórico ao terminar).
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
    - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.

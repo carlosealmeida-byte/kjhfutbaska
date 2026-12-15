@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus, manageData, removeCardArt } from './images/cardart.js';
+import { artOnlyStatus, manageData, removeCardArt, searchPlayers, linkPending } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
@@ -718,6 +718,22 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (!SPORTS.has(sp)) throw new HttpError(400, 'Esporte inválido');
       return send(res, 200, manageData(db, { sport: sp, q: (url.searchParams.get('q') ?? '').slice(0, 60),
         limit: Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 60)), offset: Math.max(0, Number(url.searchParams.get('offset')) || 0) }));
+    }
+    if (url.pathname === '/api/card-art/players' && req.method === 'GET') {
+      const sp = url.searchParams.get('sport');
+      if (!SPORTS.has(sp)) throw new HttpError(400, 'Esporte inválido');
+      return send(res, 200, { players: searchPlayers(db, sp, (url.searchParams.get('q') ?? '').trim().slice(0, 60)) });
+    }
+    if (url.pathname === '/api/card-art/link' && req.method === 'POST') {
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para ligar artes no computador onde o jogo está instalado');
+      if (!artDir) throw new HttpError(404, 'Pasta de artes indisponível');
+      const b = await readJson(req);
+      if (!Number.isInteger(b.import_id) || typeof b.player_id !== 'string' || typeof b.arquivo !== 'string') throw new HttpError(400, 'Dados inválidos');
+      try {
+        const out = await linkPending(db, { artDir, importId: b.import_id, arquivo: b.arquivo, playerId: b.player_id });
+        db.flush();
+        return send(res, 200, out);
+      } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
     }
     if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3 && req.method === 'DELETE') {
       // apagar arte mexe nos arquivos do computador: só de quem está nesta máquina (não de amigos na rede)

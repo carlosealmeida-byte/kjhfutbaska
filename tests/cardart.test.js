@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder, manageData } from '../server/images/cardart.js';
+import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder, manageData, searchPlayers, linkPending } from '../server/images/cardart.js';
 import { memoryDb, demoPlayer } from './helpers.js';
 
 const PNG = (seed) => Buffer.concat([
@@ -193,6 +193,15 @@ test('importa direto do .zip, usa o cartas.csv e a importação automática roda
     assert.deepEqual(m.history[0].pending.map((x) => x.arquivo ?? x.file ?? x.nome ?? JSON.stringify(x)).some((x) => /Fulana/.test(x)), true);
     assert.equal(m.total, 2);
     assert.equal(manageData(db, { sport: 'basketball', q: 'lebron' }).arts.length, 1);
+    // ligar à mão o arquivo pendente: importa da origem e some da revisão; a ligação fica para a próxima vez
+    const fulana = m.history[0].pending.find((x) => /Fulana/.test(x.arquivo)).arquivo;
+    assert.equal(searchPlayers(db, 'basketball', 'curr').some((p) => p.id === curry.id), true);
+    const out = await linkPending(db, { artDir: t.artDir, importId: m.history[0].id, arquivo: fulana, playerId: curry.id });
+    assert.equal(out.imported, true);
+    assert.equal(artsOf(db, curry.id).length, 2);
+    assert.equal(manageData(db, { sport: 'basketball' }).history[0].pending.length, 0);
+    await assert.rejects(linkPending(db, { artDir: t.artDir, importId: m.history[0].id, arquivo: fulana, playerId: curry.id }), /não está pendente/);
+    db.run('DELETE FROM card_art WHERE player_id = ? AND original_name = ?', [curry.id, fulana]);
     assert.deepEqual(await autoImportInbox(db, { inboxDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
   } finally { t.cleanup(); }
 });

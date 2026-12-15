@@ -182,9 +182,25 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
       el('div', {}, el('b', {}, h.item), el('small', { class: 'muted' }, ` ${new Date(h.imported_at).toLocaleString('pt-BR')}`)),
       el('small', {}, `${fmt(h.importadas)} importadas · ${fmt(h.repetidas)} repetidas · ${fmt(h.nao_ligadas)} sem jogador · ${fmt(h.ambiguas)} ambíguas`),
       h.pending.length ? el('details', {}, el('summary', {}, `Revisar ${fmt(h.pending.length)} arquivo(s)`),
-        el('ul', {}, h.pending.map((p) => el('li', {}, el('code', {}, p.arquivo), ' — ',
-          p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome')))) : null)))
+        el('ul', {}, h.pending.map((p) => pendingRow(h, p)))) : null)))
       : el('p', { class: 'muted' }, 'Nenhuma importação registrada ainda.');
+    // arquivo pendente: buscar o jogador certo e ligar (fica salvo para as próximas importações)
+    function pendingRow(h, p) {
+      const found = el('div', { class: 'arts-found' });
+      const q = el('input', { type: 'search', placeholder: 'Ligar a qual jogador?', 'aria-label': `Jogador para ${p.arquivo}` });
+      q.addEventListener('change', async () => {
+        const r = await api(`/api/card-art/players?sport=${st.sport}&q=${encodeURIComponent(q.value.trim())}`).catch(() => ({ players: [] }));
+        found.replaceChildren(...(r.players.length ? r.players.map((pl) => el('button', { class: 'btn ghost', onclick: async () => {
+          try {
+            const out = await api('/api/card-art/link', { body: { import_id: h.id, arquivo: p.arquivo, player_id: pl.id } });
+            toast?.(out.imported ? `Arte ligada a ${out.player}` : `Ligação salva: entra na próxima importação (${out.player})`);
+            load();
+          } catch (e) { toast?.(e.message); }
+        } }, pl.display_name)) : [el('small', { class: 'muted' }, 'Nenhum jogador com esse nome no jogo.')]));
+      });
+      return el('li', {}, el('code', {}, p.arquivo), ' — ',
+        p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome', q, found);
+    }
     root.replaceChildren(
       el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
         el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
@@ -193,7 +209,7 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
         : `desligado — ${fmt(a.players_with_art)} de ${fmt(a.min)} jogadores com arte para ligar.`),
       el('section', { class: 'pf-settings' }, el('h3', {}, `Artes (${fmt(d.total)})`), search, list, pager),
       el('section', { class: 'pf-settings' }, el('h3', {}, 'Importações'),
-        el('p', { class: 'muted' }, 'Arquivo sem jogador: renomeie para "Nome do Jogador - 95 - id" ou ajuste o cartas.csv e exporte de novo.'), hist),
+        el('p', { class: 'muted' }, 'Arquivo sem jogador: em "Revisar", busque o jogador certo e ligue. A ligação vale para as próximas exportações também.'), hist),
       el('a', { href: '#/perfil' }, 'Voltar ao perfil'));
   };
   try { await load(); } catch (e) { root.replaceChildren(el('p', { class: 'muted' }, `Não deu para carregar as artes: ${e.message}`)); }

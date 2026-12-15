@@ -335,3 +335,5 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 .arts-hist code { overflow-wrap: anywhere; }
 .arts-pager { display: flex; gap: .8rem; align-items: center; }
 .arts-page input[type="search"] { min-width: min(320px, 100%); }
+.arts-hist li li { display: grid; gap: .35rem; margin: .5rem 0; }
+.arts-found { display: flex; flex-wrap: wrap; gap: .4rem; }
