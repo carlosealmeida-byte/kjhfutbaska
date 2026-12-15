@@ -141,9 +141,23 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 5, parte 1 (testes dos modos novos) e primeira calibragem, 15/12/2026
+- **Teste novo `tests/economy.test.js`:**
+  - Liga do basquete inteira pelo servidor (HTTP): pede perfil, não começa sem time escalado, outro perfil não joga a sua liga (404), sem empates no basquete, histórico.
+  - Rotas da tela Artes pelo HTTP.
+  - Conta das moedas por modo.
+- **Bug achado e corrigido:** "Apagar" e "Ligar" da tela Artes não chegavam ao servidor. A trava que só deixa passar GET vinha antes dessas rotas, então o app respondia "Método não suportado". As rotas agora vêm antes da trava, e o teste HTTP cobre as duas.
+- **Economia medida** (time forte, média de 6 temporadas e 10 drafts rápidos no teste):
+  - Liga: ≈ 6.500 moedas por temporada (≈ 720 por jogo, subindo de divisão a cada temporada).
+  - Draft rápido: ≈ 240 por partida.
+  - Por posição: campeão da Terceira ≈ 3.800 + pacote Prata/Esmeralda; campeão da Elite ≈ 9.000 + Jumbo/Ametista.
+  - Comparação com a loja: Prata 1.200, Ouro 3.000, Jumbo 15.000.
+- **Calibragem:** a Draft League era grátis e pagava como uma temporada inteira com um time de draft (capitão 86+), dinheiro fácil demais. Agora custa **1.500** (o Draft clássico custa 1.000 por 4 jogos) e joga na **Primeira divisão** (IA ~82, ×1,8), que combina com a força de um time de draft. O botão mostra o preço e fica desativado sem moedas.
+- e2e: o passo da Draft League abandona antes um draft clássico que tenha ficado aberto (dependia do resultado do sorteio) e captura a tela do Draft com os três botões (21/21). Total: 173 testes.
+
 ### Plano de evolução — Etapa 4B, parte 3 (Draft League), 15/12/2026
 - **Botão "Draft League"** na tela Draft (grátis), ao lado do Draft clássico e do Draft rápido. A montagem é igual. Com o time pronto, "Começar a Draft League" leva para a aba Liga (`#/<esporte>/liga/draft`), e o time do draft joga a mesma liga da franquia: 7 clubes da IA, turno único e playoffs.
-- **Divisão fixa** (Segunda), **sem acesso nem rebaixamento**, e a divisão da franquia não muda. Moedas por jogo e prêmio de fim de temporada iguais aos da Liga, com pacote para o campeão.
+- **Divisão fixa** (Primeira desde a calibragem da Etapa 5; entrada 1.500), **sem acesso nem rebaixamento**, e a divisão da franquia não muda. Moedas por jogo e prêmio de fim de temporada iguais aos da Liga, com pacote para o campeão.
 - Corre em paralelo com a franquia (uma de cada por esporte). Quando a liga começa, o draft sai de "em andamento", então dá para montar outro draft enquanto ela corre. No histórico do Draft aparece como "Draft League". A aba Liga mostra o atalho "Draft League em andamento".
 - Banco: migração 012 (`kind` e `draft_id` em `franchise_seasons`). Testes: unitário da Draft League e e2e "Draft League" no futebol (171 testes, e2e 21/21).
 - **Com isso, os três modos da Etapa 4B estão feitos.** Próximo passo: Etapa 5 (testes) e Etapa 6 (refino e balanceamento das moedas).

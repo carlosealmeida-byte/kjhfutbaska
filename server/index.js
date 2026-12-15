@@ -630,6 +630,27 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (out !== undefined) return send(res, out.status ?? 200, out.body);
     }
 
+    // tela Artes (Etapa 4): ligar e apagar mudam arquivos do computador, então vêm antes da trava de GET
+    if (url.pathname === '/api/card-art/link' && req.method === 'POST') {
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para ligar artes no computador onde o jogo está instalado');
+      if (!artDir) throw new HttpError(404, 'Pasta de artes indisponível');
+      const b = await readJson(req);
+      if (!Number.isInteger(b.import_id) || typeof b.player_id !== 'string' || typeof b.arquivo !== 'string') throw new HttpError(400, 'Dados inválidos');
+      try {
+        const out = await linkPending(db, { artDir, importId: b.import_id, arquivo: b.arquivo, playerId: b.player_id });
+        db.flush();
+        return send(res, 200, out);
+      } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
+    }
+    if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3 && req.method === 'DELETE') {
+      // apagar arte mexe nos arquivos do computador: só de quem está nesta máquina (não de amigos na rede)
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para apagar artes no computador onde o jogo está instalado');
+      if (!artDir) throw new HttpError(404, 'Arte não encontrada');
+      const n = removeCardArt(db, { artDir, id: Number(parts[2]) });
+      if (!n) throw new HttpError(404, 'Arte não encontrada');
+      db.flush();
+      return send(res, 200, { removed: n });
+    }
     if (method !== 'GET') throw new HttpError(405, 'Método não suportado');
 
     // Endereços desta máquina na rede local: é o que os amigos abrem no navegador (Fase 9).
@@ -745,26 +766,6 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const sp = url.searchParams.get('sport');
       if (!SPORTS.has(sp)) throw new HttpError(400, 'Esporte inválido');
       return send(res, 200, { players: searchPlayers(db, sp, (url.searchParams.get('q') ?? '').trim().slice(0, 60)) });
-    }
-    if (url.pathname === '/api/card-art/link' && req.method === 'POST') {
-      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para ligar artes no computador onde o jogo está instalado');
-      if (!artDir) throw new HttpError(404, 'Pasta de artes indisponível');
-      const b = await readJson(req);
-      if (!Number.isInteger(b.import_id) || typeof b.player_id !== 'string' || typeof b.arquivo !== 'string') throw new HttpError(400, 'Dados inválidos');
-      try {
-        const out = await linkPending(db, { artDir, importId: b.import_id, arquivo: b.arquivo, playerId: b.player_id });
-        db.flush();
-        return send(res, 200, out);
-      } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
-    }
-    if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3 && req.method === 'DELETE') {
-      // apagar arte mexe nos arquivos do computador: só de quem está nesta máquina (não de amigos na rede)
-      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para apagar artes no computador onde o jogo está instalado');
-      if (!artDir) throw new HttpError(404, 'Arte não encontrada');
-      const n = removeCardArt(db, { artDir, id: Number(parts[2]) });
-      if (!n) throw new HttpError(404, 'Arte não encontrada');
-      db.flush();
-      return send(res, 200, { removed: n });
     }
     if (url.pathname === '/api/card-art') {
       const rows = db.all('SELECT sport, COUNT(*) AS n, COUNT(DISTINCT player_id) AS players FROM card_art GROUP BY sport');

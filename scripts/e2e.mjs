@@ -242,7 +242,15 @@ async function main() {
     });
 
     await step('Draft League: monta o time no draft e joga a liga com ele', async () => {
+      // o draft clássico do passo anterior pode continuar aberto (se ganhou a 1ª rodada): abandona antes
+      await A.evaluate(async () => {
+        const h = { Authorization: `Bearer ${localStorage.getItem('kjh.session')}`, 'content-type': 'application/json' };
+        const cur = (await (await fetch('/api/football/draft', { headers: h })).json()).current;
+        if (cur) await fetch(`/api/drafts/${cur.id}/abandon`, { method: 'POST', headers: h, body: '{}' });
+      });
       await go(A, '#/futebol/draft');
+      await A.waitForSelector('.sq-intro button[data-kind="liga"]');
+      await shot(A, '05a-draft-intro');
       await A.click('.sq-intro button[data-kind="liga"]');
       await A.click('.sq-form');
       await A.waitForSelector('.sq-opt');

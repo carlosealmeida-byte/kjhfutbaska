@@ -370,16 +370,17 @@ export async function draftView(deps, room = null) {
       quickBtn.disabled = true;
       try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: { quick: true } }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); quickBtn.disabled = false; }
     } }, 'Draft rápido', el('span', { class: 'btn-price' }, qk.entry_cost ? [el('i', { class: 'coin' }), fmt(qk.entry_cost)] : 'grátis')) : null;
-    const leagueBtn = el('button', { class: 'btn ghost', 'data-kind': 'liga', onclick: async () => {
+    const dl = config.draft_league;
+    const leagueBtn = el('button', { class: 'btn ghost', 'data-kind': 'liga', disabled: coins < dl.entry_cost ? true : null, onclick: async () => {
       leagueBtn.disabled = true;
       try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: { kind: 'liga' } }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); leagueBtn.disabled = false; }
-    } }, 'Draft League', el('span', { class: 'btn-price' }, 'grátis'));
+    } }, 'Draft League', el('span', { class: 'btn-price' }, dl.entry_cost ? [el('i', { class: 'coin' }), fmt(dl.entry_cost)] : 'grátis'));
     put(root, el('div', { class: 'sq-intro' },
       el('div', {},
         el('h2', {}, 'Draft'),
         el('p', { class: 'lead' }, sport === 'basketball' ? 'Monte um quinteto com cartas sorteadas e encare os playoffs contra a IA.' : 'Monte um time com cartas sorteadas e encare o mata-mata contra a IA.'),
         el('div', { class: 'row' }, start, quickBtn, leagueBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
-        el('p', { class: 'muted small' }, 'Draft League: monte o time e jogue uma liga inteira com ele (7 rodadas e playoffs), com moedas por jogo.'),
+        el('p', { class: 'muted small' }, `Draft League: monte o time e jogue uma liga inteira com ele na ${dl.division.toLowerCase()} (7 rodadas e playoffs), com moedas por jogo e prêmio no fim.`),
         qk ? el('p', { class: 'muted small' }, `Draft rápido: uma partida contra a IA (overall ${qk.round.target}). Vitória +${fmt(qk.rewards.win)}, derrota +${fmt(qk.rewards.loss)} moedas, até ${qk.rewarded_per_day} por dia.`) : null,
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, sport === 'basketball'
           ? 'Escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. As cartas do draft não entram na sua coleção; o prêmio, sim.'

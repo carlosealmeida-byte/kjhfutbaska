@@ -184,7 +184,8 @@ export function squadServices(db, repos, packs) {
       const c = cat(sport).draft;
       const pack = c.champion_pack ? getPack(sport, c.champion_pack) : null;
       return { entry_cost: c.entry_cost, rounds: c.rounds, rewards_by_wins: c.rewards_by_wins, champion_pack: c.champion_pack,
-        champion_pack_name: pack?.name ?? null, bench_size: cat(sport).bench_size, pick_choices: c.pick_choices, quick: quickOf(sport) };
+        champion_pack_name: pack?.name ?? null, bench_size: cat(sport).bench_size, pick_choices: c.pick_choices, quick: quickOf(sport),
+        draft_league: { entry_cost: cat(sport).league.draft_league.entry_cost, division: cat(sport).league.divisions[cat(sport).league.draft_league.division].name } };
     },
 
     current(userId, sport) {

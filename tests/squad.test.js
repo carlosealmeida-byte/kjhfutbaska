@@ -379,7 +379,8 @@ test('draft league: monta no draft, joga a liga inteira com esse time, divisão 
   const coins0 = repos.users.progress(user.id, 'football').coins;
   let d = buildDraft(sq, user.id, { kind: 'liga', seed: 'dl-1' });
   assert.equal(d.kind, 'liga');
-  assert.equal(repos.users.progress(user.id, 'football').coins, coins0, 'entrada grátis');
+  const dl = squadCatalog().league.draft_league;
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0 - dl.entry_cost, 'cobra a entrada da Draft League');
   assert.throws(() => sq.league.start(user.id, 'football', { draftId: d.id }), /montar o time/);
   d = sq.draft.finish(user.id, d.id);
   assert.throws(() => sq.draft.play(user.id, d.id), /Draft League/);
@@ -392,5 +393,5 @@ test('draft league: monta no draft, joga a liga inteira com esse time, divisão 
   while (l.status === 'playing') l = sq.league.play(user.id, l.id).league;
   assert.equal(l.rewards.move, 0, 'sem acesso nem rebaixamento');
   assert.equal(sq.league.config('football', user.id).division, 0, 'divisão da franquia não muda');
-  assert.ok(repos.users.progress(user.id, 'football').coins > coins0);
+  assert.ok(repos.users.progress(user.id, 'football').coins > coins0 - dl.entry_cost, 'jogos e prêmio pagam algo');
 });

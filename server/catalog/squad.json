@@ -793,9 +793,9 @@
         "Recreativo Monte Sereno"
       ],
       "draft_league": {
-        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento).",
-        "entry_cost": 0,
-        "division": 1
+        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento). Times de draft são fortes (capitão 86+), por isso a Primeira divisão e uma entrada maior que a do draft clássico (a liga tem 7 a 9 jogos).",
+        "entry_cost": 1500,
+        "division": 2
       }
     }
   },
@@ -1091,9 +1091,9 @@
         "Gigantes de Pedra Lisa"
       ],
       "draft_league": {
-        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento).",
-        "entry_cost": 0,
-        "division": 1
+        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento). Times de draft são fortes (capitão 86+), por isso a Primeira divisão e uma entrada maior que a do draft clássico (a liga tem 7 a 9 jogos).",
+        "entry_cost": 1500,
+        "division": 2
       }
     }
   }
