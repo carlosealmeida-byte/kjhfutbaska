@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 2 (pacote grátis não vira fonte de moedas), 15/12/2026
+- **Problema achado na conta da economia:** com o pacote grátis infinito e a coleção cheia, cada abertura vira 5 repetidas. Isso dava ≈ 500 moedas por Bronze e ≈ 1.200 por Básico (as cartas Ouro do basquete vendem por 150 a 400). Com a abertura rápida, eram milhares de moedas por minuto, mais que uma temporada inteira de Liga.
+- **Regra nova (o pacote continua infinito):** a cópia que saiu de um pacote grátis vende por **10%** do valor (`free_pack_sell_multiplier` em `packs.json`; mínimo 1 moeda). Cópias de pacotes pagos, prêmios, desafios e trocas valem o preço cheio.
+- **"Vender repetidas" escolhe as cópias certas:** fica na coleção a cópia de menor valor (a do pacote grátis) e saem as mais valiosas. A coleção, o painel da carta e o resumo da abertura mostram o total real (`dup_sell_total`), e o selo "Grátis" na loja explica a regra.
+- Testes: venda da cópia grátis a 10%, e uma mistura de cópia paga com cópia grátis (a paga sai, a grátis fica, o total bate). 174 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 1 (Liga ligada à progressão e ao Início), 15/12/2026
 - **Liga conta para a progressão:**
   - XP por jogo (vitória 25, empate 12, derrota 6), por título (120) e por acesso (60).
@@ -230,7 +236,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 
 ## O que ficou de fora da Etapa 3, parte 2 (para revisar)
 - As moedas continuam vindo também do bônus diário, das missões, do Draft e dos amistosos; a Liga (Etapa 4B) vira a fonte principal.
-- Pacote grátis sem espera entre aberturas: se ficar fácil demais juntar moedas vendendo repetidas, dá para baixar o valor de venda das cartas Bronze/Ouro comum.
+- ✅ Pacote grátis sem espera entre aberturas: repetidas dele agora vendem por 10% (Etapa 6, parte 2).
 
 ### Plano de evolução — Etapa 3, parte 1 (barra, Início e Perfil), 15/12/2026
 - **Barra principal com 6 destinos:** Início · Futebol · Basquete · Coleção · Social · Perfil. Abaixo, a barra do esporte com as abas de jogo (Pacotes, Meu time, Draft, Fatal, Desafios, Progresso e "Mais"). Na Coleção e no Social, a barra de baixo só escolhe o esporte. Nenhuma tela saiu; as rotas antigas (`#/futebol/colecao`, `#/futebol/amigos`…) continuam as mesmas.

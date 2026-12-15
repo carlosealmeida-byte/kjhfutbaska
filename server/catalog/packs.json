@@ -4,7 +4,9 @@
     "starting_coins": 15000,
     "daily_coins": 3000,
     "quick_sell": [[0, 64, 50], [65, 74, 150], [75, 79, 400], [80, 84, 1000], [85, 89, 2500], [90, 92, 6000], [93, 100, 12000]],
-    "legend_sell_multiplier": 1.5
+    "legend_sell_multiplier": 1.5,
+    "_free_pack_sell": "Cópia tirada de pacote grátis (preço 0) vende por esta fração do valor, para o pacote infinito não virar fonte de moedas (as moedas vêm da Liga, Draft League e Draft rápido).",
+    "free_pack_sell_multiplier": 0.1
   },
   "football": [
     { "id": "fb_bronze", "name": "Bronze", "price": 0, "hue": "bronze",

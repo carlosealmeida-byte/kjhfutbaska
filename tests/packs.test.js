@@ -55,7 +55,12 @@ test('pacote grátis: abre sem moedas quantas vezes quiser; só a carta repetida
   const dup = col.rows.find((r) => r.copies > 1);
   const ids = dup.user_card_ids;
   const card = db.get('SELECT overall, kind FROM cards WHERE id = ?', [dup.card_id]);
-  assert.equal(packs.quickSell(u.id, ids.slice(1)).coins_earned, sellValue(card) * (ids.length - 1));
+  // cópia de pacote grátis vende por uma fração (o infinito não vira fonte de moedas) e a tela recebe o total real
+  const mult = packCatalog().economy.free_pack_sell_multiplier;
+  const each = Math.max(1, Math.round(sellValue(card) * mult));
+  assert.ok(each < sellValue(card));
+  assert.equal(dup.dup_sell_total, each * (ids.length - 1));
+  assert.equal(packs.quickSell(u.id, ids.slice(1)).coins_earned, each * (ids.length - 1));
   assert.throws(() => packs.quickSell(u.id, [ids[0]]), /repetida/);
   assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND card_id = ?', [u.id, dup.card_id]).n, 1);
   db.close();
@@ -252,5 +257,27 @@ test('só jogadores com arte importada: com artes suficientes, pacotes e Draft u
   db.run('UPDATE card_art SET ovr_hint = ? WHERE player_id = ?', [ovr0 + 1, p0]);
   assert.equal(pool().length, ids.length, 'overall batendo (±2) volta a sair');
   void packs;
+  db.close();
+});
+
+test('venda: cópia de pacote pago vale o preço cheio e é a que sai primeiro; a de pacote grátis fica', async () => {
+  const { db, repos, packs } = await bkWorld(4);
+  const u = repos.users.create({ username: 'mix', pin: '1234', startingCoins: 100000 });
+  const free = packs.open(u.id, 'basketball', 'bk_basico', { seed: 'mx-free' });
+  const cardId = free.items[0].card_id;
+  // mesma carta por um pacote pago (simulado: abertura paga gravada como origem da cópia)
+  const paid = packs.open(u.id, 'basketball', 'bk_esmeralda', { seed: 'mx-paid' });
+  db.run('UPDATE user_cards SET card_id = ? WHERE id = ?', [cardId, paid.items[0].user_card_id]);
+  const row = packs.collection(u.id, 'basketball').rows.find((r) => r.card_id === cardId);
+  const card = db.get('SELECT overall, kind FROM cards WHERE id = ?', [cardId]);
+  assert.ok(row.copies >= 2);
+  assert.notEqual(row.user_card_ids[0], paid.items[0].user_card_id, 'a cópia que fica é uma do pacote grátis');
+  assert.ok(row.user_card_ids.slice(1).includes(paid.items[0].user_card_id), 'a cópia paga (mais valiosa) vai para a venda');
+  const cheap = Math.max(1, Math.round(sellValue(card) * packCatalog().economy.free_pack_sell_multiplier));
+  const value = (id) => (db.get('SELECT po.pack_id FROM user_cards uc JOIN pack_openings po ON po.id = uc.via_ref WHERE uc.id = ?', [id]).pack_id === 'bk_basico' ? cheap : sellValue(card));
+  const expected = row.user_card_ids.slice(1).reduce((n, id) => n + value(id), 0);
+  assert.ok(expected >= sellValue(card));
+  assert.equal(row.dup_sell_total, expected);
+  assert.equal(packs.quickSell(u.id, row.user_card_ids.slice(1)).coins_earned, expected);
   db.close();
 });

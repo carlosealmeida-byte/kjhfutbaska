@@ -108,7 +108,7 @@ export async function packsView(deps) {
         el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),
       el('div', { class: 'pk-buy' },
         p.price ? el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price))
-          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele.' }, 'Grátis'),
+          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele. Repetidas daqui vendem por 10% do valor: as moedas vêm da Liga, da Draft League e do Draft rápido.' }, 'Grátis'),
         el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, title: coins() < p.price ? `Faltam ${fmt(p.price - coins())} moedas` : null, onclick: (e) => open(p, e.currentTarget) }, 'Abrir')),
       oddsTable(p))));
     loadHistory();
@@ -291,7 +291,7 @@ export async function collectionView(deps) {
       return;
     }
     const dups = data.cards.filter((x) => x.copies > 1);
-    const extra = dups.reduce((a, x) => a + ((x.copies - 1) * x.sell_value), 0);
+    const extra = dups.reduce((a, x) => a + (x.dup_sell_total ?? (x.copies - 1) * x.sell_value), 0);
     body.replaceChildren(...[
       dups.length ? el('div', { class: 'row' }, el('button', { class: 'btn warn', onclick: async () => {
         if (!confirm(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} moedas? Fica 1 de cada.`)) return;
@@ -331,11 +331,11 @@ export async function collectionView(deps) {
         row('Nação', c.nation?.name),
         row('Rating', ORIGIN_TAG[c.origin] ?? c.origin),
         row('Cópias', String(x.copies)),
-        row('Venda', extra ? `${fmt(x.sell_value)} por repetida` : 'só quando repetir')),
+        row('Venda', extra ? `${fmt(x.dup_sell_total ?? extra * x.sell_value)} pelas ${extra === 1 ? 'repetida' : `${extra} repetidas`}` : 'só quando repetir')),
       el('div', { class: 'col-side-act' },
         el('a', { class: 'btn', href: `#/${slug}/time` }, 'Usar no time'),
         extra ? el('button', { class: 'btn warn', onclick: async () => {
-          if (!confirm(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(extra * x.sell_value)} moedas? Fica 1.`)) return;
+          if (!confirm(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} moedas? Fica 1.`)) return;
           try {
             const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: x.user_card_ids.slice(1) } });
             session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();

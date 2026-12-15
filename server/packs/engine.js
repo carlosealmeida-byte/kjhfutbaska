@@ -153,6 +153,18 @@ export function sellValue(card) {
   return Math.round(card.kind === 'legend' ? base * eco.legend_sell_multiplier : base);
 }
 
+/** Pacote grátis (preço 0) pelo id, para a venda das cópias que saíram dele. */
+export function isFreePack(packId) {
+  if (!packId) return false;
+  const cat = packCatalog();
+  return ['football', 'basketball'].some((sp) => (cat[sp] ?? []).some((p) => p.id === packId && p.price === 0));
+}
+/** Valor de venda de uma cópia: o da carta, reduzido se a cópia veio de pacote grátis. */
+export function copyValue(card, fromPackId = null) {
+  const v = sellValue(card);
+  return isFreePack(fromPackId) ? Math.max(1, Math.round(v * (packCatalog().economy.free_pack_sell_multiplier ?? 1))) : v;
+}
+
 const today = () => Math.floor(Date.now() / 86400e3);
 
 // ------------------------------------------------------------------ operações do jogador
@@ -244,7 +256,9 @@ export function packService(db, repos) {
       let total = 0, sport = null;
       db.transaction(() => {
         for (const ucId of ids) {
-          const uc = db.get(`SELECT uc.id, uc.card_id, uc.locked, c.overall, c.kind, c.sport FROM user_cards uc JOIN cards c ON c.id = uc.card_id
+          const uc = db.get(`SELECT uc.id, uc.card_id, uc.locked, c.overall, c.kind, c.sport,
+                               CASE WHEN uc.acquired_via = 'pack' THEN (SELECT pack_id FROM pack_openings WHERE id = uc.via_ref) END AS from_pack
+                             FROM user_cards uc JOIN cards c ON c.id = uc.card_id
                              WHERE uc.id = ? AND uc.user_id = ?`, [ucId, userId]);
           if (!uc) throw new PackError(404, 'Carta não encontrada na sua coleção');
           if (uc.locked) throw new PackError(409, 'Carta bloqueada (em troca ou evolução)');
@@ -253,7 +267,7 @@ export function packService(db, repos) {
           // como no estilo MADFUT: só a repetida vai para a venda, a última cópia fica sempre
           const left = db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND card_id = ?', [userId, uc.card_id]).n;
           if (left < 2) throw new PackError(409, 'Só dá para vender carta repetida: a última cópia fica na coleção');
-          total += sellValue(uc);
+          total += copyValue(uc, uc.from_pack);
           db.run('DELETE FROM user_cards WHERE id = ?', [ucId]);
         }
         repos.users.addCoins(userId, sport, total);
@@ -294,7 +308,20 @@ export function packService(db, repos) {
         `SELECT COUNT(*) AS n FROM (SELECT c.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id JOIN players p ON p.id = c.player_id
          WHERE ${where.join(' AND ')} GROUP BY c.id ${having})`, params,
       ).n;
-      return { total, rows: rows.map((r) => ({ ...r, user_card_ids: JSON.parse(r.user_card_ids) })) };
+      // cópias em ordem de venda: a de menor valor (de pacote grátis) fica por último na coleção, as outras
+      // vêm depois e são as que "Vender repetidas" vende; dup_sell_total = o que essas rendem de verdade
+      const out = rows.map((r) => ({ ...r, user_card_ids: JSON.parse(r.user_card_ids) }));
+      const ids = out.flatMap((r) => (r.copies > 1 ? r.user_card_ids : []));
+      const origin = new Map(ids.length ? db.all(`SELECT uc.id, CASE WHEN uc.acquired_via = 'pack' THEN po.pack_id END AS from_pack, c.overall, c.kind
+        FROM user_cards uc JOIN cards c ON c.id = uc.card_id LEFT JOIN pack_openings po ON po.id = uc.via_ref
+        WHERE uc.id IN (${ids.map(() => '?').join(',')})`, ids).map((x) => [x.id, x]) : []);
+      for (const r of out) {
+        if (r.copies < 2) continue;
+        const val = (id) => { const o = origin.get(id); return o ? copyValue(o, o.from_pack) : 0; };
+        r.user_card_ids.sort((a, b) => val(a) - val(b));
+        r.dup_sell_total = r.user_card_ids.slice(1).reduce((n, id) => n + val(id), 0);
+      }
+      return { total, rows: out };
     },
 
     /** % por raridade: descobertas / total de cartas obtíveis atuais. */

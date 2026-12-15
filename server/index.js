@@ -22,7 +22,7 @@ import { cutoutPath } from './images/cutout.js';
 import { attributeCatalog } from './db/catalog.js';
 import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
-import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
+import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
 import { artOnlyStatus, manageData, removeCardArt, searchPlayers, linkPending } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
@@ -150,7 +150,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   };
   const withViews = (opening) => {
     const views = viewCards(opening.items.map((i) => i.card_id));
-    return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? sellValue({ overall: views[i].overall, kind: views[i].kind }) : 0 })) };
+    return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? copyValue({ overall: views[i].overall, kind: views[i].kind }, opening.pack_id) : 0 })) };
   };
   const squads = squadServices(db, repos, packs);
   const fatal = fatalService(db, repos, squads);
