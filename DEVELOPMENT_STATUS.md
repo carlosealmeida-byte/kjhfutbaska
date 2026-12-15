@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 10 (carga das salas de Draft), 15/12/2026
+- `node scripts/load-rooms.mjs draft 10`: 10 salas de Draft com 4 jogadores cada (40 pessoas montando o time ao mesmo tempo pela API, com formação, capitão, 11 posições e partidas).
+- No fim confere: todas as salas terminaram, o ranking tem todos e está em ordem, o prêmio pago bate com a colocação e a coleção de ninguém mudou.
+- Resultado aqui: 10/10 em 3 s, 1.220 pedidos, sem erro. Cada passo do draft leva cerca de 95 ms (p95 141 ms). O passo mais lento, cerca de 1,7 s, é o "terminar", que simula as partidas.
+- Versão leve no `npm test` (3 salas × 4 jogadores). 181 testes.
+
 ### Plano de evolução — Etapa 6, parte 9 (central de avisos), 15/12/2026
 - **Sino na barra de cima**, ao lado das moedas, com o número de coisas esperando por você **nos dois esportes**: bônus diário, missões e conquistas para resgatar, coleções completas (time, nação, liga), pacotes guardados, convites para sala e trocas que dependem de você (proposta recebida ou aceite para confirmar).
 - Cada aviso é um link para a tela certa. A lista atualiza ao trocar de tela, no máximo a cada 3 s.
@@ -504,7 +510,7 @@ Pedido: "e pq vc n continuou as fases".
 ## O que ficou de fora da Fase 11 (para revisar)
 - ~~**E2E:** cobre o futebol. O basquete não passa pelo navegador no roteiro.~~ Feito em 14/12/2026 (Draft e Meu time do basquete).
 - **CI:** o E2E e a carga não rodam no GitHub Actions (precisam do Chromium); rodam à mão. O `npm test` (com a carga leve) roda normalmente.
-- **Carga:** só salas de Fatal. As salas de Draft não foram testadas com muitos jogadores ao mesmo tempo. Não houve otimização: com 60 salas jogando sem pausa a jogada leva ~0,4 s.
+- **Carga:** ~~só salas de Fatal~~ salas de Draft com 40 jogadores ao mesmo tempo desde a Etapa 6, parte 10. Não houve otimização: com 60 salas jogando sem pausa a jogada leva ~0,4 s.
 - ~~**Limite de pedidos:** só o login tem trava.~~ Feito em 14/12/2026: limite por IP para ações, perfis e conexões.
 - **Rede:** continua sem HTTPS (ver `docs/MULTIPLAYER.md`). A sessão fica guardada no navegador (localStorage).
 - ~~**Trava do PIN:** fica na memória. Reiniciar o servidor zera.~~ No banco desde a Etapa 6, parte 8.
