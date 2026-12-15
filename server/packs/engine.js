@@ -144,6 +144,7 @@ export function publicOdds(db, sport, pack) {
 }
 
 // ------------------------------------------------------------------ economia
+
 export function sellValue(card) {
   const eco = packCatalog().economy;
   const row = eco.quick_sell.find(([lo, hi]) => card.overall >= lo && card.overall <= hi);
@@ -194,7 +195,7 @@ export function packService(db, repos) {
         if (!pack.pick) {
           for (const it of items) it.user_card_id = repos.collection.grant(userId, it.card_id, { via: 'pack', ref: openingId }).id;
         }
-        result = { pack_id: pack.id, pack_name: pack.name, price: free ? 0 : pack.price, pick: pack.pick ?? 0, picked: null, items };
+        result = { pack_id: pack.id, pack_name: pack.name, price: free ? 0 : pack.price, free_pack: pack.price === 0, pick: pack.pick ?? 0, picked: null, items };
         db.run('INSERT INTO pack_openings (id, user_id, pack_id, seed, result_json, opened_at) VALUES (?, ?, ?, ?, ?, ?)',
           [openingId, userId, pack.id, seed, result, nowIso()]);
         repos.users.incrementStat(userId, sport, 'packs_opened');
@@ -242,12 +243,15 @@ export function packService(db, repos) {
       let total = 0, sport = null;
       db.transaction(() => {
         for (const ucId of ids) {
-          const uc = db.get(`SELECT uc.id, uc.locked, c.overall, c.kind, c.sport FROM user_cards uc JOIN cards c ON c.id = uc.card_id
+          const uc = db.get(`SELECT uc.id, uc.card_id, uc.locked, c.overall, c.kind, c.sport FROM user_cards uc JOIN cards c ON c.id = uc.card_id
                              WHERE uc.id = ? AND uc.user_id = ?`, [ucId, userId]);
           if (!uc) throw new PackError(404, 'Carta não encontrada na sua coleção');
           if (uc.locked) throw new PackError(409, 'Carta bloqueada (em troca ou evolução)');
           if (sport && uc.sport !== sport) throw new PackError(400, 'Venda cartas de um esporte por vez');
           sport = uc.sport;
+          // como no estilo MADFUT: só a repetida vai para a venda, a última cópia fica sempre
+          const left = db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND card_id = ?', [userId, uc.card_id]).n;
+          if (left < 2) throw new PackError(409, 'Só dá para vender carta repetida: a última cópia fica na coleção');
           total += sellValue(uc);
           db.run('DELETE FROM user_cards WHERE id = ?', [ucId]);
         }

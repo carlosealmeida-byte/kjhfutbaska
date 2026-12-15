@@ -31,8 +31,34 @@ test('catálogo: 9 pacotes de futebol, 11 de basquete, chances somando 100% em c
   assert.equal(cat.basketball.length, 11);
   for (const p of [...cat.football, ...cat.basketball]) {
     for (const s of p.slots) assert.ok(Math.abs(s.options.reduce((a, o) => a + o.weight, 0) - 100) < 1e-9, p.id);
-    assert.ok(p.price > 0, `${p.id}: sem pacote grátis na loja`);
+    assert.ok(Number.isInteger(p.price) && p.price >= 0, p.id);
   }
+  // um pacote grátis por esporte, e é o mais fraco da loja (Bronze / Básico)
+  assert.deepEqual(cat.football.filter((p) => !p.price).map((p) => p.id), ['fb_bronze']);
+  assert.deepEqual(cat.basketball.filter((p) => !p.price).map((p) => p.id), ['bk_basico']);
+});
+
+test('pacote grátis: abre sem moedas quantas vezes quiser; só a carta repetida pode ser vendida', async () => {
+  const { db, repos, packs } = await bkWorld(4);
+  const u = repos.users.create({ username: 'gil', pin: '1234', startingCoins: 0 });
+  for (let i = 0; i < 6; i++) {
+    const o = packs.open(u.id, 'basketball', 'bk_basico', { seed: `g${i}` });
+    assert.equal(o.coins, 0);
+    assert.equal(o.free_pack, true);
+  }
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ?', [u.id]).n, 30);
+  // exclusivas de outros pacotes (Ametista para cima) nunca saem no grátis
+  const tiers = db.all(`SELECT DISTINCT c.rarity_id AS r FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.user_id = ?`, [u.id]).map((x) => x.r);
+  for (const t of tiers) assert.ok(['bk_t01_ouro', 'bk_t02_esmeralda', 'bk_t03_safira', 'bk_t04_rubi'].includes(t), t);
+  // carta única: não vende; repetida: vende e a última cópia fica
+  const col = packs.collection(u.id, 'basketball');
+  const dup = col.rows.find((r) => r.copies > 1);
+  const ids = dup.user_card_ids;
+  const card = db.get('SELECT overall, kind FROM cards WHERE id = ?', [dup.card_id]);
+  assert.equal(packs.quickSell(u.id, ids.slice(1)).coins_earned, sellValue(card) * (ids.length - 1));
+  assert.throws(() => packs.quickSell(u.id, [ids[0]]), /repetida/);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND card_id = ?', [u.id, dup.card_id]).n, 1);
+  db.close();
 });
 
 test('10.000 aberturas de cada pacote ficam a ±2 pontos percentuais das chances declaradas', () => {
@@ -178,7 +204,15 @@ test('HTTP: perfil → loja → abrir → coleção → histórico → vender', 
     const again = await j(`/api/openings/${open.body.id}`, { headers: H });
     assert.deepEqual(again.body.items.map((i) => i.card_id), open.body.items.map((i) => i.card_id));
 
-    const sell = await j('/api/collection/sell', { method: 'POST', headers: H, body: JSON.stringify({ user_card_ids: [open.body.items[0].user_card_id] }) });
+    const only = await j('/api/collection/sell', { method: 'POST', headers: H, body: JSON.stringify({ user_card_ids: [open.body.items[0].user_card_id] }) });
+    assert.equal(only.status, 409); // carta única não vende
+    // abre o grátis até repetir alguma carta e vende a repetida
+    let dup;
+    for (let i = 0; i < 40 && !dup; i++) {
+      await j('/api/basketball/packs/bk_basico/open', { method: 'POST', headers: H });
+      dup = (await j('/api/basketball/collection?dup=1', { headers: H })).body.cards[0];
+    }
+    const sell = await j('/api/collection/sell', { method: 'POST', headers: H, body: JSON.stringify({ user_card_ids: dup.user_card_ids.slice(1) }) });
     assert.equal(sell.status, 200);
     assert.ok(sell.body.coins_earned > 0);
 

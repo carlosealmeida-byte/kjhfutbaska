@@ -107,7 +107,8 @@ export async function packsView(deps) {
         el('h3', {}, p.name),
         el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),
       el('div', { class: 'pk-buy' },
-        el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price)),
+        p.price ? el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price))
+          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele.' }, 'Grátis · sem limite'),
         el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, title: coins() < p.price ? `Faltam ${fmt(p.price - coins())} moedas` : null, onclick: (e) => open(p, e.currentTarget) }, 'Abrir')),
       oddsTable(p))));
     loadHistory();
@@ -188,7 +189,7 @@ export async function packsView(deps) {
       el('h2', {}, p.name), note,
       el('div', { class: 'pk-grid' }, cells),
       el('div', { class: 'row' }, sellAll,
-        !isReplay && coins() >= (p.price ?? Infinity) ? el('button', { class: 'btn', onclick: () => { close(); open(p, null); } }, `Abrir outro (${fmt(p.price)})`) : null,
+        !isReplay && coins() >= (p.price ?? Infinity) ? el('button', { class: 'btn', onclick: () => { close(); open(p, null); } }, p.price ? `Abrir outro (${fmt(p.price)})` : 'Abrir outro (grátis)') : null,
         el('button', { class: 'btn ghost', onclick: close }, 'Voltar à loja'))));
     // cada carta vira com um "tique"; as de nível alto ganham um pulso de luz
     order.forEach((it, k) => later(() => {
@@ -274,7 +275,7 @@ export async function collectionView(deps) {
       return;
     }
     const dups = data.cards.filter((x) => x.copies > 1);
-    const extra = dups.reduce((a, x) => a + (x.copies - 1) * x.sell_value, 0);
+    const extra = dups.reduce((a, x) => a + ((x.copies - 1) * x.sell_value), 0);
     body.replaceChildren(...[
       dups.length ? el('div', { class: 'row' }, el('button', { class: 'btn warn', onclick: async () => {
         if (!confirm(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} moedas? Fica 1 de cada.`)) return;

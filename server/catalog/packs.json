@@ -7,7 +7,7 @@
     "legend_sell_multiplier": 1.5
   },
   "football": [
-    { "id": "fb_bronze", "name": "Bronze", "price": 500, "hue": "bronze", "duplicate_rule": "avoid_in_pack",
+    { "id": "fb_bronze", "name": "Bronze", "price": 0, "hue": "bronze", "duplicate_rule": "avoid_in_pack",
       "slots": [
         { "count": 4, "options": [ { "label": "Bronze", "rarities": ["fb_bronze"], "weight": 90 }, { "label": "Prata", "rarities": ["fb_prata"], "weight": 10 } ] },
         { "count": 1, "options": [ { "label": "Bronze", "rarities": ["fb_bronze"], "weight": 70 }, { "label": "Prata", "rarities": ["fb_prata"], "weight": 25 }, { "label": "Ouro", "rarities": ["fb_ouro"], "weight": 5 } ] }
@@ -50,7 +50,7 @@
       ] }
   ],
   "basketball": [
-    { "id": "bk_basico", "name": "Básico", "price": 600, "hue": "gold", "duplicate_rule": "avoid_in_pack",
+    { "id": "bk_basico", "name": "Básico", "price": 0, "hue": "gold", "duplicate_rule": "avoid_in_pack",
       "slots": [
         { "count": 5, "options": [ { "label": "Ouro", "rarities": ["bk_t01_ouro"], "weight": 88 }, { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 9 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 2.5 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 0.5 } ] }
       ] },

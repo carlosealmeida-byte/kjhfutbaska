@@ -123,7 +123,7 @@ async function main() {
 
     await step('pacote: abertura completa (apresentação → revelação → grade final)', async () => {
       const before = await A.evaluate(coinsOf);
-      await A.click('.pk-item button[data-pack]:not([disabled])');
+      await A.click('.pk-item button[data-pack="fb_prata"]'); // pago: as moedas têm de baixar
       await A.waitForSelector('.pk-stage');
       await A.waitForTimeout(600);
       await shot(A, '01-pack-stage');
@@ -139,12 +139,15 @@ async function main() {
       await A.waitForFunction(`(${coinsOf})() < ${before}`);
     });
 
-    await step('pacote: abertura rápida e histórico de pacotes', async () => {
+    await step('pacote: abertura rápida, Bronze grátis e histórico de pacotes', async () => {
       await A.check('.pk-opts input[type=checkbox] >> nth=0');
-      await A.click('.pk-item button[data-pack]:not([disabled])');
+      const before = await A.evaluate(coinsOf);
+      if (!(await A.textContent('.pk-item:has(button[data-pack="fb_bronze"]) .pk-price')).includes('Grátis')) throw new Error('Bronze não aparece como grátis');
+      await A.click('.pk-item button[data-pack="fb_bronze"]');
       await A.waitForSelector('.pk-sum .pk-cell');
       await A.click('.pk-sum button:has-text("Voltar à loja")');
       await A.waitForSelector('.pk-hist .pk-hrow >> nth=1');
+      if ((await A.evaluate(coinsOf)) !== before) throw new Error('o Bronze grátis cobrou moedas');
     });
 
     // cartas suficientes para Draft, Fatal e desafios (pelos mesmos pacotes da loja)
