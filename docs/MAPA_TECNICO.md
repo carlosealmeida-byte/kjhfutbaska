@@ -59,5 +59,7 @@
 - **Abertura de pacotes:** `public/js/packs.js` (fluxo) + `packfx.js` (palco) + `reveal-profiles.json` (por raridade).
 - **Artes importadas:** `server/images/cardart.js` + rotas `/api/card-art*` em `server/index.js`.
 
-## Trabalho fora da `main`
-- Branch `claude/extensao-cartas-automatica` (outra sessão): extensão de navegador "Baixar Cartas" em `ferramentas/extensao-cartas/` e leitura automática de `Downloads/2kdb-cartas/`. Não juntado; testado só com sites falsos.
+## Extensão "Baixar Cartas" (fonte principal das imagens)
+- `ferramentas/extensao-cartas/`: extensão de Chrome/Edge (2kdb.net e futbin.com) que salva em `Downloads/2kdb-cartas/<jogo>/` com `cartas.csv`.
+- `server/images/cardart.js`: lê essa pasta (e `minhas-cartas/`) ao abrir e a cada 2 minutos; `KJH_DOWNLOADS_CARDS_DIR` muda ou desliga.
+- `electron/main.mjs`: menu **Jogo → Abrir pasta das cartas baixadas (extensão)**.

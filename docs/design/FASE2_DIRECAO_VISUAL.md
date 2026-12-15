@@ -1,6 +1,6 @@
 # Etapa 2 — Direção visual do Draft Rivals (proposta para aprovação)
 
-Status: **proposta**. Nada disto foi aplicado ao jogo. A interface só muda (Etapa 3) depois da sua aprovação.
+Status: **conceito "Noite de jogo" e navegação de 6 destinos aprovados** (15/12/2026). Itálico só no futebol e Pixlpin MCP: sem decisão por enquanto (fica como proposto). Logo: em escolha (seção 11). Nada aplicado ao jogo ainda; a Etapa 3 aplica.
 
 As telas abaixo são um protótipo (`docs/design/prototipo/fase2.html`). Ele roda dentro do servidor do jogo, com cartas, números e moedas reais de um perfil de teste, e não tem botões ligados.
 Para gerar de novo: `npm run prototipo` (salva em `artifacts/prototipo/`).
@@ -9,9 +9,9 @@ Para gerar de novo: `npm run prototipo` (salva em `artifacts/prototipo/`).
 |---|---|---|
 | ![Início](fase2/home.webp) | ![Coleção futebol](fase2/col-football.webp) | ![Coleção basquete](fase2/col-basketball.webp) |
 
-| Pacote aberto (futebol) | Pacote aberto (basquete) |
-|---|---|
-| ![Resumo futebol](fase2/pk-football.webp) | ![Resumo basquete](fase2/pk-basketball.webp) |
+| Pacote aberto (futebol) | Pacote aberto (basquete) | Logo (3 conceitos) |
+|---|---|---|
+| ![Resumo futebol](fase2/pk-football.webp) | ![Resumo basquete](fase2/pk-basketball.webp) | ![Logo](fase2/logo.webp) |
 
 As cartas ainda aparecem sem foto ("foto indisponível") porque as fotos virão da sua exportação.
 
@@ -98,7 +98,7 @@ As duas famílias já estão no projeto (licença OFL, arquivos locais, sem depe
 
 ## 5. Navegação
 
-Barra superior fixa com seis destinos: **Início · Futebol · Basquete · Coleção · Social · Perfil**. A carteira (moedas de cada esporte) fica à direita, sempre visível.
+Barra superior fixa com seis destinos: **Início · Futebol · Basquete · Coleção · Social · Perfil**. A carteira fica à direita, sempre visível: cada esporte tem a sua, então cada valor vem com moeda, o número e a legenda "moedas · futebol" / "moedas · basquete" (antes eram só bolinhas coloridas, difíceis de entender).
 
 - **Futebol / Basquete:** o palco do esporte, com as abas que já existem (Pacotes, Time, Draft, Fatal, Desafios, Progresso). Nenhuma é removida.
 - **Coleção:** uma entrada só, com seletor Futebol/Basquete (hoje fica dentro de cada esporte).
@@ -139,11 +139,21 @@ A animação atual (`packfx.js`) continua. A proposta muda o ritmo e o fim:
 - Regras de jogo, sorteio, preços e probabilidades.
 - Nenhuma funcionalidade sai: Draft, Fatal, Desafios, Trocas, Salas, Missões, Galeria de estilos e importação continuam, só mudam de lugar na navegação.
 
-## 10. Decisões que preciso de você
+## 10. Decisões
 
-1. **Conceito "Noite de jogo"** (palco escuro, uma luz, um acento por esporte): aprova?
-2. **Navegação de 6 destinos** com Coleção e Social fora dos esportes: aprova?
-3. **Itálico só no futebol, reto no basquete:** aprova?
-4. **Pixlpin MCP:** quer criar a conta grátis para ligarmos ao projeto?
+1. Conceito "Noite de jogo": **aprovado**.
+2. Navegação de 6 destinos: **aprovada**.
+3. Itálico só no futebol: sem decisão; segue como proposto e pode mudar depois.
+4. Pixlpin MCP: sem decisão; não ligado.
 
-Aprovado, a Etapa 3 começa pela Home, depois navegação, telas dos esportes, Coleção e abertura de pacotes, com capturas "antes/depois" de cada uma.
+A Etapa 3 começa pela Home, depois navegação, telas dos esportes, Coleção e abertura de pacotes, com capturas "antes/depois" de cada uma.
+
+## 11. Logo
+
+O quadrado verde/laranja da barra era provisório. Três conceitos próprios, só com formas geométricas (sem fonte, sem arte de terceiros), testados grandes, com o nome, como ícone em fundo escuro e claro e em 32 px:
+
+- **Corte (recomendado):** o contorno de uma carta partido por um corte diagonal, verde de um lado e laranja do outro. Dois rivais na mesma carta, e a carta é o centro do jogo. Lê bem pequeno e vira ícone do app.
+- **Duelo:** duas setas frente a frente. Forte, mas parecido com símbolos de "versus" comuns.
+- **Monograma:** D e R inclinados. Mais "escudo de time"; perde leitura em 32 px.
+
+Escolhido o conceito, ele substitui `build/icon.svg`/`icon.png`, o favicon, a barra e o banner do README. Domínio e registro de marca ainda não foram checados.

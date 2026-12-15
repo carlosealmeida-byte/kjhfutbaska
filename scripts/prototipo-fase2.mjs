@@ -29,7 +29,7 @@ await page.route(app.url + '/proto.html', (r) => r.fulfill({ contentType: 'text/
 await page.goto(app.url + '/'); await page.evaluate((t) => localStorage.setItem('kjh.session', t), me.token);
 await page.goto(app.url + '/proto.html');
 await page.waitForSelector('body[data-proto="ready"]', { timeout: 20000, state: 'attached' });
-for (const id of ['home', 'col-football', 'col-basketball', 'pk-football', 'pk-basketball']) {
+for (const id of ['logo', 'home', 'col-football', 'col-basketball', 'pk-football', 'pk-basketball']) {
   await page.evaluate((x) => window.show(x), id); await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, `${id}.png`) });
 }

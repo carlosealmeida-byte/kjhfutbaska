@@ -8,6 +8,17 @@
 <link rel="stylesheet" href="/css/templates.css">
 <link rel="stylesheet" href="/css/myteam.css">
 <style>
+/* Barlow Condensed (OFL, já no projeto): a interface atual só declara 500/600; sem isto os títulos caíam em Arial. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: block; src: url("/fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: block; src: url("/fonts/barlow-condensed-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: block; src: url("/fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: block; src: url("/fonts/barlow-condensed-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: block; src: url("/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: block; src: url("/fonts/barlow-condensed-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: block; src: url("/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: block; src: url("/fonts/barlow-condensed-latin-ext-800-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 900; font-display: block; src: url("/fonts/barlow-condensed-latin-900-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 900; font-display: block; src: url("/fonts/barlow-condensed-latin-ext-900-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
 /* Protótipo da proposta. Não é a interface do jogo: serve só para decidir a direção. */
 :root {
   --g0: #0a0d12; --g1: #11151c; --g2: #181d26; --g3: #232a35; --ln: rgba(255,255,255,.08);
@@ -32,8 +43,10 @@ body::before { display: none; }
 .nav a.on { color: var(--tx); border-color: var(--tx); }
 .nav a.fb.on { border-color: var(--fb); } .nav a.bk.on { border-color: var(--bk); }
 .p-wallet { margin-left: auto; display: flex; gap: 18px; align-items: center; font: 700 15px/1 var(--disp); letter-spacing: .04em; }
-.p-wallet span { display: flex; gap: 7px; align-items: center; }
-.p-wallet span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+.p-wallet span { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; }
+.p-wallet span svg { grid-row: span 2; width: 22px; height: 22px; }
+.p-wallet span b { font: 800 17px/1 var(--disp); color: var(--tx); }
+.p-wallet span small { font: 600 11px/1 Barlow, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--mu); }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--g3); display: grid; place-items: center; font: 800 15px/1 var(--disp); }
 
 /* ───── Início ───── */
@@ -137,6 +150,26 @@ body::before { display: none; }
 .bkmode .col-head h1, .bkmode .p-detail h2, .bkmode .pk-head h1 { font-style: normal; }
 .bkmode .grid .cell.sel .kcard { outline-color: var(--bk); }
 .bkmode .seg a.on { background: var(--bk); color: #1b0a00; }
+
+/* ───── Logo: estudo ───── */
+.lg { height: 836px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.lg > div { border-right: 1px solid var(--ln); padding: 40px 36px; display: flex; flex-direction: column; gap: 26px; }
+.lg > div:last-child { border-right: 0; }
+.lg h2 { margin: 0; font: 800 14px/1 var(--disp); letter-spacing: .16em; text-transform: uppercase; color: var(--mu); }
+.lg h2 b { color: var(--tx); }
+.lg .big { height: 230px; display: grid; place-items: center; }
+.lg .big svg { height: 200px; }
+.lg .word { font: italic 900 46px/.9 var(--disp); text-transform: uppercase; letter-spacing: .01em; display: flex; align-items: center; gap: 14px; }
+.lg .word svg { height: 52px; }
+.lg .word span { color: var(--mu); }
+.lg .row { display: flex; gap: 18px; align-items: center; }
+.lg .ico { width: 84px; height: 84px; border-radius: 18px; background: #0a0d12; box-shadow: inset 0 0 0 1px var(--ln); display: grid; place-items: center; }
+.lg .ico svg { height: 52px; }
+.lg .ico.light { background: #eef1f6; }
+.lg .ico.sm { width: 32px; height: 32px; border-radius: 7px; } .lg .ico.sm svg { height: 20px; }
+.lg p { margin: 0; color: var(--mu); font-size: 14px; }
+.lg .rec { font: 800 12px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: #06130d; background: var(--fb-light); padding: 6px 10px; align-self: flex-start; }
+.mark svg { height: 30px; width: auto; }
 .label-proto { position: absolute; right: 12px; bottom: 10px; z-index: 9; font-size: 11px; color: #5d6676; letter-spacing: .06em; text-transform: uppercase; }
 </style>
 </head>
@@ -165,12 +198,13 @@ const COURT = `<svg viewBox="0 0 200 170" fill="none" stroke="#ff7a2e" stroke-wi
 function top(active, wallet) {
   const items = [['Início', ''], ['Futebol', 'fb'], ['Basquete', 'bk'], ['Coleção', ''], ['Social', ''], ['Perfil', '']];
   return h('header', { class: 'top' },
-    h('div', { class: 'mark' }, h('i'), 'DRAFT', h('b', {}, 'RIVALS')),
+    (() => { const m = h('div', { class: 'mark' }); m.innerHTML = logo('corte', 'top' + Math.random().toString(36).slice(2)); m.append('DRAFT', h('b', {}, 'RIVALS')); return m; })(),
     h('nav', { class: 'nav' }, items.map(([n, c]) => h('a', { class: `${c} ${n === active ? 'on' : ''}` }, n))),
-    h('div', { class: 'p-wallet num' }, wallet.map(([v, c]) => h('span', { style: `--c:${c}` }, fmt(v)))),
+    h('div', { class: 'p-wallet num', title: 'Cada esporte tem a sua carteira' }, wallet.map(([v, c, l]) => { const sp = h('span', {}, h('b', {}, fmt(v)), h('small', {}, `moedas · ${l}`)); sp.insertAdjacentHTML('afterbegin', coin(c)); return sp; })),
     h('div', { class: 'avatar' }, me.user.display_name[0].toUpperCase()));
 }
-const wallet = [[P.football.coins, 'var(--fb)'], [P.basketball.coins, 'var(--bk)']];
+const wallet = [[P.football.coins, '#22c58b', 'futebol'], [P.basketball.coins, '#ff7a2e', 'basquete']];
+const coin = (c) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2c14e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#a77d1c" stroke-width="1.6"/><circle cx="19" cy="19" r="4.5" fill="${c}" stroke="#0a0d12" stroke-width="2"/></svg>`;
 
 function home() {
   const s = h('section', { class: 'screen', id: 'home' });
@@ -247,8 +281,33 @@ function packSummary(sport) {
   return s;
 }
 
+
+// Três conceitos de marca, desenhados para o Draft Rivals (formas geométricas próprias).
+const LOGO = {
+  corte: `<svg viewBox="0 0 100 130" aria-label="Draft Rivals"><defs><clipPath id="cc-ID"><path d="M16 0H84L100 16V130H0V16Z"/></clipPath></defs><g clip-path="url(#cc-ID)"><path d="M-10-10H63L23 140H-10Z" fill="#22c58b"/><path d="M77-10H110V140H37Z" fill="#ff7a2e"/></g></svg>`,
+  duelo: `<svg viewBox="0 0 130 100" aria-label="Draft Rivals"><path d="M0 0H32L60 50L32 100H0L28 50Z" fill="#22c58b"/><path d="M130 0H98L70 50L98 100H130L102 50Z" fill="#ff7a2e"/></svg>`,
+  mono: `<svg viewBox="0 0 120 100" aria-label="Draft Rivals"><g transform="skewX(-12)"><path d="M28 6H58C82 6 94 22 94 50C94 78 82 94 58 94H28Z M46 24V76H56C68 76 74 68 74 50C74 32 68 24 56 24Z" fill="#22c58b" fill-rule="evenodd"/><path d="M60 6H96C110 6 118 14 118 30C118 42 112 50 102 53L120 94H99L84 57H78V94H60Z M78 22V42H94C99 42 100 38 100 32C100 26 99 22 94 22Z" fill="#ff7a2e" fill-rule="evenodd" transform="translate(14 0)"/></g></svg>`,
+};
+const logo = (k, id) => LOGO[k].replaceAll('ID', id);
+function logoSheet() {
+  const s = h('section', { class: 'screen', id: 'logo' });
+  const col = (k, name, desc, rec) => {
+    const d = h('div', {}, h('h2', {}, 'Conceito ', h('b', {}, name)));
+    if (rec) d.append(h('span', { class: 'rec' }, 'Recomendado'));
+    const big = h('div', { class: 'big' }); big.innerHTML = logo(k, k + 'b');
+    const word = h('div', { class: 'word' }); word.innerHTML = logo(k, k + 'w'); word.append('Draft', h('span', {}, 'Rivals'));
+    const icons = h('div', { class: 'row' }, ...['', 'light', 'sm'].map((c, i) => { const x = h('div', { class: `ico ${c}` }); x.innerHTML = logo(k, k + 'i' + i); return x; }));
+    d.append(big, word, icons, h('p', {}, desc));
+    return d;
+  };
+  s.append(top('Início', wallet), h('div', { class: 'lg' },
+    col('corte', 'Corte', 'O contorno de uma carta partido por um corte diagonal: um lado de cada esporte, dois rivais na mesma carta. Funciona pequeno (ícone, aba) e não depende de texto.', true),
+    col('duelo', 'Duelo', 'Duas setas frente a frente, o "contra" do jogo. Forte e simples, mas lembra símbolos de "versus" comuns em outros jogos.'),
+    col('mono', 'Monograma', 'D e R inclinados, um em cada cor. Mais "marca de time"; fica pesado em tamanho pequeno.')));
+  return s;
+}
 const root = document.getElementById('root');
-root.append(home(), collection('football'), collection('basketball'), packSummary('football'), packSummary('basketball'));
+root.append(logoSheet(), home(), collection('football'), collection('basketball'), packSummary('football'), packSummary('basketball'));
 for (const s of root.children) s.append(h('span', { class: 'label-proto' }, 'Protótipo da Fase 2 · cartas e números reais do jogo · fotos ainda não importadas'));
 window.show = (id) => { for (const s of root.children) s.classList.toggle('on', s.id === id); };
 document.body.dataset.proto = 'ready';

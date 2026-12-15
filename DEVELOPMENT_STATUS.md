@@ -2,7 +2,7 @@
 
 O jogo se chama **Draft Rivals** desde 15/12/2026 (antes KJH FUT BASKA; o repositório continua `kjhfutbaska`).
 
-Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; a **direção visual (Etapa 2) está proposta e aguarda aprovação**; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
+Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; a **direção visual (Etapa 2) foi aprovada** (falta escolher o logo) e a **extensão "Baixar Cartas" entrou no projeto**; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
 
 Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/FASE1_AUDITORIA.md) · [Direção visual (proposta)](docs/design/FASE2_DIRECAO_VISUAL.md) · [Skills e agentes](docs/auditoria/SKILLS_E_AGENTES.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -138,7 +138,14 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - Paleta com contraste medido, tipografia (Barlow/Barlow Condensed, já no projeto), navegação de 6 destinos, Home, Coleção com álbum por raridade e painel de detalhe, resumo do pacote com a melhor carta em destaque.
 - Protótipo com cartas e números reais: `docs/design/prototipo/fase2.html`, gerado por `npm run prototipo` (`scripts/prototipo-fase2.mjs`); 5 telas em `docs/design/fase2/`.
 - IAs de UI/UX: Pixlpin MCP tem plano grátis mas precisa de conta sua; 60fps MCP (US$ 29/mês) e Mobbin MCP (conta) ficaram de fora pela regra de não depender de serviço pago.
-- **Nada foi aplicado ao jogo.** A interface só muda depois da aprovação.
+- **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
+- Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
+
+### Extensão "Baixar Cartas" no projeto, 15/12/2026
+- Junção do branch `claude/extensao-cartas-automatica`: a extensão fica em `ferramentas/extensao-cartas` e passa a ser a **fonte principal das imagens das cartas**. O jogo lê `Downloads/2kdb-cartas/<jogo>` ao abrir e a cada 2 minutos; no app de Windows, **Jogo → Abrir pasta das cartas baixadas (extensão)**.
+- A pasta `minhas-cartas` (zip/pasta manual) continua funcionando.
+- Conflitos resolvidos mantendo o nome Draft Rivals; 166 testes passando.
+- A extensão só foi testada contra páginas falsas nos testes; o uso real no 2kdb/futbin é feito por você, no seu navegador.
 
 ## O que ficou de fora da Etapa 2 (para revisar)
 - Awwwards e Designspells não analisados (bloqueados daqui): dá para analisar links específicos que você mandar.
@@ -798,9 +805,9 @@ Verificação manual (10/12/2026):
 
 ## Próximas tarefas
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
-1. **Etapa 2 — Direção visual:** proposta pronta em [docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md). **Aguardando aprovação** das 4 decisões do fim do documento.
+1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Falta escolher o logo (seção 11).
 2. **Etapa 3 — Interface:** Home, navegação (Home, Futebol, Basquete, Coleção, Social, Perfil), telas dos esportes, coleção, abertura de pacotes.
-3. **Etapa 4 — Integração de imagens:** juntar a extensão (branch `claude/extensao-cartas-automatica`) e a pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
+3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
 4. **Etapas 5 e 6 — Testes e refinamento.**
 5. **Identidade da marca:** logotipo do Draft Rivals; checar domínio e marca.
 
