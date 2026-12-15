@@ -960,7 +960,7 @@ Verificação manual (10/12/2026):
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
 1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Logo: Duelo (seção 11).
 2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Feitos também placar de TV, pacotes novos e revelação com destaque. Feito também o resumo da abertura com a melhor carta em destaque. Coleção com painel de detalhe e identidade dos esportes feitas: **Etapa 3 concluída** (revisões visuais podem voltar na Etapa 6).
-3. **Etapa 4 — Integração de imagens (concluída):** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
+3. **Etapa 4 — Integração de imagens (concluída):** a extensão é a fonte principal; extensão e pasta entram pelo mesmo importador, com histórico, ligação manual das pendentes e tela "Artes".
    - ✅ **Só jogadores com a foto que você exportou** (feito, parte 1): pacotes, Draft, times da IA, Fatal e a lista "faltando" da Coleção passam a usar só jogadores que têm arte importada daquele esporte. Exemplo: Bill Russell e Yao Ming em Pixel foram gerados pelo jogo e não existem no MyTEAM. A regra liga quando houver artes suficientes para montar times (perto de 30 jogadores); abaixo disso o jogo avisa que faltam artes, em vez de quebrar. Ponto de mudança: a busca de cartas dos pacotes (`poolFor`) e do Draft/IA (`candidates`), mais as contas da Coleção.
    - ✅ Carta só no overall que a arte mostra (±2), sem versões inventadas em outros tiers.
    - ✅ Tela "Artes" (pelo Perfil): lista, busca, apagar (só no computador do jogo), histórico de importações e revisão dos arquivos sem jogador ou ambíguos.
@@ -972,7 +972,10 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
    - ✅ **Draft rápido** (feito): monta o time de draft, joga uma partida e reseta. Entrada grátis, moedas pelo resultado, com limite diário.
    - ✅ Moedas vindo principalmente desses modos (o pacote grátis já existe). Falta só calibrar os valores jogando de verdade (Etapa 6).
 5. **Etapas 5 e 6 — Testes e refinamento.**
-6. **Identidade da marca:** logo Duelo escolhido; checar domínio e marca.
+6. **Identidade da marca:** logo Duelo escolhido. Primeira checagem do nome feita em 15/12/2026, por busca na web (não é consulta jurídica):
+   - Não apareceu jogo, app nem registro chamado exatamente "Draft Rivals", nem o domínio draftrivals.com em uso.
+   - **Cuidado com nomes vizinhos no mesmo ramo (esporte + cartas):** "NFL Rivals" (Mythical Games), "DraftKings Rivals" / "21 Rivals" (DraftKings, novembro de 2026), marcas da Rivals.com e o "Rivals Draft Set" de Star Wars: Destiny.
+   - Para um jogo entre amigos, sem venda, o risco é baixo. Antes de publicar em loja, falta a consulta oficial: INPI (Brasil), USPTO e EUIPO, e o WHOIS do domínio.
 
 Pendências que continuam:
 1. **Conferir no Windows de verdade:** instalar, abrir pelos dois atalhos, hospedar para um amigo na rede e importar os dados do `.bat`. Aqui o app só foi aberto no Linux; no GitHub Actions, o `.exe` gerado é aberto em modo de teste.
