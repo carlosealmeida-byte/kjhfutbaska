@@ -2,7 +2,7 @@
 
 O jogo se chama **Draft Rivals** desde 15/12/2026 (antes KJH FUT BASKA; o repositório continua `kjhfutbaska`).
 
-Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; a **direção visual (Etapa 2) foi aprovada**, com o logo **Duelo**, e a **extensão "Baixar Cartas" entrou no projeto**; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
+Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → modos de jogo e economia → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; a **direção visual (Etapa 2) foi aprovada**, com o logo **Duelo**, e a **extensão "Baixar Cartas" entrou no projeto**; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
 
 Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/FASE1_AUDITORIA.md) · [Direção visual (proposta)](docs/design/FASE2_DIRECAO_VISUAL.md) · [Skills e agentes](docs/auditoria/SKILLS_E_AGENTES.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -140,6 +140,18 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - IAs de UI/UX: Pixlpin MCP tem plano grátis mas precisa de conta sua; 60fps MCP (US$ 29/mês) e Mobbin MCP (conta) ficaram de fora pela regra de não depender de serviço pago.
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
+
+### Plano de evolução — Etapa 3, parte 2 (placar, basquete sem química, pacote grátis), 15/12/2026
+- **Placar com cara de transmissão** nos dois esportes: faixa com os times (o seu na cor do esporte), placar em blocos que pulsam no ponto/gol, período e relógio no meio, selo "Ao vivo" → "Encerrado".
+- **Basquete sem química** (como no MyTEAM): o time conta só pelo overall. Na posição certa a carta ainda mostra o aviso visual, fora dela não; a sala multijogador não mostra mais a coluna de química no basquete.
+- **Arte da carta na quadra**: com "Usar minhas artes" ligado, os chips do Draft/Meu time do basquete mostram a arte importada.
+- **Pacote grátis sem limite** (estilo MADFUT): Bronze no futebol e Básico no basquete custam 0 e abrem quantas vezes quiser. Chance baixa de carta boa; as exclusivas de outros pacotes (Herói, Ídolo, Ametista para cima) nunca saem nele.
+- **Venda só de repetida:** a venda rápida recusa a última cópia de uma carta, em qualquer pacote.
+- Testes: 167 unitários e 18/18 de ponta a ponta (o e2e confere que o Bronze não cobra moedas).
+
+## O que ficou de fora da Etapa 3, parte 2 (para revisar)
+- As moedas continuam vindo também do bônus diário, das missões, do Draft e dos amistosos; a Liga (Etapa 4B) vira a fonte principal.
+- Pacote grátis sem espera entre aberturas: se ficar fácil demais juntar moedas vendendo repetidas, dá para baixar o valor de venda das cartas Bronze/Ouro comum.
 
 ### Plano de evolução — Etapa 3, parte 1 (barra, Início e Perfil), 15/12/2026
 - **Barra principal com 6 destinos:** Início · Futebol · Basquete · Coleção · Social · Perfil. Abaixo, a barra do esporte com as abas de jogo (Pacotes, Meu time, Draft, Fatal, Desafios, Progresso e "Mais"). Na Coleção e no Social, a barra de baixo só escolhe o esporte. Nenhuma tela saiu; as rotas antigas (`#/futebol/colecao`, `#/futebol/amigos`…) continuam as mesmas.
@@ -824,8 +836,13 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
 1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Logo: Duelo (seção 11).
 2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Faltam: Coleção (álbum por raridade + painel de detalhe), telas dos esportes e abertura de pacotes (resumo com a melhor carta em destaque).
 3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
-4. **Etapas 5 e 6 — Testes e refinamento.**
-5. **Identidade da marca:** logotipo do Draft Rivals; checar domínio e marca.
+4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
+   - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
+   - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.
+   - **Draft rápido:** monta o time de draft, joga uma partida e reseta.
+   - Moedas vindo principalmente desses modos (o pacote grátis já existe).
+5. **Etapas 5 e 6 — Testes e refinamento.**
+6. **Identidade da marca:** logo Duelo escolhido; checar domínio e marca.
 
 Pendências que continuam:
 1. **Conferir no Windows de verdade:** instalar, abrir pelos dois atalhos, hospedar para um amigo na rede e importar os dados do `.bat`. Aqui o app só foi aberto no Linux; no GitHub Actions, o `.exe` gerado é aberto em modo de teste.
