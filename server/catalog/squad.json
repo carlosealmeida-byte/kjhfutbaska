@@ -791,7 +791,12 @@
         "Baía Clara Futebol Clube",
         "Alvorada do Planalto",
         "Recreativo Monte Sereno"
-      ]
+      ],
+      "draft_league": {
+        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento).",
+        "entry_cost": 0,
+        "division": 1
+      }
     }
   },
   "basketball": {
@@ -1084,7 +1089,12 @@
         "Titãs da Lagoa",
         "Furacões do Norte",
         "Gigantes de Pedra Lisa"
-      ]
+      ],
+      "draft_league": {
+        "_comment": "Draft League: monta um time no draft e joga uma liga inteira com ele, numa divisão fixa (sem acesso/rebaixamento).",
+        "entry_cost": 0,
+        "division": 1
+      }
     }
   }
 }

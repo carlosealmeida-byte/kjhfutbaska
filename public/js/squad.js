@@ -370,11 +370,16 @@ export async function draftView(deps, room = null) {
       quickBtn.disabled = true;
       try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: { quick: true } }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); quickBtn.disabled = false; }
     } }, 'Draft rápido', el('span', { class: 'btn-price' }, qk.entry_cost ? [el('i', { class: 'coin' }), fmt(qk.entry_cost)] : 'grátis')) : null;
+    const leagueBtn = el('button', { class: 'btn ghost', 'data-kind': 'liga', onclick: async () => {
+      leagueBtn.disabled = true;
+      try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: { kind: 'liga' } }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); leagueBtn.disabled = false; }
+    } }, 'Draft League', el('span', { class: 'btn-price' }, 'grátis'));
     put(root, el('div', { class: 'sq-intro' },
       el('div', {},
         el('h2', {}, 'Draft'),
         el('p', { class: 'lead' }, sport === 'basketball' ? 'Monte um quinteto com cartas sorteadas e encare os playoffs contra a IA.' : 'Monte um time com cartas sorteadas e encare o mata-mata contra a IA.'),
-        el('div', { class: 'row' }, start, quickBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
+        el('div', { class: 'row' }, start, quickBtn, leagueBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
+        el('p', { class: 'muted small' }, 'Draft League: monte o time e jogue uma liga inteira com ele (7 rodadas e playoffs), com moedas por jogo.'),
         qk ? el('p', { class: 'muted small' }, `Draft rápido: uma partida contra a IA (overall ${qk.round.target}). Vitória +${fmt(qk.rewards.win)}, derrota +${fmt(qk.rewards.loss)} moedas, até ${qk.rewarded_per_day} por dia.`) : null,
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, sport === 'basketball'
           ? 'Escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. As cartas do draft não entram na sua coleção; o prêmio, sim.'
@@ -383,7 +388,7 @@ export async function draftView(deps, room = null) {
         el('tbody', {}, config.rewards_by_wins.map((c, w) => el('tr', {}, el('td', {}, w === config.rounds.length ? `${w} · campeão` : `${w}${w ? ` (até ${config.rounds[w - 1].name.toLowerCase()})` : ''}`),
           el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack_name ? ` + pacote ${config.champion_pack_name}` : '')))))),
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Seus últimos drafts'), el('ul', {}, hist.map((h) => el('li', {},
-      el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.quick ? `Rápido · ${h.rewards.wins ? 'vitória' : 'derrota'}` : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
+      el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.league ? 'Draft League' : h.rewards?.quick ? `Rápido · ${h.rewards.wins ? 'vitória' : 'derrota'}` : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
       ` · overall ${h.summary.rating}${h.summary.chemistry != null ? ` · química ${h.summary.chemistry}` : ''} · ${h.formation?.id ?? ''}`,
       h.rewards?.coins ? el('span', { class: 'muted' }, ` · +${fmt(h.rewards.coins)} moedas`) : null)))) : null);
   }
@@ -458,6 +463,17 @@ export async function draftView(deps, room = null) {
   }
 
   function playing() {
+    // Draft League: o time pronto vira uma liga inteira (aba Liga)
+    if (d.kind === 'liga' && d.status === 'playing') {
+      const go = el('button', { class: 'btn', onclick: async () => {
+        go.disabled = true;
+        try { await api(`/api/${sport}/league`, { method: 'POST', body: { draft_id: d.id } }); location.hash = `#/${sport === 'basketball' ? 'basquete' : 'futebol'}/liga/draft`; }
+        catch (e) { toast(e.message); go.disabled = false; }
+      } }, 'Começar a Draft League');
+      return put(root, header([go]), el('p', { class: 'muted' }, 'Seu time do draft joga uma liga inteira contra 7 clubes da IA: turno único e playoffs dos 4 primeiros, com moedas por jogo e prêmio no fim.'),
+        el('div', { class: 'sq-field' }, pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: d.summary.chem_per, inPos: d.summary.in_position, captain: d.captain, selected: null, onSlot: () => {} }),
+          benchRow(el, profiles, { bench: d.bench, cards: d.cards, selected: null, onSlot: () => {} })));
+    }
     const rounds = config.rounds.map((r, i) => {
       const done = d.rounds[i];
       return el('li', { class: `sq-round ${done ? (done.won ? 'won' : 'lost') : i === d.rounds.length ? 'next' : ''}` },

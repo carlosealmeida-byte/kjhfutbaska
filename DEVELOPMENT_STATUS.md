@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 4B, parte 3 (Draft League), 15/12/2026
+- **Botão "Draft League"** na tela Draft (grátis), ao lado do Draft clássico e do Draft rápido. A montagem é igual. Com o time pronto, "Começar a Draft League" leva para a aba Liga (`#/<esporte>/liga/draft`), e o time do draft joga a mesma liga da franquia: 7 clubes da IA, turno único e playoffs.
+- **Divisão fixa** (Segunda), **sem acesso nem rebaixamento**, e a divisão da franquia não muda. Moedas por jogo e prêmio de fim de temporada iguais aos da Liga, com pacote para o campeão.
+- Corre em paralelo com a franquia (uma de cada por esporte). Quando a liga começa, o draft sai de "em andamento", então dá para montar outro draft enquanto ela corre. No histórico do Draft aparece como "Draft League". A aba Liga mostra o atalho "Draft League em andamento".
+- Banco: migração 012 (`kind` e `draft_id` em `franchise_seasons`). Testes: unitário da Draft League e e2e "Draft League" no futebol (171 testes, e2e 21/21).
+- **Com isso, os três modos da Etapa 4B estão feitos.** Próximo passo: Etapa 5 (testes) e Etapa 6 (refino e balanceamento das moedas).
+
 ### Plano de evolução — Etapa 4B, parte 2 (Liga / franquia), 15/12/2026
 - **Aba nova "Liga"** no futebol e no basquete, entre Meu time e Draft. O time salvo em "Meu time" joga uma temporada contra 7 clubes da IA.
 - **Clubes inventados** (nomes próprios do jogo, sem nomes de clubes reais), com elencos de **cartas reais** perto do nível da divisão, uns um pouco abaixo e outros acima. O elenco de cada clube fica fixo na temporada. A regra "só com sua arte" vale também para eles.
@@ -888,9 +895,9 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
    - Falta: fila visível durante a importação (hoje ela roda ao abrir o jogo e aparece no histórico ao terminar).
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - ✅ **Liga (franquia), futebol e basquete** (feito, parte 2): o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
-   - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.
+   - ✅ **Draft League** (feito, parte 3): montar um time de draft e jogar uma liga inteira com ele.
    - ✅ **Draft rápido** (feito): monta o time de draft, joga uma partida e reseta. Entrada grátis, moedas pelo resultado, com limite diário.
-   - Moedas vindo principalmente desses modos (o pacote grátis já existe).
+   - ✅ Moedas vindo principalmente desses modos (o pacote grátis já existe). Falta só calibrar os valores jogando de verdade (Etapa 6).
 5. **Etapas 5 e 6 — Testes e refinamento.**
 6. **Identidade da marca:** logo Duelo escolhido; checar domínio e marca.
 

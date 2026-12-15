@@ -16,11 +16,15 @@ export async function leagueView(deps) {
   const slug = sport === 'basketball' ? 'basquete' : 'futebol';
   const root = el('section', { class: 'sq-wrap lg-wrap' });
   view.replaceChildren(root);
-  let { config, current: lg } = await api(`/api/${sport}/league`);
+  // #/<esporte>/liga/draft = a Draft League em andamento; sem isso, a liga da franquia
+  const draftMode = deps.sub?.[0] === 'draft';
+  let { config, current, current_draft: currentDraft } = await api(`/api/${sport}/league`);
+  let lg = draftMode ? currentDraft : current;
+  if (draftMode && !lg) { location.hash = `#/${sport === 'basketball' ? 'basquete' : 'futebol'}/draft`; return; }
 
   const table = (l) => el('table', { class: 'sq-rewards lg-table' },
     el('thead', {}, el('tr', {}, ['#', 'Clube', 'J', 'V', sport === 'basketball' ? null : 'E', 'D', 'Saldo', 'Pts'].filter(Boolean).map((h) => el('th', {}, h)))),
-    el('tbody', {}, l.table.map((t) => el('tr', { class: [t.you ? 'you' : '', t.pos <= config.playoff_teams ? 'po' : '', t.pos <= config.promote ? 'up' : '', t.pos > l.table.length - config.relegate ? 'down' : ''].join(' ') },
+    el('tbody', {}, l.table.map((t) => el('tr', { class: [t.you ? 'you' : '', t.pos <= config.playoff_teams ? 'po' : '', l.kind !== 'draft' && t.pos <= config.promote ? 'up' : '', l.kind !== 'draft' && t.pos > l.table.length - config.relegate ? 'down' : ''].join(' ') },
       el('td', {}, t.pos), el('td', {}, t.name), el('td', {}, t.p), el('td', {}, t.w), sport === 'basketball' ? null : el('td', {}, t.d), el('td', {}, t.l),
       el('td', {}, (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga)), el('td', {}, el('b', {}, t.pts))))));
 
@@ -37,6 +41,7 @@ export async function leagueView(deps) {
         el('h2', {}, 'Liga'),
         el('p', { class: 'lead' }, `Seu time de "Meu time" joga a ${div.name.toLowerCase()} contra 7 clubes da IA. Turno único, playoffs dos ${config.playoff_teams} primeiros, ${config.promote} sobem e ${config.relegate} caem.`),
         el('div', { class: 'row' }, start, el('a', { class: 'btn ghost', href: `#/${slug}/time` }, 'Ajustar meu time')),
+        currentDraft ? el('p', {}, el('a', { href: `#/${slug}/liga/draft` }, `Draft League em andamento (${currentDraft.phase === 'regular' ? `rodada ${currentDraft.round + 1}` : currentDraft.phase}) →`)) : null,
         el('p', { class: 'muted small' }, 'Os clubes e os nomes são inventados; os elencos usam cartas reais do jogo perto do nível da divisão. As cartas que você tirar nos pacotes entram no seu time a cada rodada.')),
       el('table', { class: 'sq-rewards' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Divisão'), el('th', {}, 'Nível da IA'), el('th', {}, 'Campeão ganha'))),
@@ -48,6 +53,10 @@ export async function leagueView(deps) {
       h.status === 'abandoned' ? 'abandonada' : `${h.rewards.position}º lugar${h.rewards.position === 1 ? ' — campeão' : ''}${h.rewards.move > 0 ? ' · subiu' : h.rewards.move < 0 ? ' · caiu' : ''}`,
       el('span', { class: 'muted' }, ` · +${fmt(h.coins_earned + (h.rewards?.coins ?? 0))} moedas`))))) : null);
   }
+
+  const newBtn = () => (lg.kind === 'draft'
+    ? el('a', { class: 'btn', href: `#/${slug}/draft` }, 'Novo draft')
+    : el('button', { class: 'btn', onclick: () => { lg = null; render(); } }, 'Nova temporada'));
 
   function season() {
     const phaseName = lg.phase === 'regular' ? `Rodada ${lg.round + 1} de ${lg.rounds}` : lg.phase === 'semi' ? 'Semifinal' : lg.phase === 'final' ? 'Final' : 'Fim da temporada';
@@ -70,16 +79,16 @@ export async function leagueView(deps) {
     const last = lg.results.slice(-4).map((r) => el('li', { class: r.a === 0 || r.b === 0 ? 'you' : null },
       el('small', { class: 'muted' }, r.label), ` ${names[r.a]} `, el('b', {}, `${r.score[0]} × ${r.score[1]}`), ` ${names[r.b]}`));
     put(root,
-      el('div', { class: 'sq-top' }, el('div', {}, el('h2', {}, `Temporada ${lg.season} · ${lg.division_name}`),
+      el('div', { class: 'sq-top' }, el('div', {}, el('h2', {}, lg.kind === 'draft' ? `Draft League ${lg.season} · ${lg.division_name}` : `Temporada ${lg.season} · ${lg.division_name}`),
         el('p', { class: 'muted' }, phaseName, lg.next ? ` · ${lg.next.join(' × ')}` : '', ` · +${fmt(lg.coins_earned)} moedas nesta temporada`)),
         lg.status === 'playing' ? el('div', { class: 'row' }, play, abandon) : null),
       res ? el('div', { class: `sq-final ${res.position === 1 ? 'champ' : ''}` },
         el('h2', {}, res.position === 1 ? 'Campeão da liga!' : `${res.position}º lugar`),
         el('p', {}, el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(res.coins)}`)), ' de prêmio',
           res.pack ? [' e o pacote ', el('b', {}, res.pack.pack_name), ' — está em ', el('a', { href: `#/${slug}/pacotes` }, 'Pacotes › Seus pacotes')] : null, '.'),
-        el('p', {}, res.move > 0 ? `Subiu! Próxima temporada: ${res.next_division}.` : res.move < 0 ? `Caiu. Próxima temporada: ${res.next_division}.` : `Fica na ${res.next_division.toLowerCase()}.`),
-        el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => { lg = null; render(); } }, 'Nova temporada'))) : null,
-      lg.status === 'abandoned' ? el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => { lg = null; render(); } }, 'Nova temporada')) : null,
+        lg.kind === 'draft' ? null : el('p', {}, res.move > 0 ? `Subiu! Próxima temporada: ${res.next_division}.` : res.move < 0 ? `Caiu. Próxima temporada: ${res.next_division}.` : `Fica na ${res.next_division.toLowerCase()}.`),
+        el('div', { class: 'row' }, newBtn())) : null,
+      lg.status === 'abandoned' ? el('div', { class: 'row' }, newBtn()) : null,
       el('div', { class: 'lg-grid' }, table(lg),
         el('div', {}, el('h3', {}, 'Últimos jogos'), el('ul', { class: 'lg-results' }, last),
           lg.playoffs?.semi ? el('div', {}, el('h3', {}, 'Playoffs'), el('ul', { class: 'lg-results' },

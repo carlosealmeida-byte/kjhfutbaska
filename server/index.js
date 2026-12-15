@@ -358,16 +358,19 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const sub0 = parts.slice(2).join('/');
     if (sub0 === 'league' || sub0 === 'league/history') {
       const u = me();
-      if (method === 'GET' && sub0 === 'league') return { body: { config: squads.league.config(sport, u.id), current: squads.league.current(u.id, sport) } };
+      if (method === 'GET' && sub0 === 'league') return { body: { config: squads.league.config(sport, u.id), current: squads.league.current(u.id, sport), current_draft: squads.league.current(u.id, sport, 'draft') } };
       if (method === 'GET' && sub0 === 'league/history') return { body: squads.league.history(u.id, sport) };
-      if (method === 'POST' && sub0 === 'league') { const out = game(() => squads.league.start(u.id, sport)); db.flush(); return { status: 201, body: out }; }
+      if (method === 'POST' && sub0 === 'league') {
+        const b = await readJson(req).catch(() => ({}));
+        const out = game(() => squads.league.start(u.id, sport, { draftId: typeof b?.draft_id === 'string' ? b.draft_id : null })); db.flush(); return { status: 201, body: out };
+      }
     }
     if (['draft', 'drafts', 'squad', 'squad/auto', 'squad/match'].includes(sub0)) {
       const u = me();
       if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(sport), current: withCards(squads.draft.current(u.id, sport)) } };
       if (method === 'POST' && sub0 === 'draft') {
         const b = await readJson(req).catch(() => ({}));
-        const out = game(() => squads.draft.start(u.id, sport, { quick: b?.quick === true })); db.flush(); return { status: 201, body: withCards(out) };
+        const out = game(() => squads.draft.start(u.id, sport, { quick: b?.quick === true, kind: b?.kind === 'liga' ? 'liga' : null })); db.flush(); return { status: 201, body: withCards(out) };
       }
       if (method === 'GET' && sub0 === 'drafts') return { body: squads.draft.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }) };
       const sqOut = (sq) => withCards({ ...sq, card_ids: [...new Set(Object.values(sq.card_of))] });

@@ -113,8 +113,8 @@ test('partida: reserva melhor entra no lugar do titular mais fraco da mesma posi
 });
 
 /** Monta o draft inteiro pegando sempre a primeira opção. */
-function buildDraft(sq, uid, { bench = true, quick = false, seed = 'draft-teste' } = {}) {
-  let d = sq.draft.start(uid, 'football', { seed, quick });
+function buildDraft(sq, uid, { bench = true, quick = false, kind = null, seed = 'draft-teste' } = {}) {
+  let d = sq.draft.start(uid, 'football', { seed, quick, kind });
   d = sq.draft.chooseFormation(uid, d.id, d.formation_options[0].id);
   d = sq.draft.chooseCaptain(uid, d.id, d.captain_options[0]);
   const keys = [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...(bench ? d.bench.map((_, i) => `b${i}`) : [])];
@@ -372,4 +372,25 @@ test('liga: temporada completa com tabela, playoffs, moedas por jogo, prêmio e 
   assert.equal(l2.season, 2);
   assert.equal(l2.division, l.rewards.move === 1 ? 1 : 0);
   assert.equal(sq.league.abandon(user.id, l2.id).status, 'abandoned');
+});
+
+test('draft league: monta no draft, joga a liga inteira com esse time, divisão fixa e sem mexer na franquia', async () => {
+  const { sq, user, repos } = await fbWorld();
+  const coins0 = repos.users.progress(user.id, 'football').coins;
+  let d = buildDraft(sq, user.id, { kind: 'liga', seed: 'dl-1' });
+  assert.equal(d.kind, 'liga');
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0, 'entrada grátis');
+  assert.throws(() => sq.league.start(user.id, 'football', { draftId: d.id }), /montar o time/);
+  d = sq.draft.finish(user.id, d.id);
+  assert.throws(() => sq.draft.play(user.id, d.id), /Draft League/);
+  let l = sq.league.start(user.id, 'football', { draftId: d.id, seed: 'dl-liga' });
+  assert.equal(l.kind, 'draft');
+  assert.equal(l.division, squadCatalog().league.draft_league.division);
+  assert.equal(sq.draft.current(user.id, 'football'), null, 'o draft sai de "em andamento"');
+  assert.equal(sq.league.current(user.id, 'football'), null, 'não ocupa a vaga da franquia');
+  assert.throws(() => sq.league.start(user.id, 'football', { draftId: d.id }), /andamento|virou/);
+  while (l.status === 'playing') l = sq.league.play(user.id, l.id).league;
+  assert.equal(l.rewards.move, 0, 'sem acesso nem rebaixamento');
+  assert.equal(sq.league.config('football', user.id).division, 0, 'divisão da franquia não muda');
+  assert.ok(repos.users.progress(user.id, 'football').coins > coins0);
 });

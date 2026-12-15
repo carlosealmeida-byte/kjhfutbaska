@@ -241,6 +241,35 @@ async function main() {
       expect(ch && (ch.completions > 0 || ch.available === false), `desafio não foi concluído: ${JSON.stringify(ch)?.slice(0, 200)}`);
     });
 
+    await step('Draft League: monta o time no draft e joga a liga com ele', async () => {
+      await go(A, '#/futebol/draft');
+      await A.click('.sq-intro button[data-kind="liga"]');
+      await A.click('.sq-form');
+      await A.waitForSelector('.sq-opt');
+      await A.click('.sq-opt');
+      await A.waitForSelector('.sq-pitch');
+      for (let k = 0; k < 15; k++) {
+        await A.waitForTimeout(150);
+        if (!(await A.$('.sq-slot.empty'))) break;
+        await A.locator('.sq-slot.empty').first().click();
+        await A.waitForSelector('.sq-modal .sq-opt');
+        await A.click('.sq-modal .sq-opt');
+        await A.waitForFunction(() => !document.querySelector('.sq-modal'));
+      }
+      await A.click('text=Time pronto');
+      await A.click('text=Começar a Draft League');
+      await A.waitForSelector('.sq-top h2:has-text("Draft League")');
+      await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
+      await A.click('.sq-top .btn:has-text("Jogar rodada")');
+      await A.waitForSelector('.mt-stage');
+      await A.waitForTimeout(1200);
+      await A.click('text=Pular');
+      await A.waitForSelector('.mt-foot .btn');
+      await A.click('.mt-foot .btn');
+      await A.waitForSelector('.sq-top p:has-text("Rodada 2 de 7")');
+      await shot(A, '05b-draft-league');
+    });
+
     await step('progresso: nível, missões, conquistas, coleções de time e histórico', async () => {
       await go(A, '#/futebol/progresso');
       await A.waitForSelector('.pg-level');

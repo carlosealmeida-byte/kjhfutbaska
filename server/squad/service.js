@@ -205,12 +205,12 @@ export function squadServices(db, repos, packs) {
      * Começa um draft. Com roomId (Fase 9): draft de sala — sem entrada, semente comum a todos da
      * sala, e no fim vai para o ranking da sala em vez dos jogos contra a IA.
      */
-    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex'), roomId = null, quick = false } = {}) {
+    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex'), roomId = null, quick = false, kind: askedKind = null } = {}) {
       const R = rulesFor(sport);
       const c = R.squadCatalog().draft;
       const id = newId('dr');
-      const kind = !roomId && quick ? 'rapido' : 'classico';
-      const entry = roomId ? 0 : kind === 'rapido' ? cat(sport).quick_draft.entry_cost : c.entry_cost;
+      const kind = roomId ? 'classico' : askedKind === 'liga' ? 'liga' : quick || askedKind === 'rapido' ? 'rapido' : 'classico';
+      const entry = roomId ? 0 : kind === 'rapido' ? cat(sport).quick_draft.entry_cost : kind === 'liga' ? cat(sport).league.draft_league.entry_cost : c.entry_cost;
       db.transaction(() => {
         if (!roomId && this.current(userId, sport)) throw new PackError(409, 'Você já tem um draft em andamento. Termine ou abandone antes de começar outro.');
         const prog = repos.users.progress(userId, sport);
@@ -352,6 +352,7 @@ export function squadServices(db, repos, packs) {
         const d = getDraft(userId, draftId);
         sport = d.sport;
         if (d.status !== 'playing') throw new PackError(409, 'Este draft não está na fase de jogos');
+        if (d.state.kind === 'liga') throw new PackError(409, 'Este draft joga uma liga: comece a Draft League');
         const R = rulesFor(d.sport);
         const st = d.state;
         const rounds = roundsOf(d);
@@ -614,6 +615,15 @@ export function squadServices(db, repos, packs) {
   }
   const saveLeague = (l) => db.run('UPDATE franchise_seasons SET status = ?, state_json = ?, finished_at = ? WHERE id = ?', [l.status, JSON.stringify(l.state), l.finished_at ?? null, l.id]);
 
+  function draftTeam(userId, draftId) {
+    const d = getDraft(userId, draftId);
+    const R = rulesFor(d.sport);
+    const f = R.formationById(d.state.formation);
+    const starters = d.state.slots.map(load);
+    const chem = R.chemistry(f, starters, rulesOf);
+    return { name: 'Seu draft', formation: f.id, players: starters.map((c, i) => ({ card: c, pos: f.slots[i][0], chem: chem.per[i] })),
+      bench: d.state.bench.map(load).filter(Boolean) };
+  }
   function userTeam(userId, sport) {
     const R = rulesFor(sport);
     const sq = squadOut(userId, sport);
@@ -638,7 +648,7 @@ export function squadServices(db, repos, packs) {
   function leagueOut(l) {
     const st = l.state;
     const names = st.clubs.map((c) => c.name);
-    return { id: l.id, sport: l.sport, season: l.season, division: l.division, division_name: st.division_name, status: l.status,
+    return { id: l.id, kind: l.kind ?? 'franquia', draft_id: l.draft_id ?? null, sport: l.sport, season: l.season, division: l.division, division_name: st.division_name, status: l.status,
       phase: st.phase, round: st.round, rounds: st.schedule.length, clubs: st.clubs.map((c, i) => ({ team: i, name: c.name, rating: c.rating, you: i === 0 })),
       table: standings(st).map((t, i) => ({ pos: i + 1, ...t, name: names[t.team], you: t.team === 0 })),
       next: st.phase === 'regular' ? st.schedule[st.round].find((p) => p.includes(0)).map((t) => names[t])
@@ -652,7 +662,7 @@ export function squadServices(db, repos, packs) {
     const st = l.state;
     const R = rulesFor(l.sport);
     const rng = rngFrom(`${l.seed}:${label}:${a}:${b}`);
-    const team = (i) => (i === 0 ? userTeam(userId, l.sport) : clubTeam(st.clubs[i]));
+    const team = (i) => (i === 0 ? (l.draft_id ? draftTeam(userId, l.draft_id) : userTeam(userId, l.sport)) : clubTeam(st.clubs[i]));
     const home = team(a), away = team(b);
     const sim = R.simulateMatch({ home, away, rng, knockout: knockout || l.sport === 'basketball' });
     const winner = sim.winner === 'home' ? a : sim.winner === 'away' ? b : null;
@@ -686,8 +696,8 @@ export function squadServices(db, repos, packs) {
       pack = { user_pack_id: g.id, pack_id: g.pack_id, pack_name: g.pack_name };
       repos.users.incrementStat(userId, l.sport, 'league_titles');
     }
-    const move = rank <= c.promote && l.division < c.divisions.length - 1 ? 1 : rank > st.table.length - c.relegate && l.division > 0 ? -1 : 0;
-    setStat(userId, l.sport, 'league_division', l.division + move);
+    const move = l.kind === 'draft' ? 0 : rank <= c.promote && l.division < c.divisions.length - 1 ? 1 : rank > st.table.length - c.relegate && l.division > 0 ? -1 : 0;
+    if (l.kind !== 'draft') setStat(userId, l.sport, 'league_division', l.division + move);
     st.rewards = { position, table_rank: rank, coins, pack, move, next_division: c.divisions[l.division + move].name };
     st.phase = 'done';
     l.status = 'finished';
@@ -702,21 +712,28 @@ export function squadServices(db, repos, packs) {
         match_coins: c.match_coins, season_coins: c.season_coins, promote: c.promote, relegate: c.relegate, playoff_teams: c.playoff_teams,
         division: userId ? divisionOf(userId, sport) : 0 };
     },
-    current(userId, sport) {
-      const r = db.get(`SELECT id FROM franchise_seasons WHERE user_id = ? AND sport = ? AND status = 'playing' ORDER BY created_at DESC, rowid DESC LIMIT 1`, [userId, sport]);
+    current(userId, sport, kind = 'franquia') {
+      const r = db.get(`SELECT id FROM franchise_seasons WHERE user_id = ? AND sport = ? AND status = 'playing' AND kind = '${kind === 'draft' ? 'draft' : 'franquia'}' ORDER BY created_at DESC, rowid DESC LIMIT 1`, [userId, sport]);
       return r ? leagueOut(getLeague(userId, r.id)) : null;
     },
     history(userId, sport, { limit = 10 } = {}) {
       return db.all(`SELECT id FROM franchise_seasons WHERE user_id = ? AND sport = ? AND status <> 'playing' ORDER BY created_at DESC, rowid DESC LIMIT ?`, [userId, sport, limit])
         .map((r) => leagueOut(getLeague(userId, r.id)));
     },
-    start(userId, sport, { seed = crypto.randomBytes(12).toString('hex') } = {}) {
+    start(userId, sport, { seed = crypto.randomBytes(12).toString('hex'), draftId = null } = {}) {
       const c = lcfg(sport);
       const id = newId('lg');
+      const kind = draftId ? 'draft' : 'franquia';
       db.transaction(() => {
-        if (this.current(userId, sport)) throw new PackError(409, 'Você já tem uma temporada em andamento');
-        const me = userTeam(userId, sport);
-        const division = divisionOf(userId, sport);
+        if (this.current(userId, sport, kind)) throw new PackError(409, kind === 'draft' ? 'Você já tem uma Draft League em andamento' : 'Você já tem uma temporada em andamento');
+        if (draftId) {
+          const d = getDraft(userId, draftId);
+          if (d.sport !== sport || d.state.kind !== 'liga') throw new PackError(409, 'Este draft não é de Draft League');
+          if (d.status !== 'playing') throw new PackError(409, d.status === 'building' ? 'Termine de montar o time do draft antes de começar a liga' : 'Este draft já virou uma liga');
+          if (db.get('SELECT id FROM franchise_seasons WHERE draft_id = ?', [draftId])) throw new PackError(409, 'Este draft já tem uma liga');
+        }
+        const me = draftId ? draftTeam(userId, draftId) : userTeam(userId, sport);
+        const division = draftId ? c.draft_league.division : divisionOf(userId, sport);
         const div = c.divisions[division];
         const rng = rngFrom(`${seed}:clubs`);
         const names = sample(rng, c.club_names, c.clubs);
@@ -727,12 +744,19 @@ export function squadServices(db, repos, packs) {
           clubs.push({ name, formation: t.formation, rating: t.rating, players: t.players.map((p) => ({ card_id: p.card.id, pos: p.pos })), bench: t.bench.map((b) => b.id) });
         });
         const n = clubs.length;
-        const season = (db.get('SELECT MAX(season) AS s FROM franchise_seasons WHERE user_id = ? AND sport = ?', [userId, sport])?.s ?? 0) + 1;
+        const season = (db.get('SELECT MAX(season) AS s FROM franchise_seasons WHERE user_id = ? AND sport = ? AND kind = ?', [userId, sport, kind])?.s ?? 0) + 1;
         const state = { division_name: div.name, clubs, schedule: roundRobin(n), round: 0, phase: 'regular',
           table: clubs.map((_, team) => ({ team, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 })), results: [],
           playoffs: { semi: null, final: null, champion: null, runner_up: null }, coins_earned: 0, rewards: null };
-        db.run('INSERT INTO franchise_seasons (id, user_id, sport, season, division, seed, status, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, userId, sport, season, division, seed, 'playing', JSON.stringify(state)]);
+        db.run('INSERT INTO franchise_seasons (id, user_id, sport, season, division, seed, status, state_json, kind, draft_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, userId, sport, season, division, seed, 'playing', JSON.stringify(state), kind, draftId]);
+        if (draftId) {
+          // o draft vira a liga: sai de "em andamento" (dá para montar outro draft enquanto a liga corre)
+          const d = getDraft(userId, draftId);
+          d.state.rewards = { wins: 0, coins: 0, champion: false, pack: null, league: true, season_id: id };
+          d.status = 'finished'; d.finished_at = nowIso(); d.score = draftSummary(d).points;
+          save(d);
+        }
         repos.users.incrementStat(userId, sport, 'leagues_started');
       });
       return { ...leagueOut(getLeague(userId, id)), coins: repos.users.progress(userId, sport).coins };
