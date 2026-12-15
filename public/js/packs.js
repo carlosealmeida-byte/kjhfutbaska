@@ -162,20 +162,29 @@ export async function packsView(deps) {
   /** Grade final: todas as cartas virando; repetidas com venda rápida; pacote de escolha. */
   function summaryGrid(stage, { order, close, fx, sfx: s, levelOf, later }, p, res, isReplay) {
     const n = order.length;
-    const size = n <= 3 ? 230 : n <= 5 ? 196 : n <= 10 ? 156 : 128;
     const picking = res.pick && !res.picked;
+    // melhor carta em destaque (a 1ª da ordem: maior nível, depois maior overall); no pacote de
+    // escolha todas ficam do mesmo tamanho, porque são opções equivalentes
+    const featured = !picking && !res.pick && n > 1;
+    const rest = featured ? n - 1 : n;
+    const heroSize = Math.min(330, Math.round(innerHeight * 0.48));
+    const size = featured ? (rest <= 4 ? 168 : rest <= 9 ? 136 : 90) : (n <= 3 ? 230 : n <= 5 ? 196 : n <= 10 ? 156 : 128);
+    const sizeOf = (k) => (featured && k === 0 ? heroSize : size);
     const sold = new Set();
     const accent = (it) => profiles.for(it.card.rarity).accentColor ?? '#fff';
     const cells = order.map((it, k) => {
       const prof = profiles.for(it.card.rarity);
       const sellBtn = it.duplicate && it.user_card_id && !picking
         ? el('button', { class: 'pk-mini', onclick: async (e) => { e.preventDefault(); await sell([it]); } }, `Vender +${fmt(it.sell_value)}`) : null;
-      const cell = el('a', { class: `pk-cell${res.picked && res.picked === it.card_id ? ' chosen' : ''}${res.picked && res.picked !== it.card_id ? ' faded' : ''}`,
+      const hero = featured && k === 0;
+      const cell = el('a', { class: `pk-cell${hero ? ' hero' : ''}${res.picked && res.picked === it.card_id ? ' chosen' : ''}${res.picked && res.picked !== it.card_id ? ' faded' : ''}`,
         href: picking ? null : `#/carta/${it.card_id}`,
-        style: `--i:${k};--rc:${accent(it)};--size:${size}px`, 'data-lvl': levelOf(it.card), 'data-card': it.card_id,
+        style: `--i:${k};--rc:${accent(it)};--size:${sizeOf(k)}px`, 'data-lvl': levelOf(it.card), 'data-card': it.card_id,
         onclick: picking ? (e) => { e.preventDefault(); choose(it, cell); } : null },
-        el('div', { class: 'pk-deal' }, el('div', { class: 'pk-face back' }, cardBack(el, prof)), el('div', { class: 'pk-face front' }, renderCard(it.card, prof, { size, still: true }))),
-        el('span', { class: 'cap' }, el('b', {}, it.card.player_name ?? ''), ` · ${it.card.overall}`),
+        hero ? el('span', { class: 'pk-best' }, 'Melhor carta') : null,
+        el('div', { class: 'pk-deal' }, el('div', { class: 'pk-face back' }, cardBack(el, prof)), el('div', { class: 'pk-face front' }, renderCard(it.card, prof, { size: sizeOf(k), still: true }))),
+        hero ? el('span', { class: 'pk-best-meta' }, el('b', {}, `${it.card.overall}`), el('span', {}, it.card.rarity?.name ?? '')) : null,
+        el('span', { class: 'cap' }, el('b', {}, it.card.player_name ?? ''), hero ? null : ` · ${it.card.overall}`),
         picking ? el('span', { class: 'pkt-tag pick' }, 'Escolher') : it.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'),
         sellBtn);
       it.cellEl = cell;
@@ -185,9 +194,14 @@ export async function packsView(deps) {
     const sellAll = dups.length > 1 ? el('button', { class: 'btn warn', onclick: () => sell(dups) }, `Vender ${dups.length} repetidas (+${fmt(dups.reduce((a, it) => a + it.sell_value, 0))})`) : null;
     const note = picking ? el('p', { class: 'pk-pickmsg' }, 'Escolha 1 carta para ficar. As outras não entram na coleção.')
       : el('p', { class: 'small muted' }, isReplay ? 'Revendo um pacote já aberto: as cartas já estão na sua coleção.' : 'As cartas já estão na sua coleção.');
-    stage.append(el('div', { class: 'pk-sum' },
-      el('h2', {}, p.name), note,
-      el('div', { class: 'pk-grid' }, cells),
+    const news = order.filter((it) => !it.duplicate).length;
+    const stats = picking ? null : el('p', { class: 'pk-stats' },
+      el('span', {}, `${n} ${n === 1 ? 'carta' : 'cartas'}`),
+      news ? el('span', { class: 'new' }, `${news} ${news === 1 ? 'nova' : 'novas'}`) : null,
+      n - news ? el('span', { class: 'dup' }, `${n - news} ${n - news === 1 ? 'repetida' : 'repetidas'}`) : null);
+    stage.append(el('div', { class: `pk-sum${featured ? ' featured' : ''}` },
+      el('h2', {}, p.name), stats, note,
+      featured ? el('div', { class: 'pk-sum-main' }, cells[0], el('div', { class: 'pk-grid' }, cells.slice(1))) : el('div', { class: 'pk-grid' }, cells),
       el('div', { class: 'row' }, sellAll,
         !isReplay && coins() >= (p.price ?? Infinity) ? el('button', { class: 'btn', onclick: () => { close(); open(p, null); } }, p.price ? `Abrir outro (${fmt(p.price)})` : 'Abrir outro (grátis)') : null,
         el('button', { class: 'btn ghost', onclick: close }, 'Voltar à loja'))));

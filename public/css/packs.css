@@ -288,6 +288,23 @@
 .pk-cell.faded { opacity: .3; }
 .pk-cell.chosen { transform: scale(1.06); }
 .pk-mini { background: rgba(255, 210, 80, .14); color: #ffe39a; border: 1px solid rgba(255, 210, 80, .4); border-radius: 999px; font-size: .75rem; padding: .15rem .6rem; cursor: pointer; }
+/* resumo com a melhor carta em destaque à esquerda e as outras ao lado */
+.pk-sum-main { display: grid; grid-template-columns: auto auto; justify-content: center; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; width: 100%; }
+.pk-sum-main .pk-grid { justify-content: flex-start; max-width: min(860px, 64vw); gap: .8rem; }
+.pk-sum.featured .pk-grid .pk-cell .cap { font-size: .78rem; }
+.pk-cell.hero { gap: .5rem; position: relative; }
+.pk-cell.hero::before { content: ""; position: absolute; left: 50%; top: 46%; width: 150%; aspect-ratio: 1; translate: -50% -50%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rc) 40%, transparent), transparent 62%); }
+.pk-best { font-size: .75rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: color-mix(in srgb, var(--rc) 55%, #fff); padding-left: .3em; }
+.pk-best-meta { display: flex; align-items: baseline; gap: .6rem; font-family: var(--cond); text-transform: uppercase; opacity: 0; animation: pk-up .4s ease-out .5s forwards; }
+.pk-best-meta b { font-size: 2.4rem; font-weight: 800; line-height: 1; color: #fff; }
+.pk-best-meta span { font-size: 1.15rem; font-weight: 700; font-style: italic; letter-spacing: .04em; color: color-mix(in srgb, var(--rc) 70%, #fff); }
+.pk-cell.hero .cap { font-size: 1rem; }
+.pk-stats { display: flex; gap: .5rem; margin: -.4rem 0 0; font-size: .82rem; }
+.pk-stats span { padding: .15rem .6rem; border-radius: 99px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .8); }
+.pk-stats .new { background: color-mix(in srgb, var(--pitch, #22c58b) 22%, transparent); color: #bff5df; }
+.pk-stats .dup { background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .6); }
+@media (max-width: 820px) { .pk-sum-main { grid-template-columns: 1fr; justify-items: center; } .pk-sum-main .pk-grid { justify-content: center; max-width: none; } }
 .pk-sum .row { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
 
 /* ================================================================ coleção */
