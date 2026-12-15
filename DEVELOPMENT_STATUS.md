@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 4 (tempo por jogada no Fatal entre amigos), 15/12/2026
+- **Cada jogada tem 45 segundos** (`multiplayer.move_seconds` em `modes.json`). A tela mostra "Você tem Ns para jogar" ou "Fulano tem Ns para jogar", em vermelho nos últimos 10 s.
+- **Tempo esgotado:** o servidor joga pelo atrasado a melhor carta e a melhor categoria (a mesma regra da IA gulosa). Isso vale tanto para escolher quanto para responder, e a partida não trava mais quando alguém some sem cair. Quem teve jogada automática vê "O tempo acabou N× e o jogo jogou por você".
+- Um relógio no servidor confere as salas a cada 5 s. A lógica da jogada passou para uma função só (`applyMove`), usada pela jogada normal e pela automática.
+- O W.O. (desconectado por 1 minuto) continua igual. Partidas antigas sem horário de início não ganham relógio.
+- Teste novo: prazo visível, escolha e resposta automáticas e novo prazo para a jogada seguinte (176 testes, e2e 21/21).
+
 ### Plano de evolução — Etapa 6, parte 3 (desafios com prazo, grupos e raridade), 15/12/2026
 - **Desafios da semana** (categoria "Da semana", no topo da lista): valem uma vez por semana e voltam toda segunda (00:00 UTC). O selo mostra "semanal · N dia(s)" e, depois de feito, "Feito nesta semana · volta em N dia(s)".
   - Futebol: "Faxina de prata" (5 Prata → 400 + Prata) e "Ouro da semana" (3 Ouro → Ouro).
@@ -950,6 +957,6 @@ Pendências que continuam:
 2. **Pendências das fases:**
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
-   - salas: convite direto, espectadores, tempo por jogada no Fatal entre amigos;
+   - salas: convite direto e espectadores (✅ tempo por jogada no Fatal entre amigos, Etapa 6, parte 4);
    - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); faltam química e clube específico.
 3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.

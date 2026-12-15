@@ -14,7 +14,7 @@
 import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError, rngFrom } from '../packs/engine.js';
-import { modesCatalog, categoriesOf, categoryValue, cardValues, fatalConfig } from '../game/fatal.js';
+import { modesCatalog, categoriesOf, categoryValue, cardValues, fatalConfig, aiMove } from '../game/fatal.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I/L
 const today = () => Math.floor(Date.now() / 86400e3);
@@ -121,11 +121,46 @@ export function roomService(db, repos, { squads, fatal }) {
         hand: mine >= 0 ? st.hands[mine] : [], opponent_left: mine >= 0 ? st.hands[other].length : null,
         pending: st.pending ? { category: st.pending.category, by: st.seats[st.pending.by], my_card: st.pending.by === mine ? st.pending.card : null } : null,
         rounds: st.rounds, score: st.score, draws: st.draws, result: st.result ?? null, prizes: st.prizes ?? null, ended_by: st.ended_by ?? null,
+        move_deadline: room.status === 'playing' && moveDeadline(st) ? new Date(moveDeadline(st)).toISOString() : null, move_seconds: moveSeconds(),
+        auto_moves: st.auto_moves ?? [],
         values: Object.fromEntries(ids.map((id) => [id, cardValues(load(id), room.sport)])),
       };
       out.card_ids = ids;
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ Fatal entre amigos: jogada e relógio
+  const moveSeconds = () => mpConfig().move_seconds ?? 45;
+  /** Prazo da jogada atual (ms desde 1970), ou null em partidas antigas sem horário. */
+  const moveDeadline = (st) => (Number.isFinite(st?.turn_at) && st.hands?.[0]?.length ? st.turn_at + moveSeconds() * 1000 : null);
+
+  /** Aplica uma jogada (escolha de categoria + carta, ou resposta). Valida a vez e a carta. */
+  function applyMove(room, seat, card_id, category, now = Date.now()) {
+    const st = room.state;
+    // Primeiro a vez, depois a carta: quem joga fora de hora recebe o motivo certo.
+    if (!st.pending && seat !== st.chooser) throw new PackError(409, 'Não é a sua vez: espere o outro jogador escolher');
+    if (st.pending && seat === st.pending.by) throw new PackError(409, 'Você já escolheu: espere a resposta');
+    if (!st.hands[seat].includes(card_id)) throw new PackError(400, 'Essa carta não está na sua mão');
+    if (!st.pending) {
+      const cat = String(category ?? '');
+      if (!categoriesOf(room.sport).some((c) => c.key === cat)) throw new PackError(400, 'Escolha uma categoria válida');
+      st.pending = { by: seat, card: card_id, category: cat };
+    } else {
+      const catDef = categoriesOf(room.sport).find((c) => c.key === st.pending.category);
+      const cards = [];
+      cards[st.pending.by] = st.pending.card;
+      cards[seat] = card_id;
+      const values = cards.map((id) => categoryValue(load(id), catDef));
+      const winner = values[0] > values[1] ? 0 : values[1] > values[0] ? 1 : null;
+      st.rounds.push({ n: st.rounds.length + 1, chooser: st.pending.by, category: catDef.key, cards, values, winner });
+      if (winner == null) st.draws += 1; else st.score[winner] += 1;
+      st.hands = st.hands.map((h, i) => h.filter((c) => c !== cards[i]));
+      st.pending = null;
+      st.chooser = 1 - st.chooser;
+      if (!st.hands[0].length) finishFatal(room);
+    }
+    st.turn_at = now;
   }
 
   // ------------------------------------------------------------------ fim de draft de sala
@@ -305,7 +340,7 @@ export function roomService(db, repos, { squads, fatal }) {
           const decks = seats.map((uid) => room.settings.decks[uid]);
           if (decks.some((d) => !d)) throw new PackError(409, 'Falta o baralho de alguém');
           const first = rngFrom(`${seed}:first`)() < 0.5 ? 0 : 1; // quem começa escolhendo
-          Object.assign(room.state, { seats, decks, hands: decks.map((d) => [...d]), rounds: [], score: [0, 0], draws: 0, chooser: first, pending: null });
+          Object.assign(room.state, { seats, decks, hands: decks.map((d) => [...d]), rounds: [], score: [0, 0], draws: 0, chooser: first, pending: null, turn_at: Date.now() });
         }
         room.status = 'playing';
         bump(room);
@@ -324,35 +359,38 @@ export function roomService(db, repos, { squads, fatal }) {
         mustBeMember(room, userId);
         if (room.mode !== 'fatal') throw new PackError(400, 'Essa sala não é de Fatal');
         if (room.status !== 'playing') throw new PackError(409, 'A partida não está em andamento');
-        const st = room.state;
-        const seat = st.seats.indexOf(userId);
+        const seat = room.state.seats.indexOf(userId);
         if (seat < 0) throw new PackError(403, 'Você não joga nesta partida');
-        // Primeiro a vez, depois a carta: quem joga fora de hora recebe o motivo certo.
-        if (!st.pending && seat !== st.chooser) throw new PackError(409, 'Não é a sua vez: espere o outro jogador escolher');
-        if (st.pending && seat === st.pending.by) throw new PackError(409, 'Você já escolheu: espere a resposta');
-        if (!st.hands[seat].includes(card_id)) throw new PackError(400, 'Essa carta não está na sua mão');
-        if (!st.pending) {
-          const cat = String(category ?? '');
-          if (!categoriesOf(room.sport).some((c) => c.key === cat)) throw new PackError(400, 'Escolha uma categoria válida');
-          st.pending = { by: seat, card: card_id, category: cat };
-        } else {
-          const catDef = categoriesOf(room.sport).find((c) => c.key === st.pending.category);
-          const cards = [];
-          cards[st.pending.by] = st.pending.card;
-          cards[seat] = card_id;
-          const values = cards.map((id) => categoryValue(load(id), catDef));
-          const winner = values[0] > values[1] ? 0 : values[1] > values[0] ? 1 : null;
-          st.rounds.push({ n: st.rounds.length + 1, chooser: st.pending.by, category: catDef.key, cards, values, winner });
-          if (winner == null) st.draws += 1; else st.score[winner] += 1;
-          st.hands = st.hands.map((h, i) => h.filter((c) => c !== cards[i]));
-          st.pending = null;
-          st.chooser = 1 - st.chooser;
-          if (!st.hands[0].length) finishFatal(room);
-        }
+        applyMove(room, seat, card_id, category);
         bump(room);
       });
       changed(roomId);
       return roomOut(getRoom(roomId), userId);
+    },
+
+    /**
+     * Tempo por jogada (Fatal entre amigos): quem estourou o prazo joga sozinho a melhor carta e
+     * categoria. Chamado pelo relógio de fundo do servidor. Devolve as salas que andaram.
+     */
+    autoMoves({ now = Date.now() } = {}) {
+      const moved = [];
+      for (const { id } of db.all("SELECT id FROM rooms WHERE status = 'playing' AND mode = 'fatal'")) {
+        db.transaction(() => {
+          const room = getRoom(id);
+          const st = room.state;
+          const dl = st?.seats ? moveDeadline(st) : null;
+          if (room.status !== 'playing' || dl == null || now < dl) return;
+          const seat = st.pending ? 1 - st.pending.by : st.chooser;
+          const hand = st.hands[seat].map(load);
+          const mv = aiMove({ rng: () => 0, strategy: 'greedy', hand, sport: room.sport, category: st.pending?.category ?? null });
+          (st.auto_moves ??= []).push({ seat, user_id: st.seats[seat], at: new Date(now).toISOString() });
+          applyMove(room, seat, mv.card.id, mv.category ?? null, now);
+          bump(room);
+          moved.push(id);
+        });
+      }
+      for (const id of moved) changed(id);
+      return moved;
     },
 
     forfeit(userId, roomId) {

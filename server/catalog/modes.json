@@ -178,7 +178,9 @@
     },
     "rewarded_per_day": 10,
     "walkover_seconds": 60,
-    "draft_deadline_minutes": 15
+    "draft_deadline_minutes": 15,
+    "move_seconds": 45,
+    "_move_seconds": "Fatal entre amigos: tempo para cada jogada. Esgotado, o jogo joga pelo atrasado a melhor carta e categoria (regra da IA gulosa)."
   },
   "challenges": {
     "football": [

@@ -169,6 +169,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     } catch (err) { console.error('[manutenção]', err.message); }
   }, 30e3);
   housekeeping.unref?.();
+  // Fatal entre amigos: tempo por jogada (quem estourou o prazo joga a melhor carta automaticamente)
+  const moveClock = setInterval(() => {
+    try { if (rooms.autoMoves().length) db.flush(); } catch (err) { console.error('[relógio do Fatal]', err.message); }
+  }, 5e3);
+  moveClock.unref?.();
   /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
   const withCards = (obj) => {
     if (!obj) return obj;
@@ -802,7 +807,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   // Tempo real (Fase 9): salas e trocas por WebSocket em /ws. O banco é gravado após cada mudança.
   attachHub(server, { repos, rooms, trades, decorate: withCards });
   rooms.onChange(() => db.flush());
-  server.on('close', () => clearInterval(housekeeping));
+  server.on('close', () => { clearInterval(housekeeping); clearInterval(moveClock); });
   server.services = { rooms, trades }; // para testes e manutenção
   return server;
 }

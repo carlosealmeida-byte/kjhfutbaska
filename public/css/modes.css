@@ -1,0 +1,5 @@
+
+/* Fatal entre amigos: tempo por jogada */
+.ft-clock { margin: .4rem 0 0; font: 700 .95rem/1 var(--cond); letter-spacing: .04em; color: var(--muted); }
+.ft-clock.mine { color: var(--text); }
+.ft-clock.low { color: #ff6b6b; }

@@ -482,3 +482,36 @@ test('draft de sala vencido encerra sozinho; chat curto sem HTML; revanche com o
     assert.deepEqual(joined.chat, [], 'chat novo na revanche');
   } finally { await w.close(); }
 });
+
+test('fatal entre amigos: tempo por jogada esgotado joga sozinho pelo atrasado (escolha e resposta)', async () => {
+  const w = await world();
+  try {
+    const [a, b] = await w.players(['caio', 'duda']);
+    w.give(a.id, 80, 92);
+    w.give(b.id, 70, 78);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'fatal' }, a.token);
+    await w.ok('POST', '/rooms/join', { code: room.code }, b.token);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, b.token);
+    await w.ok('POST', `/rooms/${room.id}/start`, {}, a.token);
+    let r = await w.ok('GET', `/rooms/${room.id}`, null, a.token);
+    assert.equal(r.fatal.move_seconds, 45);
+    const dl = Date.parse(r.fatal.move_deadline);
+    assert.ok(dl > Date.now() && dl - Date.now() <= 45e3 + 1000, 'prazo da jogada visível');
+    // faz o prazo vencer (ninguém joga) e espera o relógio do servidor (a cada 5 s)
+    const expire = () => {
+      const row = w.db.get('SELECT state_json FROM rooms WHERE id = ?', [room.id]);
+      const st = JSON.parse(row.state_json); st.turn_at = 0;
+      w.db.run('UPDATE rooms SET state_json = ? WHERE id = ?', [JSON.stringify(st), room.id]);
+    };
+    const until = async (fn) => { for (let i = 0; i < 40; i++) { r = await w.ok('GET', `/rooms/${room.id}`, null, a.token); if (fn(r)) return; await new Promise((x) => setTimeout(x, 250)); } assert.fail('o relógio não jogou'); };
+    expire();
+    await until((x) => x.fatal.pending);
+    assert.equal(r.fatal.auto_moves.length, 1, 'escolha automática registrada');
+    expire();
+    await until((x) => x.fatal.rounds.length === 1);
+    assert.equal(r.fatal.auto_moves.length, 2);
+    assert.equal(r.fatal.pending, null);
+    assert.ok(Date.parse(r.fatal.move_deadline) > Date.now(), 'novo prazo para a próxima jogada');
+  } finally { await w.close(); }
+});

@@ -479,9 +479,26 @@ async function roomView(ctx, roomId) {
       el('div', { class: 'row' }, score, el('span', { style: 'flex:1' }), wo, quit),
       opp && !opp.connected ? el('p', { class: 'msg' }, `${opName} caiu. Se não voltar em 1 minuto, você pode pedir vitória por W.O.`) : null,
       el('div', { class: 'ft-table' }, el('div', { class: 'ft-ai' }, Array.from({ length: f.opponent_left ?? 0 }, () => el('i', { class: 'ft-back' }))),
-        el('div', { class: 'ft-stage' }, last && !f.pending ? duel(last) : null, el('p', { class: 'ft-prompt' }, prompt))),
+        el('div', { class: 'ft-stage' }, last && !f.pending ? duel(last) : null, el('p', { class: 'ft-prompt' }, prompt), moveClock(f, myTurnChoose || myTurnAnswer, opName))),
       cats, hand,
       el('details', { class: 'ft-logbox' }, el('summary', {}, 'Rodadas'), log)));
+  }
+  // Tempo por jogada: contagem regressiva; esgotado, o servidor joga a melhor carta pelo atrasado
+  let clockTimer = null;
+  function moveClock(f, mine, opName) {
+    clearInterval(clockTimer);
+    if (!f.move_deadline) return null;
+    const node = el('p', { class: `ft-clock${mine ? ' mine' : ''}`, role: 'timer', 'aria-live': 'off' });
+    const tick = () => {
+      if (!node.isConnected && clockTimer) { clearInterval(clockTimer); return; }
+      const left = Math.max(0, Math.ceil((Date.parse(f.move_deadline) - Date.now()) / 1000));
+      node.textContent = mine ? `Você tem ${left}s para jogar` : `${opName} tem ${left}s para jogar`;
+      node.classList.toggle('low', left <= 10);
+    };
+    tick();
+    clockTimer = setInterval(tick, 1000);
+    const autos = (f.auto_moves ?? []).filter((x) => x.user_id === room.me).length;
+    return autos ? [node, el('small', { class: 'muted' }, `O tempo acabou ${autos}× e o jogo jogou por você.`)] : node;
   }
   async function play(cardId, category) {
     if (busy) return;
