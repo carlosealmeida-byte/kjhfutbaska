@@ -2,9 +2,9 @@
 
 O jogo se chama **Draft Rivals** desde 15/12/2026 (antes KJH FUT BASKA; o repositório continua `kjhfutbaska`).
 
-Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
+Última atualização: 15/12/2026. **Roteiro original (Fases 1 a 13) feito.** Começou o **plano de evolução** (auditoria → direção visual → interface → integração de imagens → testes → refinamento): feitas a auditoria e a instalação de skills/agentes; a **direção visual (Etapa 2) está proposta e aguarda aprovação**; o resto está em "Próximas tarefas". O jogo **não está "terminado"**.
 
-Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/FASE1_AUDITORIA.md) · [Skills e agentes](docs/auditoria/SKILLS_E_AGENTES.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
+Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/FASE1_AUDITORIA.md) · [Direção visual (proposta)](docs/design/FASE2_DIRECAO_VISUAL.md) · [Skills e agentes](docs/auditoria/SKILLS_E_AGENTES.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
 ## Funcionalidades concluídas
 
@@ -131,6 +131,20 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - O Larry Bird agora aparece jogando pelo Celtics em 1987, com corte para tirar o Dantley; antes aparecia como técnico.
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
+
+### Plano de evolução — Etapa 2 (direção visual), proposta de 15/12/2026
+- Referências estudadas: EA FC 26, MADFUT, NBA 2K MyTEAM, sua imagem, Dribbble, Pixlpin e 60fps. Daqui não abriram o Awwwards, o site da EA e o madfut.gg (recusaram a conexão), nem o Designspells (checagem anti-robô, não contornada). Mobbin exige login para jogos. 2kdb/futbin ficaram só como fonte de fotos; Scrolltide foi descartado.
+- Conceito "Noite de jogo": palco escuro, uma luz por tela (só na carta), um acento por esporte. Futebol = Estádio (verde, títulos itálicos, cortes em ângulo); Basquete = Arena (laranja, títulos retos, blocos retos).
+- Paleta com contraste medido, tipografia (Barlow/Barlow Condensed, já no projeto), navegação de 6 destinos, Home, Coleção com álbum por raridade e painel de detalhe, resumo do pacote com a melhor carta em destaque.
+- Protótipo com cartas e números reais: `docs/design/prototipo/fase2.html`, gerado por `npm run prototipo` (`scripts/prototipo-fase2.mjs`); 5 telas em `docs/design/fase2/`.
+- IAs de UI/UX: Pixlpin MCP tem plano grátis mas precisa de conta sua; 60fps MCP (US$ 29/mês) e Mobbin MCP (conta) ficaram de fora pela regra de não depender de serviço pago.
+- **Nada foi aplicado ao jogo.** A interface só muda depois da aprovação.
+
+## O que ficou de fora da Etapa 2 (para revisar)
+- Awwwards e Designspells não analisados (bloqueados daqui): dá para analisar links específicos que você mandar.
+- O itálico verdadeiro do Barlow Condensed não está no projeto; o protótipo usa itálico sintético.
+- A sequência de abertura (luz da raridade antes da carta) está só descrita, não prototipada em movimento.
+- Logotipo e checagem de domínio/marca continuam para depois.
 
 ### Plano de evolução — Etapa 1 (auditoria) e Etapa 8 (skills e agentes), 15/12/2026
 - **Auditoria** do código e das telas, com capturas "antes" em 1280×800 e 1920×1080: [docs/auditoria/FASE1_AUDITORIA.md](docs/auditoria/FASE1_AUDITORIA.md). Principais achados: Home vazia (só logo e esportes), 8 abas repetidas por esporte, sem área de Perfil/Social, telas presas em ~1200 px em monitores grandes, caixas com borda em tudo, coleção que começa por barras de progresso, cartas de futebol sem foto, artes importadas sem fila de revisão nem histórico.
@@ -784,7 +798,7 @@ Verificação manual (10/12/2026):
 
 ## Próximas tarefas
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
-1. **Etapa 2 — Direção visual:** estudar as referências (EA FC, MADFUT, NBA 2K/2kdb, Mobbin, Scrolltide), moodboard, paleta, tipografia, propostas de Home, navegação, coleção e abertura. **Apresentar antes de implementar.**
+1. **Etapa 2 — Direção visual:** proposta pronta em [docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md). **Aguardando aprovação** das 4 decisões do fim do documento.
 2. **Etapa 3 — Interface:** Home, navegação (Home, Futebol, Basquete, Coleção, Social, Perfil), telas dos esportes, coleção, abertura de pacotes.
 3. **Etapa 4 — Integração de imagens:** juntar a extensão (branch `claude/extensao-cartas-automatica`) e a pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
 4. **Etapas 5 e 6 — Testes e refinamento.**

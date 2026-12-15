@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Draft Rivals — protótipo da direção visual (Fase 2)</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/card.css">
+<link rel="stylesheet" href="/css/templates.css">
+<link rel="stylesheet" href="/css/myteam.css">
+<style>
+/* Protótipo da proposta. Não é a interface do jogo: serve só para decidir a direção. */
+:root {
+  --g0: #0a0d12; --g1: #11151c; --g2: #181d26; --g3: #232a35; --ln: rgba(255,255,255,.08);
+  --tx: #eef1f6; --mu: #8a94a6; --gold: #f2c14e;
+  --fb: #22c58b; --fb-deep: #07140f; --fb-light: #e9f7ef;
+  --bk: #ff7a2e; --bk-deep: #120a05; --bk-wood: #b8692c;
+  --disp: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+body { background: var(--g0); color: var(--tx); font: 500 15px/1.45 Barlow, system-ui, sans-serif; }
+body::before { display: none; }
+.screen { width: 1440px; height: 900px; position: relative; overflow: hidden; display: none; }
+.screen.on { display: block; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Barra superior: marca, 6 destinos, carteira. */
+.top { height: 64px; display: flex; align-items: center; gap: 40px; padding: 0 40px; border-bottom: 1px solid var(--ln); position: relative; z-index: 3; background: rgba(10,13,18,.82); backdrop-filter: blur(8px); }
+.mark { font: 900 22px/1 var(--disp); letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
+.mark i { width: 26px; height: 26px; display: inline-block; background: linear-gradient(135deg, var(--fb) 0 50%, var(--bk) 50% 100%); clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%); }
+.mark b { font-weight: 900; color: var(--mu); }
+.nav { display: flex; gap: 6px; }
+.nav a { font: 700 15px/1 var(--disp); letter-spacing: .06em; text-transform: uppercase; color: var(--mu); padding: 23px 12px 21px; border-bottom: 3px solid transparent; text-decoration: none; }
+.nav a.on { color: var(--tx); border-color: var(--tx); }
+.nav a.fb.on { border-color: var(--fb); } .nav a.bk.on { border-color: var(--bk); }
+.p-wallet { margin-left: auto; display: flex; gap: 18px; align-items: center; font: 700 15px/1 var(--disp); letter-spacing: .04em; }
+.p-wallet span { display: flex; gap: 7px; align-items: center; }
+.p-wallet span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--g3); display: grid; place-items: center; font: 800 15px/1 var(--disp); }
+
+/* ───── Início ───── */
+.p-home { display: grid; grid-template-columns: 1fr 440px; height: 836px; }
+.stage { position: relative; overflow: hidden; height: 836px; }
+.stage::before { /* refletor de cima, sem neon */
+  content: ""; position: absolute; left: 50%; top: -120px; width: 900px; height: 760px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(233,247,239,.13), rgba(233,247,239,.035) 55%, transparent 100%); }
+.stage::after { /* piso */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 250px;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,.5)), repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 120px); }
+.floor { position: absolute; left: 63%; bottom: 168px; width: 460px; height: 60px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.65), transparent); }
+.hero-card { position: absolute; left: 63%; top: 86px; transform: translateX(-50%); z-index: 2; }
+.hero-txt { position: absolute; left: 56px; top: 64px; z-index: 3; max-width: 330px; }
+.hero-txt h1 { overflow-wrap: anywhere; }
+.eyebrow { font: 700 13px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--mu); }
+.hero-txt h1 { font: italic 900 60px/.9 var(--disp); text-transform: uppercase; margin: 12px 0 10px; letter-spacing: -.005em; }
+.hero-txt p { color: var(--mu); margin: 0; }
+.hero-cta { position: absolute; left: 56px; bottom: 56px; z-index: 2; display: flex; gap: 14px; align-items: center; }
+.btn-main { white-space: nowrap; font: 800 18px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: #06130d; background: var(--fb-light); padding: 18px 30px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); border: 0; }
+.btn-ghost { font: 700 15px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--tx); background: none; border: 1px solid var(--ln); padding: 17px 22px; }
+.hero-meta { position: absolute; right: 48px; bottom: 60px; z-index: 2; text-align: right; }
+.hero-meta strong { display: block; font: 800 22px/1.1 var(--disp); text-transform: uppercase; }
+.hero-meta span { color: var(--mu); font-size: 13px; }
+
+.side { border-left: 1px solid var(--ln); padding: 32px 36px; display: flex; flex-direction: column; gap: 26px; background: var(--g1); }
+.who { display: flex; gap: 14px; align-items: center; }
+.who .avatar { width: 48px; height: 48px; font-size: 20px; }
+.who h2 { margin: 0; font: 800 24px/1 var(--disp); }
+.who small { color: var(--mu); }
+.xp { height: 4px; background: var(--g3); margin-top: 8px; width: 210px; }
+.xp i { display: block; height: 100%; width: 38%; background: var(--tx); }
+
+.portal { position: relative; height: 150px; overflow: hidden; display: block; text-decoration: none; color: var(--tx); padding: 20px 22px; }
+.portal.fb { background: var(--fb-deep); clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+.portal.bk { background: var(--bk-deep); border-left: 4px solid var(--bk); }
+.portal svg { position: absolute; right: -30px; top: -10px; height: 170px; opacity: .4; -webkit-mask: linear-gradient(90deg, transparent, #000 45%); mask: linear-gradient(90deg, transparent, #000 45%); }
+.portal h3 { margin: 0; font: italic 900 40px/.9 var(--disp); text-transform: uppercase; }
+.portal.bk h3 { font-style: normal; letter-spacing: .01em; }
+.portal .st { position: absolute; left: 22px; bottom: 18px; display: flex; gap: 16px; font-size: 13px; color: var(--mu); }
+.portal .st b { color: var(--tx); font-weight: 700; }
+.portal.fb .tag { color: var(--fb); } .portal.bk .tag { color: var(--bk); }
+.portal .tag { font: 800 12px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+
+.sect h4 { margin: 0 0 12px; font: 700 13px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--mu); display: flex; justify-content: space-between; }
+.sect h4 a { color: var(--mu); text-decoration: none; letter-spacing: .06em; }
+.recent { display: flex; gap: 10px; }
+.recent .c { display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--mu); }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--ln); }
+.quick a { padding: 14px 0; border-bottom: 1px solid var(--ln); text-decoration: none; color: var(--tx); font-weight: 600; display: flex; justify-content: space-between; padding-right: 14px; }
+.quick a:nth-child(odd) { border-right: 1px solid var(--ln); }
+.quick a:nth-child(even) { padding-left: 14px; }
+.quick a small { color: var(--mu); font-weight: 500; }
+
+/* ───── Coleção ───── */
+.col { display: grid; grid-template-columns: 1fr 400px; height: 836px; }
+.col-main { padding: 28px 40px; overflow: hidden; }
+.col-head { display: flex; align-items: flex-end; gap: 28px; margin-bottom: 20px; }
+.col-head h1 { margin: 0; font: italic 900 52px/.9 var(--disp); text-transform: uppercase; }
+.seg { display: flex; border: 1px solid var(--ln); }
+.seg a { padding: 10px 18px; font: 700 14px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--mu); text-decoration: none; }
+.seg a.on { background: var(--tx); color: var(--g0); }
+.album { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin: 0 0 22px; }
+.album div { font-size: 13px; color: var(--mu); }
+.album b { display: block; color: var(--tx); font: 800 18px/1.1 var(--disp); text-transform: uppercase; }
+.album i { display: block; height: 3px; background: var(--g3); margin-top: 7px; }
+.album i::after { content: ""; display: block; height: 100%; width: var(--p); background: var(--c, var(--tx)); }
+.p-flt { display: flex; gap: 8px; margin-bottom: 20px; align-items: center; }
+.p-flt span { font-size: 13px; padding: 7px 12px; border: 1px solid var(--ln); color: var(--mu); }
+.p-flt span.on { color: var(--tx); border-color: var(--tx); }
+.p-flt input { margin-left: auto; width: 240px; background: var(--g1); border: 1px solid var(--ln); color: var(--tx); padding: 8px 12px; font: inherit; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px 16px; }
+.grid .cell { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--mu); }
+.grid .cell.sel .kcard { outline: 2px solid var(--fb); outline-offset: 6px; }
+.grid .cell em { font-style: normal; color: var(--gold); }
+.p-detail { background: var(--g1); border-left: 1px solid var(--ln); padding: 30px 34px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.p-detail h2 { margin: 0; font: italic 900 34px/.95 var(--disp); text-transform: uppercase; align-self: stretch; }
+.stats { align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; }
+.stats div { font-size: 12px; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
+.stats b { display: block; font: 800 26px/1 var(--disp); color: var(--tx); letter-spacing: 0; }
+.p-detail .acts { align-self: stretch; display: flex; gap: 10px; margin-top: auto; }
+.p-detail .acts .btn-main { flex: 1; text-align: center; }
+.src { align-self: stretch; font-size: 12px; color: var(--mu); border-top: 1px solid var(--ln); padding-top: 12px; }
+
+/* ───── Resumo do pacote ───── */
+.pk { height: 836px; position: relative; overflow: hidden; background: radial-gradient(1100px 600px at 50% -10%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), var(--g0); }
+.pk-head { text-align: center; padding-top: 34px; }
+.pk-head h1 { margin: 8px 0 0; font: italic 900 46px/.9 var(--disp); text-transform: uppercase; }
+.pk-row { display: grid; grid-template-columns: 420px auto; justify-content: center; align-items: center; gap: 56px; margin-top: 26px; }
+.pk-best { display: grid; justify-items: center; gap: 12px; }
+.pk-best b { font: 800 13px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; }
+.pk-rest { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 18px 14px; }
+.pk-rest .slot { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--mu); }
+.pk-row .dup { color: var(--gold); }
+.pk-foot { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; justify-content: center; gap: 14px; }
+.pk-legend { position: absolute; left: 40px; bottom: 54px; font-size: 13px; color: var(--mu); max-width: 360px; }
+
+/* Basquete: mesma marca, outra personalidade. */
+.bkmode .nav a.on { border-color: var(--bk); }
+.bkmode .btn-main { background: var(--bk); color: #1b0a00; clip-path: none; }
+.bkmode .col-head h1, .bkmode .p-detail h2, .bkmode .pk-head h1 { font-style: normal; }
+.bkmode .grid .cell.sel .kcard { outline-color: var(--bk); }
+.bkmode .seg a.on { background: var(--bk); color: #1b0a00; }
+.label-proto { position: absolute; right: 12px; bottom: 10px; z-index: 9; font-size: 11px; color: #5d6676; letter-spacing: .06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { renderCard, FB_LABELS, BK_GROUPS, groupValue } from '/js/card.js';
+import { ProfileBook } from '/js/profiles.js';
+
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v); } for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : String(k)); return e; };
+const tok = localStorage.getItem('kjh.session');
+const api = async (u) => (await fetch('/api' + u, { headers: { authorization: 'Bearer ' + tok } })).json();
+const profiles = await ProfileBook.load();
+const card = (c, size) => renderCard(c, profiles.for(c.rarity), { size, still: true });
+const fmt = (n) => Number(n).toLocaleString('pt-BR');
+
+const me = await api('/me');
+const col = { football: await api('/football/collection?limit=300'), basketball: await api('/basketball/collection?limit=300') };
+const opens = { football: await api('/football/openings?limit=6'), basketball: await api('/basketball/openings?limit=6') };
+const best = (s) => col[s].cards.map((r) => r.card).filter(Boolean).sort((a, b) => b.overall - a.overall);
+const P = me.progress;
+
+const PITCH = `<svg viewBox="0 0 200 170" fill="none" stroke="#22c58b" stroke-width="2"><rect x="10" y="10" width="180" height="150"/><line x1="100" y1="10" x2="100" y2="160"/><circle cx="100" cy="85" r="26"/><rect x="10" y="50" width="30" height="70"/><rect x="160" y="50" width="30" height="70"/></svg>`;
+const COURT = `<svg viewBox="0 0 200 170" fill="none" stroke="#ff7a2e" stroke-width="2"><rect x="10" y="10" width="180" height="150"/><line x1="100" y1="10" x2="100" y2="160"/><circle cx="100" cy="85" r="22"/><path d="M10 40 h40 a45 45 0 0 1 0 90 h-40"/><path d="M190 40 h-40 a45 45 0 0 0 0 90 h40"/></svg>`;
+
+function top(active, wallet) {
+  const items = [['Início', ''], ['Futebol', 'fb'], ['Basquete', 'bk'], ['Coleção', ''], ['Social', ''], ['Perfil', '']];
+  return h('header', { class: 'top' },
+    h('div', { class: 'mark' }, h('i'), 'DRAFT', h('b', {}, 'RIVALS')),
+    h('nav', { class: 'nav' }, items.map(([n, c]) => h('a', { class: `${c} ${n === active ? 'on' : ''}` }, n))),
+    h('div', { class: 'p-wallet num' }, wallet.map(([v, c]) => h('span', { style: `--c:${c}` }, fmt(v)))),
+    h('div', { class: 'avatar' }, me.user.display_name[0].toUpperCase()));
+}
+const wallet = [[P.football.coins, 'var(--fb)'], [P.basketball.coins, 'var(--bk)']];
+
+function home() {
+  const s = h('section', { class: 'screen', id: 'home' });
+  const b = best('football')[0];
+  const hero = h('div', { class: 'stage' },
+    h('div', { class: 'hero-txt' }, h('span', { class: 'eyebrow' }, 'Sua melhor carta'), h('h1', {}, b.player_name.split(' ').slice(-1)[0]), h('p', {}, `${b.rarity.name} · ${b.position} · ${b.team?.name ?? ''}`)),
+    h('div', { class: 'floor' }), h('div', { class: 'hero-card' }, card(b, 340)),
+    h('div', { class: 'hero-cta' }, h('button', { class: 'btn-main' }, 'Abrir pacote'), h('button', { class: 'btn-ghost' }, 'Pacote diário grátis')),
+    h('div', { class: 'hero-meta' }, h('strong', { class: 'num' }, `${col.football.total} cartas`), h('span', {}, 'na coleção de futebol')));
+  const fbN = col.football.total, bkN = col.basketball.total;
+  const recent = [...(opens.football[0]?.items ?? []), ...(opens.basketball[0]?.items ?? [])].map((i) => i.card).filter(Boolean).sort((a, b) => b.overall - a.overall).slice(0, 5);
+  const side = h('aside', { class: 'side' },
+    h('div', { class: 'who' }, h('div', { class: 'avatar' }, me.user.display_name[0].toUpperCase()),
+      h('div', {}, h('h2', {}, me.user.display_name), h('small', { class: 'num' }, `Nível ${P.football.level} no futebol · nível ${P.basketball.level} no basquete`), h('div', { class: 'xp' }, h('i')))),
+    portal('fb', 'Futebol', 'Estádio', PITCH, [[fbN, 'cartas'], [P.football.daily_available ? 'Disponível' : 'Amanhã', 'pacote diário']]),
+    portal('bk', 'Basquete', 'Arena', COURT, [[bkN, 'cartas'], [P.basketball.daily_available ? 'Disponível' : 'Amanhã', 'pacote diário']]),
+    h('div', { class: 'sect' }, h('h4', {}, 'Últimas cartas', h('a', {}, 'Ver histórico')), h('div', { class: 'recent' }, recent.map((c) => h('div', { class: 'c' }, card(c, 62), String(c.overall))))),
+    h('div', { class: 'sect' }, h('h4', {}, 'Atalhos'), h('div', { class: 'quick' },
+      h('a', {}, 'Draft', h('small', {}, 'monte um time')), h('a', {}, 'Fatal', h('small', {}, '1 contra 1')),
+      h('a', {}, 'Missões', h('small', {}, '3 do dia')), h('a', {}, 'Trocas', h('small', {}, 'com amigos')))));
+  s.append(top('Início', wallet), h('div', { class: 'p-home' }, hero, side));
+  return s;
+}
+function portal(cls, name, tag, svg, st) {
+  const p = h('a', { class: `portal ${cls}` }, h('span', { class: 'tag' }, tag), h('h3', {}, name), h('div', { class: 'st num' }, st.map(([v, l]) => h('span', {}, h('b', {}, typeof v === 'number' ? fmt(v) : v), ' ', l))));
+  p.insertAdjacentHTML('afterbegin', svg);
+  return p;
+}
+
+function collection(sport) {
+  const s = h('section', { class: `screen ${sport === 'basketball' ? 'bkmode' : ''}`, id: `col-${sport}` });
+  const cards = best(sport).slice(0, 12);
+  const sel = cards[0];
+  const rar = col[sport].by_rarity ?? [];
+  const album = h('div', { class: 'album num' }, (Array.isArray(rar) ? rar : Object.values(rar)).slice(0, 5).map((r) => {
+    const have = r.discovered ?? 0, tot = r.total ?? 1;
+    return h('div', { style: `--p:${Math.max(2, Math.round(have / Math.max(1, tot) * 100))}%` }, h('b', {}, r.name ?? r.rarity_id ?? r.id), `${fmt(have)} de ${fmt(tot)}`, h('i'));
+  }));
+  const grid = h('div', { class: 'grid' }, cards.map((c, i) => h('div', { class: `cell ${i === 0 ? 'sel' : ''}` }, card(c, 150), h('span', {}, c.player_name.split(' ').slice(-1)[0], ' · ', c.overall))));
+  const a = sel.attributes ?? {};
+  const stats = sport === 'football'
+    ? FB_LABELS[sel.position === 'GOL' ? 'goalkeeper' : 'outfield'].map(([k, l]) => [a[k], l])
+    : BK_GROUPS.map(([l, , keys]) => [groupValue(a, keys), l]);
+  const detail = h('aside', { class: 'p-detail' }, card(sel, 250),
+    h('h2', {}, sel.player_name),
+    h('div', { class: 'stats num' }, stats.map(([v, l]) => h('div', {}, h('b', {}, v ?? '—'), l))),
+    h('div', { class: 'src' }, `${sel.rarity.name} · ${sel.version_label ?? ''} · ${sel.origin_info?.label ?? ''}`),
+    h('div', { class: 'acts' }, h('button', { class: 'btn-main' }, 'Usar no time'), h('button', { class: 'btn-ghost' }, 'Vender')));
+  const main = h('div', { class: 'col-main' },
+    h('div', { class: 'col-head' }, h('h1', {}, 'Coleção'), h('div', { class: 'seg' }, h('a', { class: sport === 'football' ? 'on' : '' }, 'Futebol'), h('a', { class: sport === 'basketball' ? 'on' : '' }, 'Basquete'))),
+    album,
+    h('div', { class: 'p-flt' }, h('span', { class: 'on' }, 'Todas'), h('span', {}, 'Novas'), h('span', {}, 'Repetidas'), h('span', {}, 'Faltando'), h('input', { placeholder: 'Buscar jogador' })),
+    grid);
+  s.append(top('Coleção', wallet), h('div', { class: 'col' }, main, detail));
+  return s;
+}
+
+function packSummary(sport) {
+  const o = opens[sport][0];
+  const items = o.items.filter((i) => i.card);
+  const top1 = [...items].sort((a, b) => b.card.overall - a.card.overall)[0];
+  const rc = sport === 'football' ? 'var(--fb)' : 'var(--bk)';
+  const s = h('section', { class: `screen ${sport === 'basketball' ? 'bkmode' : ''}`, id: `pk-${sport}` });
+  const rest = items.filter((i) => i !== top1);
+  const tag = (i) => i.duplicate ? h('span', { class: 'dup' }, 'Repetida · vira moedas') : h('span', {}, 'Nova');
+  const row = h('div', { class: 'pk-row' },
+    h('div', { class: 'pk-best' }, h('b', {}, 'Melhor do pacote'), card(top1.card, 330), tag(top1)),
+    h('div', { class: 'pk-rest', style: `--cols:${rest.length > 6 ? 5 : rest.length > 4 ? 3 : 2}` }, rest.map((i) => h('div', { class: 'slot' }, card(i.card, rest.length > 6 ? 128 : 160), tag(i)))));
+  s.append(top(sport === 'football' ? 'Futebol' : 'Basquete', wallet), h('div', { class: 'pk', style: `--rc:${rc}` },
+    h('div', { class: 'pk-head' }, h('span', { class: 'eyebrow' }, `Pacote ${o.pack_name} aberto`), h('h1', {}, `${items.length} cartas · ${items.filter((i) => !i.duplicate).length} novas`)),
+    row,
+    h('p', { class: 'pk-legend' }, 'Depois da revelação uma a uma, o resumo junta tudo: a melhor sobe e ganha a luz, as repetidas mostram o que viram.'),
+    h('div', { class: 'pk-foot' }, h('button', { class: 'btn-main' }, 'Abrir outro'), h('button', { class: 'btn-ghost' }, 'Ver na coleção'))));
+  return s;
+}
+
+const root = document.getElementById('root');
+root.append(home(), collection('football'), collection('basketball'), packSummary('football'), packSummary('basketball'));
+for (const s of root.children) s.append(h('span', { class: 'label-proto' }, 'Protótipo da Fase 2 · cartas e números reais do jogo · fotos ainda não importadas'));
+window.show = (id) => { for (const s of root.children) s.classList.toggle('on', s.id === id); };
+document.body.dataset.proto = 'ready';
+</script>
+</body>
+</html>

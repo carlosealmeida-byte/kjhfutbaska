@@ -2,7 +2,7 @@
 
 Índice curto do código, arquivo por arquivo, para consultar antes de cada tarefa em vez de reler o repositório. A visão de arquitetura (diagramas e decisões) está em [ARCHITECTURE.md](ARCHITECTURE.md). Atualize este mapa quando um arquivo mudar de papel.
 
-Última revisão: 15/12/2026 (Fase 13 + auditoria).
+Última revisão: 15/12/2026 (Fase 13 + auditoria + direção visual proposta).
 
 ## Pilha
 - **Node 20+, ESM, sem framework.** Servidor HTTP próprio em `server/index.js` e WebSocket (`ws`).
@@ -49,9 +49,10 @@
 - `npm run test:e2e`: `scripts/e2e.mjs` (Playwright; falha com erro no console; capturas em `artifacts/e2e/`).
 - `npm run test:load`, `npm run test:visual`.
 - `npm run capturas`: `scripts/capturas.mjs`, telas principais em 1280×800 e 1920×1080 (antes/depois).
+- `npm run prototipo`: `scripts/prototipo-fase2.mjs` abre `docs/design/prototipo/fase2.html` (proposta da Etapa 2) dentro do servidor com dados reais e salva as telas em `artifacts/prototipo/`. Não faz parte do jogo.
 
 ## Onde mexer para…
-- **Cor, fonte, espaçamento:** `public/css/base.css` (tokens).
+- **Cor, fonte, espaçamento:** `public/css/base.css` (tokens). Direção proposta: `docs/design/FASE2_DIRECAO_VISUAL.md`.
 - **Navegação/abas:** `frame()` e `route()` em `public/js/app.js`.
 - **Home:** `homeView()` em `public/js/app.js`.
 - **Coleção:** `collectionView` em `public/js/squad.js`.
