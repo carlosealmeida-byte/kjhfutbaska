@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Atualização dentro do app (sem baixar outro instalador), 15/12/2026
+- **Pedido:** não ter mais de baixar o instalador inteiro pelo navegador a cada versão.
+- **Como ficou:** o jogo instalado usa o `electron-updater`, do mesmo projeto do electron-builder (MIT, sem parte nativa, sem serviço pago). Ele lê o `latest.yml` da release "jogo" no GitHub, baixa em segundo plano só os blocos que mudaram (`.blockmap`) e instala em silêncio no mesmo lugar ao reiniciar, ou ao fechar o jogo se a pessoa escolher "Depois". O progresso aparece na barra de tarefas e no menu Ajuda. Perfis, moedas e coleções ficam na pasta de dados e não mudam.
+- **Empacotamento:** a versão sobe a cada build (`0.12.<número do build>`). O instalador sai com a versão no nome e o GitHub Actions publica esse arquivo, o `.blockmap` e o `latest.yml`, além das cópias de nome fixo para o botão de download. Guarda as 6 versões mais novas para o download parcial funcionar e confere no Windows que o app tem o `app-update.yml`.
+- **Portátil:** um `.exe` só não se atualiza sozinho, então continua avisando e abrindo o link do portátil novo.
+- **Transição:** quem tem a versão antiga ainda vê o aviso antigo e precisa baixar o instalador **mais uma vez**. A partir dessa instalação, as próximas versões chegam sozinhas.
+
 ### Plano de evolução — Etapa 3, parte 3 (arte dos pacotes e revelação de carta boa), 15/12/2026
 - **Pacotes redesenhados:** cada pacote tem cor e padrão próprios no catálogo (`hue` + `motif`: listras, chevron, grade, estrelas, raios, "três cartas" na Escolha), o nome grande no meio, a marca Duelo no topo, o esporte, a quantidade num selo e uma faixa "Grátis" / "Escolha" no canto. A película arco-íris que deixava todos arroxeados saiu. Ouro, Ouro Premium (preto e ouro) e Jumbo (pérola) não são mais iguais; Herói (vinho e ouro) e Ídolo (marfim) também não.
 - **Verso das cartas** com a marca Duelo no lugar do "DR" em texto.
@@ -856,4 +863,4 @@ Pendências que continuam:
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
    - salas: convite direto, espectadores, tempo por jogada no Fatal entre amigos;
    - desafios com prazo e grupos; requisitos de química/raridade/clube nos desafios.
-3. **Possíveis melhorias do aplicativo:** atualização que instala sozinha, assinatura de código e regra de firewall na instalação.
+3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.

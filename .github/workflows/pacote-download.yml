@@ -61,7 +61,9 @@ jobs:
         # build-info.json: o app sabe de qual commit foi gerado (aviso de nova versão)
         run: |
           echo "{\"commit\":\"$GITHUB_SHA\"}" > electron/build-info.json
-          npx electron-builder --win nsis portable --publish never
+          # versão sobe a cada build: é por ela que o app instalado sabe que há atualização (latest.yml)
+          npx electron-builder --win nsis portable --publish never -c.extraMetadata.version="0.12.${{ github.run_number }}"
+          ls dist
       - name: Abrir o aplicativo gerado (teste rápido)
         shell: pwsh
         run: |
@@ -73,14 +75,32 @@ jobs:
           Write-Host "resultado: ready=$($r.ready) health=$($r.health_ok) dados=$($r.data) versao=$($r.version) commit=$($r.commit)"
           if (-not ($r.ready -and $r.health_ok -and $r.data)) { throw "o jogo não abriu dentro do aplicativo" }
           if ($r.commit -ne $env:GITHUB_SHA) { throw "o app não sabe de qual versão é (build-info.json)" }
+          if (-not (Test-Path dist\win-unpacked\resources\app-update.yml)) { throw "falta app-update.yml: o app instalado não saberia onde buscar atualização" }
+          if (-not (Test-Path dist\latest.yml)) { throw "falta latest.yml (atualização dentro do app)" }
+          Get-Content dist\latest.yml
       - name: Publicar no link fixo (release "jogo")
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        # versao-app.txt sobe por último: o aviso de nova versão do app só aparece com o instalador novo já no ar
+        # versao-app.txt sobe por último: o aviso da versão portátil só aparece com o .exe novo já no ar.
+        # Atualização dentro do app: o instalador com a versão no nome + .blockmap (para baixar só a
+        # diferença) sobem antes do latest.yml. As 5 versões anteriores ficam na release, porque o
+        # download parcial compara com o .blockmap da versão que a pessoa tem instalada.
         run: |
+          V="0.12.${{ github.run_number }}"
+          cp "dist/Draft-Rivals-Instalador-$V.exe" dist/Draft-Rivals-Instalador.exe
           cp dist/Draft-Rivals-Instalador.exe dist/KJH-FUT-BASKA-Instalador.exe
           cp dist/Draft-Rivals-Portatil.exe dist/KJH-FUT-BASKA-Portatil.exe
+          gh release upload jogo "dist/Draft-Rivals-Instalador-$V.exe" "dist/Draft-Rivals-Instalador-$V.exe.blockmap" --clobber
+          gh release upload jogo dist/latest.yml --clobber
           gh release upload jogo dist/Draft-Rivals-Instalador.exe dist/Draft-Rivals-Portatil.exe dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber
           echo "$GITHUB_SHA" > versao-app.txt
           gh release upload jogo versao-app.txt --clobber
+          # limpeza: só as 6 versões mais novas do instalador com número
+          gh release view jogo --json assets --jq '.assets[].name' \
+            | grep -E '^Draft-Rivals-Instalador-0\.12\.[0-9]+\.exe$' \
+            | sed -E 's/^Draft-Rivals-Instalador-0\.12\.([0-9]+)\.exe$/\1/' | sort -n | head -n -6 \
+            | while read -r n; do
+                gh release delete-asset jogo "Draft-Rivals-Instalador-0.12.$n.exe" -y || true
+                gh release delete-asset jogo "Draft-Rivals-Instalador-0.12.$n.exe.blockmap" -y || true
+              done

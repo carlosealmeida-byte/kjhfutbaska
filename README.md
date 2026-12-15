@@ -31,7 +31,7 @@
 
 **Suas cartas:** para usar as imagens de cartas que você baixou (com uma extensão de baixar imagens do navegador) ou importar uma planilha, veja [como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md).
 
-**Versão nova:** o aplicativo avisa sozinho quando sai uma atualização (ou em Ajuda → Procurar nova versão). É só baixar o instalador e rodar por cima.
+**Versão nova:** o jogo instalado se atualiza sozinho. Ele baixa em segundo plano só o que mudou (a barra verde aparece no ícone da barra de tarefas) e pergunta se quer reiniciar; se escolher "Depois", instala quando você fechar o jogo. Também dá para procurar em Ajuda → Procurar nova versão. A versão portátil não se atualiza sozinha: baixe o `.exe` novo.
 
 **Onde ficam os dados:** em `%APPDATA%\Draft Rivals` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
 

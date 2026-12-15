@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, appPaths, resolveUserDataDir, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
-  readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, INSTALLER_URL } from './config.mjs';
+  readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, PORTABLE_URL } from './config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = parseArgs(process.argv.slice(1));
@@ -20,7 +20,11 @@ let win = null;
 let game = null; // { url, port, host, lan, close }
 let quitting = false;
 const build = readBuildInfo(path.join(ROOT, 'electron', 'build-info.json')); // null fora do app gerado
-let update = null; // { available, local, remote } da última checagem
+let update = null; // portátil: { available, local, remote } da última checagem
+// Instalado: o próprio app baixa a versão nova (só o que mudou) e instala ao reiniciar.
+// state: idle | checking | downloading | ready | error
+const upd = { state: 'idle', version: null, percent: 0, manual: false, updater: null };
+const isPortable = !!process.env.PORTABLE_EXECUTABLE_FILE;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -89,8 +93,64 @@ async function boot() {
   checkUpdate({ quiet: true }); // em segundo plano: sem internet, nada acontece
 }
 
-/** Aviso de nova versão: compara com a release "jogo" e oferece baixar o instalador novo (não instala sozinho). */
+/**
+ * Atualização dentro do app (versão instalada): electron-updater lê latest.yml na release "jogo",
+ * baixa em segundo plano só os blocos que mudaram (blockmap) e instala em silêncio ao reiniciar,
+ * no mesmo lugar, sem abrir navegador nem instalador. Perfis e coleções ficam na pasta de dados.
+ */
+async function installedUpdater() {
+  if (upd.updater) return upd.updater;
+  const { autoUpdater } = (await import('electron-updater')).default;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = null;
+  autoUpdater.on('checking-for-update', () => { upd.state = 'checking'; buildMenu(); });
+  autoUpdater.on('update-not-available', () => {
+    upd.state = 'idle'; buildMenu();
+    if (upd.manual) dialog.showMessageBox(win, { type: 'info', message: 'Você já está na versão mais recente.', detail: `Versão ${app.getVersion()}.`, buttons: ['OK'] });
+  });
+  autoUpdater.on('update-available', (info) => { upd.state = 'downloading'; upd.version = info.version; upd.percent = 0; buildMenu(); });
+  autoUpdater.on('download-progress', (p) => {
+    upd.percent = Math.round(p.percent);
+    win?.setProgressBar(p.percent / 100); // barra verde no ícone da barra de tarefas
+    if (upd.percent % 10 === 0) buildMenu();
+  });
+  autoUpdater.on('update-downloaded', async (info) => {
+    upd.state = 'ready'; upd.version = info.version; win?.setProgressBar(-1); buildMenu();
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info', title: 'Atualização pronta', buttons: ['Reiniciar agora', 'Depois'], defaultId: 0, cancelId: 1,
+      message: `A versão ${info.version} do Draft Rivals já foi baixada.`,
+      detail: 'Reinicie para usar a versão nova. Se escolher "Depois", ela é instalada quando você fechar o jogo. Perfis, moedas e coleções continuam os mesmos.',
+    });
+    if (response === 0) restartToUpdate();
+  });
+  autoUpdater.on('error', (err) => {
+    const wasManual = upd.manual;
+    upd.state = 'error'; win?.setProgressBar(-1); buildMenu();
+    if (wasManual) dialog.showMessageBox(win, { type: 'warning', message: 'Não deu para atualizar agora.', detail: `Sem internet ou o GitHub não respondeu. Tente mais tarde.\n\n${String(err?.message ?? err).slice(0, 200)}`, buttons: ['OK'] });
+  });
+  upd.updater = autoUpdater;
+  return autoUpdater;
+}
+
+function restartToUpdate() {
+  if (upd.state !== 'ready' || !upd.updater) return;
+  quitting = true; // o before-quit não segura: fecha o servidor e deixa o instalador rodar
+  shutdown().finally(() => upd.updater.quitAndInstall(true, true)); // silencioso e abre o jogo de novo
+}
+
+/**
+ * Procura versão nova. Instalado: atualiza dentro do app. Portátil (um .exe só, não se atualiza):
+ * compara com a release "jogo" e oferece baixar o portátil novo.
+ */
 async function checkUpdate({ quiet }) {
+  if (build && !isPortable) {
+    if (upd.state === 'ready') return restartToUpdate();
+    if (['checking', 'downloading'].includes(upd.state)) return;
+    upd.manual = !quiet;
+    try { await (await installedUpdater()).checkForUpdates(); } catch { /* o evento 'error' já avisou */ }
+    return;
+  }
   if (!build) {
     if (!quiet) dialog.showMessageBox(win, { type: 'info', message: 'Esta cópia foi aberta pelo código (npm run app).', detail: 'O aviso de nova versão só funciona no aplicativo instalado ou portátil.', buttons: ['OK'] });
     return;
@@ -107,11 +167,11 @@ async function checkUpdate({ quiet }) {
   }
   if (quiet && !shouldNotify(check, readIgnoredUpdate(paths.updateFile))) return;
   const { response } = await dialog.showMessageBox(win, {
-    type: 'info', title: 'Nova versão', buttons: ['Baixar o instalador', 'Agora não'], defaultId: 0, cancelId: 1,
+    type: 'info', title: 'Nova versão', buttons: ['Baixar o portátil novo', 'Agora não'], defaultId: 0, cancelId: 1,
     message: 'Saiu uma versão nova do Draft Rivals.',
-    detail: `Sua versão: ${check.local.slice(0, 7)} · nova: ${check.remote.slice(0, 7)}.\n\nBaixe e rode o instalador: ele atualiza por cima e mantém perfis, moedas e coleções (ficam na pasta de dados do jogo). Usa o portátil? Baixe o Draft-Rivals-Portatil.exe na mesma página.`,
+    detail: `Sua versão: ${check.local.slice(0, 7)} · nova: ${check.remote.slice(0, 7)}.\n\nA versão portátil não se atualiza sozinha: baixe o Draft-Rivals-Portatil.exe novo. Perfis, moedas e coleções continuam (ficam na pasta de dados do jogo). Quer atualizar sem baixar de novo? Use o instalador: depois dele, o jogo se atualiza sozinho.`,
   });
-  if (response === 0) shell.openExternal(INSTALLER_URL);
+  if (response === 0) shell.openExternal(PORTABLE_URL);
   else writeIgnoredUpdate(paths.updateFile, check.remote); // não lembra de novo desta versão
 }
 
@@ -206,7 +266,7 @@ function buildMenu() {
       submenu: [
         { label: 'Como jogar com amigos (guia)', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska/blob/main/docs/MULTIPLAYER.md') },
         { label: 'Página do jogo no GitHub', click: () => shell.openExternal('https://github.com/carlosealmeida-byte/kjhfutbaska') },
-        { label: update?.available ? 'Nova versão disponível — baixar…' : 'Procurar nova versão…', click: () => (update?.available ? shell.openExternal(INSTALLER_URL) : checkUpdate({ quiet: false })) },
+        updateMenuItem(),
         { role: 'toggleDevTools', label: 'Ferramentas de desenvolvedor' },
         { type: 'separator' },
         { label: `Versão ${app.getVersion()}${build ? ` (${build.commit.slice(0, 7)})` : ''} · porta ${game?.port ?? DEFAULT_PORT}`, enabled: false },
@@ -214,6 +274,14 @@ function buildMenu() {
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function updateMenuItem() {
+  if (build && !isPortable) {
+    const label = { checking: 'Procurando nova versão…', downloading: `Baixando a versão ${upd.version ?? 'nova'}… ${upd.percent}%`, ready: `Reiniciar e atualizar para ${upd.version}` }[upd.state] ?? 'Procurar nova versão…';
+    return { label, enabled: !['checking', 'downloading'].includes(upd.state), click: () => checkUpdate({ quiet: false }) };
+  }
+  return { label: update?.available ? 'Nova versão disponível — baixar…' : 'Procurar nova versão…', click: () => (update?.available ? shell.openExternal(PORTABLE_URL) : checkUpdate({ quiet: false })) };
 }
 
 async function shutdown() {
@@ -227,6 +295,8 @@ app.on('before-quit', (e) => {
   if (quitting) return;
   quitting = true;
   e.preventDefault();
-  shutdown().finally(() => app.exit(0));
+  // atualização baixada e o jogador escolheu "Depois": instala agora, em silêncio, sem reabrir
+  // (app.exit pula o evento 'quit' em que o electron-updater instalaria sozinho)
+  shutdown().finally(() => (upd.state === 'ready' ? upd.updater.quitAndInstall(true, false) : app.exit(0)));
 });
 app.on('window-all-closed', () => app.quit());

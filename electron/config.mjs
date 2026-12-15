@@ -93,11 +93,12 @@ export function importLegacyData(fromDir, toDir) {
   return copied;
 }
 
-// ---- Aviso de nova versão (sem instalar nada sozinho: só avisa e abre o link do instalador) ----
+// ---- Aviso de nova versão da versão portátil (a instalada se atualiza sozinha com electron-updater) ----
 
 export const RELEASE_BASE = 'https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo';
 export const UPDATE_URL = `${RELEASE_BASE}/versao-app.txt`; // gravado pelo GitHub Actions depois de publicar os .exe
 export const INSTALLER_URL = `${RELEASE_BASE}/Draft-Rivals-Instalador.exe`;
+export const PORTABLE_URL = `${RELEASE_BASE}/Draft-Rivals-Portatil.exe`;
 
 const COMMIT_RE = /^[0-9a-f]{40}$/;
 

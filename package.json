@@ -25,6 +25,7 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "sql.js": "^1.17.0",
     "ws": "^8.23.2"
   },
@@ -75,7 +76,8 @@
       "shortcutName": "Draft Rivals",
       "include": "build/installer.nsh",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Draft-Rivals-Instalador.${ext}"
+      "artifactName": "Draft-Rivals-Instalador-${version}.${ext}",
+      "differentialPackage": true
     },
     "portable": {
       "artifactName": "Draft-Rivals-Portatil.${ext}"
@@ -85,6 +87,12 @@
         "dir"
       ],
       "icon": "build/icon.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo"
+      }
+    ]
   }
 }
