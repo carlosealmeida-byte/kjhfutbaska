@@ -432,22 +432,42 @@ export class Sfx {
 // ================================================================== cena
 /** Costa da carta (desenho próprio Draft Rivals), na cor da raridade. */
 export function cardBack(el, prof) {
-  const b = el('div', { class: 'pk-back' }, el('div', { class: 'pk-back-in' }, el('b', {}, 'DR'), el('small', {}, 'DRAFT RIVALS')));
+  const b = el('div', { class: 'pk-back' }, el('div', { class: 'pk-back-in' }, duelMark('pk-back-mark'), el('small', {}, 'DRAFT RIVALS')));
   b.style.setProperty('--bc', prof.accentColor ?? '#fff');
   b.style.setProperty('--bc2', prof.primaryColor ?? '#333');
   return b;
 }
 
-/** Pacote: arte própria (folha metalizada com faixa e marca Draft Rivals), em CSS. */
+/** Marca Duelo (duas setas frente a frente), desenhada aqui mesmo em SVG. */
+function duelMark(cls) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 130 100');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [d, c] of [['M0 0H32L60 50L32 100H0L28 50Z', 'l'], ['M130 0H98L70 50L98 100H130L102 50Z', 'r']]) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', c);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/**
+ * Pacote: arte própria em CSS. Cada pacote tem cor (hue) e padrão (motif) próprios no catálogo,
+ * nome grande no meio, marca Duelo no topo e selo de "Grátis"/"Escolha" quando for o caso.
+ */
 export function packEl(el, pack, sport, size) {
+  const ribbon = pack.price === 0 ? 'Grátis' : pack.pick ? 'Escolha' : null;
   const face = () => el('div', { class: 'pk-art' },
-    el('div', { class: 'pk-foil' }), el('div', { class: 'pk-gloss' }),
+    el('div', { class: 'pk-motif' }), el('div', { class: 'pk-gloss' }),
     el('div', { class: 'pk-crimp top' }), el('div', { class: 'pk-crimp bottom' }),
-    el('div', { class: 'pk-brand' }, el('span', {}, 'DRAFT'), el('small', {}, sport === 'football' ? 'RIVALS · FUT' : 'RIVALS · BASKET')),
-    el('div', { class: 'pk-gem' }),
-    el('div', { class: 'pk-name' }, pack.name),
-    el('div', { class: 'pk-count' }, el('b', {}, `${pack.cards}`), el('small', {}, pack.cards === 1 ? 'CARTA' : pack.pick ? 'OPÇÕES' : 'CARTAS')));
-  return el('div', { class: `pk-pack ${size} ${sport === 'football' ? 'fb' : 'bk'}`, 'data-hue': pack.hue ?? 'gold' },
+    el('div', { class: 'pk-brand' }, duelMark('pk-mark'), el('small', {}, sport === 'football' ? 'FUTEBOL' : 'BASQUETE')),
+    el('div', { class: `pk-name${Math.max(...String(pack.name).split(/\s+/).map((w) => w.length)) > 8 ? ' long' : ''}` }, pack.name),
+    el('div', { class: 'pk-count' }, el('b', {}, `${pack.cards}`), el('small', {}, pack.pick ? 'OPÇÕES' : pack.cards === 1 ? 'CARTA' : 'CARTAS')),
+    ribbon ? el('div', { class: 'pk-ribbon' }, ribbon) : null);
+  return el('div', { class: `pk-pack ${size} ${sport === 'football' ? 'fb' : 'bk'}`, 'data-hue': pack.hue ?? 'gold', 'data-motif': pack.motif ?? 'plain' },
     el('div', { class: 'pk-half top' }, face()), el('div', { class: 'pk-half bottom' }, face()), el('div', { class: 'pk-seam' }));
 }
 
@@ -598,7 +618,9 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
       el('span', { class: 'pkt-rarity' }, best.card.rarity?.name ?? ''),
       el('span', { class: 'pkt-name' }, best.card.player_name ?? best.card.player?.name ?? ''),
       best.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'));
-    const reveal = el('div', { class: 'pk-reveal' }, el('div', { class: 'pk-cardtilt' }, el('div', { class: 'pk-spin' }, flip)), title);
+    // carta muito boa (nível 3+): holofotes girando atrás dela depois da virada
+    const beams = lvl >= 3 ? el('div', { class: 'pk-beams', 'aria-hidden': 'true' }) : null;
+    const reveal = el('div', { class: 'pk-reveal' }, beams, el('div', { class: 'pk-cardtilt' }, el('div', { class: 'pk-spin' }, flip)), title);
     stage.append(reveal);
     stage.dataset.phase = 'spin';
     fx.set({ color: lvl >= 2 ? rc : NEUTRAL, glow: 0.35 + lvl * 0.06, rays: 0.25 + lvl * 0.08, speed: 0.1 });
@@ -608,6 +630,14 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     // 6. suspense: a costa pulsa com batidas
     if (T.hold) {
       stage.dataset.phase = 'hold';
+      if (lvl >= 3) {
+        // faixa de anúncio cruzando a tela, como vinheta de transmissão: avisa que vem coisa boa
+        // sem dizer quem é. Nível 4–5: barras de cinema fecham a cena até a virada.
+        const label = ['', '', '', 'Carta rara', 'Carta de elite', 'Puxada máxima'][lvl];
+        stage.append(el('div', { class: 'pk-stinger', 'aria-hidden': 'true' },
+          el('div', { class: 'pk-stinger-band' }, el('b', {}, label), el('small', {}, best.card.rarity?.name ?? ''))));
+        if (lvl >= 4) stage.append(el('div', { class: 'pk-bars', 'aria-hidden': 'true' }, el('i'), el('i')));
+      }
       fx.set({ glow: 0.25, rays: 0.1, speed: 0.03 });
       const beats = Math.max(1, Math.round(T.hold / 420));
       for (let b = 0; b < beats; b++) later(() => sfx.thump(0.6 + b * 0.2), b * 420);
@@ -636,6 +666,22 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     if (lvl >= 3) fx.ring(cx, cy, rc, { speed: 1300, width: 30, life: 1.0 });
     if (lvl >= 4) { fx.ring(cx, cy, '#ffffff', { speed: 1700, width: 16, life: 1.1, delay: 0.12 }); later(() => fx.burst(cx, cy, '#ffffff', 70, 1.3), 140); }
     if (lvl >= 5) later(() => { fx.ring(cx, cy, rc, { speed: 900, width: 50, life: 1.3 }); fx.flash(0.4); }, 300);
+    stage.querySelector('.pk-stinger')?.remove();
+    stage.querySelector('.pk-bars')?.classList.add('open');
+    later(() => stage.querySelector('.pk-bars')?.remove(), 900);
+    if (lvl >= 3) {
+      // o overall sobe rolando até o valor de verdade
+      const ovrEl = title.querySelector('.pkt-ovr');
+      const to = best.card.overall, from = Math.max(40, to - 25 - lvl * 4), t0 = performance.now(), dur = 520 + lvl * 120;
+      const roll = (now) => {
+        if (closed) return;
+        const k = Math.min(1, (now - t0) / dur);
+        ovrEl.textContent = String(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+        if (k < 1) requestAnimationFrame(roll);
+      };
+      requestAnimationFrame(roll);
+    }
+    if (lvl >= 4) stage.classList.add('pk-big');
     await wait(T.flip * 0.5 + 650); if (done) return;
     stage.dataset.phase = 'show';
     const hint2 = el('div', { class: 'pk-hint late' }, items.length > 1 ? 'Clique para ver todas as cartas' : 'Clique para continuar');

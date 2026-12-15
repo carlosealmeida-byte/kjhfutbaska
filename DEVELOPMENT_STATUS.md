@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 3, parte 3 (arte dos pacotes e revelação de carta boa), 15/12/2026
+- **Pacotes redesenhados:** cada pacote tem cor e padrão próprios no catálogo (`hue` + `motif`: listras, chevron, grade, estrelas, raios, "três cartas" na Escolha), o nome grande no meio, a marca Duelo no topo, o esporte, a quantidade num selo e uma faixa "Grátis" / "Escolha" no canto. A película arco-íris que deixava todos arroxeados saiu. Ouro, Ouro Premium (preto e ouro) e Jumbo (pérola) não são mais iguais; Herói (vinho e ouro) e Ídolo (marfim) também não.
+- **Verso das cartas** com a marca Duelo no lugar do "DR" em texto.
+- **Carta muito boa ganha destaque** (nível 3 em diante, por exemplo Safira 86): uma faixa de anúncio cruza a tela antes da virada ("Carta rara", "Carta de elite", "Puxada máxima", com o nome da raridade, sem dizer quem é), holofotes girando atrás da carta e o overall subindo até o valor. Nível 4–5: barras de cinema fecham a cena até a virada, a carta treme mais e a borda da tela pulsa na cor da raridade. Tudo some com "reduzir movimento".
+- Capturas: `docs/auditoria/depois/pacotes-futebol.webp`, `abertura-faixa.webp` e `abertura-revelacao.webp`.
+
 ### Plano de evolução — Etapa 3, parte 2 (placar, basquete sem química, pacote grátis), 15/12/2026
 - **Placar com cara de transmissão** nos dois esportes: faixa com os times (o seu na cor do esporte), placar em blocos que pulsam no ponto/gol, período e relógio no meio, selo "Ao vivo" → "Encerrado".
 - **Basquete sem química** (como no MyTEAM): o time conta só pelo overall. Na posição certa a carta ainda mostra o aviso visual, fora dela não; a sala multijogador não mostra mais a coluna de química no basquete.
@@ -163,7 +169,6 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 
 ## O que ficou de fora da Etapa 3, parte 1 (para revisar)
 - Coleção, telas dos esportes e abertura de pacotes ainda com o visual anterior (próximas partes).
-- Verso das cartas e arte do pacote ainda com "DR" em texto.
 - Layout de celular só ajustado no básico (a barra quebra em duas linhas).
 
 ### Logo "Duelo", 15/12/2026
@@ -834,7 +839,7 @@ Verificação manual (10/12/2026):
 ## Próximas tarefas
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
 1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Logo: Duelo (seção 11).
-2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Faltam: Coleção (álbum por raridade + painel de detalhe), telas dos esportes e abertura de pacotes (resumo com a melhor carta em destaque).
+2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Feitos também placar de TV, pacotes novos e revelação com destaque. Faltam: Coleção (álbum por raridade + painel de detalhe), telas dos esportes e o resumo da abertura com a melhor carta em destaque.
 3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.

@@ -53,7 +53,7 @@ export function syncPackDefinitions(db) {
            ON CONFLICT(id) DO UPDATE SET name = excluded.name, price_coins = excluded.price_coins, card_count = excluded.card_count,
              slots_json = excluded.slots_json, duplicate_rule = excluded.duplicate_rule, visual_json = excluded.visual_json, sort_order = excluded.sort_order`,
           { id: p.id, sport, name: p.name, price: p.price, count: cardCount(p), slots: p.slots, dup: p.duplicate_rule ?? 'avoid_in_pack',
-            visual: { hue: p.hue ?? 'gold', pick: p.pick ?? 0 }, sort: i },
+            visual: { hue: p.hue ?? 'gold', motif: p.motif ?? 'plain', pick: p.pick ?? 0 }, sort: i },
         );
       });
     }
@@ -167,7 +167,7 @@ export function packService(db, repos) {
     /** Loja do esporte: pacotes com preço e chances públicas. */
     shop(sport) {
       return packCatalog()[sport].map((p) => ({
-        id: p.id, name: p.name, price: p.price, hue: p.hue ?? 'gold', cards: cardCount(p), pick: p.pick ?? 0,
+        id: p.id, name: p.name, price: p.price, hue: p.hue ?? 'gold', motif: p.motif ?? 'plain', cards: cardCount(p), pick: p.pick ?? 0,
         duplicate_rule: p.duplicate_rule ?? 'avoid_in_pack', slots: publicOdds(db, sport, p),
       }));
     },
@@ -333,7 +333,7 @@ export function packService(db, repos) {
                      WHERE up.user_id = ? AND pd.sport = ? AND up.opened_at IS NULL ORDER BY up.granted_at, up.rowid`, [userId, sport])
         .map((r) => {
           const p = getPack(sport, r.pack_id);
-          return { ...r, name: p?.name ?? r.pack_id, hue: p?.hue ?? 'gold', cards: p ? cardCount(p) : 0, pick: p?.pick ?? 0 };
+          return { ...r, name: p?.name ?? r.pack_id, hue: p?.hue ?? 'gold', motif: p?.motif ?? 'plain', cards: p ? cardCount(p) : 0, pick: p?.pick ?? 0 };
         });
     },
 

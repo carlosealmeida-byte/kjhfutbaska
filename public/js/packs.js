@@ -95,7 +95,7 @@ export async function packsView(deps) {
     btn.disabled = true;
     try {
       const res = await api(`/api/user-packs/${m.id}/open`, { method: 'POST', body: {} });
-      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, pick: m.pick }, res, false);
+      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, motif: m.motif, pick: m.pick }, res, false);
     } catch (e) { toast(e.message); } finally { busy = false; render(); }
   }
 
@@ -108,7 +108,7 @@ export async function packsView(deps) {
         el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),
       el('div', { class: 'pk-buy' },
         p.price ? el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price))
-          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele.' }, 'Grátis · sem limite'),
+          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele.' }, 'Grátis'),
         el('button', { class: 'btn', 'data-pack': p.id, disabled: coins() < p.price ? true : null, title: coins() < p.price ? `Faltam ${fmt(p.price - coins())} moedas` : null, onclick: (e) => open(p, e.currentTarget) }, 'Abrir')),
       oddsTable(p))));
     loadHistory();
