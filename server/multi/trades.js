@@ -6,13 +6,19 @@
 //   não bate, nada muda e a troca vira "falhou" (com as cartas desbloqueadas).
 // - Recusar/cancelar desbloqueia. Cada passo fica no histórico da troca.
 // Cartas escaladas no Meu time, cartas não trocáveis e cartas de outro esporte são recusadas.
+// Fase 13: proposta parada (sem resposta ou sem confirmação) expira em EXPIRE_HOURS e libera as
+// cartas (status "cancelled" com "expire" no histórico). Quem recebe pode responder com uma
+// contraproposta: a original é recusada e uma nova sai no sentido inverso, ligada a ela.
 
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError } from '../packs/engine.js';
 
-export function tradeService(db, repos, { squads }) {
+export const EXPIRE_HOURS = 48;
+
+export function tradeService(db, repos, { squads, clock = () => new Date(), expireHours = EXPIRE_HOURS }) {
   const load = squads.load;
   const listeners = new Set(); // (userIds[]) => void — o hub avisa as duas pessoas
+  const now = () => clock().toISOString();
   const notify = (ids) => { for (const fn of listeners) fn(ids); };
 
   function getTrade(id) {
@@ -20,8 +26,8 @@ export function tradeService(db, repos, { squads }) {
     if (!t) throw new PackError(404, 'Troca não encontrada');
     return { ...t, offer: JSON.parse(t.offer_json), request: JSON.parse(t.request_json), history: JSON.parse(t.history_json) };
   }
-  const saveTrade = (t) => db.run('UPDATE trades SET status = ?, history_json = ?, updated_at = ? WHERE id = ?', [t.status, t.history, nowIso(), t.id]);
-  const log = (t, by, action, note = null) => t.history.push({ at: nowIso(), by, action, ...(note ? { note } : {}) });
+  const saveTrade = (t) => db.run('UPDATE trades SET status = ?, history_json = ?, updated_at = ? WHERE id = ?', [t.status, t.history, now(), t.id]);
+  const log = (t, by, action, note = null) => t.history.push({ at: now(), by, action, ...(note ? { note } : {}) });
 
   function inSquad(userId, sport) {
     const sq = squads.activeSquad(userId, sport);
@@ -67,8 +73,31 @@ export function tradeService(db, repos, { squads }) {
       from: u(t.from_user_id), to: u(t.to_user_id), direction: t.from_user_id === viewerId ? 'out' : 'in',
       offer: { cards: offer, coins: t.offer.coins }, request: { cards: request, coins: t.request.coins },
       history: t.history.map(({ cards, ...h }) => h),
+      expired: t.history.some((h) => h.action === 'expire'),
+      counter_of: t.history.find((h) => h.action === 'offer')?.counter_of ?? null,
+      countered_by: t.history.find((h) => h.action === 'counter')?.note ?? null,
+      expires_at: ['pending', 'accepted'].includes(t.status) ? new Date(Date.parse(t.updated_at) + expireHours * 3600e3).toISOString() : null,
       card_ids: [...new Set([...offer, ...request].map((x) => x.card_id).filter(Boolean))],
     };
+  }
+  /** Expira as trocas paradas há mais de expireHours (desde a última ação). Devolve quantas. */
+  function sweep() {
+    const cutoff = new Date(clock().getTime() - expireHours * 3600e3).toISOString();
+    const old = db.all("SELECT id FROM trades WHERE status IN ('pending','accepted') AND updated_at < ?", [cutoff]);
+    const users = new Set();
+    for (const { id } of old) {
+      db.transaction(() => {
+        const t = getTrade(id);
+        if (!['pending', 'accepted'].includes(t.status)) return;
+        release(t);
+        t.status = 'cancelled';
+        log(t, null, 'expire', `sem resposta em ${expireHours} h`);
+        saveTrade(t);
+        users.add(t.from_user_id); users.add(t.to_user_id);
+      });
+    }
+    if (users.size) notify([...users]);
+    return old.length;
   }
   const mustBe = (t, userId) => { if (t.from_user_id !== userId && t.to_user_id !== userId) throw new PackError(404, 'Troca não encontrada'); };
 
@@ -79,8 +108,11 @@ export function tradeService(db, repos, { squads }) {
 
   return {
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    sweep,
+    expireHours,
 
     list(userId, sport) {
+      sweep();
       return db.all(`SELECT id FROM trades WHERE sport = ? AND (from_user_id = ? OR to_user_id = ?)
                      ORDER BY CASE WHEN status IN ('pending','accepted') THEN 0 ELSE 1 END, updated_at DESC LIMIT 40`, [sport, userId, userId])
         .map((r) => tradeOut(getTrade(r.id), userId));
@@ -89,13 +121,14 @@ export function tradeService(db, repos, { squads }) {
 
     /** Cartas que uma pessoa pode trocar (para montar a proposta). */
     tradeable(ownerId, sport) {
+      sweep();
       const squad = inSquad(ownerId, sport);
       return db.all(`SELECT uc.id, uc.card_id FROM user_cards uc JOIN cards c ON c.id = uc.card_id
                      WHERE uc.user_id = ? AND c.sport = ? AND uc.tradeable = 1 AND uc.locked = 0 ORDER BY c.overall DESC, c.id LIMIT 500`, [ownerId, sport])
         .filter((r) => !squad.has(r.id)).map((r) => ({ user_card_id: r.id, card_id: r.card_id }));
     },
 
-    offer(fromId, { sport, to, offer, request }) {
+    offer(fromId, { sport, to, offer, request, counterOf = null }) {
       const target = repos.users.getByUsername(String(to ?? ''));
       if (!target) throw new PackError(404, 'Jogador não encontrado');
       if (target.id === fromId) throw new PackError(400, 'Não dá para trocar com você mesmo');
@@ -110,16 +143,41 @@ export function tradeService(db, repos, { squads }) {
         lock(o.user_card_ids, true);
         const t = { id, history: [] };
         log(t, fromId, 'offer');
+        if (counterOf) t.history[0].counter_of = counterOf;
         // guarda quais cartas eram (para o histórico continuar legível depois da troca)
         t.history[0].cards = Object.fromEntries([...mine, ...q.user_card_ids.map((u) => db.get('SELECT id, card_id FROM user_cards WHERE id = ?', [u]))].map((r) => [r.id, r.card_id]));
-        db.run('INSERT INTO trades (id, sport, from_user_id, to_user_id, offer_json, request_json, history_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, sport, fromId, target.id, o, q, t.history]);
+        db.run('INSERT INTO trades (id, sport, from_user_id, to_user_id, offer_json, request_json, history_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, sport, fromId, target.id, o, q, t.history, now(), now()]);
       });
       notify([fromId, target.id]);
       return this.get(fromId, id);
     },
 
+    /**
+     * Contraproposta de quem recebeu: a original vira "recusada" (cartas liberadas) e sai uma proposta
+     * nova para quem ofereceu, com as cartas/moedas que esta pessoa quer dar e pedir. Tudo ou nada.
+     */
+    counter(userId, id, { offer, request }) {
+      let t, nt;
+      db.transaction(() => {
+        t = getTrade(id);
+        mustBe(t, userId);
+        if (t.to_user_id !== userId) throw new PackError(403, 'Só quem recebeu a proposta pode fazer contraproposta');
+        if (t.status !== 'pending') throw new PackError(409, 'Essa troca não está mais aberta');
+        release(t);
+        t.status = 'rejected';
+        saveTrade(t);
+        const from = repos.users.get(t.from_user_id);
+        nt = this.offer(userId, { sport: t.sport, to: from.username, offer, request, counterOf: t.id });
+        log(t, userId, 'counter', nt.id);
+        saveTrade(t);
+      });
+      notify([t.from_user_id, t.to_user_id]);
+      return nt;
+    },
+
     accept(userId, id) {
+      sweep();
       let t;
       db.transaction(() => {
         t = getTrade(id);
@@ -158,6 +216,7 @@ export function tradeService(db, repos, { squads }) {
 
     /** Confirmação final de quem ofereceu: troca tudo de uma vez ou nada. */
     confirm(userId, id) {
+      sweep();
       let t = getTrade(id);
       mustBe(t, userId);
       if (t.from_user_id !== userId) throw new PackError(403, 'Só quem fez a proposta confirma');

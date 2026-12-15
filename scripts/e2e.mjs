@@ -7,7 +7,8 @@
 // como um jogador faria, clicando na interface:
 //   perfil (criar, sair, entrar com PIN) → moedas do dia → abrir pacote (completo e rápido)
 //   → coleção → Draft contra o computador → Fatal contra a IA → desafios → progresso
-//   → sala de Fatal entre dois amigos (duas janelas) → proposta de troca aceita e confirmada.
+//   → sala de Fatal entre dois amigos (duas janelas) → chat e revanche → proposta de troca aceita e
+//   confirmada → contraproposta.
 // Falha se algum passo não acontecer ou se houver erro no console da página.
 // Capturas: artifacts/e2e/*.png (fora do git).
 
@@ -321,6 +322,22 @@ async function main() {
       await shot(B, '09-room-fatal-b');
     });
 
+    await step('amigos: chat da sala (texto puro) e revanche com um clique', async () => {
+      await A.fill('.mp-chat input', 'boa <b>partida</b>');
+      await A.click('.mp-chat >> text=Enviar');
+      await B.waitForSelector('.mp-chatlog li:has-text("boa <b>partida</b>")');
+      expect(!(await B.$('.mp-chatlog b:has-text("partida")')), 'o HTML digitado não pode virar marcação');
+      await A.click('.ft-end >> text=Revanche');
+      await A.waitForSelector('.mp-code.big');
+      const code = (await A.textContent('.mp-code.big')).trim();
+      await B.waitForSelector('text=Entrar na revanche');
+      await B.click('text=Entrar na revanche');
+      await B.waitForSelector(`.mp-code.big:has-text("${code}")`);
+      await A.waitForSelector('.mp-member:nth-child(2).on');
+      await shot(B, '09b-rematch');
+      await A.click('text=Sair da sala');
+    });
+
     await step('amigos: troca proposta, aceita e confirmada (atualização ao vivo nas duas telas)', async () => {
       await go(A, '#/futebol/amigos');
       await go(B, '#/futebol/amigos');
@@ -343,6 +360,25 @@ async function main() {
       await A.waitForSelector('.mp-trade.completed', { state: 'attached' });
       await B.waitForSelector('.mp-trade.completed', { state: 'attached' });
       await shot(B, '10-trade-done');
+    });
+
+    await step('amigos: contraproposta inverte a troca e recusa a original', async () => {
+      await A.click('text=Propor troca');
+      await A.selectOption('.mp-newtrade select', 'bia_e2e');
+      await A.waitForSelector('button:has-text("Escolher cartas do amigo"):not([disabled])');
+      await A.click('text=Escolher minhas cartas');
+      await A.waitForSelector('.sq-modal:last-of-type .sq-opt');
+      await A.locator('.sq-modal:last-of-type .sq-opts .sq-opt').nth(0).click();
+      await A.click('.sq-modal:last-of-type >> text=Pronto');
+      await A.click('text=Enviar proposta');
+      await B.waitForSelector('.mp-trade.pending button:has-text("Contraproposta")');
+      await B.click('.mp-trade.pending >> text=Contraproposta');
+      await B.waitForSelector('.mp-newtrade select[disabled]');
+      await B.fill('.mp-newtrade input[aria-label="Moedas que você pede"]', '50');
+      await B.click('text=Enviar contraproposta');
+      await A.waitForSelector('.mp-trade.pending .mp-tag:has-text("contraproposta")');
+      await A.waitForSelector('.mp-trade.pending button:has-text("Aceitar")');
+      await shot(A, '10b-counter');
     });
 
     await step('sem erros no console da página', async () => {

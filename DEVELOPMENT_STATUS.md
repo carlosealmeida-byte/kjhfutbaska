@@ -1,6 +1,6 @@
 # Status de desenvolvimento
 
-Última atualização: 14/12/2026 — **Fases 1 a 4 concluídas; Fases 5 a 12 feitas** (pacotes e coleção, Draft e times, Fatal e Desafios, multiplayer, progressão, testes de ponta a ponta/carga/segurança e aplicativo para Windows), com itens abertos listados em "O que ficou de fora" de cada fase. Isso cobre todas as fases do roteiro, **mas o jogo não está "terminado"**: há pendências anotadas (ver "Próximas tarefas"), e o critério de 60 fps da Fase 4 ainda precisa de medição com GPU.
+Última atualização: 15/12/2026 — **Fases 1 a 4 concluídas; Fases 5 a 12 feitas; Fase 13 (pendências de jogo) feita** (pacotes e coleção, Draft e times, Fatal e Desafios, multiplayer, progressão, testes de ponta a ponta/carga/segurança e aplicativo para Windows), com itens abertos listados em "O que ficou de fora" de cada fase. Isso cobre todas as fases do roteiro, **mas o jogo não está "terminado"**: há pendências anotadas (ver "Próximas tarefas"), e o critério de 60 fps da Fase 4 ainda precisa de medição com GPU.
 
 Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos](docs/ROADMAP.md) · [Fontes de dados](docs/DATA_SOURCES.md) · [Modelo de rating](docs/RATING_MODEL.md) · [Abertura de pacotes](docs/PACK_OPENING_SPEC.md) · [Jogar com amigos](docs/MULTIPLAYER.md)
 
@@ -130,6 +130,29 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap, critérios e riscos
 - **Desempenho:** as molduras viram imagens SVG em cache, uma por estilo, como os fundos. Com SVG inline, a rolagem da grade de 200 cartas caía para 44 fps; com o cache, ficou em 54.
 - **`photo-adopt --crop x,y,w,h`:** corta a foto antes de remover o fundo, para isolar o jogador quando há outra pessoa junto. O corte fica registrado na nota e nas métricas do recorte.
 
+### Fase 13 — Pendências de jogo (baralho do Fatal, missões, trocas, salas), 15/12/2026
+Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências de 14/12, agora com servidor, tela e testes:
+- **Fatal: baralho guardado.** Cada partida guarda as cópias usadas. A tela (e o lobby do Fatal entre amigos) volta com o mesmo baralho, com a marca "o mesmo da última partida". Se uma carta foi vendida, trocada ou escalada no time, o baralho volta para as 7 melhores.
+- **Missões:**
+  - Trocar 1 missão do dia por dia ("Trocar"), por outra do mesmo período que não esteja na lista. Missão já cumprida não pode ser trocada.
+  - Missões por esporte: "Marque 6 gols"/"30 gols na semana" (futebol) e "Faça 400 pontos"/"2.000 pontos na semana" (basquete), contadas pelo placar dos jogos do Draft e dos amistosos (estatística nova `scored`).
+- **Trocas:**
+  - Proposta parada por 48 horas (sem resposta ou sem confirmação) **expira**: as cartas ficam livres e ela aparece como "Expirou sem resposta". A tela mostra até quando cada troca aberta vale.
+  - **Contraproposta:** quem recebe abre a proposta já invertida, ajusta cartas e moedas e envia. A original vira "Respondida com contraproposta" e a nova aparece marcada para a outra pessoa. Tudo numa transação: se a contraproposta for inválida, a original continua aberta.
+- **Draft de sala:** no fim do prazo o **servidor encerra sozinho** (relógio de 30 s), mesmo sem ninguém na tela. Quem não terminou conta como desistência, como no encerramento manual.
+- **Salas:**
+  - **Chat:** mensagens de até 200 caracteres, só texto (a tela nunca interpreta HTML), no máximo uma por segundo por pessoa, as 40 últimas guardadas na sala. Funciona no lobby, durante e depois da partida.
+  - **Revanche:** no fim, "Revanche" abre uma sala nova com o mesmo modo e tamanho. Os outros veem "Entrar na revanche de …" e entram com um clique. Ninguém é colocado numa sala sem querer.
+- Correção achada no teste de ponta a ponta: quem saía do lobby podia receber uma atualização da sala já sem estar nela e a tela dava erro no console. Agora mostra "Você saiu desta sala".
+
+## O que ficou de fora da Fase 13 (para revisar)
+- **Fotos de jogadores:** a pedido do usuário, não são mais buscadas na internet. Ele mesmo vai exportar as fotos (como as do NBA) e colocar pela pasta `minhas-cartas` (ver [Como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md)).
+- **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). O prazo de 48 h não é configurável na tela.
+- **Chat:** sem moderação, sem bloquear pessoa e sem apagar mensagem. O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
+- **Revanche:** não guarda o baralho do Fatal da sala anterior (cada um escolhe de novo, com a sugestão do último baralho).
+- **Missões:** a troca vale só para as diárias; as semanais não trocam.
+- **Ainda abertos de antes:** convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos; HTTPS; 60 fps com GPU; teste no Windows de verdade; nome novo do jogo (esperando a escolha do usuário).
+
 ### Redesign da interface, matéria viva nas cartas e abertura por material, 14/12/2026
 Pedido: "ta tudo muito IA slop, fontes feias, muita informação"; usar as skills de design (ui-ux-pro-max, frontend-design, Impeccable, Taste, Emil Kowalski, Vercel web-design-guidelines, Better UI, Refero) e melhorar o desenho e a abertura das cartas ("se for magma, um efeito de vulcão"). A imagem de referência de molduras de cristal enviada pelo usuário serviu só de direção: os desenhos são gerados por código, sem copiar a imagem.
 - **Interface "noite de jogo":**
@@ -201,7 +224,7 @@ Pedido: "continua ate onde vai / as fotos eu vou pegar depois para enviar igual 
 
 ## O que ficou de fora das pendências resolvidas (para revisar)
 - **Lendas:** o seed versionado (`seed/football.wikidata.json`) ainda traz os 7 nomes. Eles são filtrados ao gerar as cartas e só saem do arquivo quando o importador rodar de novo, com internet. A lista de exclusão é manual: nomes novos que o Wikidata trouxer precisam ser revisados.
-- **Prazo do draft:** o encerramento é manual (alguém que terminou precisa tocar no botão). Não há encerramento automático pelo servidor.
+- ~~**Prazo do draft:** o encerramento é manual.~~ Fase 13: o servidor encerra sozinho no prazo.
 - **Limites por IP:** ficam na memória (reiniciar zera). Amigos atrás do mesmo roteador, vistos de fora pelo mesmo IP (por exemplo pelo Tailscale com relay), dividem o limite.
 - **Aviso de versão:** compara o commit, não um número de versão. Um `.exe` de uma execução cancelada do Actions também avisa, o que está certo, porque a release tem outro commit. Sem atualização automática.
 - **Ainda abertos:** 60 fps com GPU; lista de fotos aprovadas (as fotos do futebol virão do usuário, como as do NBA); teste no Windows de verdade.
@@ -316,7 +339,7 @@ Pedido: "e pq vc n continuou as fases".
 - **Coleções temáticas:** só por time/franquia. Não há coleções por seleção nacional/nação, liga ou raridade.
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
 - **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
-- **Missões:** sem reroll (trocar uma missão do dia) e sem missões específicas de basquete (as do basquete usam a mesma lista).
+- ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.
 - **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). Não existe central de notificações.
 - **Datas:** a hora local é a do computador que hospeda. Amigos em outro fuso veem a virada do dia no horário de quem hospeda.
 - **Pendentes de antes:** 60 fps com GPU; lista de fotos aprovadas. *(Os demais foram resolvidos em 14/12/2026.)*
@@ -368,14 +391,14 @@ Pedido: "pode continuar as fases".
 ## O que ficou de fora da Fase 9 (para revisar)
 - ~~**Draft de sala:** não tem prazo.~~ Feito em 14/12/2026: prazo de 15 min e "Encerrar com quem terminou".
 - **Salas:**
-  - Sem chat.
+  - ~~Sem chat.~~ Fase 13: chat de texto curto.
   - Sem convite direto (é só por código).
   - Sem espectadores.
-  - Sem revanche automática: precisa criar outra sala.
+  - ~~Sem revanche automática.~~ Fase 13: botão "Revanche".
 - **Fatal entre amigos:** sem limite de tempo por jogada. Só há o W.O. por desconexão.
 - **Trocas:**
-  - Sem contraproposta (recusar e propor de novo).
-  - Sem expiração automática das propostas abertas.
+  - ~~Sem contraproposta.~~ Fase 13.
+  - ~~Sem expiração automática das propostas abertas.~~ Fase 13: 48 h.
 - **Conexão:**
   - Sem HTTPS: em internet aberta, use Tailscale/ZeroTier (ver o guia).
   - ~~Não há limite de conexões por usuário.~~ 14/12/2026: 20 conexões por IP da rede.
@@ -423,7 +446,7 @@ Pedido: "vai seguindo as fases".
 - **Desafios:** sem prazo (`starts_at`/`ends_at` existem na tabela, mas não são usados) e sem "grupos" de desafios com prêmio final.
 - **Fatal:**
   - Só contra a IA. Contra amigos: feito na Fase 9 (aba Amigos).
-  - O baralho não é guardado entre partidas: a tela sugere as 7 melhores de novo.
+  - ~~O baralho não é guardado entre partidas.~~ Fase 13: volta o último baralho válido.
   - ~~As lendas de futebol que são técnicos também podem cair no baralho da IA.~~ Resolvido com a curadoria das lendas (14/12/2026).
 
 ### Fase 7 — Draft e time do basquete, 11/12/2026
@@ -626,16 +649,6 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **Os recortes são automáticos (U²-Netp).** Cabelo e dedos podem perder detalhe. Não há retoque manual de máscara.
 - **O servidor guarda o banco em memória.** Fotos adotadas pela CLI com o servidor aberto só aparecem depois de reiniciá-lo.
 
-## Em desenvolvimento
-- **Fase 5 jogável** (pacotes no servidor, moedas, coleção). Faltam os 3 itens de "O que ficou de fora da Fase 5".
-- **Fase 6 jogável** (Draft de futebol, Meu time, partidas). Itens abertos em "O que ficou de fora da Fase 6".
-- **Fase 7 jogável** (Draft e time do basquete). Itens abertos em "O que ficou de fora da Fase 7".
-- **Próxima: Fase 8** (Fatal e Desafios).
-- **Decisões abertas com o usuário:** (1) aprovar a extensão aos 28 estilos (`#/basquete/piloto`, aba Comparar visual); (2) faixa de edições (por padrão FC 24–26 e NBA 2K23–2K26).
-
-## Fila (pedidos registrados, ainda não implementados)
-- **Abertura cinematográfica de pacotes** (pedido de 10/12/2026, com vídeo de referência). Vídeo analisado quadro a quadro; sequência, tempos e especificação em [docs/PACK_OPENING_SPEC.md](docs/PACK_OPENING_SPEC.md). Visual das cartas e perfis de efeito (`reveal-profiles.json`) **prontos na Fase 4**. Abertura, pick e integração com a coleção: Fase 5. O mesmo vídeo trouxe observações do Draft e da partida simulada (Fase 6).
-
 ## O que ficou de fora da Fase 3 (para revisar)
 - **Imagens de cartas da 2K/EA não são importadas.** O roadmap previa "imagem da carta só com permissão declarada", mas nenhuma fonte encontrada dá essa permissão. As cartas usam o visual próprio (Fase 4) e as fotos livres do Commons.
 - **Rotas de Evolução do usuário** (iniciar, progresso, cancelar) existem só no código e nos testes. As rotas HTTP entram com o login na interface (Fase 5), porque ainda não há sessão de usuário na API.
@@ -676,14 +689,6 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **Nação e clube** continuam como siglas em texto (sem bandeiras ou escudos).
 - Fps da galeria nova medido só com SwiftShader (ver Fase 4).
 
-## Pendentes
-- Fase 5 — Pacotes e coleção.
-- Fases 6 e 7 — Draft e Squad Builder (futebol e basquete).
-- Fase 8 — Fatal e Desafios.
-- Fase 9 — Multiplayer (salas, draft, fatal, trocas, reconexão).
-
-Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas): `user_packs` (8), `challenges` (8), `rooms`/`room_members`/`trades` (9), `missions`/`achievements` (10).
-
 ## Problemas conhecidos / limitações
 - **Ratings oficiais da 2K/EA não são coletados automaticamente.** Não há API pública; os termos da Take-Two proíbem robôs na página oficial; o 2kdb, o 2kratings e o 2kfilmroom bloqueiam acesso automatizado, e a proteção não será contornada. Alternativa implementada: importação de cartas CSV/JSON e cadastro manual, preservando os valores e a origem. Todo jogador tem também a carta estimada pelo modelo KJH, sempre marcada como estimada. Detalhes em [DATA_SOURCES.md](docs/DATA_SOURCES.md).
 - **Contagem de clubes de algumas ligas fica abaixo da real**, porque vem das listas de membros do Wikidata: Saudi Pro League 15/18, Liga MX 16/18, Süper Lig 16/18, Liga Portugal 17/18, Championship 23/24. A Scottish Premiership aparece com 13 (inclui o Livingston). Correção futura: completar pelas tabelas de temporada da Wikipédia.
@@ -697,7 +702,7 @@ Tabelas já criadas mas **sem lógica ainda** (implementadas nas fases indicadas
 - **GitHub sem conteúdo do GTA:** o histórico foi refeito do zero, a pedido do usuário e sem backup. Os branches `main`, `claude/affectionate-fermat-8l9h1y` e `claude/vibrant-einstein-e44g9e` (o antigo padrão) têm só o KJH FUT BASKA. **Pendente, manual:** em GitHub → Settings → Branches, trocar o branch padrão para `main`. A ferramenta de automação não tem permissão para mudar configurações do repositório. Depois disso, `claude/vibrant-einstein-e44g9e` pode ser apagado.
 
 ## Testes realizados
-`npm test` → **157 testes, 157 passando** (Node 22). Redesign e matéria viva (14/12/2026): 2 testes; `npm run test:e2e`: 15/15, sem erro no console. Pendências de 14/12/2026: 6 testes (lendas excluídas e carta antiga retirada sem sumir da coleção; prazo do draft de sala por prazo e por ausentes; pacote do campeão em "Seus pacotes"; limites por IP de perfis, ações e WebSocket; aviso de nova versão com resposta estranha, sem internet e demora). `npm run test:e2e` em 14/12/2026: 15/15 passos, sem erro no console. Fase 12: 3 testes (`tests/desktop.test.js`: argumentos do atalho, pastas, configuração estragada, título; importação dos dados do `.bat` com cópia de segurança; servidor embutido com pasta própria, só este computador × hospedar, perfil mantido ao reabrir, porta ocupada). App aberto com `--smoke` (direto e empacotado). Fase 11: 6 testes (`tests/security.test.js`: entradas malformadas em ~45 rotas sem erro 500; travessia de pastas e cabeçalhos; recursos de outro perfil; trava do PIN; administração recusada pela rede. `tests/load.test.js`: 8 salas de Fatal ao mesmo tempo). `npm run test:e2e` em 11/12/2026: 13/13 passos, sem erro no console. `npm run test:load`: 20/20 e 60/60 salas sem erro. Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
+`npm test` → **162 testes, 162 passando** (Node 22). Fase 13 (15/12/2026): 5 testes (Fatal volta o último baralho e cai nas 7 melhores se uma carta sumir; missões por esporte com troca diária e contagem de gols/pontos; missão cumprida não troca; troca expira em 48 h liberando cartas e contraproposta invertida, atômica e única; draft de sala encerrado pelo relógio do servidor, chat com limites e texto puro, revanche com os mesmos jogadores); `npm run test:e2e`: 17/17, sem erro no console (novos passos: chat e revanche entre duas janelas; contraproposta). Redesign e matéria viva (14/12/2026): 2 testes; `npm run test:e2e`: 15/15, sem erro no console. Pendências de 14/12/2026: 6 testes (lendas excluídas e carta antiga retirada sem sumir da coleção; prazo do draft de sala por prazo e por ausentes; pacote do campeão em "Seus pacotes"; limites por IP de perfis, ações e WebSocket; aviso de nova versão com resposta estranha, sem internet e demora). `npm run test:e2e` em 14/12/2026: 15/15 passos, sem erro no console. Fase 12: 3 testes (`tests/desktop.test.js`: argumentos do atalho, pastas, configuração estragada, título; importação dos dados do `.bat` com cópia de segurança; servidor embutido com pasta própria, só este computador × hospedar, perfil mantido ao reabrir, porta ocupada). App aberto com `--smoke` (direto e empacotado). Fase 11: 6 testes (`tests/security.test.js`: entradas malformadas em ~45 rotas sem erro 500; travessia de pastas e cabeçalhos; recursos de outro perfil; trava do PIN; administração recusada pela rede. `tests/load.test.js`: 8 salas de Fatal ao mesmo tempo). `npm run test:e2e` em 11/12/2026: 13/13 passos, sem erro no console. `npm run test:load`: 20/20 e 60/60 salas sem erro. Fase 10: 6 testes (`tests/progress.test.js`: dia/semana ISO com virada de ano; XP pelas estatísticas, prêmio de nível, pacote no nível 5 e teto diário; missões do período com resgate único e novo dia zerando; conquistas por estatística, descobertas e nível, com pacote; coleções de time com mínimo de jogadores, versão alternativa da carta e resgate único; histórico do Fatal e rotas HTTP). Fase 9: 6 testes (`tests/multi.test.js`: salas e permissões; 4 clientes WebSocket ao mesmo tempo do lobby ao ranking, com prêmio conferido; reconexão com versão antiga; Fatal com jogadas inválidas, carta escondida, fim e W.O.; trocas com bloqueio, histórico e moedas; trocas concorrentes, confirmação tripla simultânea e carta sumida no meio). Fase 8: 10 testes (`tests/modes.test.js`). Fase 7: 7 testes (`tests/squad-basketball.test.js`). Fase 6: 11 testes (`tests/squad.test.js`). Fase 5: 9 testes de pacotes (chances com 10.000 aberturas por pacote, garantias, semente, atomicidade, repetida/venda, pick, moedas do dia, fluxo HTTP) e o teste da cena de abertura (níveis, tempos, sem mix-blend-mode). Fase 1 (30), Fase 2 (24), Fase 3 (13), Fase 4 (7), galeria (4), curadoria de fotos (5) e artes importadas (4: nome do arquivo e overall sugerido; ligação por nome sem chutar homônimos/desconhecidos, repetidas e modo teste; "Seth Curry" × "Stephen Curry" e mapa CSV; escolha pelo overall e remoção das cópias). `npm run test:visual` em 11/12/2026, depois das artes importadas: 23/25. As 2 falhas são de fps no basquete (mouse ~54, rolagem ~43). **A mesma medição no commit anterior, sem estas mudanças, deu os mesmos números agora**, então a queda é do ambiente (SwiftShader mais lento nesta sessão), não destas mudanças. Medição anterior: 25/25 (inclui a página Comparar visual com os 28 estilos; grade de 200 cartas do basquete com o template novo: parado 60 fps, mouse 60, rolagem 54 com SwiftShader). Piloto conferido por captura de tela, sem erros no console:
 - Adaptador: persistência e recarga, salvamento automático, chaves estrangeiras após salvar, rollback, savepoint, parâmetros, recusa de transação assíncrona.
 - Schema: todas as tabelas, idempotência, contagem e ordem do catálogo, preservação de edições, nova categoria, tiers por overall com ajuste por temporada, temporada atual única.
 - Jogadores e cartas: várias versões por jogador, imutabilidade, proibição de apagar, nova versão preserva a original, isolamento de esporte, validação de atributos (linha, goleiro, 21 do basquete), histórico de alterações com fonte, desativação, detalhes por esporte, origem obrigatória, estatísticas por temporada.
@@ -762,5 +767,8 @@ Todas as fases do roteiro (1 a 12) foram feitas. Ainda falta:
 1. **Conferir no Windows de verdade:** instalar, abrir pelos dois atalhos, hospedar para um amigo na rede e importar os dados do `.bat`. Aqui o app só foi aberto no Linux; no GitHub Actions, o `.exe` gerado é aberto em modo de teste.
 2. **Pendências das fases:**
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
-   - lista de fotos aprovadas: as fotos do futebol virão do usuário, como as do NBA.
+   - fotos: virão do usuário, exportadas por ele (não buscar na internet);
+   - nome novo do jogo: esperando a escolha (sugestão: "Tabela"); muda título, instalador, atalhos, README e links;
+   - salas: convite direto, espectadores, tempo por jogada no Fatal entre amigos;
+   - desafios com prazo e grupos; requisitos de química/raridade/clube nos desafios.
 3. **Possíveis melhorias do aplicativo:** atualização que instala sozinha, assinatura de código e regra de firewall na instalação.

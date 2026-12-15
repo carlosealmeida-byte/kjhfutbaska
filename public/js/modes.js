@@ -94,7 +94,7 @@ export async function fatalView(deps) {
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, `Em cada rodada um lado escolhe a carta e a categoria; o outro responde já sabendo a categoria. Quem escolhe alterna. Vencer as ${cfg.deck_size} rodadas dá mais ${fmt(cfg.perfect_bonus)} moedas. `,
           sport === 'basketball' ? 'Pontos, Rebotes, Assistências, Roubos e Tocos são médias de atributos da carta (0–99), não estatísticas de jogo.' : 'Os valores são os atributos da carta (0–99).'))),
       el('div', { class: 'ft-left' }, el('b', {}, info.rewarded_left), el('small', {}, 'partidas com prêmio hoje'))),
-    el('h3', {}, 'Seu baralho'), deckBox,
+    el('h3', {}, 'Seu baralho', info.suggested_from === 'last' ? el('small', { class: 'muted ft-deck-src' }, ' o mesmo da última partida') : null), deckBox,
     el('h3', {}, 'Dificuldade'), startBtns,
     hist.length ? el('div', { class: 'ft-hist' }, el('h3', {}, 'Últimas partidas'), hist.map((h) => el('div', { class: `ft-hrow ${h.result}` },
       el('b', {}, h.status === 'abandoned' ? 'Desistência' : RESULT[h.result]), el('span', {}, `${h.score.player} × ${h.score.ai}`),

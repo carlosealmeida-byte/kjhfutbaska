@@ -148,6 +148,25 @@ test('fatal: baralho escolhido é validado; desistir conta derrota sem moedas; l
   assert.equal(w.fatal.rewardedLeft(w.user.id, 'football'), 0);
 });
 
+test('fatal: a tela sugere o último baralho usado enquanto todas as cartas continuam na coleção', async () => {
+  const w = await world();
+  const all = give(w, 'football', 64, 98, { positionNot: 'GOL' });
+  const first = w.fatal.deckFor(w.user.id, 'football');
+  assert.equal(first.from, 'auto', 'sem partida: sugestão automática');
+  // baralho escolhido à mão (não é o automático, que pega as melhores)
+  const mine = w.fatal.suggestDeck(w.user.id, 'football').slice(0, 6);
+  const used = new Set(mine.map((u) => w.db.get('SELECT c.player_id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.id = ?', [u]).player_id));
+  const extra = all.reverse().find((u) => !used.has(w.db.get('SELECT c.player_id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.id = ?', [u]).player_id));
+  const deck = [...mine, extra];
+  const g = w.fatal.start(w.user.id, 'football', { difficulty: 'facil', user_card_ids: deck });
+  w.fatal.abandon(w.user.id, g.id);
+  assert.deepEqual(w.fatal.deckFor(w.user.id, 'football'), { ids: deck, from: 'last' });
+  // vendeu uma carta do baralho: volta para a sugestão
+  w.db.run('DELETE FROM user_cards WHERE id = ?', [extra]);
+  assert.equal(w.fatal.deckFor(w.user.id, 'football').from, 'auto');
+  assert.equal(w.fatal.lastDeck(w.user.id, 'football'), null);
+});
+
 test('fatal: basquete usa as categorias próprias e não mexe nas moedas do futebol', async () => {
   const w = await world('basketball');
   give(w, 'basketball', 80, 98);

@@ -69,6 +69,18 @@ export function roomService(db, repos, { squads, fatal }) {
     return coins;
   }
 
+  // ------------------------------------------------------------------ chat (Fase 13)
+  // Mensagens curtas, só texto (a tela usa textContent: nada de HTML), guardadas na sala.
+  const CHAT_MAX = 200, CHAT_KEEP = 40, CHAT_GAP_MS = 800;
+  const lastChat = new Map(); // `${room}:${user}` -> ms: no máximo ~1 mensagem por segundo
+  /** Limpa o texto do chat: sem caracteres de controle, espaços colapsados, até CHAT_MAX. */
+  function cleanChat(text) {
+    const t = String(text ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) throw new PackError(400, 'Mensagem vazia');
+    if (t.length > CHAT_MAX) throw new PackError(400, `Mensagem longa demais (até ${CHAT_MAX} caracteres)`);
+    return t;
+  }
+
   // ------------------------------------------------------------------ visão para o cliente
   /** O que cada participante vê. No Fatal, a carta escondida de quem escolheu não aparece para o outro. */
   function roomOut(room, viewerId) {
@@ -95,6 +107,8 @@ export function roomService(db, repos, { squads, fatal }) {
         closed_by: st.closed_by ?? null,
       };
     }
+    out.chat = (room.settings.chat ?? []).slice(-CHAT_KEEP);
+    out.rematch = room.settings.rematch ?? null;
     if (room.mode === 'fatal' && st.seats) {
       const mine = st.seats.indexOf(viewerId);
       const other = mine === 0 ? 1 : 0;
@@ -400,6 +414,75 @@ export function roomService(db, repos, { squads, fatal }) {
       });
       changed(roomId);
       return roomOut(getRoom(roomId), userId);
+    },
+
+    /** Chat da sala (Fase 13): só membros, texto curto, sem HTML, com limite de frequência. */
+    chat(userId, roomId, text, { now = Date.now() } = {}) {
+      const t = cleanChat(text);
+      const k = `${roomId}:${userId}`;
+      if (now - (lastChat.get(k) ?? 0) < CHAT_GAP_MS) throw new PackError(429, 'Calma: espere um instante para mandar outra mensagem');
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustBeMember(room, userId);
+        const chat = room.settings.chat ?? [];
+        chat.push({ id: newId('ch'), user_id: userId, text: t, at: new Date(now).toISOString() });
+        room.settings.chat = chat.slice(-CHAT_KEEP);
+        bump(room);
+      });
+      lastChat.set(k, now);
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /**
+     * Revanche (Fase 13): depois do fim, qualquer participante abre uma sala nova com o mesmo
+     * esporte, modo e tamanho. A sala antiga passa a apontar para ela; os outros entram com um
+     * clique (ninguém é colocado numa sala sem querer). Pedir de novo leva à mesma revanche.
+     */
+    rematch(userId, roomId) {
+      const room = getRoom(roomId);
+      mustBeMember(room, userId);
+      if (room.status !== 'finished') throw new PackError(409, 'A revanche só sai depois do fim da partida');
+      const prev = room.settings.rematch;
+      if (prev) {
+        const next = db.get('SELECT status, code FROM rooms WHERE id = ?', [prev.room_id]);
+        if (next?.status === 'lobby') return this.join(userId, next.code);
+        if (next && next.status !== 'abandoned') throw new PackError(409, 'A revanche já começou');
+      }
+      const out = this.create(userId, { sport: room.sport, mode: room.mode, max_players: room.max_players });
+      db.transaction(() => {
+        const r = getRoom(roomId);
+        r.settings.rematch = { room_id: out.id, code: out.code, by: userId };
+        bump(r);
+      });
+      changed(roomId);
+      return out;
+    },
+
+    /**
+     * Fase 13: encerra sozinho os drafts de sala cujo prazo passou (chamado por um timer do
+     * servidor). Quem não terminou conta como desistência, igual ao "Encerrar" manual.
+     * Devolve os ids das salas encerradas.
+     */
+    closeExpiredDrafts({ now = Date.now() } = {}) {
+      const closed = [];
+      for (const { id } of db.all("SELECT id FROM rooms WHERE status = 'playing' AND mode = 'draft'")) {
+        db.transaction(() => {
+          const room = getRoom(id);
+          const st = room.state;
+          const deadline = draftDeadline(st);
+          if (room.status !== 'playing' || !st?.drafts || deadline == null || now < deadline) return;
+          const statusOf = (uid) => db.get('SELECT status FROM drafts WHERE id = ?', [st.drafts[uid]])?.status;
+          const pending = Object.keys(st.drafts).filter((uid) => !['finished', 'abandoned'].includes(statusOf(uid)));
+          st.closed_by = { user_id: null, reason: 'prazo', at: new Date(now).toISOString() };
+          bump(room);
+          for (const uid of pending) squads.draft.abandon(uid, st.drafts[uid]);
+          if (!pending.length) squads.hooks.roomDraftDone(id);
+          closed.push(id);
+        });
+      }
+      for (const id of closed) changed(id);
+      return closed;
     },
 
     /** Conectado/desconectado (chamado pelo hub de WebSocket). */

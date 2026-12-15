@@ -150,6 +150,16 @@ Critérios:
 - [x] Modo "só este computador" (127.0.0.1) por padrão e atalho/menu "Hospedar para amigos" (0.0.0.0, porta fixa) (teste).
 - [x] Instalador NSIS e versão portátil gerados no GitHub Actions a cada push na main e publicados no link fixo de download.
 
+### Fase 13 — Pendências de jogo
+Itens deixados de fora nas Fases 8 a 10, fechados com servidor, tela e testes.
+
+Critérios:
+- [x] O Fatal volta com o último baralho válido (teste).
+- [x] Uma missão do dia pode ser trocada por dia; há missões próprias do basquete e do futebol (teste).
+- [x] Trocas paradas por 48 h expiram e liberam as cartas; contraproposta atômica a partir de uma proposta recebida (teste e e2e).
+- [x] O draft de sala encerra sozinho no prazo (teste).
+- [x] Salas com chat de texto puro, limitado, e revanche com um clique (teste e e2e).
+
 ## Riscos
 
 | # | Risco | Impacto | Mitigação |

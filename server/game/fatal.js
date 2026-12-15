@@ -234,6 +234,23 @@ export function fatalService(db, repos, squads) {
     /** Baralho sugerido (as melhores cartas elegíveis, um jogador de cada): user_card_ids. */
     suggestDeck(userId, sport) { return autoDeck(userId, sport).map((x) => x.uc); },
 
+    /**
+     * Último baralho usado (user_card_ids da partida mais recente), se todas as cartas ainda
+     * estiverem na coleção e continuarem válidas; senão null (a tela cai na sugestão).
+     */
+    lastDeck(userId, sport) {
+      const row = db.get(`SELECT state_json FROM fatal_games WHERE user_id = ? AND sport = ? ORDER BY created_at DESC, rowid DESC LIMIT 1`, [userId, sport]);
+      const ids = row ? JSON.parse(row.state_json).deck_uc : null;
+      if (!Array.isArray(ids)) return null;
+      try { checkDeck(userId, sport, ids); return ids; } catch { return null; }
+    },
+
+    /** O que a tela mostra: o último baralho (se ainda vale) ou o sugerido. */
+    deckFor(userId, sport) {
+      const last = this.lastDeck(userId, sport);
+      return last ? { ids: last, from: 'last' } : { ids: this.suggestDeck(userId, sport), from: 'auto' };
+    },
+
     start(userId, sport, { difficulty, user_card_ids = null, seed = crypto.randomBytes(12).toString('hex') } = {}) {
       categoriesOf(sport);
       const diff = diffOf(difficulty);
@@ -241,7 +258,9 @@ export function fatalService(db, repos, squads) {
       const id = newId('ft');
       db.transaction(() => {
         if (this.current(userId, sport)) throw new PackError(409, 'Você já tem uma partida do Fatal em andamento');
-        const deck = user_card_ids?.length ? checkDeck(userId, sport, user_card_ids) : autoDeck(userId, sport).map((x) => x.card);
+        const auto = user_card_ids?.length ? null : autoDeck(userId, sport);
+        const deck = auto ? auto.map((x) => x.card) : checkDeck(userId, sport, user_card_ids);
+        const deckUc = auto ? auto.map((x) => x.uc) : user_card_ids.map(String);
         if (deck.length < cfg().deck_size) {
           throw new PackError(400, `Você precisa de ${cfg().deck_size} jogadores diferentes${excluded(sport).length ? ' (sem goleiros)' : ''} na coleção. Abra pacotes para conseguir mais.`);
         }
@@ -249,7 +268,7 @@ export function fatalService(db, repos, squads) {
         const avg = Math.round(cards.reduce((a, c) => a + c.overall, 0) / cards.length);
         const ai = aiDeck(rngFrom(`${seed}:deck`), sport, avg + diff.delta, cards.map((c) => c.player_id));
         const aiAvg = Math.round(ai.map(load).reduce((a, c) => a + c.overall, 0) / ai.length);
-        const state = { deck, hand: [...deck], ai_deck: ai, ai_hand: [...ai], rounds: [], turn: 'player', pending: null,
+        const state = { deck, deck_uc: deckUc, hand: [...deck], ai_deck: ai, ai_hand: [...ai], rounds: [], turn: 'player', pending: null,
           score: { player: 0, ai: 0, draw: 0 }, player_avg: avg, ai_avg: aiAvg };
         db.run('INSERT INTO fatal_games (id, user_id, sport, seed, difficulty, state_json) VALUES (?, ?, ?, ?, ?, ?)',
           [id, userId, sport, seed, diff.id, state]);

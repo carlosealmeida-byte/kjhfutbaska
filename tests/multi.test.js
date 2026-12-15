@@ -390,3 +390,95 @@ test('trocas concorrentes não duplicam nem perdem cartas', async () => {
     assert.equal((await w.ok('GET', '/football/trades', null, a.token)).find((t) => t.id === t3.id).status, 'failed');
   } finally { await w.close(); }
 });
+
+test('trocas: proposta parada expira em 48 h e libera as cartas; contraproposta inverte o sentido', async () => {
+  const w = await world();
+  try {
+    const [a, b] = await w.players(['ana', 'bia']);
+    const ca = w.give(a.id, 70, 74), cb = w.give(b.id, 90, 92);
+    const locked = (uc) => w.db.get('SELECT locked FROM user_cards WHERE id = ?', [uc]).locked;
+    // expiração: a proposta fica 49 h sem resposta
+    const t = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[0]] } }, a.token);
+    assert.ok(Math.abs(Date.parse(t.expires_at) - Date.now() - 48 * 3600e3) < 60e3, 'expira em 48 h');
+    assert.equal(locked(ca[0]), 1);
+    w.db.run('UPDATE trades SET updated_at = ? WHERE id = ?', [new Date(Date.now() - 49 * 3600e3).toISOString(), t.id]);
+    const list = await w.ok('GET', '/football/trades', null, b.token); // a lista já varre as vencidas
+    const gone = list.find((x) => x.id === t.id);
+    assert.equal(gone.status, 'cancelled');
+    assert.equal(gone.expired, true);
+    assert.equal(gone.expires_at, null);
+    assert.equal(locked(ca[0]), 0, 'carta liberada');
+    assert.equal((await w.call('POST', `/trades/${t.id}/accept`, {}, b.token)).status, 409, 'vencida não aceita');
+    // contraproposta: só quem recebeu, só aberta
+    const t2 = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[1]] }, request: { user_card_ids: [cb[0]] } }, a.token);
+    assert.equal((await w.call('POST', `/trades/${t2.id}/counter`, { offer: { user_card_ids: [ca[2]] } }, a.token)).status, 403, 'quem ofereceu não contrapropõe');
+    assert.equal((await w.call('POST', `/trades/${t2.id}/counter`, { offer: { user_card_ids: [ca[2]] } }, b.token)).status, 409, 'carta que não é dela: nada muda');
+    assert.equal(locked(ca[1]), 1, 'a original segue aberta depois de uma contraproposta inválida');
+    const c = await w.ok('POST', `/trades/${t2.id}/counter`, { offer: { user_card_ids: [cb[1]] }, request: { user_card_ids: [ca[1], ca[2]] } }, b.token);
+    assert.equal(c.status, 'pending');
+    assert.equal(c.counter_of, t2.id);
+    assert.equal(c.from.username, 'bia');
+    assert.equal(c.to.username, 'ana');
+    const orig = (await w.ok('GET', '/football/trades', null, a.token)).find((x) => x.id === t2.id);
+    assert.equal(orig.status, 'rejected');
+    assert.equal(orig.countered_by, c.id);
+    assert.equal(locked(ca[1]), 0, 'cartas da original liberadas');
+    assert.equal(locked(cb[1]), 1, 'cartas da contraproposta bloqueadas');
+    assert.equal((await w.call('POST', `/trades/${t2.id}/counter`, { offer: { user_card_ids: [cb[2]] } }, b.token)).status, 409, 'não contrapropõe duas vezes');
+    // a autora original aceita a contraproposta e a bia confirma
+    await w.ok('POST', `/trades/${c.id}/accept`, {}, a.token);
+    const done = await w.ok('POST', `/trades/${c.id}/confirm`, {}, b.token);
+    assert.equal(done.status, 'completed');
+    assert.equal(w.db.get('SELECT user_id FROM user_cards WHERE id = ?', [cb[1]]).user_id, a.id);
+    assert.equal(w.db.get('SELECT user_id FROM user_cards WHERE id = ?', [ca[2]]).user_id, b.id);
+  } finally { await w.close(); }
+});
+
+test('draft de sala vencido encerra sozinho; chat curto sem HTML; revanche com os mesmos jogadores', async () => {
+  const w = await world();
+  try {
+    const ps = await w.players(['jog1', 'jog2']);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'draft', max_players: 2 }, ps[0].token);
+    await w.ok('POST', '/rooms/join', { code: room.code }, ps[1].token);
+    // chat: membro fala, texto limpo, limites
+    let r = await w.ok('POST', `/rooms/${room.id}/chat`, { text: '  bora   <b>jogar</b>\u0007 ' }, ps[0].token);
+    assert.equal(r.chat.at(-1).text, 'bora <b>jogar</b>', 'texto guardado como texto puro; a tela não interpreta HTML');
+    assert.equal(r.chat.at(-1).user_id, ps[0].id);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat`, { text: 'de novo' }, ps[0].token)).status, 429, 'uma mensagem por vez');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat`, { text: '   ' }, ps[1].token)).status, 400);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat`, { text: 'x'.repeat(201) }, ps[1].token)).status, 400);
+    const [stranger] = await w.players(['fora']);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat`, { text: 'oi' }, stranger.token)).status, 404, 'quem não é da sala nem a enxerga');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/rematch`, {}, ps[0].token)).status, 409, 'revanche só depois do fim');
+    for (const p of ps) await w.ok('POST', `/rooms/${room.id}/ready`, {}, p.token);
+    await w.ok('POST', `/rooms/${room.id}/start`, {}, ps[0].token);
+    // o chat continua depois do início
+    r = await w.ok('POST', `/rooms/${room.id}/chat`, { text: 'boa sorte' }, ps[1].token);
+    assert.deepEqual(r.chat.map((m) => m.text), ['bora <b>jogar</b>', 'boa sorte']);
+    const ids = await Promise.all(ps.map(async (p) => (await w.ok('GET', `/rooms/${room.id}`, null, p.token)).draft.my_draft_id));
+    await buildDraft(w.ok, ps[0].token, ids[0]); // só a jog1 termina
+    // o prazo passa: o relógio do servidor encerra sem ninguém clicar
+    const st = JSON.parse(w.db.get('SELECT state_json FROM rooms WHERE id = ?', [room.id]).state_json);
+    assert.deepEqual(w.server.services.rooms.closeExpiredDrafts(), [], 'antes do prazo nada acontece');
+    st.started_at = new Date(Date.now() - 16 * 60e3).toISOString();
+    w.db.run('UPDATE rooms SET state_json = ? WHERE id = ?', [JSON.stringify(st), room.id]);
+    assert.deepEqual(w.server.services.rooms.closeExpiredDrafts(), [room.id]);
+    const fin = await w.ok('GET', `/rooms/${room.id}`, null, ps[1].token);
+    assert.equal(fin.status, 'finished');
+    assert.equal(fin.draft.closed_by.reason, 'prazo');
+    assert.equal(fin.draft.closed_by.user_id, null, 'encerrada pelo relógio');
+    assert.equal(fin.draft.ranking.find((x) => x.user_id === ps[1].id).points, null);
+    // revanche: sala nova igual; a outra pessoa entra pela mesma revanche
+    const re = await w.ok('POST', `/rooms/${room.id}/rematch`, {}, ps[1].token);
+    assert.notEqual(re.id, room.id);
+    assert.equal(re.mode, 'draft');
+    assert.equal(re.max_players, 2);
+    assert.equal(re.status, 'lobby');
+    const old = await w.ok('GET', `/rooms/${room.id}`, null, ps[0].token);
+    assert.equal(old.rematch.room_id, re.id);
+    const joined = await w.ok('POST', `/rooms/${room.id}/rematch`, {}, ps[0].token);
+    assert.equal(joined.id, re.id);
+    assert.deepEqual(joined.members.map((m) => m.user_id).sort(), ps.map((p) => p.id).sort());
+    assert.deepEqual(joined.chat, [], 'chat novo na revanche');
+  } finally { await w.close(); }
+});

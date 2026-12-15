@@ -8,6 +8,9 @@ import { fatalService } from '../server/game/fatal.js';
 import { progressService, syncProgression, levelCurve, weekKey, dayKey, activeMissions } from '../server/game/progress.js';
 import { createServer } from '../server/index.js';
 
+import fs from 'node:fs';
+const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
 const POS = ['ZAG', 'LD', 'VOL', 'MC', 'PD', 'ATA'];
 
 async function world() {
@@ -117,6 +120,52 @@ test('missões: só as do período contam, resgate uma vez, novo dia zera', asyn
   assert.equal(ms.daily.key, '2026-12-12');
   assert.ok(ms.daily.list.every((x) => x.progress === 0 && x.status === 'open'));
   assert.equal(ms.weekly.key, '2026-W50', 'mesma semana');
+});
+
+test('missões: cada esporte tem as suas; trocar uma do dia (uma vez), progresso da nova conta', async () => {
+  const w = await world();
+  const keys = Array.from({ length: 60 }, (_, i) => dayKey(new Date(2026, 0, 1 + i)));
+  const ids = (sport) => new Set(keys.flatMap((k) => activeMissions(sport, 'daily', k).map((m) => m.id)));
+  assert.ok(!ids('football').has('d_pontos') && !ids('basketball').has('d_gols'), 'missão de pontos só no basquete, de gols só no futebol');
+  assert.ok(ids('basketball').has('d_pontos') && ids('football').has('d_gols'));
+  assert.ok(!w.db.get("SELECT 1 FROM missions WHERE id = 'football:d_pontos'"), 'catálogo do futebol sem missão de pontos');
+
+  let ms = w.progress.missions(w.user.id, 'football');
+  assert.equal(ms.daily.can_swap, true);
+  assert.equal(ms.weekly.can_swap, false, 'só as do dia trocam');
+  const old = ms.daily.list[1];
+  assert.throws(() => w.progress.swapMission(w.user.id, 'football', 'nao_existe'), /não está entre as de hoje/);
+  const r = w.progress.swapMission(w.user.id, 'football', old.id);
+  assert.equal(r.from, old.id);
+  ms = r.missions;
+  assert.equal(ms.daily.can_swap, false);
+  assert.equal(ms.daily.list.length, 3);
+  const neu = ms.daily.list[1];
+  assert.equal(neu.id, r.to.id);
+  assert.ok(neu.swapped && !ms.daily.list.some((m) => m.id === old.id));
+  assert.throws(() => w.progress.swapMission(w.user.id, 'football', ms.daily.list[0].id), /já trocou/);
+  // a nova conta progresso e pode ser resgatada; a antiga não conta mais
+  const def = w.progress.missions(w.user.id, 'football').daily.list[1];
+  const stat = JSON.parse(w.db.get('SELECT objective_json FROM missions WHERE id = ?', [`football:${def.id}`]).objective_json).stats[0];
+  w.repos.users.incrementStat(w.user.id, 'football', stat, def.count);
+  assert.equal(w.progress.missions(w.user.id, 'football').daily.list[1].status, 'claimable');
+  w.progress.claimMission(w.user.id, 'football', def.id);
+  assert.throws(() => w.progress.claimMission(w.user.id, 'football', old.id), /não encontrada/);
+  // outro esporte troca à parte; dia seguinte libera de novo
+  assert.equal(w.progress.missions(w.user.id, 'basketball').daily.can_swap, true);
+  w.setNow(new Date(2026, 11, 12, 9, 0));
+  assert.equal(w.progress.missions(w.user.id, 'football').daily.can_swap, true);
+});
+
+test('missões: missão concluída não troca; gols/pontos do Draft e amistoso entram na estatística "scored"', async () => {
+  const w = await world();
+  const ms = w.progress.missions(w.user.id, 'football');
+  const m = ms.daily.list[0];
+  const stat = JSON.parse(w.db.get('SELECT objective_json FROM missions WHERE id = ?', [`football:${m.id}`]).objective_json).stats[0];
+  w.repos.users.incrementStat(w.user.id, 'football', stat, m.count);
+  assert.throws(() => w.progress.swapMission(w.user.id, 'football', m.id), /concluída/);
+  const svc = read('server/squad/service.js');
+  assert.equal((svc.match(/incrementStat\([^)]*'scored', sim\.score\.home\)/g) ?? []).length, 2, 'Draft e amistoso somam o placar');
 });
 
 test('conquistas: progresso pelas estatísticas, descobertas e nível; resgate único com pacote', async () => {

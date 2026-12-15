@@ -366,6 +366,7 @@ export function squadServices(db, repos, packs) {
           penalties: sim.penalties ? { home: sim.penalties.home, away: sim.penalties.away } : null,
           opponent: { name: away.name, rating: away.rating } });
         repos.users.incrementStat(userId, d.sport, won ? 'draft_wins' : 'draft_losses');
+        if (sim.score?.home > 0) repos.users.incrementStat(userId, d.sport, 'scored', sim.score.home);
         if (!won || st.rounds.length === rounds.length) finishDraft(userId, d);
         else save(d);
         out = { draft: draftOut(d), match: matchOut(matchId) };
@@ -554,6 +555,7 @@ export function squadServices(db, repos, packs) {
         set('friendly_day', today());
         set('friendly_today', n + 1);
         repos.users.incrementStat(userId, sport, `friendly_${result}s`);
+        if (sim.score?.home > 0) repos.users.incrementStat(userId, sport, 'scored', sim.score.home);
         const id = saveMatch({ sport, mode: 'friendly', seed, userId, home, away, sim, ref: sq.id, round: `Amistoso ${diff.name}`, extra: { reward: { coins, result } } });
         out = matchOut(id);
       });

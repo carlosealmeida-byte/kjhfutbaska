@@ -159,6 +159,15 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   const progress = progressService(db, repos, packs);
   const rooms = roomService(db, repos, { squads, fatal });
   const trades = tradeService(db, repos, { squads });
+  // Fase 13: um relógio de fundo expira trocas paradas e encerra drafts de sala vencidos, mesmo
+  // sem ninguém mexer na tela (as telas abertas recebem o aviso pelo WebSocket).
+  const housekeeping = setInterval(() => {
+    try {
+      const n = trades.sweep() + rooms.closeExpiredDrafts().length;
+      if (n) db.flush();
+    } catch (err) { console.error('[manutenção]', err.message); }
+  }, 30e3);
+  housekeeping.unref?.();
   /** Junta as cartas (visão completa) a um objeto que lista card_ids. */
   const withCards = (obj) => {
     if (!obj) return obj;
@@ -295,6 +304,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           forfeit: () => rooms.forfeit(u.id, id),
           walkover: () => rooms.claimWalkover(u.id, id),
           close: () => rooms.closeDraft(u.id, id),
+          chat: () => rooms.chat(u.id, id, b.text),
+          rematch: () => rooms.rematch(u.id, id),
         }[parts[3]];
         if (run) { const out = game(run); db.flush(); return { body: out.members ? withCards(out) : out }; }
       }
@@ -309,6 +320,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     // ---- Trocas (Fase 9)
     if (parts[1] === 'trades' && parts[2] && parts.length === 4 && method === 'POST') {
       const u = me();
+      if (parts[3] === 'counter') {
+        const b = await readJson(req);
+        const out = game(() => trades.counter(u.id, parts[2], { offer: b.offer, request: b.request }));
+        db.flush();
+        return { body: withCards(out) };
+      }
       const run = { accept: trades.accept, reject: trades.reject, cancel: trades.cancel, confirm: trades.confirm }[parts[3]];
       if (run) { const out = game(() => run.call(trades, u.id, parts[2])); db.flush(); return { body: withCards(out) }; }
     }
@@ -349,7 +366,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const u = me();
       if (method === 'GET' && sub0 === 'fatal') {
         return { body: { config: fatal.config(sport), rewarded_left: fatal.rewardedLeft(u.id, sport), current: withCards(fatal.current(u.id, sport)),
-          suggested: fatal.suggestDeck(u.id, sport) } };
+          ...(() => { const d = fatal.deckFor(u.id, sport); return { suggested: d.ids, suggested_from: d.from }; })() } };
       }
       if (method === 'GET' && sub0 === 'fatal/history') return { body: fatal.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 10, 1, 50) }) };
       if (method === 'POST' && sub0 === 'fatal') {
@@ -377,6 +394,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const u = me();
       if (parts.length === 3) return { body: progress.sets(u.id, sport, { q: url.searchParams.get('q') ?? '', limit: url.searchParams.get('limit') }) };
       if (parts.length === 4) return { body: game(() => progress.setDetail(u.id, sport, decodeURIComponent(parts[3]))) };
+    }
+    if (method === 'POST' && parts.length === 5 && parts[4] === 'swap' && parts[2] === 'missions') {
+      const out = game(() => progress.swapMission(me().id, sport, decodeURIComponent(parts[3])));
+      db.flush();
+      return { body: out };
     }
     if (method === 'POST' && parts.length === 5 && parts[4] === 'claim' && ['missions', 'achievements', 'sets'].includes(parts[2])) {
       const u = me();
@@ -723,6 +745,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   // Tempo real (Fase 9): salas e trocas por WebSocket em /ws. O banco é gravado após cada mudança.
   attachHub(server, { repos, rooms, trades, decorate: withCards });
   rooms.onChange(() => db.flush());
+  server.on('close', () => clearInterval(housekeeping));
+  server.services = { rooms, trades }; // para testes e manutenção
   return server;
 }
 

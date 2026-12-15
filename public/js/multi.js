@@ -163,7 +163,14 @@ async function tradesPanel(ctx, box) {
     const theirs = t.direction === 'out' ? t.request : t.offer;
     const actions = [];
     if (t.direction === 'in' && t.status === 'pending') {
-      actions.push(el('button', { class: 'btn', onclick: () => act(t, 'accept') }, 'Aceitar'), el('button', { class: 'btn ghost', onclick: () => act(t, 'reject') }, 'Recusar'));
+      actions.push(el('button', { class: 'btn', onclick: () => act(t, 'accept') }, 'Aceitar'),
+        el('button', { class: 'btn ghost', onclick: () => newTrade(ctx, () => tradesPanel(ctx, box), {
+          counterOf: t.id, to: other.username,
+          give: t.request.cards.filter((x) => t.cards[x.card_id]).map((x) => [x.user_card_id, t.cards[x.card_id]]),
+          want: t.offer.cards.filter((x) => t.cards[x.card_id]).map((x) => [x.user_card_id, t.cards[x.card_id]]),
+          coinsGive: t.request.coins, coinsWant: t.offer.coins,
+        }) }, 'Contraproposta'),
+        el('button', { class: 'btn ghost', onclick: () => act(t, 'reject') }, 'Recusar'));
     } else if (t.direction === 'in' && t.status === 'accepted') {
       actions.push(el('span', { class: 'muted small' }, `Esperando ${other.username} confirmar.`), el('button', { class: 'btn ghost', onclick: () => act(t, 'reject', 'Desistir desta troca?') }, 'Desistir'));
     } else if (t.direction === 'out' && t.status === 'pending') {
@@ -173,15 +180,18 @@ async function tradesPanel(ctx, box) {
         el('button', { class: 'btn ghost', onclick: () => act(t, 'cancel') }, 'Cancelar'));
     }
     return el('div', { class: `mp-trade ${t.status}` },
-      el('div', { class: 'row' }, el('b', {}, t.direction === 'out' ? `Para ${other.username}` : `De ${other.username}`), el('span', { class: 'mp-tag' }, TRADE_STATUS[t.status]),
-        el('span', { class: 'muted small' }, when(t.updated_at))),
+      el('div', { class: 'row' }, el('b', {}, t.direction === 'out' ? `Para ${other.username}` : `De ${other.username}`),
+        el('span', { class: 'mp-tag' }, t.expired ? 'Expirou sem resposta' : t.countered_by ? 'Respondida com contraproposta' : TRADE_STATUS[t.status]),
+        t.counter_of ? el('span', { class: 'mp-tag' }, 'contraproposta') : null,
+        el('span', { class: 'muted small' }, when(t.updated_at)),
+        t.expires_at ? el('span', { class: 'muted small' }, `expira ${new Date(t.expires_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`) : null),
       el('div', { class: 'mp-tgrid' }, el('small', {}, 'Você dá'), cardsRow(mine, t.cards), el('small', {}, 'Você recebe'), cardsRow(theirs, t.cards)),
       actions.length ? el('div', { class: 'row' }, actions) : null);
   };
   const open = list.filter((t) => ['pending', 'accepted'].includes(t.status));
   const done = list.filter((t) => !['pending', 'accepted'].includes(t.status));
   put(box,
-    el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'Quem recebe aceita; depois quem propôs confirma. Cartas em troca ficam reservadas (não dá para vender). Cartas do time ativo não entram em troca.')),
+    el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'Quem recebe aceita, recusa ou faz uma contraproposta; depois do aceite, quem propôs confirma. Cartas em troca ficam reservadas (não dá para vender). Cartas do time ativo não entram em troca. Troca parada por 48 horas expira e as cartas voltam a ficar livres.')),
     el('button', { class: 'btn', onclick: () => newTrade(ctx, () => tradesPanel(ctx, box)) }, 'Propor troca'),
     open.length ? open.map(row) : el('p', { class: 'muted' }, 'Nenhuma troca em aberto.'),
     done.length ? el('details', {}, el('summary', {}, `Histórico (${done.length})`), done.map(row)) : null);
@@ -207,7 +217,8 @@ function pickFrom(ctx, { title, rows, chosen, max, onDone }) {
   render();
 }
 
-async function newTrade(ctx, done) {
+/** Nova proposta. Com preset.counterOf, é uma contraproposta: a pessoa vem fixa e as cartas já vêm invertidas. */
+async function newTrade(ctx, done, preset = null) {
   const { el, api, sport, toast, session, profiles } = ctx;
   const people = (await api('/api/profiles')).filter((p) => p.id !== session.user.id);
   const { box, close } = overlay(el, {});
@@ -216,12 +227,12 @@ async function newTrade(ctx, done) {
       el('button', { class: 'btn', onclick: close }, 'Fechar'));
     return;
   }
-  const give = new Map(), want = new Map();
+  const give = new Map(preset?.give ?? []), want = new Map(preset?.want ?? []);
   let theirRows = [];
   const who = el('select', { 'aria-label': 'Com quem trocar' }, el('option', { value: '' }, 'Escolha um amigo'),
     people.map((p) => el('option', { value: p.username }, p.display_name && p.display_name !== p.username ? `${p.display_name} (${p.username})` : p.username)));
-  const coinsGive = el('input', { type: 'number', min: 0, step: 50, value: 0, 'aria-label': 'Moedas que você dá' });
-  const coinsWant = el('input', { type: 'number', min: 0, step: 50, value: 0, 'aria-label': 'Moedas que você pede' });
+  const coinsGive = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsGive ?? 0, 'aria-label': 'Moedas que você dá' });
+  const coinsWant = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsWant ?? 0, 'aria-label': 'Moedas que você pede' });
   const giveBox = el('div', { class: 'mp-tside' }), wantBox = el('div', { class: 'mp-tside' });
   const draw = () => {
     put(giveBox, give.size ? [...give.values()].map((c) => chip(el, profiles, c)) : el('span', { class: 'muted small' }, 'nenhuma carta'));
@@ -238,24 +249,34 @@ async function newTrade(ctx, done) {
   const send = async () => {
     if (!who.value) return toast('Escolha com quem trocar.');
     try {
-      await api(`/api/${sport}/trades`, { method: 'POST', body: { to: who.value,
-        offer: { user_card_ids: [...give.keys()], coins: Number(coinsGive.value) || 0 },
-        request: { user_card_ids: [...want.keys()], coins: Number(coinsWant.value) || 0 } } });
-      toast('Proposta enviada.');
+      const offer = { user_card_ids: [...give.keys()], coins: Number(coinsGive.value) || 0 };
+      const request = { user_card_ids: [...want.keys()], coins: Number(coinsWant.value) || 0 };
+      if (preset?.counterOf) await api(`/api/trades/${preset.counterOf}/counter`, { method: 'POST', body: { offer, request } });
+      else await api(`/api/${sport}/trades`, { method: 'POST', body: { to: who.value, offer, request } });
+      toast(preset?.counterOf ? 'Contraproposta enviada. A proposta original foi recusada.' : 'Proposta enviada.');
       close();
       done();
     } catch (e) { toast(e.message); }
   };
   put(box, el('div', { class: 'mp-newtrade' },
-    el('h3', {}, 'Propor troca'),
+    el('h3', {}, preset?.counterOf ? 'Contraproposta' : 'Propor troca'),
+    preset?.counterOf ? el('p', { class: 'muted small' }, 'Ajuste as cartas e moedas. Ao enviar, a proposta original é recusada e esta vai para a outra pessoa.') : null,
     el('label', {}, 'Com ', who),
     el('div', { class: 'mp-tgrid' },
       el('small', {}, 'Você dá'), el('div', {}, giveBox, el('div', { class: 'row' },
         el('button', { class: 'btn ghost', onclick: () => collectionPicker(ctx, { title: 'Suas cartas para a troca', max: 20, chosen: give, onChange: (_, fin) => { if (fin) draw(); } }) }, 'Escolher minhas cartas'),
         el('label', { class: 'small' }, 'moedas ', coinsGive))),
       el('small', {}, 'Você pede'), el('div', {}, wantBox, el('div', { class: 'row' }, wantBtn, el('label', { class: 'small' }, 'moedas ', coinsWant)))),
-    el('div', { class: 'row' }, el('button', { class: 'btn', onclick: send }, 'Enviar proposta'), el('button', { class: 'btn ghost', onclick: close }, 'Fechar'))));
+    el('div', { class: 'row' }, el('button', { class: 'btn', onclick: send }, preset?.counterOf ? 'Enviar contraproposta' : 'Enviar proposta'), el('button', { class: 'btn ghost', onclick: close }, 'Fechar'))));
   draw();
+  if (preset?.to) {
+    who.value = preset.to;
+    who.disabled = true;
+    const kept = new Map(want);
+    await who.onchange();
+    for (const [k, v] of kept) want.set(k, v); // mantém as cartas da proposta original
+    draw();
+  }
 }
 
 // ------------------------------------------------------------------ sala
@@ -266,9 +287,42 @@ async function roomView(ctx, roomId) {
   const head = el('div', { class: 'mp-roomhead' });
   const membersEl = el('div', { class: 'mp-members' });
   const body = el('div', { class: 'mp-body' });
+  const chatLog = el('ol', { class: 'mp-chatlog', 'aria-live': 'polite' });
+  const chatIn = el('input', { type: 'text', maxlength: 200, placeholder: 'Mensagem para a sala', 'aria-label': 'Mensagem para a sala', autocomplete: 'off' });
+  const sendChat = async (e) => {
+    e?.preventDefault();
+    const text = chatIn.value.trim();
+    if (!text) return;
+    if (await post('chat', { text })) chatIn.value = '';
+  };
+  const chatBox = el('details', { class: 'mp-chat', open: true }, el('summary', {}, 'Chat da sala'), chatLog,
+    el('form', { class: 'row', onsubmit: sendChat }, chatIn, el('button', { class: 'btn ghost', type: 'submit' }, 'Enviar')));
   put(view, el('section', { class: 'mp' },
     el('div', { class: 'row' }, el('a', { href: `#/${slug(sport)}/amigos`, class: 'btn ghost' }, '← Salas e trocas'), el('span', { style: 'flex:1' }), conn.node),
-    head, membersEl, body));
+    head, membersEl, body, chatBox));
+  let chatSeen = null;
+  function drawChat() {
+    const msgs = room.chat ?? [];
+    const key = msgs.at(-1)?.id ?? '';
+    if (key === chatSeen) return;
+    chatSeen = key;
+    // texto puro (textContent pelo el()): nada do que alguém digita vira HTML
+    put(chatLog, msgs.length ? msgs.map((m) => el('li', { class: m.user_id === room.me ? 'me' : null },
+      el('b', {}, m.user_id === room.me ? 'você' : name(m.user_id)), ' ', el('span', {}, m.text),
+      el('small', { class: 'muted' }, new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })))) : el('li', { class: 'muted small' }, 'Nenhuma mensagem ainda.'));
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  /** Revanche: abre (ou entra na) sala nova com o mesmo modo; os outros veem o botão aqui. */
+  const rematchBtn = () => {
+    const by = room.rematch?.by;
+    const label = !room.rematch ? 'Revanche' : by === room.me ? 'Ir para a revanche' : `Entrar na revanche de ${name(by)}`;
+    return el('button', { class: 'btn', onclick: async () => {
+      try {
+        const next = await api(`/api/rooms/${room.id}/rematch`, { method: 'POST', body: {} });
+        location.hash = `#/${slug(sport)}/amigos/sala/${next.id}`;
+      } catch (e) { toast(e.message); }
+    } }, label);
+  };
 
   const post = async (path, b = {}) => {
     try { apply(await api(`/api/rooms/${room.id}/${path}`, { method: 'POST', body: b })); return true; } catch (e) { toast(e.message); return false; }
@@ -291,6 +345,7 @@ async function roomView(ctx, roomId) {
   // ---------------------------------------------------------------- lobby
   async function lobby() {
     const me = room.members.find((x) => x.user_id === room.me);
+    if (!me) return put(body, el('p', { class: 'muted' }, 'Você saiu desta sala.'), el('a', { class: 'btn', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'));
     const everyone = room.members.every((x) => x.ready);
     const enough = room.mode === 'fatal' ? room.members.length === 2 : room.members.length >= 2;
     const parts = [];
@@ -342,9 +397,9 @@ async function roomView(ctx, roomId) {
         el('tbody', {}, rk.map((r) => el('tr', { class: r.user_id === room.me ? 'me' : null },
           el('td', {}, r.points == null ? '–' : `${r.place}º`), el('td', {}, name(r.user_id)), el('td', {}, r.points ?? 'desistiu'),
           el('td', {}, r.rating), el('td', {}, r.chemistry), el('td', {}, r.coins ? `+${fmt(r.coins)}` : '–'))))),
-      room.draft.closed_by ? el('p', { class: 'muted small' }, `${name(room.draft.closed_by.user_id)} encerrou a sala ${room.draft.closed_by.reason === 'prazo' ? 'depois do prazo' : 'porque quem faltava tinha saído'}; quem não terminou ficou sem colocação.`) : null,
+      room.draft.closed_by ? el('p', { class: 'muted small' }, `${room.draft.closed_by.user_id ? `${name(room.draft.closed_by.user_id)} encerrou a sala` : 'A sala foi encerrada sozinha'} ${room.draft.closed_by.reason === 'prazo' ? 'depois do prazo' : 'porque quem faltava tinha saído'}; quem não terminou ficou sem colocação.`) : null,
       room.draft.seed ? el('p', { class: 'muted small' }, `Semente do sorteio: ${room.draft.seed}`) : null,
-      el('a', { class: 'btn', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas')));
+      el('div', { class: 'row' }, rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))));
   }
 
   /** Prazo do draft: depois dele (ou se quem falta saiu), quem terminou pode encerrar a sala. */
@@ -355,7 +410,7 @@ async function roomView(ctx, roomId) {
     const late = Date.now() >= at.getTime();
     return el('div', { class: 'mp-deadline' },
       el('p', { class: 'small' }, late ? `O prazo acabou às ${hhmm}.` : `Prazo para todos terminarem: ${hhmm}.`,
-        ' Depois do prazo, ou se quem falta tiver saído do jogo, você pode encerrar a sala com quem já terminou.'),
+        ' No prazo a sala encerra sozinha com quem já terminou. Se quem falta tiver saído do jogo, você pode encerrar antes.'),
       el('button', { class: 'btn ghost', onclick: async () => { if (confirm('Encerrar a sala agora? Quem não terminou fica sem colocação.')) await post('close'); } }, 'Encerrar com quem terminou'));
   }
 
@@ -394,7 +449,7 @@ async function roomView(ctx, roomId) {
           el('h2', {}, draw ? 'Empate' : won ? 'Vitória' : 'Derrota'),
           f.ended_by === 'desistencia' ? el('p', {}, won ? `${opName} desistiu.` : 'Você desistiu.') : f.ended_by === 'wo' ? el('p', {}, won ? `Vitória por W.O.: ${opName} ficou desconectado.` : 'Derrota por W.O.') : null,
           el('p', {}, f.prizes?.[room.me] ? `+${fmt(f.prizes[room.me])} moedas` : 'Sem moedas.'),
-          el('a', { class: 'btn', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas')),
+          el('div', { class: 'row' }, rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))),
         last ? duel(last) : null,
         el('details', { class: 'ft-logbox', open: true }, el('summary', {}, 'Rodadas'), log)));
       return;
@@ -444,7 +499,9 @@ async function roomView(ctx, roomId) {
     room = next;
     live.seen(room.id, room.version);
     drawHead();
+    drawChat();
     const mine = room.draft?.entries.find((x) => x.user_id === room.me);
+    // o lobby e o draft em andamento não remontam por mensagem de chat (perderiam o que está na tela)
     const key = room.status === 'lobby' ? `lobby:${room.members.map((m) => `${m.user_id}${m.ready}`).join()}:${room.host_user_id}`
       : room.mode === 'draft' ? `draft:${room.status}:${mine?.status}${mine?.status === 'building' ? '' : `:${room.version}`}`
         : `fatal:${room.version}`;

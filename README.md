@@ -75,6 +75,7 @@ Nessa versão os dados ficam na pasta `data/` e as artes em `minhas-cartas/`, de
 | Progressão: nível por esporte, missões diárias e semanais, conquistas, coleções de time e histórico de partidas | ✅ (Fase 10) |
 | Testes de ponta a ponta no navegador, teste de carga das salas e revisão de segurança | ✅ (Fase 11) |
 | Aplicativo para Windows: instalador, versão portátil e atalho "Hospedar para amigos" | ✅ (Fase 12) |
+| Baralho do Fatal guardado, troca de missão do dia, missões por esporte, contraproposta e expiração de trocas, chat e revanche nas salas | ✅ (Fase 13) |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
