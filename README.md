@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="Draft Rivals" width="100%">
+  <img src="docs/img/banner.png" alt="Draft Rivals" width="100%">
 </p>
 
 <p align="center">

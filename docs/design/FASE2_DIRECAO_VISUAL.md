@@ -1,6 +1,6 @@
 # Etapa 2 — Direção visual do Draft Rivals (proposta para aprovação)
 
-Status: **conceito "Noite de jogo" e navegação de 6 destinos aprovados** (15/12/2026). Itálico só no futebol e Pixlpin MCP: sem decisão por enquanto (fica como proposto). Logo: em escolha (seção 11). Nada aplicado ao jogo ainda; a Etapa 3 aplica.
+Status: **conceito "Noite de jogo" e navegação de 6 destinos aprovados** (15/12/2026). Itálico só no futebol e Pixlpin MCP: sem decisão por enquanto (fica como proposto). Logo: **Duelo** escolhido por enquanto (seção 11). Nada aplicado ao jogo ainda; a Etapa 3 aplica.
 
 As telas abaixo são um protótipo (`docs/design/prototipo/fase2.html`). Ele roda dentro do servidor do jogo, com cartas, números e moedas reais de um perfil de teste, e não tem botões ligados.
 Para gerar de novo: `npm run prototipo` (salva em `artifacts/prototipo/`).
@@ -152,8 +152,8 @@ A Etapa 3 começa pela Home, depois navegação, telas dos esportes, Coleção e
 
 O quadrado verde/laranja da barra era provisório. Três conceitos próprios, só com formas geométricas (sem fonte, sem arte de terceiros), testados grandes, com o nome, como ícone em fundo escuro e claro e em 32 px:
 
-- **Corte (recomendado):** o contorno de uma carta partido por um corte diagonal, verde de um lado e laranja do outro. Dois rivais na mesma carta, e a carta é o centro do jogo. Lê bem pequeno e vira ícone do app.
-- **Duelo:** duas setas frente a frente. Forte, mas parecido com símbolos de "versus" comuns.
+- **Corte:** o contorno de uma carta partido por um corte diagonal, verde de um lado e laranja do outro. Dois rivais na mesma carta, e a carta é o centro do jogo. Lê bem pequeno e vira ícone do app.
+- **Duelo (escolhido em 15/12/2026, por enquanto):** duas setas frente a frente, verde contra laranja. Forte e simples; o risco é parecer com outros símbolos de "versus", então vale checar antes de registrar marca.
 - **Monograma:** D e R inclinados. Mais "escudo de time"; perde leitura em 32 px.
 
-Escolhido o conceito, ele substitui `build/icon.svg`/`icon.png`, o favicon, a barra e o banner do README. Domínio e registro de marca ainda não foram checados.
+Aplicado: `build/icon.svg` e `icon.png` (ícone do app e do instalador), favicon, marca na barra do jogo (`.brand-mark`) e banner do README (`docs/img/banner.png`, com a fonte do jogo). O verso das cartas e o pacote ainda usam "DR"/"DRAFT RIVALS" em texto; entram na Etapa 3. Domínio e registro de marca ainda não foram checados.

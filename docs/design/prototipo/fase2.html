@@ -198,7 +198,7 @@ const COURT = `<svg viewBox="0 0 200 170" fill="none" stroke="#ff7a2e" stroke-wi
 function top(active, wallet) {
   const items = [['Início', ''], ['Futebol', 'fb'], ['Basquete', 'bk'], ['Coleção', ''], ['Social', ''], ['Perfil', '']];
   return h('header', { class: 'top' },
-    (() => { const m = h('div', { class: 'mark' }); m.innerHTML = logo('corte', 'top' + Math.random().toString(36).slice(2)); m.append('DRAFT', h('b', {}, 'RIVALS')); return m; })(),
+    (() => { const m = h('div', { class: 'mark' }); m.innerHTML = logo('duelo', 'top' + Math.random().toString(36).slice(2)); m.append('DRAFT', h('b', {}, 'RIVALS')); return m; })(),
     h('nav', { class: 'nav' }, items.map(([n, c]) => h('a', { class: `${c} ${n === active ? 'on' : ''}` }, n))),
     h('div', { class: 'p-wallet num', title: 'Cada esporte tem a sua carteira' }, wallet.map(([v, c, l]) => { const sp = h('span', {}, h('b', {}, fmt(v)), h('small', {}, `moedas · ${l}`)); sp.insertAdjacentHTML('afterbegin', coin(c)); return sp; })),
     h('div', { class: 'avatar' }, me.user.display_name[0].toUpperCase()));
@@ -293,7 +293,7 @@ function logoSheet() {
   const s = h('section', { class: 'screen', id: 'logo' });
   const col = (k, name, desc, rec) => {
     const d = h('div', {}, h('h2', {}, 'Conceito ', h('b', {}, name)));
-    if (rec) d.append(h('span', { class: 'rec' }, 'Recomendado'));
+    if (rec) d.append(h('span', { class: 'rec' }, 'Escolhido'));
     const big = h('div', { class: 'big' }); big.innerHTML = logo(k, k + 'b');
     const word = h('div', { class: 'word' }); word.innerHTML = logo(k, k + 'w'); word.append('Draft', h('span', {}, 'Rivals'));
     const icons = h('div', { class: 'row' }, ...['', 'light', 'sm'].map((c, i) => { const x = h('div', { class: `ico ${c}` }); x.innerHTML = logo(k, k + 'i' + i); return x; }));
@@ -301,8 +301,8 @@ function logoSheet() {
     return d;
   };
   s.append(top('Início', wallet), h('div', { class: 'lg' },
-    col('corte', 'Corte', 'O contorno de uma carta partido por um corte diagonal: um lado de cada esporte, dois rivais na mesma carta. Funciona pequeno (ícone, aba) e não depende de texto.', true),
-    col('duelo', 'Duelo', 'Duas setas frente a frente, o "contra" do jogo. Forte e simples, mas lembra símbolos de "versus" comuns em outros jogos.'),
+    col('duelo', 'Duelo', 'Duas setas frente a frente, o "contra" do jogo. Escolhido em 15/12/2026 (por enquanto).', true),
+    col('corte', 'Corte', 'O contorno de uma carta partido por um corte diagonal: um lado de cada esporte, dois rivais na mesma carta.'),
     col('mono', 'Monograma', 'D e R inclinados, um em cada cor. Mais "marca de time"; fica pesado em tamanho pequeno.')));
   return s;
 }

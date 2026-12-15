@@ -46,6 +46,7 @@ h3 { font-size: 1.3rem; }
   background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--line); }
 .brand { display: flex; align-items: center; gap: .3em; font: 800 1.45rem/1 var(--cond); letter-spacing: .02em; text-decoration: none; color: var(--text); white-space: nowrap; }
 .brand span { color: var(--accent); }
+.brand-mark { height: .9em; width: auto; margin-right: .25em; flex: none; }
 .sport-switch { display: flex; align-items: center; }
 .sport-switch .seg { display: flex; padding: 3px; border-radius: 9px; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
 .sport-switch a { padding: .3rem .8rem; border-radius: 7px; text-decoration: none; color: var(--muted); font: 600 1rem/1.2 var(--cond); letter-spacing: .02em; }
