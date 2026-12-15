@@ -29,10 +29,16 @@ export function aliasesOf(sport, extra = {}) {
  */
 export const ART_ONLY_MIN_PLAYERS = 30;
 const SPORT_RE = /^[a-z]+$/;
-export function artOnlyClause(db, sport, column = 'player_id') {
+export const ART_OVR_TOLERANCE = 2;
+export function artOnlyClause(db, sport, player = 'player_id', overall = 'overall') {
   if (!SPORT_RE.test(sport)) return '';
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
-  return n >= ART_ONLY_MIN_PLAYERS ? ` AND ${column} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')` : '';
+  if (n < ART_ONLY_MIN_PLAYERS) return '';
+  // só o jogador com arte e, se a arte diz o overall (nome do arquivo / cartas.csv da extensão),
+  // só a versão da carta com esse overall: nada de versões inventadas em outros tiers
+  return ` AND ${player} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')
+    AND (NOT EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ah.ovr_hint IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ABS(ah.ovr_hint - ${overall}) <= ${ART_OVR_TOLERANCE}))`;
 }
 export function artOnlyStatus(db, sport) {
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;

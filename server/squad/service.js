@@ -73,7 +73,7 @@ export function squadServices(db, repos, packs) {
       where += ` AND c.position IN (${positions.map((_, i) => `:p${i}`).join(',')})`;
       positions.forEach((p, i) => { params[`p${i}`] = p; });
     }
-    const rows = db.all(`SELECT c.id, c.player_id FROM cards c WHERE ${where}${artOnlyClause(db, sport, 'c.player_id')} ORDER BY c.id`, params);
+    const rows = db.all(`SELECT c.id, c.player_id FROM cards c WHERE ${where}${artOnlyClause(db, sport, 'c.player_id', 'c.overall')} ORDER BY c.id`, params);
     const ex = new Set(excludePlayers);
     return rows.filter((r) => !ex.has(r.player_id));
   }

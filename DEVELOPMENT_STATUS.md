@@ -144,6 +144,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 ### Plano de evolução — Etapa 4, parte 1 (só jogadores com a sua arte), 15/12/2026
 - Com **30 ou mais jogadores com arte importada** num esporte, pacotes, Draft (capitão e opções), times da IA, baralho da IA no Fatal e a lista "Faltando" da Coleção usam **só esses jogadores**. Abaixo disso a regra fica desligada para o jogo não travar por falta de cartas.
 - O Perfil mostra o estado por esporte: "Só com sua arte: ligado (N jogadores)" ou "desligado (N de 30)".
+- **Só a versão que a arte mostra:** quando a arte traz o overall (a extensão grava no nome do arquivo e no `cartas.csv`), o jogador só sai na carta com esse overall (±2). Ex.: arte do Sabonis 95 → não sai Sabonis 80 inventado em outro tier. Arte sem overall libera todas as versões do jogador.
 - Cartas que você já tem continuam na coleção.
 - Teste novo: com poucas artes nada muda; com 30, o sorteio só traz jogadores com arte (168 testes).
 
@@ -858,7 +859,7 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
 2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Feitos também placar de TV, pacotes novos e revelação com destaque. Feito também o resumo da abertura com a melhor carta em destaque. Coleção com painel de detalhe e identidade dos esportes feitas: **Etapa 3 concluída** (revisões visuais podem voltar na Etapa 6).
 3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
    - ✅ **Só jogadores com a foto que você exportou** (feito, parte 1): pacotes, Draft, times da IA, Fatal e a lista "faltando" da Coleção passam a usar só jogadores que têm arte importada daquele esporte. Exemplo: Bill Russell e Yao Ming em Pixel foram gerados pelo jogo e não existem no MyTEAM. A regra liga quando houver artes suficientes para montar times (perto de 30 jogadores); abaixo disso o jogo avisa que faltam artes, em vez de quebrar. Ponto de mudança: a busca de cartas dos pacotes (`poolFor`) e do Draft/IA (`candidates`), mais as contas da Coleção.
-   - Em seguida: carta só no tier e no overall que a arte mostra (ler o overall do nome do arquivo ou do `cartas.csv` da extensão), sem versões inventadas em outros tiers.
+   - ✅ Carta só no overall que a arte mostra (±2), sem versões inventadas em outros tiers.
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
    - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.

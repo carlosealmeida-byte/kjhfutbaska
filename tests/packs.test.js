@@ -244,6 +244,13 @@ test('só jogadores com arte importada: com artes suficientes, pacotes e Draft u
   const ids = pool();
   assert.ok(ids.length > 0 && ids.length < all);
   for (const id of ids) assert.ok(withArt.has(db.get('SELECT player_id FROM cards WHERE id = ?', [id]).player_id));
+  // arte com overall no nome: só a versão com esse overall sai (±2)
+  const p0 = db.get('SELECT player_id FROM cards WHERE id = ?', [ids[0]]).player_id; // um jogador que está neste pacote
+  const ovr0 = db.get('SELECT overall FROM cards WHERE player_id = ?', [p0]).overall;
+  db.run('UPDATE card_art SET ovr_hint = ? WHERE player_id = ?', [ovr0 + 10, p0]);
+  assert.ok(!pool().some((id) => db.get('SELECT player_id FROM cards WHERE id = ?', [id]).player_id === p0), 'versão com outro overall não sai');
+  db.run('UPDATE card_art SET ovr_hint = ? WHERE player_id = ?', [ovr0 + 1, p0]);
+  assert.equal(pool().length, ids.length, 'overall batendo (±2) volta a sair');
   void packs;
   db.close();
 });
