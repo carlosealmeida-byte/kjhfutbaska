@@ -307,7 +307,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const u = me();
       const id = parts[2];
       if (method === 'GET' && parts.length === 3) {
-        if (!rooms.isMember(id, u.id)) throw new HttpError(404, 'Sala não encontrada');
+        if (!rooms.canView(id, u.id)) throw new HttpError(404, 'Sala não encontrada');
         return { body: withCards(game(() => rooms.out(id, u.id))) };
       }
       if (method === 'POST' && parts.length === 4) {
@@ -326,6 +326,13 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         }[parts[3]];
         if (run) { const out = game(run); db.flush(); return { body: out.members ? withCards(out) : out }; }
       }
+    }
+    if (route === 'POST /rooms/spectate') {
+      const u = me();
+      const b = await readJson(req);
+      const out = game(() => rooms.spectate(u.id, b.code));
+      db.flush();
+      return { body: withCards(out) };
     }
     if (route === 'POST /rooms/join') {
       const u = me();

@@ -141,6 +141,14 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 6 (espectadores nas salas), 15/12/2026
+- Em "Jogar com amigos", o botão **Assistir** ao lado de "Entrar" usa o código para ver a sala **sem ocupar vaga** (até 8 espectadores, `multiplayer.max_spectators` em `modes.json`).
+- O espectador recebe tudo ao vivo pelo WebSocket. No Fatal ele vê o placar, a vez de quem, o relógio da jogada e as rodadas: **só as cartas já reveladas**, nunca a mão de ninguém nem a carta escolhida antes da resposta. No Draft vê o andamento e o ranking.
+- Pode usar o chat. Não fica pronto, não joga e não ganha moedas (as ações de jogador recusam com 404). Se ainda houver vaga no lobby, tem o botão **Entrar como jogador**. "Parar de assistir" tira o nome da lista sem mexer na partida.
+- Os jogadores veem "Assistindo (N): nomes" embaixo dos participantes.
+- Rotas: `POST /api/rooms/spectate {code}`; `GET /api/rooms/:id` e o `watch` do WebSocket aceitam membro ou espectador; `leave` também serve para o espectador sair.
+- Testes: `tests/multi.test.js` (vaga livre, carta escondida, não joga, chat, saída). O e2e tem uma terceira pessoa assistindo ao Fatal do começo ao fim (captura `09-room-fatal-espectador`). 178 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 5 (convite direto para a sala), 15/12/2026
 - Quem está numa sala esperando jogadores convida um amigo **pelo nome de usuário** (campo "Convidar amigo", com sugestão dos perfis do servidor). Não precisa mais passar o código.
 - O convite fica guardado na própria sala (até 20) e só vale enquanto ela espera jogadores. Não dá para convidar a si mesmo, quem já está na sala ou numa sala cheia.
@@ -572,7 +580,7 @@ Pedido: "pode continuar as fases".
 - **Salas:**
   - ~~Sem chat.~~ Fase 13: chat de texto curto.
   - ~~Sem convite direto (é só por código).~~ Feito na Etapa 6, parte 5.
-  - Sem espectadores.
+  - ~~Sem espectadores.~~ Feito na Etapa 6, parte 6.
   - ~~Sem revanche automática.~~ Fase 13: botão "Revanche".
 - **Fatal entre amigos:** sem limite de tempo por jogada. Só há o W.O. por desconexão.
 - **Trocas:**
@@ -964,6 +972,6 @@ Pendências que continuam:
 2. **Pendências das fases:**
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
-   - salas: espectadores (✅ tempo por jogada no Fatal entre amigos, Etapa 6, parte 4; ✅ convite direto, parte 5);
+   - ✅ salas: tempo por jogada no Fatal entre amigos (Etapa 6, parte 4), convite direto (parte 5) e espectadores (parte 6);
    - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); faltam química e clube específico.
 3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.

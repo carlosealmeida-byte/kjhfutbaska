@@ -51,7 +51,7 @@ export function attachHub(server, { repos, rooms, trades, decorate = (x) => x })
         try { msg = JSON.parse(String(raw)); } catch { return send(ws, { type: 'error', message: 'Mensagem inválida' }); }
         if (msg?.type === 'ping') return send(ws, { type: 'pong' });
         if (msg?.type === 'watch' && typeof msg.room_id === 'string') {
-          if (!rooms.isMember(msg.room_id, ws.userId)) return send(ws, { type: 'error', message: 'Sala não encontrada' });
+          if (!rooms.canView(msg.room_id, ws.userId)) return send(ws, { type: 'error', message: 'Sala não encontrada' });
           ws.rooms.add(msg.room_id);
           rooms.setConnected(msg.room_id, ws.userId, true); // muda a versão e avisa os outros
           if (msg.version == null || msg.version !== rooms.version(msg.room_id)) sendRoom(ws, msg.room_id);

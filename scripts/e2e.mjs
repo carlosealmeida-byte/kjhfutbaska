@@ -358,6 +358,7 @@ async function main() {
 
     // ---- dois jogadores: sala de Fatal e troca
     const B = await newPage(browser, 'bia');
+    let C = null;
     await step('amigos: segunda pessoa entra por convite direto e as duas jogam o Fatal', async () => {
       const bia = await api('POST', '/profiles', { username: 'bia_e2e', pin: '1234' });
       for (let i = 0; i < 8; i++) { const r = await api('POST', '/football/packs/fb_prata/open', {}, bia.token); if (r.error) break; }
@@ -378,6 +379,18 @@ async function main() {
       await B.click('.mp-invite >> text=Entrar');
       await B.waitForSelector('.mp-code.big');
       await A.waitForSelector('.mp-member:nth-child(2).on');
+      // espectador: uma terceira pessoa assiste pelo código, sem ocupar vaga
+      const caio = await api('POST', '/profiles', { username: 'caio_e2e', pin: '1234' });
+      C = await newPage(browser, 'caio');
+      await C.goto(`${base}/`);
+      await C.evaluate((t) => localStorage.setItem('kjh.session', t), caio.token);
+      await C.reload();
+      await go(C, '#/futebol/amigos');
+      await C.waitForSelector('body[data-ready="1"]');
+      await C.fill('.mp-code-in', code);
+      await C.click('form >> text=Assistir');
+      await C.waitForSelector('.mp-spectator');
+      await A.waitForSelector('.mp-specs:has-text("caio_e2e")');
       await A.click('text=Pronto com este baralho');
       await B.click('text=Pronto com este baralho');
       await A.waitForSelector('button:has-text("Começar"):not([disabled])');
@@ -401,6 +414,11 @@ async function main() {
       }
       await A.waitForSelector('.ft-end');
       await B.waitForSelector('.ft-end');
+      await C.waitForSelector('.ft-end');
+      expect(!(await C.$('.ft-hand')), 'espectador não tem mão');
+      expect((await C.$$('.ft-log li')).length === 7, 'espectador vê as 7 rodadas');
+      await shot(C, '09-room-fatal-espectador');
+      await C.context().close();
       await shot(A, '09-room-fatal-a');
       await shot(B, '09-room-fatal-b');
     });

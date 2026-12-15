@@ -541,3 +541,45 @@ test('convite direto: pelo nome de usuário, aviso ao vivo, aparece na lista e s
     await cb.close();
   } finally { await w.close(); }
 });
+
+test('espectador: assiste pelo código sem ocupar vaga, não vê cartas escondidas, não joga, conversa e sai', async () => {
+  const w = await world();
+  try {
+    const [a, b, c] = await w.players(['ana', 'bia', 'caio']);
+    w.give(a.id, 80, 92);
+    w.give(b.id, 70, 78);
+    const room = await w.ok('POST', '/football/rooms', { mode: 'fatal' }, a.token);
+    assert.equal((await w.call('POST', '/rooms/spectate', { code: 'ZZZZZ' }, c.token)).status, 404);
+    const sv = await w.ok('POST', '/rooms/spectate', { code: room.code }, c.token);
+    assert.equal(sv.spectating, true);
+    assert.equal(sv.members.length, 1, 'espectador não ocupa vaga');
+    assert.deepEqual(sv.spectators.map((x) => x.username), ['caio']);
+    await w.ok('POST', '/rooms/join', { code: room.code }, b.token); // a vaga continua livre
+    const cc = client(w.port, c.token);
+    await cc.opened;
+    cc.send({ type: 'watch', room_id: room.id });
+    await cc.wait((m) => m.type === 'room' && m.room.id === room.id);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, b.token);
+    assert.equal((await w.call('POST', `/rooms/${room.id}/ready`, {}, c.token)).status, 404, 'espectador não fica pronto');
+    await w.ok('POST', `/rooms/${room.id}/start`, {}, a.token);
+    await cc.wait((m) => m.type === 'room' && m.room.status === 'playing');
+    const ra = await w.ok('GET', `/rooms/${room.id}`, null, a.token);
+    const chooser = ra.fatal.seats[ra.fatal.chooser];
+    const ct = chooser === a.id ? a.token : b.token;
+    const hand = (await w.ok('GET', `/rooms/${room.id}`, null, ct)).fatal.hand;
+    await w.ok('POST', `/rooms/${room.id}/play`, { card_id: hand[0], category: 'shooting' }, ct);
+    const seen = await w.ok('GET', `/rooms/${room.id}`, null, c.token);
+    assert.equal(seen.fatal.my_seat, -1);
+    assert.deepEqual(seen.fatal.hand, []);
+    assert.equal(seen.fatal.pending.my_card, null);
+    assert.ok(!seen.card_ids.includes(hand[0]), 'a carta escolhida fica escondida do espectador');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: hand[1] }, c.token)).status, 404, 'espectador não joga');
+    await w.ok('POST', `/rooms/${room.id}/chat`, { text: 'boa!' }, c.token);
+    assert.equal((await w.ok('GET', `/rooms/${room.id}`, null, a.token)).chat.at(-1).text, 'boa!');
+    await w.ok('POST', `/rooms/${room.id}/leave`, {}, c.token);
+    assert.equal((await w.call('GET', `/rooms/${room.id}`, null, c.token)).status, 404, 'depois de sair não vê mais');
+    assert.equal((await w.ok('GET', `/rooms/${room.id}`, null, a.token)).status, 'playing', 'saída do espectador não mexe na partida');
+    await cc.close();
+  } finally { await w.close(); }
+});

@@ -43,6 +43,11 @@ export function roomService(db, repos, { squads, fatal }) {
   function mustBeMember(room, userId) {
     if (!memberOf(room.id, userId)) throw new PackError(404, 'Sala não encontrada');
   }
+  const isSpectator = (room, userId) => (room.settings.spectators ?? []).includes(userId);
+  /** Membro ou espectador: pode ver a sala e usar o chat, mas só o membro joga. */
+  function mustView(room, userId) {
+    if (!memberOf(room.id, userId) && !isSpectator(room, userId)) throw new PackError(404, 'Sala não encontrada');
+  }
   /** Grava estado e aumenta a versão (chamar dentro de transação). */
   function bump(room) {
     db.run('UPDATE rooms SET state_json = ?, settings_json = ?, status = ?, host_user_id = ?, state_version = state_version + 1, updated_at = ? WHERE id = ?',
@@ -110,6 +115,9 @@ export function roomService(db, repos, { squads, fatal }) {
         closed_by: st.closed_by ?? null,
       };
     }
+    const specs = room.settings.spectators ?? [];
+    out.spectating = specs.includes(viewerId) && !ms.some((m) => m.user_id === viewerId);
+    out.spectators = specs.length ? db.all(`SELECT id AS user_id, username FROM users WHERE id IN (${specs.map(() => '?').join(',')})`, specs) : [];
     out.chat = (room.settings.chat ?? []).slice(-CHAT_KEEP);
     out.rematch = room.settings.rematch ?? null;
     if (room.mode === 'fatal' && st.seats) {
@@ -284,6 +292,32 @@ export function roomService(db, repos, { squads, fatal }) {
     },
     out: (roomId, viewerId) => roomOut(getRoom(roomId), viewerId),
     isMember: (roomId, userId) => !!memberOf(roomId, userId),
+    canView: (roomId, userId) => {
+      const r = db.get('SELECT settings_json FROM rooms WHERE id = ?', [roomId]);
+      return !!r && (!!memberOf(roomId, userId) || (JSON.parse(r.settings_json).spectators ?? []).includes(userId));
+    },
+
+    /**
+     * Espectador (Etapa 6): com o código, assiste à sala sem ocupar vaga. Vê o mesmo que todos
+     * (no Fatal, só as cartas já reveladas), recebe as mudanças ao vivo e pode usar o chat.
+     */
+    spectate(userId, code) {
+      const c = String(code ?? '').trim().toUpperCase();
+      const r = db.get("SELECT id FROM rooms WHERE code = ? AND status IN ('lobby','playing') ORDER BY created_at DESC LIMIT 1", [c]);
+      if (!r) throw new PackError(404, 'Nenhuma sala aberta com esse código');
+      if (memberOf(r.id, userId)) return roomOut(getRoom(r.id), userId); // jogador já está na sala
+      db.transaction(() => {
+        const room = getRoom(r.id);
+        const specs = room.settings.spectators ?? [];
+        if (specs.includes(userId)) return;
+        const cap = mpConfig().max_spectators ?? 8;
+        if (specs.length >= cap) throw new PackError(409, `A sala já tem ${cap} espectadores`);
+        room.settings.spectators = [...specs, userId];
+        bump(room);
+      });
+      changed(r.id);
+      return roomOut(getRoom(r.id), userId);
+    },
     viewers: (roomId) => members(roomId).map((m) => m.user_id),
     version: (roomId) => db.get('SELECT state_version AS v FROM rooms WHERE id = ?', [roomId])?.v ?? null,
     config: () => ({ ...mpConfig(), deck_size: fatalConfig().deck_size }),
@@ -326,7 +360,7 @@ export function roomService(db, repos, { squads, fatal }) {
         let seat = 0;
         while (used.has(seat)) seat++;
         db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, ?, ?)', [room.id, userId, seat, nowIso()]);
-        touch(room.id);
+        if (isSpectator(room, userId)) { room.settings.spectators = room.settings.spectators.filter((u) => u !== userId); bump(room); } else touch(room.id);
       });
       changed(roomId);
       return roomOut(getRoom(roomId), userId);
@@ -335,6 +369,10 @@ export function roomService(db, repos, { squads, fatal }) {
     leave(userId, roomId) {
       db.transaction(() => {
         const room = getRoom(roomId);
+        if (!memberOf(room.id, userId) && isSpectator(room, userId)) {
+          room.settings.spectators = room.settings.spectators.filter((u) => u !== userId);
+          return bump(room);
+        }
         mustBeMember(room, userId);
         if (room.status === 'playing') {
           if (room.mode === 'fatal') return forfeitTx(room, userId);
@@ -510,7 +548,7 @@ export function roomService(db, repos, { squads, fatal }) {
       if (now - (lastChat.get(k) ?? 0) < CHAT_GAP_MS) throw new PackError(429, 'Calma: espere um instante para mandar outra mensagem');
       db.transaction(() => {
         const room = getRoom(roomId);
-        mustBeMember(room, userId);
+        mustView(room, userId);
         const chat = room.settings.chat ?? [];
         chat.push({ id: newId('ch'), user_id: userId, text: t, at: new Date(now).toISOString() });
         room.settings.chat = chat.slice(-CHAT_KEEP);

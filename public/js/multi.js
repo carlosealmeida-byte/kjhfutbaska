@@ -142,7 +142,10 @@ async function homeView(ctx) {
             el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => create('fatal') }, 'Criar sala de Fatal')))),
         invitesBox,
         el('h3', {}, 'Entrar com código'),
-        el('form', { class: 'row', onsubmit: join }, code, el('button', { class: 'btn', type: 'submit' }, 'Entrar')),
+        el('form', { class: 'row', onsubmit: join }, code, el('button', { class: 'btn', type: 'submit' }, 'Entrar'),
+          el('button', { class: 'btn ghost', type: 'button', title: 'Assistir sem ocupar vaga', onclick: async () => {
+            try { go(await api('/api/rooms/spectate', { method: 'POST', body: { code: code.value.trim() } })); } catch (err) { toast(err.message); }
+          } }, 'Assistir')),
         el('details', { class: 'how' }, el('summary', {}, 'Prêmios'), el('p', {}, `Draft: ${config.draft_prizes_by_place.map((c, i) => `${i + 1}º lugar ${fmt(c)}`).join(', ')}, demais ${fmt(config.draft_participation)}. Fatal: vitória ${fmt(config.fatal.win)}, empate ${fmt(config.fatal.draw)}, derrota ${fmt(config.fatal.loss)}. Até ${config.rewarded_per_day} partidas premiadas por dia.`)),
         el('h3', {}, 'Suas salas'),
         rooms.length ? el('div', { class: 'mp-rooms' }, rooms.map(roomRow)) : el('p', { class: 'muted' }, 'Nenhuma sala ainda.')),
@@ -337,7 +340,7 @@ async function roomView(ctx, roomId) {
   const post = async (path, b = {}) => {
     try { apply(await api(`/api/rooms/${room.id}/${path}`, { method: 'POST', body: b })); return true; } catch (e) { toast(e.message); return false; }
   };
-  const name = (uid) => room.members.find((m) => m.user_id === uid)?.username ?? 'saiu';
+  const name = (uid) => room.members.find((m) => m.user_id === uid)?.username ?? room.spectators?.find((m) => m.user_id === uid)?.username ?? 'saiu';
   const entryText = (e) => (!e ? '' : e.status === 'building' ? 'montando o time…' : e.status === 'finished' ? `time enviado · ${e.points} pts` : e.status === 'abandoned' ? 'desistiu' : '');
 
   function drawHead() {
@@ -349,12 +352,22 @@ async function roomView(ctx, roomId) {
       el('b', {}, m.username), m.host ? el('small', { class: 'mp-tag' }, 'dono') : null,
       room.status === 'lobby' ? el('small', {}, m.ready ? 'pronto' : 'esperando') : null,
       room.mode === 'draft' && room.draft ? el('small', { class: 'muted' }, entryText(room.draft.entries.find((x) => x.user_id === m.user_id))) : null)),
-    room.status === 'lobby' ? Array.from({ length: Math.max(0, room.max_players - room.members.length) }, () => el('div', { class: 'mp-member empty' }, el('i', { class: 'mp-dot' }), el('span', { class: 'muted' }, 'vaga livre'))) : null);
+    room.status === 'lobby' ? Array.from({ length: Math.max(0, room.max_players - room.members.length) }, () => el('div', { class: 'mp-member empty' }, el('i', { class: 'mp-dot' }), el('span', { class: 'muted' }, 'vaga livre'))) : null,
+    room.spectators?.length ? el('p', { class: 'muted small mp-specs' }, `Assistindo (${room.spectators.length}): ${room.spectators.map((x) => x.user_id === room.me ? 'você' : x.username).join(', ')}`) : null);
   }
+  /** Quem assiste: aviso e saída, no lugar das ações de jogador. */
+  const spectatorBar = () => el('div', { class: 'row mp-actions mp-spectator' },
+    el('span', { class: 'mp-tag' }, 'Você está assistindo'),
+    el('span', { class: 'muted small' }, room.mode === 'fatal' ? 'Só aparecem as cartas já reveladas.' : 'Você vê o andamento e o ranking.'),
+    el('span', { style: 'flex:1' }),
+    room.status === 'lobby' && room.members.length < room.max_players
+      ? el('button', { class: 'btn', onclick: async () => { try { apply(await api('/api/rooms/join', { method: 'POST', body: { code: room.code } }), true); } catch (e) { toast(e.message); } } }, 'Entrar como jogador') : null,
+    el('button', { class: 'btn ghost', onclick: async () => { if (await post('leave')) location.hash = `#/${slug(sport)}/amigos`; } }, 'Parar de assistir'));
 
   // ---------------------------------------------------------------- lobby
   async function lobby() {
     const me = room.members.find((x) => x.user_id === room.me);
+    if (!me && room.spectating) return put(body, el('p', { class: 'muted' }, 'A partida ainda não começou. Ela aparece aqui sozinha quando o dono começar.'), spectatorBar());
     if (!me) return put(body, el('p', { class: 'muted' }, 'Você saiu desta sala.'), el('a', { class: 'btn', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'));
     const everyone = room.members.every((x) => x.ready);
     const enough = room.mode === 'fatal' ? room.members.length === 2 : room.members.length >= 2;
@@ -409,10 +422,10 @@ async function roomView(ctx, roomId) {
       return;
     }
     if (room.status === 'playing') {
-      put(body, el('div', { class: 'mp-wait' }, el('h3', {}, mine?.status === 'abandoned' ? 'Você desistiu deste draft' : 'Time enviado!'),
-        el('p', { class: 'muted' }, 'Esperando os outros terminarem. O ranking aparece aqui sozinho.'),
+      put(body, el('div', { class: 'mp-wait' }, el('h3', {}, room.spectating ? 'Os jogadores estão montando os times' : mine?.status === 'abandoned' ? 'Você desistiu deste draft' : 'Time enviado!'),
+        el('p', { class: 'muted' }, room.spectating ? 'O ranking aparece aqui sozinho quando todos terminarem.' : 'Esperando os outros terminarem. O ranking aparece aqui sozinho.'),
         el('ul', {}, room.draft.entries.map((e) => el('li', {}, el('b', {}, name(e.user_id)), ' · ', entryText(e) || 'saiu'))),
-        deadlineBox(mine)));
+        deadlineBox(mine)), room.spectating ? spectatorBar() : null);
       return;
     }
     const rk = room.draft.ranking ?? [];
@@ -424,7 +437,7 @@ async function roomView(ctx, roomId) {
           el('td', {}, r.rating), sport === 'basketball' ? null : el('td', {}, r.chemistry), el('td', {}, r.coins ? `+${fmt(r.coins)}` : '–'))))),
       room.draft.closed_by ? el('p', { class: 'muted small' }, `${room.draft.closed_by.user_id ? `${name(room.draft.closed_by.user_id)} encerrou a sala` : 'A sala foi encerrada sozinha'} ${room.draft.closed_by.reason === 'prazo' ? 'depois do prazo' : 'porque quem faltava tinha saído'}; quem não terminou ficou sem colocação.`) : null,
       room.draft.seed ? el('p', { class: 'muted small' }, `Semente do sorteio: ${room.draft.seed}`) : null,
-      el('div', { class: 'row' }, rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))));
+      el('div', { class: 'row' }, room.spectating ? null : rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))));
   }
 
   /** Prazo do draft: depois dele (ou se quem falta saiu), quem terminou pode encerrar a sala. */
@@ -445,11 +458,13 @@ async function roomView(ctx, roomId) {
   function fatalBody() {
     const f = room.fatal;
     const cards = room.cards ?? {};
-    const me = f.my_seat;
+    const spect = f.my_seat < 0;
+    const me = spect ? 0 : f.my_seat;
     const op = me === 0 ? 1 : 0;
     const opName = name(f.seats[op]);
+    const meName = spect ? name(f.seats[0]) : 'Você';
     const catName = (k) => f.categories.find((c) => c.key === k)?.name ?? k;
-    const score = el('div', { class: 'ft-score' }, el('span', {}, 'Você'), el('b', {}, f.score[me]), el('i', {}, '×'), el('b', {}, f.score[op]), el('span', {}, opName),
+    const score = el('div', { class: 'ft-score' }, el('span', {}, meName), el('b', {}, f.score[me]), el('i', {}, '×'), el('b', {}, f.score[op]), el('span', {}, opName),
       el('small', { class: 'muted' }, room.status === 'playing' ? `Rodada ${f.rounds.length + 1} de ${f.deck_size}` : `${f.draws} empate(s)`));
     const last = f.rounds.at(-1);
     const duel = (r) => {
@@ -458,14 +473,25 @@ async function roomView(ctx, roomId) {
         return el('div', { class: `ft-rev ${r.winner === seat ? 'won' : r.winner == null ? 'tie' : 'lost'}` }, el('small', {}, label),
           cards[id] ? renderCard(cards[id], ctx.profiles.for(cards[id].rarity), { size: 150, still: true }) : null, el('b', { class: 'ft-big' }, r.values[seat]));
       };
-      return el('div', { class: 'ft-duel' }, side(me, 'Você'),
-        el('div', { class: 'ft-vs' }, el('small', {}, `${r.n}. ${catName(r.category)}`), el('b', {}, r.winner === me ? 'Rodada sua' : r.winner == null ? 'Empate' : `Rodada de ${opName}`)),
+      return el('div', { class: 'ft-duel' }, side(me, meName),
+        el('div', { class: 'ft-vs' }, el('small', {}, `${r.n}. ${catName(r.category)}`), el('b', {}, r.winner == null ? 'Empate' : r.winner === me ? (spect ? `Rodada de ${meName}` : 'Rodada sua') : `Rodada de ${opName}`)),
         side(op, opName));
     };
     const log = el('ol', { class: 'ft-log' }, f.rounds.map((r) => el('li', { class: r.winner === me ? 'player' : r.winner == null ? 'draw' : 'ai' },
       el('span', {}, `${r.n}. ${catName(r.category)}${r.chooser === op ? ` (${opName})` : ''}`),
       el('span', {}, `${surname(cards[r.cards[me]]?.player_name)} ${r.values[me]}`), el('span', {}, `${r.values[op]} ${surname(cards[r.cards[op]]?.player_name)}`))));
 
+    if (spect) {
+      const w = f.result ? f.result.winner : undefined;
+      const turn = f.pending ? `${name(f.pending.by)} escolheu ${catName(f.pending.category)}; vez de ${name(f.seats.find((u) => u !== f.pending.by))} responder…`
+        : `Vez de ${name(f.seats[f.chooser])} escolher a carta e a categoria…`;
+      put(body, el('section', { class: 'ft playing' }, el('div', { class: 'row' }, score),
+        room.status === 'playing' ? el('p', { class: 'ft-prompt' }, turn) : el('div', { class: 'ft-end draw' }, el('h2', {}, w === undefined ? 'Fim' : w == null ? 'Empate' : `Vitória de ${name(w)}`)),
+        room.status === 'playing' ? moveClock(f, false, name(f.pending ? f.seats.find((u) => u !== f.pending.by) : f.seats[f.chooser])) : null,
+        last ? duel(last) : null,
+        el('details', { class: 'ft-logbox', open: true }, el('summary', {}, 'Rodadas'), log)), spectatorBar());
+      return;
+    }
     if (room.status !== 'playing') {
       const won = f.result?.winner === room.me, draw = f.result?.winner == null;
       session.refresh();
