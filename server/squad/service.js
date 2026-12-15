@@ -140,10 +140,12 @@ export function squadServices(db, repos, packs) {
     const rating = R.teamRating(filled);
     const count = (k) => new Set(filled.map((c) => c[k]).filter((x) => x != null)).size;
     const slots = formation?.slots.length ?? R.squadCatalog().formations[0].slots.length;
+    // Basquete não tem química: os pontos do Draft são só o overall do time.
+    const hasChem = sport !== 'basketball';
     return {
-      rating, chemistry: chem.total, chem_max: slots * R.squadCatalog().chemistry.max_per_player, chem_per: chem.per, in_position: chem.in_position,
+      rating, chemistry: hasChem ? chem.total : null, chem_max: hasChem ? slots * R.squadCatalog().chemistry.max_per_player : null, chem_per: chem.per, in_position: chem.in_position,
       filled: filled.length, size: slots, clubs: count('team_id'), nations: count('nation_id'),
-      leagues: sport === 'basketball' ? count('conference') : count('league_id'), points: rating + chem.total,
+      leagues: sport === 'basketball' ? count('conference') : count('league_id'), points: rating + (hasChem ? chem.total : 0),
       balance: R.balance ? R.balance(filled) : null,
     };
   }

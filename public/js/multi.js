@@ -363,7 +363,7 @@ async function roomView(ctx, roomId) {
       parts.push(el('h3', {}, `Seu baralho (${cfg.deck_size} cartas)`), deckBox,
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => post('ready', me.ready ? { ready: false } : { ready: true, user_card_ids: [...deck.keys()] }) }, me.ready ? 'Não estou pronto' : 'Pronto com este baralho')));
     } else {
-      parts.push(el('p', { class: 'muted' }, 'Quando todos estiverem prontos, o dono começa. Cada um monta o próprio time ao mesmo tempo, com as mesmas opções sorteadas; quem fizer mais pontos (overall + química) vence.'),
+      parts.push(el('p', { class: 'muted' }, `Quando todos estiverem prontos, o dono começa. Cada um monta o próprio time ao mesmo tempo, com as mesmas opções sorteadas; quem fizer mais pontos vence (${sport === 'basketball' ? 'overall do time' : 'overall + química'}).`),
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => post('ready', { ready: !me.ready }) }, me.ready ? 'Não estou pronto' : 'Estou pronto')));
     }
     const start = me.host ? el('button', { class: 'btn', disabled: everyone && enough ? null : true, onclick: () => post('start') }, 'Começar') : null;
@@ -393,10 +393,10 @@ async function roomView(ctx, roomId) {
     const rk = room.draft.ranking ?? [];
     session.refresh();
     put(body, el('div', { class: 'mp-rank' }, el('h3', {}, 'Ranking do draft'),
-      el('table', {}, el('thead', {}, el('tr', {}, ['', 'Jogador', 'Pontos', 'Overall', 'Química', 'Prêmio'].map((h) => el('th', {}, h)))),
+      el('table', {}, el('thead', {}, el('tr', {}, ['', 'Jogador', 'Pontos', 'Overall', ...(sport === 'basketball' ? [] : ['Química']), 'Prêmio'].map((h) => el('th', {}, h)))),
         el('tbody', {}, rk.map((r) => el('tr', { class: r.user_id === room.me ? 'me' : null },
           el('td', {}, r.points == null ? '–' : `${r.place}º`), el('td', {}, name(r.user_id)), el('td', {}, r.points ?? 'desistiu'),
-          el('td', {}, r.rating), el('td', {}, r.chemistry), el('td', {}, r.coins ? `+${fmt(r.coins)}` : '–'))))),
+          el('td', {}, r.rating), sport === 'basketball' ? null : el('td', {}, r.chemistry), el('td', {}, r.coins ? `+${fmt(r.coins)}` : '–'))))),
       room.draft.closed_by ? el('p', { class: 'muted small' }, `${room.draft.closed_by.user_id ? `${name(room.draft.closed_by.user_id)} encerrou a sala` : 'A sala foi encerrada sozinha'} ${room.draft.closed_by.reason === 'prazo' ? 'depois do prazo' : 'porque quem faltava tinha saído'}; quem não terminou ficou sem colocação.`) : null,
       room.draft.seed ? el('p', { class: 'muted small' }, `Semente do sorteio: ${room.draft.seed}`) : null,
       el('div', { class: 'row' }, rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))));

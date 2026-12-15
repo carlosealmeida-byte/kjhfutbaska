@@ -4,7 +4,7 @@
 // Esta tela só mostra: campo com as posições, escolhas, química/overall e o "replay" da
 // partida (90 minutos em ~30 s, com "Pular").
 
-import { renderCard } from './card.js';
+import { renderCard, importedArtOn } from './card.js';
 import { loginPanel } from './packs.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
@@ -24,6 +24,14 @@ export const surname = (n = '') => {
 /** Carta compacta para o campo: cores da raridade, foto, overall, posição, nome e química. */
 export function chip(el, profiles, card, { chem = null, inPos = true, captain = false, pos = null } = {}) {
   const prof = profiles.for(card.rarity);
+  // Com arte importada (extensão/minhas-cartas) ligada, o campo mostra a própria carta, como no resto do jogo.
+  if (card.art?.url && importedArtOn()) {
+    return el('div', { class: `sq-chip art${inPos ? '' : ' off'}`, title: `${card.player_name} · ${card.overall} ${card.position}${inPos ? '' : ' · fora de posição'}` },
+      el('img', { class: 'sq-art', src: card.art.url, alt: '', loading: 'lazy', draggable: 'false' }),
+      chem != null ? el('span', { class: `sq-chem c${chem}`, 'aria-label': `química ${chem} de 3` }, el('i'), el('i'), el('i')) : null,
+      captain ? el('span', { class: 'sq-cap', title: 'Capitão' }, 'C') : null,
+      !inPos && pos ? el('span', { class: 'sq-warn' }, pos) : null);
+  }
   const img = card.image?.cutout_url ?? card.image?.url ?? null;
   const box = el('div', { class: `sq-chip${inPos ? '' : ' off'}`, title: `${card.player_name} · ${card.overall} ${card.position}${card.rarity?.name ? ` · ${card.rarity.name}` : ''}${inPos ? '' : ' · fora de posição'}` },
     el('span', { class: 'sq-ovr' }, card.overall),
@@ -52,7 +60,7 @@ function pitch(el, profiles, { formation, slots, cards, chemPer = [], inPos = []
     const key = `s${i}`;
     const b = el('button', { class: `sq-slot${selected === key ? ' sel' : ''}${card ? '' : ' empty'}`, style: `left:${s.x}%;top:${s.y}%`,
       'aria-label': card ? `${s.pos}: ${card.player_name}` : `${POS_NAME[s.pos] ?? s.pos}: vazio`, onclick: () => onSlot?.(key) },
-    card ? chip(el, profiles, card, { chem: chemPer[i] ?? null, inPos: inPos[i] ?? true, captain: captain === id, pos: s.pos })
+    card ? chip(el, profiles, card, { chem: court ? null : (chemPer[i] ?? null), inPos: inPos[i] ?? true, captain: captain === id, pos: s.pos })
       : el('span', { class: 'sq-plus' }, el('b', {}, '+'), el('small', {}, s.pos)));
     field.append(b);
   });
@@ -70,6 +78,8 @@ function benchRow(el, profiles, { bench, cards, selected = null, onSlot, label =
 }
 
 function statBar(el, s, extra = []) {
+  // Basquete não tem química (chemistry null): só o overall.
+  if (s.chemistry == null) return el('div', { class: 'sq-stats' }, el('div', { class: 'sq-stat' }, el('small', {}, 'Overall'), el('b', {}, s.rating || '—')), ...extra);
   const max = s.chem_max ?? 33;
   const chemCls = s.chemistry >= max * 0.85 ? 'hi' : s.chemistry >= max * 0.55 ? 'mid' : 'lo';
   return el('div', { class: 'sq-stats' },
@@ -107,6 +117,30 @@ export function overlay(el, { tint = null, onClose } = {}) {
 }
 
 // ------------------------------------------------------------------ partida
+
+/**
+ * Placar no estilo de transmissão de TV (os dois esportes): faixa com os times, o placar em blocos
+ * e, no meio, período + relógio. O seu time leva a cor do esporte; o adversário, cinza.
+ */
+function scoreBug(el, match, userSide, sport) {
+  const sh = el('b', { class: 'tv-sc' }, '0'), sa = el('b', { class: 'tv-sc' }, '0');
+  const per = el('span', { class: 'tv-per' }, sport === 'basketball' ? '1º Q' : '1º T');
+  const clk = el('span', { class: 'tv-clk' }, sport === 'basketball' ? '12:00' : "0'");
+  const live = el('span', { class: 'tv-live' }, el('i'), 'Ao vivo');
+  const tm = (side) => el('div', { class: `tv-tm ${side} ${userSide === side ? 'me' : ''}` },
+    el('span', { class: 'tv-nm' }, match[side].name), el('small', {}, `OVR ${match[side].rating}`));
+  const node = el('div', { class: `tv-bug ${sport === 'basketball' ? 'bk' : 'fb'}`, role: 'group', 'aria-label': 'Placar' },
+    el('div', { class: 'tv-row' }, tm('home'), sh, el('div', { class: 'tv-mid' }, per, clk), sa, tm('away')),
+    el('div', { class: 'tv-sub' }, el('span', {}, match.round ?? (sport === 'basketball' ? 'Jogo' : 'Partida')), live));
+  const bump = (n) => { n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); };
+  return {
+    node,
+    score(h, a) { if (sh.textContent !== String(h)) { sh.textContent = h; bump(sh); } if (sa.textContent !== String(a)) { sa.textContent = a; bump(sa); } },
+    clock(period, time) { per.textContent = period; clk.textContent = time; },
+    final(label = 'Final') { per.textContent = label; clk.textContent = ''; live.replaceChildren('Encerrado'); node.classList.add('done'); },
+  };
+}
+
 /**
  * Mostra a partida simulada pelo servidor: placar, relógio, linha do tempo, gols e pênaltis.
  * 90 minutos em ~30 s; "Pular" vai direto ao fim. onDone() quando a pessoa fecha.
@@ -116,21 +150,15 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
   const score = { home: 0, away: 0 };
-  const sh = el('b', { class: 'mt-score' }, '0'), sa = el('b', { class: 'mt-score' }, '0');
-  const clock = el('span', { class: 'mt-clock' }, "0'");
+  const bug = scoreBug(el, match, userSide, 'football');
   const bar = el('div', { class: 'mt-bar' }, el('i', { class: 'mt-fill' }));
   const list = el('ol', { class: 'mt-events' });
   const flash = el('div', { class: 'mt-flash', hidden: true });
   const foot = el('div', { class: 'mt-foot' });
   const skip = el('button', { class: 'btn ghost' }, 'Pular');
   foot.append(skip);
-  const head = el('div', { class: 'mt-head' },
-    el('div', { class: `mt-team ${userSide === 'home' ? 'me' : ''}` }, el('span', {}, match.home.name), el('small', {}, `Overall ${match.home.rating} · ${match.home.formation}`)),
-    el('div', { class: 'mt-board' }, sh, el('span', { class: 'mt-x' }, 'x'), sa),
-    el('div', { class: `mt-team away ${userSide === 'away' ? 'me' : ''}` }, el('span', {}, match.away.name), el('small', {}, `Overall ${match.away.rating} · ${match.away.formation}`)));
   const stage = el('div', { class: 'mt-stage' },
-    el('div', { class: 'mt-top' }, el('span', { class: 'muted small' }, match.round ?? 'Partida'), clock, el('span', { class: 'muted small' }, 'Partida simulada')),
-    head, bar, flash, list, foot);
+    bug.node, el('p', { class: 'mt-forms muted small' }, `${match.home.formation} x ${match.away.formation} · partida simulada`), bar, flash, list, foot);
   const back = el('div', { class: 'sq-modal match', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Partida' }, stage);
   document.body.append(back);
   const fill = bar.querySelector('.mt-fill');
@@ -140,7 +168,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
     const side = e.team ?? null;
     if (e.type === 'goal') {
       score[side] = e.score[side];
-      (side === 'home' ? sh : sa).textContent = score[side];
+      bug.score(score.home, score.away);
       const c = cards[e.card_id];
       flash.hidden = false;
       flash.className = `mt-flash on ${side === userSide ? 'mine' : 'theirs'}`;
@@ -163,7 +191,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
     done = true;
     cancelAnimationFrame(raf);
     while (i < events.length) addEvent(events[i++]);
-    clock.textContent = "90'";
+    bug.final(match.penalties ? 'Pênaltis' : 'Final');
     fill.style.transform = 'scaleX(1)';
     flash.hidden = true;
     if (match.penalties) {
@@ -181,7 +209,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   };
   const tick = (t) => {
     const minute = Math.min(90, ((t - start) / DURATION) * 90);
-    clock.textContent = `${Math.floor(minute)}'`;
+    bug.clock(minute < 45 ? '1º T' : '2º T', `${Math.floor(minute)}'`);
     fill.style.transform = `scaleX(${minute / 90})`;
     while (i < events.length && events[i].minute <= minute) addEvent(events[i++]);
     if (minute >= 90) finish(); else raf = requestAnimationFrame(tick);
@@ -208,8 +236,7 @@ const mmss = (sec) => `${String(Math.floor(Math.max(0, sec) / 60)).padStart(2, '
 function playGame({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
-  const sh = el('b', { class: 'mt-score' }, '0'), sa = el('b', { class: 'mt-score' }, '0');
-  const clock = el('span', { class: 'mt-clock' }, '1º Q 12:00');
+  const bug = scoreBug(el, match, userSide, 'basketball');
   const bar = el('div', { class: 'mt-bar' }, el('i', { class: 'mt-fill' }));
   const total = Math.max(1, match.duration ?? 2880);
   for (let q = 1; q < 4 + (match.overtime ?? 0); q++) {
@@ -222,12 +249,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
   const foot = el('div', { class: 'mt-foot' });
   const skip = el('button', { class: 'btn ghost' }, 'Pular');
   foot.append(skip);
-  const team = (side) => el('div', { class: `mt-team ${side === 'away' ? 'away' : ''} ${userSide === side ? 'me' : ''}` }, el('span', {}, match[side].name),
-    el('small', {}, `Overall ${match[side].rating}`));
-  const stage = el('div', { class: 'mt-stage bk' },
-    el('div', { class: 'mt-top' }, el('span', { class: 'muted small' }, match.round ?? 'Jogo'), clock, el('span', { class: 'muted small' }, 'Jogo simulado')),
-    el('div', { class: 'mt-head' }, team('home'), el('div', { class: 'mt-board' }, sh, el('span', { class: 'mt-x' }, 'x'), sa), team('away')),
-    bar, qt, flash, list, foot);
+  const stage = el('div', { class: 'mt-stage bk' }, bug.node, bar, qt, flash, list, foot);
   const back = el('div', { class: 'sq-modal match bk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Jogo' }, stage);
   document.body.append(back);
   const fill = bar.querySelector('.mt-fill');
@@ -243,7 +265,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
 
   let quartersDone = 0;
   const show = (e) => {
-    if (e.score) { sh.textContent = e.score.home; sa.textContent = e.score.away; paintTotals(e.score); }
+    if (e.score) { bug.score(e.score.home, e.score.away); paintTotals(e.score); }
     if (e.type === 'quarter') {
       quartersDone++;
       drawQuarters(quartersDone);
@@ -282,7 +304,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
     done = true;
     cancelAnimationFrame(raf);
     while (i < events.length) show(events[i++]);
-    clock.textContent = 'Final';
+    bug.final(match.overtime ? 'Final · prorr.' : 'Final');
     fill.style.transform = 'scaleX(1)';
     flash.hidden = true;
     const res = match.winner === userSide ? 'win' : 'loss';
@@ -296,7 +318,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
   const tick = (now) => {
     const t = Math.min(total, ((now - start) / DURATION) * total);
     const ck = gameClock(t);
-    clock.textContent = `${ck.label} ${mmss(ck.left)}`;
+    bug.clock(ck.label, mmss(ck.left));
     fill.style.transform = `scaleX(${t / total})`;
     while (i < events.length && events[i].t <= t) show(events[i++]);
     if (t >= total) finish(); else raf = requestAnimationFrame(tick);
@@ -355,7 +377,7 @@ export async function draftView(deps, room = null) {
           el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack_name ? ` + pacote ${config.champion_pack_name}` : '')))))),
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Seus últimos drafts'), el('ul', {}, hist.map((h) => el('li', {},
       el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
-      ` · overall ${h.summary.rating} · química ${h.summary.chemistry} · ${h.formation?.id ?? ''}`,
+      ` · overall ${h.summary.rating}${h.summary.chemistry != null ? ` · química ${h.summary.chemistry}` : ''} · ${h.formation?.id ?? ''}`,
       h.rewards?.coins ? el('span', { class: 'muted' }, ` · +${fmt(h.rewards.coins)} moedas`) : null)))) : null);
   }
 

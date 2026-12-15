@@ -41,9 +41,9 @@ test('basquete: quinteto com 5 posições, posições compatíveis e química at
   const all = POS.map((p) => fake(p));
   assert.equal(chemistry(f, all).total, 15);
   const loose = POS.map((p, i) => fake(p, { team_id: `t${i}`, conference: i % 2 ? 'Leste' : 'Oeste', nation_id: `n${i}` }));
-  // 3 do Oeste → nível 1 da conferência para os 3; os 2 do Leste não ganham nada.
+  // Sem química no basquete (como no MyTEAM): times, conferências e nações diferentes não tiram nada.
   const ch = chemistry(f, loose);
-  assert.deepEqual(ch.per, [1, 0, 1, 0, 1]);
+  assert.deepEqual(ch.per, [3, 3, 3, 3, 3]);
   const wrong = [...all];
   wrong[4] = fake('PG');
   assert.equal(chemistry(f, wrong).per[4], 0);
@@ -113,7 +113,9 @@ test('basquete: draft vai direto ao capitão, 5 titulares + 5 reservas, joga at�
     d = sq.draft.pick(user.id, d.id, k, d.options[k][0]);
   }
   assert.equal(d.summary.filled, 5);
-  assert.equal(d.summary.chem_max, 15);
+  assert.equal(d.summary.chem_max, null); // basquete sem química
+  assert.equal(d.summary.chemistry, null);
+  assert.equal(d.summary.points, d.summary.rating);
   assert.ok(d.summary.balance.perimeter > 0);
   d = sq.draft.finish(user.id, d.id);
   const coins0 = repos.users.progress(user.id, 'basketball').coins;

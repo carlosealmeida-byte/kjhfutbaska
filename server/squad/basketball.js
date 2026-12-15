@@ -29,31 +29,15 @@ export function fitsSlot(card, slotPos) {
 }
 export const groupOf = (pos) => squadCatalog().groups[pos] ?? 'wing';
 
-const stepPoints = (steps, n) => steps.reduce((pts, [need, p]) => (n >= need ? p : pts), 0);
-
-/** Química do quinteto: franquia (team_id), conferência (card.conference) e nação. */
-export function chemistry(formation, starters, rulesOf = () => ({})) {
-  const cfg = squadCatalog().chemistry;
+/**
+ * Basquete não tem química (como no MyTEAM): a carta joga com 100% dos atributos com quaisquer
+ * companheiros. Só a posição conta: fora da posição ela vale 0 (joga com o redutor mínimo).
+ * Mantém o formato { per, total, in_position } usado pelo simulador e pelas telas.
+ */
+export function chemistry(formation, starters) {
+  const full = squadCatalog().chemistry?.max_per_player ?? 3;
   const inPos = starters.map((c, i) => !!c && fitsSlot(c, formation.slots[i][0]));
-  const count = { club: new Map(), conf: new Map(), nation: new Map() };
-  const add = (m, k, n) => { if (k != null) m.set(k, (m.get(k) ?? 0) + n); };
-  starters.forEach((c, i) => {
-    if (!c || !inPos[i]) return;
-    const r = rulesOf(c.rarity_id) ?? {};
-    add(count.club, c.team_id, 1);
-    add(count.conf, c.conference, r.league_bonus ?? 1);
-    add(count.nation, c.nation_id, r.nation_bonus ?? 1);
-  });
-  const per = starters.map((c, i) => {
-    if (!c) return null;
-    if (!inPos[i]) return 0;
-    const r = rulesOf(c.rarity_id) ?? {};
-    if (r.always_full) return cfg.max_per_player;
-    const pts = (c.team_id != null ? stepPoints(cfg.club, count.club.get(c.team_id)) : 0)
-      + (c.conference != null ? stepPoints(cfg.league, count.conf.get(c.conference)) : 0)
-      + (c.nation_id != null ? stepPoints(cfg.nation, count.nation.get(c.nation_id)) : 0);
-    return Math.min(cfg.max_per_player, pts);
-  });
+  const per = starters.map((c, i) => (!c ? null : inPos[i] ? full : 0));
   return { per, total: per.reduce((a, x) => a + (x ?? 0), 0), in_position: inPos };
 }
 
