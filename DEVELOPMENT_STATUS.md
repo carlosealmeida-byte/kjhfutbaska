@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 4B, parte 1 (Draft rápido), 15/12/2026
+- **Draft rápido** na tela Draft, ao lado de "Começar draft": mesma montagem (formação, capitão, 1 entre 5 por posição, banco), mas **uma partida só** contra a IA (overall 82 no futebol, 84 no basquete). Depois o draft acaba e já dá para montar outro.
+- **Entrada grátis.** Vitória rende 450 moedas e derrota 100, até 15 partidas premiadas por dia por esporte. Depois disso joga sem moedas, e a tela avisa. Valores em `server/catalog/squad.json` (`quick_draft`).
+- O Draft clássico (mata-mata de 4 jogos, entrada de 1.000, pacote do campeão) continua igual.
+- O histórico mostra "Rápido · vitória/derrota". Testes: unitário novo (entrada, uma partida, moedas, limite diário) e o e2e do basquete agora joga o Draft rápido (169 testes, e2e 19/19).
+
 ### Plano de evolução — Etapa 4, parte 3 (tela Artes e histórico de importação), 15/12/2026
 - **Histórico no banco** (migração 009, `card_art_imports`): cada importação automática (pasta `minhas-cartas` ou `Downloads/2kdb-cartas`) guarda o resumo (importadas, repetidas, sem jogador, ambíguas) e a lista dos arquivos pendentes. Os `relatorio-*.json` na pasta continuam.
 - **Tela "Artes"** (`#/artes`, botão "Gerenciar artes e importações" no Perfil): estado da regra "só com sua arte" por esporte, lista das artes com prévia, busca por jogador ou arquivo, paginação de 60 em 60 e botão **Apagar**, que remove o arquivo e o registro. O histórico mostra cada importação, com "Revisar N arquivo(s)" listando quem não achou jogador ou ficou ambíguo, e os candidatos.
@@ -873,7 +879,7 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
    - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.
-   - **Draft rápido:** monta o time de draft, joga uma partida e reseta.
+   - ✅ **Draft rápido** (feito): monta o time de draft, joga uma partida e reseta. Entrada grátis, moedas pelo resultado, com limite diário.
    - Moedas vindo principalmente desses modos (o pacote grátis já existe).
 5. **Etapas 5 e 6 — Testes e refinamento.**
 6. **Identidade da marca:** logo Duelo escolhido; checar domínio e marca.

@@ -113,8 +113,8 @@ test('partida: reserva melhor entra no lugar do titular mais fraco da mesma posi
 });
 
 /** Monta o draft inteiro pegando sempre a primeira opção. */
-function buildDraft(sq, uid, { bench = true } = {}) {
-  let d = sq.draft.start(uid, 'football', { seed: 'draft-teste' });
+function buildDraft(sq, uid, { bench = true, quick = false, seed = 'draft-teste' } = {}) {
+  let d = sq.draft.start(uid, 'football', { seed, quick });
   d = sq.draft.chooseFormation(uid, d.id, d.formation_options[0].id);
   d = sq.draft.chooseCaptain(uid, d.id, d.captain_options[0]);
   const keys = [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...(bench ? d.bench.map((_, i) => `b${i}`) : [])];
@@ -189,6 +189,31 @@ test('draft: joga até perder ou ser campeão, paga recompensa uma vez e encerra
   assert.equal(sq.draft.history(user.id, 'football').length, 1);
   // As cartas do draft não entram na coleção.
   assert.equal(sq.squad.auto(user.id, 'football', '4-3-3').summary.filled, 0);
+});
+
+test('draft rápido: entrada grátis, uma partida, moedas pelo resultado e limite diário', async () => {
+  const { sq, user, repos } = await fbWorld();
+  const q = squadCatalog().quick_draft;
+  const coins0 = repos.users.progress(user.id, 'football').coins;
+  let d = buildDraft(sq, user.id, { quick: true, seed: 'rapido-1' });
+  assert.equal(d.kind, 'rapido');
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0, 'não cobra entrada');
+  d = sq.draft.finish(user.id, d.id);
+  assert.equal(d.next_round.name, q.round.name);
+  const r = sq.draft.play(user.id, d.id);
+  assert.equal(r.draft.status, 'finished', 'uma partida e acabou');
+  assert.equal(r.draft.rounds.length, 1);
+  const won = r.draft.rounds[0].won;
+  assert.equal(r.draft.rewards.coins, q.rewards[won ? 'win' : 'loss']);
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0 + r.draft.rewards.coins);
+  assert.equal(r.draft.rewards.pack, null);
+  assert.equal(sq.draft.current(user.id, 'football'), null, 'reseta: já dá para montar outro');
+  // depois do limite do dia, joga sem ganhar moedas
+  repos.users.incrementStat(user.id, 'football', 'quick_draft_today', q.rewarded_per_day);
+  let d2 = sq.draft.finish(user.id, buildDraft(sq, user.id, { quick: true, seed: 'rapido-2' }).id);
+  const r2 = sq.draft.play(user.id, d2.id);
+  assert.equal(r2.draft.rewards.coins, 0);
+  assert.equal(r2.draft.rewards.limit_reached, true);
 });
 
 test('draft: mesma semente no mesmo banco dá as mesmas opções e os mesmos jogos', async () => {

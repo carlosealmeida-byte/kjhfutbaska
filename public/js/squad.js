@@ -364,11 +364,18 @@ export async function draftView(deps, room = null) {
       start.disabled = true;
       try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: {} }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); start.disabled = false; }
     } }, 'Começar draft', el('span', { class: 'btn-price' }, el('i', { class: 'coin' }), fmt(config.entry_cost)));
+    // Draft rápido: monta o time, joga uma partida e acaba (entrada grátis, moedas pelo resultado)
+    const qk = config.quick;
+    const quickBtn = qk ? el('button', { class: 'btn ghost', 'data-quick': '1', onclick: async () => {
+      quickBtn.disabled = true;
+      try { d = await api(`/api/${sport}/draft`, { method: 'POST', body: { quick: true } }); session.setCoins(sport, d.coins); render(); } catch (e) { toast(e.message); quickBtn.disabled = false; }
+    } }, 'Draft rápido', el('span', { class: 'btn-price' }, qk.entry_cost ? [el('i', { class: 'coin' }), fmt(qk.entry_cost)] : 'grátis')) : null;
     put(root, el('div', { class: 'sq-intro' },
       el('div', {},
         el('h2', {}, 'Draft'),
         el('p', { class: 'lead' }, sport === 'basketball' ? 'Monte um quinteto com cartas sorteadas e encare os playoffs contra a IA.' : 'Monte um time com cartas sorteadas e encare o mata-mata contra a IA.'),
-        el('div', { class: 'row' }, start, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: pegue as do dia em Pacotes ou venda repetidas.') : null),
+        el('div', { class: 'row' }, start, quickBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
+        qk ? el('p', { class: 'muted small' }, `Draft rápido: uma partida contra a IA (overall ${qk.round.target}). Vitória +${fmt(qk.rewards.win)}, derrota +${fmt(qk.rewards.loss)} moedas, até ${qk.rewarded_per_day} por dia.`) : null,
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, sport === 'basketball'
           ? 'Escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. As cartas do draft não entram na sua coleção; o prêmio, sim.'
           : 'Escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. As cartas do draft não entram na sua coleção; o prêmio, sim.'))),
@@ -376,7 +383,7 @@ export async function draftView(deps, room = null) {
         el('tbody', {}, config.rewards_by_wins.map((c, w) => el('tr', {}, el('td', {}, w === config.rounds.length ? `${w} · campeão` : `${w}${w ? ` (até ${config.rounds[w - 1].name.toLowerCase()})` : ''}`),
           el('td', {}, el('i', { class: 'coin' }), fmt(c), w === config.rounds.length && config.champion_pack_name ? ` + pacote ${config.champion_pack_name}` : '')))))),
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Seus últimos drafts'), el('ul', {}, hist.map((h) => el('li', {},
-      el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
+      el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.quick ? `Rápido · ${h.rewards.wins ? 'vitória' : 'derrota'}` : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
       ` · overall ${h.summary.rating}${h.summary.chemistry != null ? ` · química ${h.summary.chemistry}` : ''} · ${h.formation?.id ?? ''}`,
       h.rewards?.coins ? el('span', { class: 'muted' }, ` · +${fmt(h.rewards.coins)} moedas`) : null)))) : null);
   }
@@ -470,7 +477,8 @@ export async function draftView(deps, room = null) {
     put(root, header(btn ? [btn] : []),
       el('ol', { class: 'sq-rounds' }, rounds),
       res ? el('div', { class: `sq-final ${res.champion ? 'champ' : ''}` },
-        el('h2', {}, res.champion ? 'Campeão do draft!' : `Fim do draft: ${res.wins} vitória(s)`),
+        el('h2', {}, res.quick ? (res.wins ? 'Vitória no draft rápido!' : 'Fim do draft rápido') : res.champion ? 'Campeão do draft!' : `Fim do draft: ${res.wins} vitória(s)`),
+        res.limit_reached ? el('p', { class: 'muted small' }, 'Limite de partidas premiadas de hoje atingido: amanhã volta a valer moedas.') : null,
         el('p', {}, el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(res.coins)}`)),
           res.pack ? [' e o pacote ', el('b', {}, res.pack.pack_name), res.pack.user_pack_id
             ? [' — está em ', el('a', { href: `#/${d.sport === 'basketball' ? 'basquete' : 'futebol'}/pacotes` }, 'Pacotes › Seus pacotes'), ', é só abrir.']

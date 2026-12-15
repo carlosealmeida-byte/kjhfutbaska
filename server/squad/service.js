@@ -167,7 +167,8 @@ export function squadServices(db, repos, packs) {
       captain_options: st.captain_options ?? [], captain: st.captain ?? null,
       slots: st.slots, bench: st.bench, options: st.options ?? {},
       rounds: st.rounds ?? [], rewards: st.rewards ?? null,
-      next_round: d.status === 'playing' ? R.squadCatalog().draft.rounds[(st.rounds ?? []).length] ?? null : null,
+      kind: st.kind ?? 'classico',
+      next_round: d.status === 'playing' ? roundsOf(d)[(st.rounds ?? []).length] ?? null : null,
       summary: draftSummary(d), card_ids: [...ids],
     };
   }
@@ -183,7 +184,7 @@ export function squadServices(db, repos, packs) {
       const c = cat(sport).draft;
       const pack = c.champion_pack ? getPack(sport, c.champion_pack) : null;
       return { entry_cost: c.entry_cost, rounds: c.rounds, rewards_by_wins: c.rewards_by_wins, champion_pack: c.champion_pack,
-        champion_pack_name: pack?.name ?? null, bench_size: cat(sport).bench_size, pick_choices: c.pick_choices };
+        champion_pack_name: pack?.name ?? null, bench_size: cat(sport).bench_size, pick_choices: c.pick_choices, quick: quickOf(sport) };
     },
 
     current(userId, sport) {
@@ -204,11 +205,12 @@ export function squadServices(db, repos, packs) {
      * Começa um draft. Com roomId (Fase 9): draft de sala — sem entrada, semente comum a todos da
      * sala, e no fim vai para o ranking da sala em vez dos jogos contra a IA.
      */
-    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex'), roomId = null } = {}) {
+    start(userId, sport, { seed = crypto.randomBytes(16).toString('hex'), roomId = null, quick = false } = {}) {
       const R = rulesFor(sport);
       const c = R.squadCatalog().draft;
       const id = newId('dr');
-      const entry = roomId ? 0 : c.entry_cost;
+      const kind = !roomId && quick ? 'rapido' : 'classico';
+      const entry = roomId ? 0 : kind === 'rapido' ? cat(sport).quick_draft.entry_cost : c.entry_cost;
       db.transaction(() => {
         if (!roomId && this.current(userId, sport)) throw new PackError(409, 'Você já tem um draft em andamento. Termine ou abandone antes de começar outro.');
         const prog = repos.users.progress(userId, sport);
@@ -218,7 +220,7 @@ export function squadServices(db, repos, packs) {
         const forms = sample(rngFrom(`${seed}:formations`), R.squadCatalog().formations.map((f) => f.id), c.formation_choices);
         const size = R.squadCatalog().formations[0].slots.length;
         const state = { step: 'formation', formation_options: forms, formation: null, captain_options: [], captain: null,
-          slots: Array(size).fill(null), bench: Array(R.squadCatalog().bench_size).fill(null), options: {}, rounds: [], rewards: null, entry_cost: entry };
+          slots: Array(size).fill(null), bench: Array(R.squadCatalog().bench_size).fill(null), options: {}, rounds: [], rewards: null, entry_cost: entry, kind };
         db.run('INSERT INTO drafts (id, sport, user_id, room_id, mode, seed, state_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           [id, sport, userId, roomId, roomId ? 'room' : 'solo', seed, state, 'building']);
         repos.users.incrementStat(userId, sport, 'drafts_started');
@@ -352,7 +354,7 @@ export function squadServices(db, repos, packs) {
         if (d.status !== 'playing') throw new PackError(409, 'Este draft não está na fase de jogos');
         const R = rulesFor(d.sport);
         const st = d.state;
-        const rounds = R.squadCatalog().draft.rounds;
+        const rounds = roundsOf(d);
         const ri = st.rounds.length;
         const round = rounds[ri];
         const rng = rngFrom(`${d.seed}:round:${ri}`);
@@ -399,7 +401,37 @@ export function squadServices(db, repos, packs) {
     return [m[1], idx];
   }
 
+  // Draft rápido (Etapa 4B): uma partida só, entrada grátis, moedas por resultado com limite diário
+  function quickOf(sport) {
+    const q = cat(sport).quick_draft;
+    return q ? { entry_cost: q.entry_cost, round: q.round, rewards: q.rewards, rewarded_per_day: q.rewarded_per_day } : null;
+  }
+  function roundsOf(d) {
+    return d.state.kind === 'rapido' ? [cat(d.sport).quick_draft.round] : cat(d.sport).draft.rounds;
+  }
+  function finishQuick(userId, d) {
+    const q = cat(d.sport).quick_draft;
+    const won = d.state.rounds.some((r) => r.won);
+    const stats = repos.users.stats(userId, d.sport);
+    const n = (stats.quick_draft_day ?? -1) === today() ? (stats.quick_draft_today ?? 0) : 0;
+    const played = d.state.rounds.length > 0;
+    const coins = played && n < q.rewarded_per_day ? q.rewards[won ? 'win' : 'loss'] : 0;
+    if (coins) repos.users.addCoins(userId, d.sport, coins);
+    if (played) {
+      const set = (k, v) => db.run(`INSERT INTO user_statistics (user_id, sport, key, value) VALUES (?, ?, ?, ?)
+                                     ON CONFLICT(user_id, sport, key) DO UPDATE SET value = excluded.value`, [userId, d.sport, k, v]);
+      set('quick_draft_day', today());
+      set('quick_draft_today', n + 1);
+    }
+    d.state.rewards = { wins: won ? 1 : 0, coins, champion: false, pack: null, quick: true, limit_reached: played && n >= q.rewarded_per_day };
+    d.status = 'finished';
+    d.finished_at = nowIso();
+    d.score = draftSummary(d).points;
+    save(d);
+  }
+
   function finishDraft(userId, d) {
+    if (d.state.kind === 'rapido') return finishQuick(userId, d);
     const c = cat(d.sport).draft;
     const wins = d.state.rounds.filter((r) => r.won).length;
     const coins = c.rewards_by_wins[Math.min(wins, c.rewards_by_wins.length - 1)] ?? 0;

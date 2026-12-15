@@ -716,6 +716,18 @@
         75
       ],
       "max_subs": 3
+    },
+    "quick_draft": {
+      "entry_cost": 0,
+      "round": {
+        "name": "Partida rápida",
+        "target": 82
+      },
+      "rewards": {
+        "win": 450,
+        "loss": 100
+      },
+      "rewarded_per_day": 15
     }
   },
   "basketball": {
@@ -933,6 +945,18 @@
         21
       ],
       "max_bench_on": 3
+    },
+    "quick_draft": {
+      "entry_cost": 0,
+      "round": {
+        "name": "Partida rápida",
+        "target": 84
+      },
+      "rewards": {
+        "win": 450,
+        "loss": 100
+      },
+      "rewarded_per_day": 15
     }
   }
 }

@@ -349,7 +349,10 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (['draft', 'drafts', 'squad', 'squad/auto', 'squad/match'].includes(sub0)) {
       const u = me();
       if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(sport), current: withCards(squads.draft.current(u.id, sport)) } };
-      if (method === 'POST' && sub0 === 'draft') { const out = game(() => squads.draft.start(u.id, sport)); db.flush(); return { status: 201, body: withCards(out) }; }
+      if (method === 'POST' && sub0 === 'draft') {
+        const b = await readJson(req).catch(() => ({}));
+        const out = game(() => squads.draft.start(u.id, sport, { quick: b?.quick === true })); db.flush(); return { status: 201, body: withCards(out) };
+      }
       if (method === 'GET' && sub0 === 'drafts') return { body: squads.draft.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }) };
       const sqOut = (sq) => withCards({ ...sq, card_ids: [...new Set(Object.values(sq.card_of))] });
       if (method === 'GET' && sub0 === 'squad') return { body: sqOut(squads.squad.get(u.id, sport)) };

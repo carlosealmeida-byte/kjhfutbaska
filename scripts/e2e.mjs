@@ -259,9 +259,10 @@ async function main() {
     // ---- basquete: Draft com quinteto, jogo com box score e Meu time
     for (const pk of ['bk_safira', 'bk_esmeralda']) await api('POST', `/basketball/packs/${pk}/open`, {}, token);
 
-    await step('basquete: Draft (capitão → quinteto e banco → jogo com box score)', async () => {
+    await step('basquete: Draft rápido grátis (capitão → quinteto e banco → um jogo com box score → reseta)', async () => {
       await go(A, '#/basquete/draft');
-      await A.click('.sq-intro .btn');
+      const coinsBefore = await A.evaluate(() => document.querySelector('.sq-intro') && fetch('/api/me', { headers: { Authorization: `Bearer ${localStorage.getItem('kjh.session')}` } }).then((r) => r.json()).then((j) => j.progress?.basketball?.coins ?? null));
+      await A.click('.sq-intro button[data-quick]');
       await A.waitForSelector('.sq-opt');
       await A.click('.sq-opt');
       await A.waitForSelector('.sq-court');
@@ -284,7 +285,11 @@ async function main() {
       expect((await A.$$('.mt-boxes .mt-box')).length === 2, 'box score dos dois times');
       await shot(A, '12-bk-boxscore');
       await A.click('.mt-foot .btn');
-      await A.waitForSelector('.sq-rounds');
+      await A.waitForSelector('.sq-final h2:has-text("draft rápido")');
+      const coinsAfter = await A.evaluate(() => fetch('/api/me', { headers: { Authorization: `Bearer ${localStorage.getItem('kjh.session')}` } }).then((r) => r.json()).then((j) => j.progress?.basketball?.coins ?? null));
+      expect(coinsBefore == null || coinsAfter > coinsBefore, 'draft rápido não cobra e paga pelo resultado');
+      await A.click('.sq-final button:has-text("Novo draft")');
+      await A.waitForSelector('.sq-intro button[data-quick]');
     });
 
     await step('basquete: Meu time preenchido com a coleção', async () => {
