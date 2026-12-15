@@ -342,3 +342,4 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 .hm-league a { display: grid; gap: .1rem; padding: .5rem .7rem; border: 1px solid var(--hair); border-radius: 8px; color: var(--text); text-decoration: none; }
 .hm-league a:hover { border-color: var(--muted); }
 .hm-league small { color: var(--muted); }
+.arts-running { margin: 0; padding: .6rem .9rem; border: 1px solid var(--hair); border-left: 3px solid var(--pitch, #22c58b); border-radius: 8px; }

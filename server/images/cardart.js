@@ -296,14 +296,21 @@ function itemSignature(sport, name, abs, isDir) {
   return `${sport}|${name}|pasta:${n}:${bytes}|${newest}`;
 }
 
+/** Importação em andamento (tela Artes mostra enquanto roda): item atual e quantos faltam. */
+const importNow = { running: false, item: null, sport: null, index: 0, total: 0, started_at: null };
+export const importProgress = () => ({ ...importNow });
+
 /** Importa cada item { sport, name, abs, isDir } que mudou desde a última vez (lembrado em settings[key]). */
 async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
   const row = db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
   const seen = new Set(row ? JSON.parse(row.value_json) : []);
   const done = [];
-  for (const it of items) {
+  const todo = items.filter((it) => !seen.has(itemSignature(it.sport, it.name, it.abs, it.isDir)));
+  if (todo.length) Object.assign(importNow, { running: true, total: todo.length, index: 0, started_at: new Date().toISOString() });
+  try {
+  for (const it of todo) {
     const sig = itemSignature(it.sport, it.name, it.abs, it.isDir);
-    if (seen.has(sig)) continue;
+    Object.assign(importNow, { item: it.name, sport: it.sport, index: importNow.index + 1 });
     const edition = it.name.replace(/\.zip$/i, '');
     log(`[artes] importando ${it.shown}…`);
     const r = await importCardArt(db, { sport: it.sport, dir: it.abs, artDir, sourceLabel: sourceLabel(it), edition });
@@ -314,6 +321,7 @@ async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
     seen.add(sig);
     done.push({ sport: it.sport, item: it.name, ...r, itens: undefined });
   }
+  } finally { if (todo.length) Object.assign(importNow, { running: false, item: null, sport: null }); }
   if (done.length) {
     db.run(`INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [key, JSON.stringify([...seen])]);
   }
@@ -373,7 +381,7 @@ export function manageData(db, { sport, q = '', limit = 60, offset = 0 }) {
   const total = db.get(`SELECT COUNT(*) AS n FROM card_art a JOIN players p ON p.id = a.player_id WHERE ${where.join(' AND ')}`, params).n;
   const history = db.all('SELECT * FROM card_art_imports WHERE sport = ? ORDER BY imported_at DESC, id DESC LIMIT 20', [sport])
     .map((h) => ({ ...h, pending: JSON.parse(h.pending_json), pending_json: undefined }));
-  return { sport, status: artOnlyStatus(db, sport), total, arts, history };
+  return { sport, status: artOnlyStatus(db, sport), total, arts, history, importing: importProgress() };
 }
 
 /**

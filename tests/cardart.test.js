@@ -188,6 +188,7 @@ test('importa direto do .zip, usa o cartas.csv e a importação automática roda
     assert.equal(db.get('SELECT COUNT(*) AS n FROM card_art').n, 2);
     // histórico para a tela "Artes": um registro, com o arquivo sem jogador listado para revisar
     const m = manageData(db, { sport: 'basketball' });
+    assert.equal(m.importing.running, false, 'terminou: nada em andamento');
     assert.equal(m.history.length, 1);
     assert.equal(m.history[0].importadas, 2);
     assert.deepEqual(m.history[0].pending.map((x) => x.arquivo ?? x.file ?? x.nome ?? JSON.stringify(x)).some((x) => /Fulana/.test(x)), true);

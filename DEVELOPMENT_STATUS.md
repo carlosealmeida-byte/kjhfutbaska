@@ -149,6 +149,8 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - Conquistas novas no grupo "Liga": "Taça na estante" (1 título), "Clube gigante" (10 títulos) e "Rumo à Elite" (subir 3 vezes).
   - O Draft rápido já contava como jogo de Draft.
 - **Seu time sempre como mandante** nos jogos de Liga, inclusive nos playoffs, para a tela da partida mostrar o seu time à esquerda.
+- **Tela Artes mostra a importação em andamento** (ao abrir o jogo ou quando a extensão baixa cartas): arquivo atual e "N de M", atualizando a cada 2,5 s até terminar. Com isso a **Etapa 4 está concluída**.
+- **README** com as Etapas 3, 4 e 4B na tabela "O que já tem".
 - **Início:** bloco "Liga" com a temporada em andamento de cada esporte (divisão, rodada ou fase) ou "Começar temporada", mais a Draft League em andamento, com atalho direto.
 
 ### Plano de evolução — Etapa 5, parte 1 (testes dos modos novos) e primeira calibragem, 15/12/2026
@@ -911,12 +913,12 @@ Verificação manual (10/12/2026):
 Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir nem remover nada:
 1. **Etapa 2 — Direção visual:** aprovada ([docs/design/FASE2_DIRECAO_VISUAL.md](docs/design/FASE2_DIRECAO_VISUAL.md)). Logo: Duelo (seção 11).
 2. **Etapa 3 — Interface:** feitos barra, Início e Perfil. Feitos também placar de TV, pacotes novos e revelação com destaque. Feito também o resumo da abertura com a melhor carta em destaque. Coleção com painel de detalhe e identidade dos esportes feitas: **Etapa 3 concluída** (revisões visuais podem voltar na Etapa 6).
-3. **Etapa 4 — Integração de imagens:** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
+3. **Etapa 4 — Integração de imagens (concluída):** a extensão já está no projeto e é a fonte principal; falta juntar extensão e pasta num sistema só, com API local, fila, deduplicação, revisão e histórico.
    - ✅ **Só jogadores com a foto que você exportou** (feito, parte 1): pacotes, Draft, times da IA, Fatal e a lista "faltando" da Coleção passam a usar só jogadores que têm arte importada daquele esporte. Exemplo: Bill Russell e Yao Ming em Pixel foram gerados pelo jogo e não existem no MyTEAM. A regra liga quando houver artes suficientes para montar times (perto de 30 jogadores); abaixo disso o jogo avisa que faltam artes, em vez de quebrar. Ponto de mudança: a busca de cartas dos pacotes (`poolFor`) e do Draft/IA (`candidates`), mais as contas da Coleção.
    - ✅ Carta só no overall que a arte mostra (±2), sem versões inventadas em outros tiers.
    - ✅ Tela "Artes" (pelo Perfil): lista, busca, apagar (só no computador do jogo), histórico de importações e revisão dos arquivos sem jogador ou ambíguos.
    - ✅ Ligar à mão um arquivo pendente a um jogador pela tela (busca o jogador, liga; vale para as próximas exportações).
-   - Falta: fila visível durante a importação (hoje ela roda ao abrir o jogo e aparece no histórico ao terminar).
+   - ✅ Importação visível enquanto roda: a tela Artes mostra "Importando agora: arquivo (N de M)" e se atualiza sozinha até terminar.
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
    - ✅ **Liga (franquia), futebol e basquete** (feito, parte 2): o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
    - ✅ **Draft League** (feito, parte 3): montar um time de draft e jogar uma liga inteira com ele.

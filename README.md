@@ -77,6 +77,9 @@ Nessa versão os dados ficam na pasta `data/` e as artes em `minhas-cartas/`, de
 | Testes de ponta a ponta no navegador, teste de carga das salas e revisão de segurança | ✅ (Fase 11) |
 | Aplicativo para Windows: instalador, versão portátil e atalho "Hospedar para amigos" | ✅ (Fase 12) |
 | Baralho do Fatal guardado, troca de missão do dia, missões por esporte, contraproposta e expiração de trocas, chat e revanche nas salas | ✅ (Fase 13) |
+| Pacote grátis sem limite (Bronze / Básico), venda só de repetidas, placar estilo TV, atualização dentro do app | ✅ (Etapa 3) |
+| Só jogadores com a arte que você exportou, tela **Artes** (lista, busca, apagar, histórico e ligar arquivo pendente a um jogador) | ✅ (Etapa 4) |
+| **Liga** (franquia com 4 divisões, playoffs, acesso e rebaixamento), **Draft League** e **Draft rápido**, que são a fonte principal de moedas | ✅ (Etapa 4B) |
 
 Detalhes de cada fase: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
@@ -140,7 +143,7 @@ O comando captura os 90 modelos da galeria, mede o fps com 200 cartas e testa pe
 ```bash
 npm run test:e2e
 ```
-Abre o jogo no Chromium e joga como uma pessoa faria: cria o perfil, sai e entra com o PIN, pega as moedas do dia, abre pacotes, monta um Draft, joga o Fatal, entrega um desafio, resgata missões, monta um Draft e o Meu time do basquete (com box score do jogo) e, com uma segunda janela, joga uma sala de Fatal e faz uma troca. Falha se algum passo não acontecer ou se aparecer erro no console. As capturas ficam em `artifacts/e2e/`.
+Abre o jogo no Chromium e joga como uma pessoa faria: cria o perfil, sai e entra com o PIN, pega as moedas do dia, abre pacotes, monta um Draft, joga o Fatal, entrega um desafio, resgata missões, joga um Draft rápido e o Meu time do basquete (com box score do jogo), uma rodada da Liga e da Draft League, abre a tela Artes e, com uma segunda janela, joga uma sala de Fatal e faz uma troca. Falha se algum passo não acontecer ou se aparecer erro no console. As capturas ficam em `artifacts/e2e/`.
 ```bash
 npm run test:load
 ```

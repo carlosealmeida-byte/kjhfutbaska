@@ -215,7 +215,14 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
       return el('li', {}, el('code', {}, p.arquivo), ' — ',
         p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome', q, found);
     }
+    // importação rodando (ao abrir o jogo ou quando a extensão baixa cartas): mostra e atualiza sozinho
+    const imp = d.importing;
+    clearTimeout(st.poll);
+    if (imp?.running) st.poll = setTimeout(() => { if (root.isConnected) load(); }, 2500);
+    const running = imp?.running ? el('p', { class: 'arts-running', role: 'status' },
+      el('b', {}, 'Importando agora: '), `${imp.item} (${imp.index} de ${imp.total}). A lista atualiza sozinha.`) : null;
     root.replaceChildren(
+      running,
       el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
         el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
       tabs,
