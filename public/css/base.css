@@ -89,6 +89,12 @@ body[data-area="colecao"] .mainnav a.on::after, body[data-area="social"] .mainna
 @media (hover: hover) { .menu-pop a:hover, .menu-pop button:hover, .menu-pop label:hover { background: rgba(255,255,255,.06); } }
 .menu-pop a.on { color: var(--accent); }
 .menu-pop hr { border: 0; height: 1px; background: var(--line); margin: 4px 2px; }
+.bell-menu > summary { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); }
+.bell-menu > summary .bell svg { width: 22px; height: 22px; transform: none; }
+.bell-menu[open] > summary .bell svg { transform: none; }
+.bell-n { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--hot, #ff7a2e);
+  color: #0a0d12; font: 800 .72rem/18px var(--cond); text-align: center; }
+.menu-pop.notices { min-width: 290px; }
 .menu-pop .hint { padding: .2rem .7rem .4rem; color: var(--muted); font-size: .8rem; }
 main { padding: 1.8rem 1.4rem 3rem; max-width: 1280px; margin: 0 auto; outline: none; }
 @media (max-width: 1180px) {

@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 9 (central de avisos), 15/12/2026
+- **Sino na barra de cima**, ao lado das moedas, com o número de coisas esperando por você **nos dois esportes**: bônus diário, missões e conquistas para resgatar, coleções completas (time, nação, liga), pacotes guardados, convites para sala e trocas que dependem de você (proposta recebida ou aceite para confirmar).
+- Cada aviso é um link para a tela certa. A lista atualiza ao trocar de tela, no máximo a cada 3 s.
+- Rota `GET /api/notices` → `{ total, notices: [{ sport, kind, count, text, href }] }`. Só lê: não resgata nada sozinho.
+- Testes: o convite aparece na central (com o link de Amigos) e sem sessão dá 401. O e2e abre o sino com o bônus diário (captura `02a-avisos`). 180 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 8 (trava do PIN no banco e coleções por nação e liga), 15/12/2026
 Pedido: "continua as fases por enquanto mantém o nome Draft Rivals". O nome fica **Draft Rivals**.
 - **Trava do PIN no banco** (migration `013_login_locks.sql`). Antes ficava na memória e reiniciar o servidor zerava a contagem. As regras não mudaram: 5 erros travam, e cada trava dura o dobro, até 1 h. O teste agora reinicia o servidor com o mesmo banco e confere que a trava continua.
@@ -544,7 +550,7 @@ Pedido: "e pq vc n continuou as fases".
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
 - **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
 - ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.
-- **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). Não existe central de notificações.
+- **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). ~~Não existe central de notificações.~~ Sino com a central de avisos na Etapa 6, parte 9.
 - **Datas:** a hora local é a do computador que hospeda. Amigos em outro fuso veem a virada do dia no horário de quem hospeda.
 - **Pendentes de antes:** 60 fps com GPU; lista de fotos aprovadas. *(Os demais foram resolvidos em 14/12/2026.)*
 
@@ -599,7 +605,7 @@ Pedido: "pode continuar as fases".
   - ~~Sem convite direto (é só por código).~~ Feito na Etapa 6, parte 5.
   - ~~Sem espectadores.~~ Feito na Etapa 6, parte 6.
   - ~~Sem revanche automática.~~ Fase 13: botão "Revanche".
-- **Fatal entre amigos:** sem limite de tempo por jogada. Só há o W.O. por desconexão.
+- ~~**Fatal entre amigos:** sem limite de tempo por jogada.~~ 45 s por jogada desde a Etapa 6, parte 4.
 - **Trocas:**
   - ~~Sem contraproposta.~~ Fase 13.
   - ~~Sem expiração automática das propostas abertas.~~ Fase 13: 48 h.
@@ -644,10 +650,10 @@ Pedido: "vai seguindo as fases".
 ## O que ficou de fora da Fase 8 (para revisar)
 - ~~**Draft:** o pacote do campeão ainda abre na hora.~~ Feito em 14/12/2026: vai para "Seus pacotes".
 - **Requisitos que não entraram nos Desafios:**
-  - **Química mínima:** o grupo entregue não tem formação.
-  - **Raridade:** as raridades variam por temporada.
-  - **Clube ou nação específicos:** os ids dependem da importação.
-- **Desafios:** sem prazo (`starts_at`/`ends_at` existem na tabela, mas não são usados) e sem "grupos" de desafios com prêmio final.
+  - ~~**Química mínima:**~~ "cartas ligadas" na Etapa 6, parte 7.
+  - ~~**Raridade:**~~ `rarity_in` na Etapa 6, parte 3.
+  - ~~**Clube específico:**~~ "clube da semana" na Etapa 6, parte 7 (sorteado entre os clubes importados).
+- ~~**Desafios:** sem prazo e sem grupos.~~ Semanais e grupos na Etapa 6, parte 3.
 - **Fatal:**
   - Só contra a IA. Contra amigos: feito na Fase 9 (aba Amigos).
   - ~~O baralho não é guardado entre partidas.~~ Fase 13: volta o último baralho válido.

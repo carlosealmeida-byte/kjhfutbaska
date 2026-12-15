@@ -206,6 +206,31 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       return [s, { coins: p.coins, xp: p.xp, level: p.level, daily_available: packs.dailyAvailable(uid, s), stats: repos.users.stats(uid, s) }];
     }));
 
+    // Central de avisos (Etapa 6): o que está esperando o jogador nos dois esportes, com o link.
+    if (route === 'GET /notices') {
+      const u = me();
+      const SL = { football: 'futebol', basketball: 'basquete' };
+      const out = [];
+      for (const s of ['football', 'basketball']) {
+        const name = s === 'football' ? 'Futebol' : 'Basquete';
+        const push = (kind, n, text, href) => { if (n > 0) out.push({ sport: s, kind, count: n, text: `${name}: ${text}`, href }); };
+        push('daily', packs.dailyAvailable(u.id, s) ? 1 : 0, 'bônus diário disponível', '#/');
+        const ms = progress.missions(u.id, s);
+        const mc = [...ms.daily.list, ...ms.weekly.list].filter((m) => m.status === 'claimable').length;
+        push('missions', mc, `${mc} ${mc === 1 ? 'missão pronta' : 'missões prontas'} para resgatar`, `#/${SL[s]}/progresso`);
+        const ac = progress.achievements(u.id, s).filter((a) => a.status === 'claimable').length;
+        push('achievements', ac, `${ac} ${ac === 1 ? 'conquista' : 'conquistas'} para resgatar`, `#/${SL[s]}/progresso/conquistas`);
+        const sc = ['team', 'nation', ...(s === 'football' ? ['league'] : [])].reduce((t, kind) => t + progress.sets(u.id, s, { kind, limit: 1 }).claimable, 0);
+        push('sets', sc, `${sc} ${sc === 1 ? 'coleção completa' : 'coleções completas'} para resgatar`, `#/${SL[s]}/progresso/colecoes`);
+        const pk = packs.ownedPacks(u.id, s).length;
+        push('packs', pk, `${pk} ${pk === 1 ? 'pacote guardado' : 'pacotes guardados'} para abrir`, `#/${SL[s]}/pacotes`);
+        const inv = rooms.invites(u.id, s).length;
+        push('invites', inv, `${inv} ${inv === 1 ? 'convite' : 'convites'} para sala`, `#/${SL[s]}/amigos`);
+        const tr = trades.list(u.id, s).filter((t) => (t.status === 'pending' && t.direction === 'in') || (t.status === 'accepted' && t.direction === 'out')).length;
+        push('trades', tr, `${tr} ${tr === 1 ? 'troca esperando' : 'trocas esperando'} você`, `#/${SL[s]}/amigos`);
+      }
+      return { body: { total: out.reduce((t, x) => t + x.count, 0), notices: out } };
+    }
     if (route === 'GET /profiles') return { body: repos.users.list().map((u) => ({ id: u.id, username: u.username, display_name: u.display_name })) };
     if (route === 'POST /profiles') {
       limited('profiles', req);

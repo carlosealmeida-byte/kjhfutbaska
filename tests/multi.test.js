@@ -529,6 +529,12 @@ test('convite direto: pelo nome de usuário, aviso ao vivo, aparece na lista e s
     const out = await w.ok('POST', `/rooms/${room.id}/invite`, { username: 'bia' }, a.token);
     assert.equal(out.invited.username, 'bia');
     await cb.wait((m) => m.type === 'invites');
+    const notices = await w.ok('GET', '/notices', null, b.token);
+    const inv = notices.notices.find((x) => x.kind === 'invites');
+    assert.deepEqual([inv.sport, inv.count, inv.href], ['football', 1, '#/futebol/amigos'], 'o convite aparece na central de avisos');
+    assert.ok(notices.notices.some((x) => x.kind === 'daily'), 'bônus diário também');
+    assert.equal(notices.total, notices.notices.reduce((t, x) => t + x.count, 0));
+    assert.equal((await w.call('GET', '/notices')).status, 401);
     const list = (await w.ok('GET', '/football/rooms', null, b.token)).invites;
     assert.equal(list.length, 1);
     assert.equal(list[0].code, room.code);

@@ -130,6 +130,7 @@ function paintWallet() {
   box.replaceChildren(
     ...order.map((sp) => el('a', { class: `pk-coins ${sp === 'basketball' ? 'bk' : 'fb'}`, href: `#/${SLUG[sp]}/pacotes`, title: `${session.user.display_name}: moedas do ${SPORT_NAME[sp].toLowerCase()}` },
       el('span', { html: coinSvg(sp) }), el('b', {}, Number(session.progress?.[sp]?.coins ?? 0).toLocaleString('pt-BR')), el('small', {}, `moedas · ${SPORT_NAME[sp].toLowerCase()}`))),
+    noticesMenu(),
     el('details', { class: 'more-menu who-menu' },
       el('summary', { 'aria-label': `Perfil ${session.user.display_name}` }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()), el('span', { html: chevron })),
       el('div', { class: 'menu-pop right' },
@@ -138,6 +139,34 @@ function paintWallet() {
         el('a', { href: `#/${SLUG[first]}/progresso` }, 'Progresso e conquistas'),
         el('hr'),
         el('button', { onclick: async () => { await session.logout(); route(); } }, 'Sair'))));
+}
+
+/**
+ * Central de avisos (Etapa 6): sino com o número de coisas esperando (missões, conquistas,
+ * coleções, pacotes guardados, convites, trocas, bônus diário), nos dois esportes. Cada aviso
+ * leva à tela certa. Atualiza ao trocar de tela (no máximo a cada 3 s).
+ */
+let noticesCache = { at: 0, data: null, loading: null };
+const bellSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 16h15.4L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+function noticesMenu() {
+  const badge = el('span', { class: 'bell-n', hidden: true });
+  const list = el('div', { class: 'menu-pop right notices' }, el('div', { class: 'hint' }, 'Carregando…'));
+  const box = el('details', { class: 'more-menu bell-menu' }, el('summary', { 'aria-label': 'Avisos' }, el('span', { class: 'bell', html: bellSvg }), badge), list);
+  const paint = (d) => {
+    const n = d?.total ?? 0;
+    badge.hidden = !n;
+    badge.textContent = n > 9 ? '9+' : String(n);
+    box.querySelector('summary').setAttribute('aria-label', n ? `Avisos: ${n}` : 'Avisos: nada esperando');
+    list.replaceChildren(el('div', { class: 'hint' }, 'Avisos'),
+      ...(d?.notices?.length ? d.notices.map((x) => el('a', { href: x.href, 'data-kind': x.kind }, x.text)) : [el('div', { class: 'hint' }, 'Nada esperando por você agora.')]));
+  };
+  paint(noticesCache.data);
+  if (Date.now() - noticesCache.at > 3000) {
+    noticesCache.at = Date.now();
+    noticesCache.loading = api('/api/notices').then((d) => { noticesCache.data = d; return d; }, () => noticesCache.data);
+  }
+  noticesCache.loading?.then(paint);
+  return box;
 }
 
 // ---------------------------------------------------------------- moldura

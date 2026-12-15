@@ -115,6 +115,13 @@ async function main() {
     });
 
     await step('loja: moedas do dia somam na carteira', async () => {
+      // central de avisos: o sino mostra o bônus diário esperando
+      await A.waitForSelector('#wallet .bell-n:not([hidden])');
+      await A.click('#wallet .bell-menu summary');
+      await A.waitForSelector('#wallet .notices a[data-kind=daily]');
+      await A.waitForTimeout(250);
+      await shot(A, '02a-avisos');
+      await A.click('#wallet .bell-menu summary');
       const before = await A.evaluate(coinsOf);
       await A.click('button:has-text("Pegar moedas do dia")');
       await A.waitForFunction(`(${coinsOf})() > ${before}`);
