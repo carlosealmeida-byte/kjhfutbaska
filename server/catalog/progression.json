@@ -18,7 +18,13 @@
     "room_draft_wins": 60,
     "room_fatal_wins": 40,
     "room_fatal_draws": 20,
-    "room_fatal_losses": 15
+    "room_fatal_losses": 15,
+    "leagues_started": 10,
+    "league_wins": 25,
+    "league_draws": 12,
+    "league_losses": 6,
+    "league_titles": 120,
+    "league_promotions": 60
   },
   "daily_xp_cap": 1500,
   "levels": {
@@ -28,7 +34,10 @@
     "coins_base": 150,
     "coins_per_level": 10,
     "pack_every": 5,
-    "packs": { "football": "fb_ouro", "basketball": "bk_safira" }
+    "packs": {
+      "football": "fb_ouro",
+      "basketball": "bk_safira"
+    }
   },
   "missions": {
     "_comment": "Missão com \"sports\" só aparece nesses esportes. Uma missão do dia pode ser trocada uma vez por dia (swaps_per_day).",
@@ -36,51 +45,637 @@
     "swaps_per_day": 1,
     "weekly_count": 3,
     "daily": [
-      { "id": "d_pacotes", "name": "Abra 2 pacotes", "stats": ["packs_opened"], "count": 2, "rewards": { "coins": 300, "xp": 50 } },
-      { "id": "d_fatal", "name": "Vença 1 partida de Fatal", "stats": ["fatal_wins", "room_fatal_wins"], "count": 1, "rewards": { "coins": 250, "xp": 40 } },
-      { "id": "d_amistosos", "name": "Jogue 3 amistosos com o Meu time", "stats": ["friendly_wins", "friendly_draws", "friendly_losses"], "count": 3, "rewards": { "coins": 250, "xp": 40 } },
-      { "id": "d_draft_vitorias", "name": "Vença 2 jogos de Draft", "stats": ["draft_wins"], "count": 2, "rewards": { "coins": 300, "xp": 50 } },
-      { "id": "d_draft", "name": "Comece 1 Draft", "stats": ["drafts_started"], "count": 1, "rewards": { "coins": 200, "xp": 30 } },
-      { "id": "d_vender", "name": "Venda 5 cartas repetidas", "stats": ["cards_sold"], "count": 5, "rewards": { "coins": 150, "xp": 30 } },
-      { "id": "d_desafio", "name": "Complete 1 desafio", "stats": ["challenges_completed"], "count": 1, "rewards": { "coins": 300, "xp": 50 } },
-      { "id": "d_gols", "sports": ["football"], "name": "Marque 6 gols no Draft ou em amistosos", "stats": ["scored"], "count": 6, "rewards": { "coins": 250, "xp": 40 } },
-      { "id": "d_pontos", "sports": ["basketball"], "name": "Marque 400 pontos no Draft ou em amistosos", "stats": ["scored"], "count": 400, "rewards": { "coins": 250, "xp": 40 } }
+      {
+        "id": "d_pacotes",
+        "name": "Abra 2 pacotes",
+        "stats": [
+          "packs_opened"
+        ],
+        "count": 2,
+        "rewards": {
+          "coins": 300,
+          "xp": 50
+        }
+      },
+      {
+        "id": "d_fatal",
+        "name": "Vença 1 partida de Fatal",
+        "stats": [
+          "fatal_wins",
+          "room_fatal_wins"
+        ],
+        "count": 1,
+        "rewards": {
+          "coins": 250,
+          "xp": 40
+        }
+      },
+      {
+        "id": "d_amistosos",
+        "name": "Jogue 3 amistosos com o Meu time",
+        "stats": [
+          "friendly_wins",
+          "friendly_draws",
+          "friendly_losses"
+        ],
+        "count": 3,
+        "rewards": {
+          "coins": 250,
+          "xp": 40
+        }
+      },
+      {
+        "id": "d_draft_vitorias",
+        "name": "Vença 2 jogos de Draft",
+        "stats": [
+          "draft_wins"
+        ],
+        "count": 2,
+        "rewards": {
+          "coins": 300,
+          "xp": 50
+        }
+      },
+      {
+        "id": "d_draft",
+        "name": "Comece 1 Draft",
+        "stats": [
+          "drafts_started"
+        ],
+        "count": 1,
+        "rewards": {
+          "coins": 200,
+          "xp": 30
+        }
+      },
+      {
+        "id": "d_vender",
+        "name": "Venda 5 cartas repetidas",
+        "stats": [
+          "cards_sold"
+        ],
+        "count": 5,
+        "rewards": {
+          "coins": 150,
+          "xp": 30
+        }
+      },
+      {
+        "id": "d_desafio",
+        "name": "Complete 1 desafio",
+        "stats": [
+          "challenges_completed"
+        ],
+        "count": 1,
+        "rewards": {
+          "coins": 300,
+          "xp": 50
+        }
+      },
+      {
+        "id": "d_gols",
+        "sports": [
+          "football"
+        ],
+        "name": "Marque 6 gols no Draft, na Liga ou em amistosos",
+        "stats": [
+          "scored"
+        ],
+        "count": 6,
+        "rewards": {
+          "coins": 250,
+          "xp": 40
+        }
+      },
+      {
+        "id": "d_pontos",
+        "sports": [
+          "basketball"
+        ],
+        "name": "Marque 400 pontos no Draft, na Liga ou em amistosos",
+        "stats": [
+          "scored"
+        ],
+        "count": 400,
+        "rewards": {
+          "coins": 250,
+          "xp": 40
+        }
+      },
+      {
+        "id": "d_liga",
+        "name": "Jogue 2 jogos de Liga",
+        "stats": [
+          "league_wins",
+          "league_draws",
+          "league_losses"
+        ],
+        "count": 2,
+        "rewards": {
+          "coins": 300,
+          "xp": 50
+        }
+      }
     ],
     "weekly": [
-      { "id": "w_pacotes", "name": "Abra 10 pacotes", "stats": ["packs_opened"], "count": 10, "rewards": { "coins": 1500, "xp": 200 } },
-      { "id": "w_fatal", "name": "Vença 5 partidas de Fatal", "stats": ["fatal_wins", "room_fatal_wins"], "count": 5, "rewards": { "coins": 1200, "xp": 200 } },
-      { "id": "w_campeao", "name": "Seja campeão de 1 Draft", "stats": ["draft_titles"], "count": 1, "rewards": { "coins": 2000, "xp": 250 } },
-      { "id": "w_desafios", "name": "Complete 3 desafios", "stats": ["challenges_completed"], "count": 3, "rewards": { "coins": 1500, "xp": 200 } },
-      { "id": "w_amigos", "name": "Jogue 2 partidas em salas com amigos", "stats": ["room_drafts", "room_fatal_wins", "room_fatal_draws", "room_fatal_losses"], "count": 2, "rewards": { "coins": 1500, "xp": 250 } },
-      { "id": "w_troca", "name": "Conclua 1 troca com um amigo", "stats": ["trades_completed"], "count": 1, "rewards": { "coins": 800, "xp": 150 } },
-      { "id": "w_amistosos", "name": "Vença 8 amistosos", "stats": ["friendly_wins"], "count": 8, "rewards": { "coins": 1000, "xp": 150 } },
-      { "id": "w_gols", "sports": ["football"], "name": "Marque 30 gols no Draft ou em amistosos", "stats": ["scored"], "count": 30, "rewards": { "coins": 1200, "xp": 200 } },
-      { "id": "w_pontos", "sports": ["basketball"], "name": "Marque 2.000 pontos no Draft ou em amistosos", "stats": ["scored"], "count": 2000, "rewards": { "coins": 1200, "xp": 200 } }
+      {
+        "id": "w_pacotes",
+        "name": "Abra 10 pacotes",
+        "stats": [
+          "packs_opened"
+        ],
+        "count": 10,
+        "rewards": {
+          "coins": 1500,
+          "xp": 200
+        }
+      },
+      {
+        "id": "w_fatal",
+        "name": "Vença 5 partidas de Fatal",
+        "stats": [
+          "fatal_wins",
+          "room_fatal_wins"
+        ],
+        "count": 5,
+        "rewards": {
+          "coins": 1200,
+          "xp": 200
+        }
+      },
+      {
+        "id": "w_campeao",
+        "name": "Seja campeão de 1 Draft",
+        "stats": [
+          "draft_titles"
+        ],
+        "count": 1,
+        "rewards": {
+          "coins": 2000,
+          "xp": 250
+        }
+      },
+      {
+        "id": "w_desafios",
+        "name": "Complete 3 desafios",
+        "stats": [
+          "challenges_completed"
+        ],
+        "count": 3,
+        "rewards": {
+          "coins": 1500,
+          "xp": 200
+        }
+      },
+      {
+        "id": "w_amigos",
+        "name": "Jogue 2 partidas em salas com amigos",
+        "stats": [
+          "room_drafts",
+          "room_fatal_wins",
+          "room_fatal_draws",
+          "room_fatal_losses"
+        ],
+        "count": 2,
+        "rewards": {
+          "coins": 1500,
+          "xp": 250
+        }
+      },
+      {
+        "id": "w_troca",
+        "name": "Conclua 1 troca com um amigo",
+        "stats": [
+          "trades_completed"
+        ],
+        "count": 1,
+        "rewards": {
+          "coins": 800,
+          "xp": 150
+        }
+      },
+      {
+        "id": "w_amistosos",
+        "name": "Vença 8 amistosos",
+        "stats": [
+          "friendly_wins"
+        ],
+        "count": 8,
+        "rewards": {
+          "coins": 1000,
+          "xp": 150
+        }
+      },
+      {
+        "id": "w_gols",
+        "sports": [
+          "football"
+        ],
+        "name": "Marque 30 gols no Draft, na Liga ou em amistosos",
+        "stats": [
+          "scored"
+        ],
+        "count": 30,
+        "rewards": {
+          "coins": 1200,
+          "xp": 200
+        }
+      },
+      {
+        "id": "w_pontos",
+        "sports": [
+          "basketball"
+        ],
+        "name": "Marque 2.000 pontos no Draft, na Liga ou em amistosos",
+        "stats": [
+          "scored"
+        ],
+        "count": 2000,
+        "rewards": {
+          "coins": 1200,
+          "xp": 200
+        }
+      },
+      {
+        "id": "w_liga",
+        "name": "Vença 6 jogos de Liga",
+        "stats": [
+          "league_wins"
+        ],
+        "count": 6,
+        "rewards": {
+          "coins": 1500,
+          "xp": 200
+        }
+      }
     ]
   },
   "achievements": [
-    { "id": "a_pacotes_10", "group": "Pacotes", "name": "Primeiros pacotes", "description": "Abra 10 pacotes", "criteria": { "stats": ["packs_opened"], "count": 10 }, "rewards": { "coins": 500 } },
-    { "id": "a_pacotes_50", "group": "Pacotes", "name": "Viciado em pacotes", "description": "Abra 50 pacotes", "criteria": { "stats": ["packs_opened"], "count": 50 }, "rewards": { "coins": 2000 } },
-    { "id": "a_pacotes_200", "group": "Pacotes", "name": "Colecionador compulsivo", "description": "Abra 200 pacotes", "criteria": { "stats": ["packs_opened"], "count": 200 }, "rewards": { "coins": 5000, "pack": true } },
-    { "id": "a_descobertas_50", "group": "Coleção", "name": "Álbum começando", "description": "Descubra 50 cartas diferentes", "criteria": { "discovered": 50 }, "rewards": { "coins": 500 } },
-    { "id": "a_descobertas_250", "group": "Coleção", "name": "Álbum respeitável", "description": "Descubra 250 cartas diferentes", "criteria": { "discovered": 250 }, "rewards": { "coins": 2500 } },
-    { "id": "a_descobertas_1000", "group": "Coleção", "name": "Álbum de respeito", "description": "Descubra 1.000 cartas diferentes", "criteria": { "discovered": 1000 }, "rewards": { "coins": 10000, "pack": true } },
-    { "id": "a_colecao_1", "group": "Coleção", "name": "Elenco fechado", "description": "Complete 1 coleção de time", "criteria": { "sets": 1 }, "rewards": { "coins": 1000 } },
-    { "id": "a_colecao_5", "group": "Coleção", "name": "Dono da liga", "description": "Complete 5 coleções de time", "criteria": { "sets": 5 }, "rewards": { "coins": 5000, "pack": true } },
-    { "id": "a_titulo_1", "group": "Draft", "name": "Primeiro título", "description": "Seja campeão de um Draft", "criteria": { "stats": ["draft_titles"], "count": 1 }, "rewards": { "coins": 1000 } },
-    { "id": "a_titulo_5", "group": "Draft", "name": "Multicampeão", "description": "Seja campeão de 5 Drafts", "criteria": { "stats": ["draft_titles"], "count": 5 }, "rewards": { "coins": 3000 } },
-    { "id": "a_titulo_25", "group": "Draft", "name": "Dinastia", "description": "Seja campeão de 25 Drafts", "criteria": { "stats": ["draft_titles"], "count": 25 }, "rewards": { "coins": 10000, "pack": true } },
-    { "id": "a_fatal_10", "group": "Fatal", "name": "Bom de comparação", "description": "Vença 10 partidas de Fatal", "criteria": { "stats": ["fatal_wins", "room_fatal_wins"], "count": 10 }, "rewards": { "coins": 1000 } },
-    { "id": "a_fatal_50", "group": "Fatal", "name": "Fatal de verdade", "description": "Vença 50 partidas de Fatal", "criteria": { "stats": ["fatal_wins", "room_fatal_wins"], "count": 50 }, "rewards": { "coins": 4000 } },
-    { "id": "a_desafios_5", "group": "Desafios", "name": "Resolvedor", "description": "Complete 5 desafios", "criteria": { "stats": ["challenges_completed"], "count": 5 }, "rewards": { "coins": 1000 } },
-    { "id": "a_desafios_20", "group": "Desafios", "name": "Mestre dos desafios", "description": "Complete 20 desafios", "criteria": { "stats": ["challenges_completed"], "count": 20 }, "rewards": { "coins": 4000 } },
-    { "id": "a_troca_1", "group": "Amigos", "name": "Negociante", "description": "Conclua 1 troca", "criteria": { "stats": ["trades_completed"], "count": 1 }, "rewards": { "coins": 500 } },
-    { "id": "a_troca_10", "group": "Amigos", "name": "Mercado aberto", "description": "Conclua 10 trocas", "criteria": { "stats": ["trades_completed"], "count": 10 }, "rewards": { "coins": 2500 } },
-    { "id": "a_salas_1", "group": "Amigos", "name": "Primeira resenha", "description": "Jogue 1 partida em sala com amigos", "criteria": { "stats": ["room_drafts", "room_fatal_wins", "room_fatal_draws", "room_fatal_losses"], "count": 1 }, "rewards": { "coins": 500 } },
-    { "id": "a_salas_20", "group": "Amigos", "name": "Turma fiel", "description": "Jogue 20 partidas em salas com amigos", "criteria": { "stats": ["room_drafts", "room_fatal_wins", "room_fatal_draws", "room_fatal_losses"], "count": 20 }, "rewards": { "coins": 4000 } },
-    { "id": "a_nivel_10", "group": "Nível", "name": "Nível 10", "description": "Chegue ao nível 10", "criteria": { "level": 10 }, "rewards": { "coins": 1500 } },
-    { "id": "a_nivel_25", "group": "Nível", "name": "Nível 25", "description": "Chegue ao nível 25", "criteria": { "level": 25 }, "rewards": { "coins": 5000, "pack": true } },
-    { "id": "a_nivel_50", "group": "Nível", "name": "Nível 50", "description": "Chegue ao nível 50", "criteria": { "level": 50 }, "rewards": { "coins": 15000, "pack": true } }
+    {
+      "id": "a_pacotes_10",
+      "group": "Pacotes",
+      "name": "Primeiros pacotes",
+      "description": "Abra 10 pacotes",
+      "criteria": {
+        "stats": [
+          "packs_opened"
+        ],
+        "count": 10
+      },
+      "rewards": {
+        "coins": 500
+      }
+    },
+    {
+      "id": "a_pacotes_50",
+      "group": "Pacotes",
+      "name": "Viciado em pacotes",
+      "description": "Abra 50 pacotes",
+      "criteria": {
+        "stats": [
+          "packs_opened"
+        ],
+        "count": 50
+      },
+      "rewards": {
+        "coins": 2000
+      }
+    },
+    {
+      "id": "a_pacotes_200",
+      "group": "Pacotes",
+      "name": "Colecionador compulsivo",
+      "description": "Abra 200 pacotes",
+      "criteria": {
+        "stats": [
+          "packs_opened"
+        ],
+        "count": 200
+      },
+      "rewards": {
+        "coins": 5000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_descobertas_50",
+      "group": "Coleção",
+      "name": "Álbum começando",
+      "description": "Descubra 50 cartas diferentes",
+      "criteria": {
+        "discovered": 50
+      },
+      "rewards": {
+        "coins": 500
+      }
+    },
+    {
+      "id": "a_descobertas_250",
+      "group": "Coleção",
+      "name": "Álbum respeitável",
+      "description": "Descubra 250 cartas diferentes",
+      "criteria": {
+        "discovered": 250
+      },
+      "rewards": {
+        "coins": 2500
+      }
+    },
+    {
+      "id": "a_descobertas_1000",
+      "group": "Coleção",
+      "name": "Álbum de respeito",
+      "description": "Descubra 1.000 cartas diferentes",
+      "criteria": {
+        "discovered": 1000
+      },
+      "rewards": {
+        "coins": 10000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_colecao_1",
+      "group": "Coleção",
+      "name": "Elenco fechado",
+      "description": "Complete 1 coleção de time",
+      "criteria": {
+        "sets": 1
+      },
+      "rewards": {
+        "coins": 1000
+      }
+    },
+    {
+      "id": "a_colecao_5",
+      "group": "Coleção",
+      "name": "Dono da liga",
+      "description": "Complete 5 coleções de time",
+      "criteria": {
+        "sets": 5
+      },
+      "rewards": {
+        "coins": 5000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_titulo_1",
+      "group": "Draft",
+      "name": "Primeiro título",
+      "description": "Seja campeão de um Draft",
+      "criteria": {
+        "stats": [
+          "draft_titles"
+        ],
+        "count": 1
+      },
+      "rewards": {
+        "coins": 1000
+      }
+    },
+    {
+      "id": "a_titulo_5",
+      "group": "Draft",
+      "name": "Multicampeão",
+      "description": "Seja campeão de 5 Drafts",
+      "criteria": {
+        "stats": [
+          "draft_titles"
+        ],
+        "count": 5
+      },
+      "rewards": {
+        "coins": 3000
+      }
+    },
+    {
+      "id": "a_titulo_25",
+      "group": "Draft",
+      "name": "Dinastia",
+      "description": "Seja campeão de 25 Drafts",
+      "criteria": {
+        "stats": [
+          "draft_titles"
+        ],
+        "count": 25
+      },
+      "rewards": {
+        "coins": 10000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_fatal_10",
+      "group": "Fatal",
+      "name": "Bom de comparação",
+      "description": "Vença 10 partidas de Fatal",
+      "criteria": {
+        "stats": [
+          "fatal_wins",
+          "room_fatal_wins"
+        ],
+        "count": 10
+      },
+      "rewards": {
+        "coins": 1000
+      }
+    },
+    {
+      "id": "a_fatal_50",
+      "group": "Fatal",
+      "name": "Fatal de verdade",
+      "description": "Vença 50 partidas de Fatal",
+      "criteria": {
+        "stats": [
+          "fatal_wins",
+          "room_fatal_wins"
+        ],
+        "count": 50
+      },
+      "rewards": {
+        "coins": 4000
+      }
+    },
+    {
+      "id": "a_desafios_5",
+      "group": "Desafios",
+      "name": "Resolvedor",
+      "description": "Complete 5 desafios",
+      "criteria": {
+        "stats": [
+          "challenges_completed"
+        ],
+        "count": 5
+      },
+      "rewards": {
+        "coins": 1000
+      }
+    },
+    {
+      "id": "a_desafios_20",
+      "group": "Desafios",
+      "name": "Mestre dos desafios",
+      "description": "Complete 20 desafios",
+      "criteria": {
+        "stats": [
+          "challenges_completed"
+        ],
+        "count": 20
+      },
+      "rewards": {
+        "coins": 4000
+      }
+    },
+    {
+      "id": "a_troca_1",
+      "group": "Amigos",
+      "name": "Negociante",
+      "description": "Conclua 1 troca",
+      "criteria": {
+        "stats": [
+          "trades_completed"
+        ],
+        "count": 1
+      },
+      "rewards": {
+        "coins": 500
+      }
+    },
+    {
+      "id": "a_troca_10",
+      "group": "Amigos",
+      "name": "Mercado aberto",
+      "description": "Conclua 10 trocas",
+      "criteria": {
+        "stats": [
+          "trades_completed"
+        ],
+        "count": 10
+      },
+      "rewards": {
+        "coins": 2500
+      }
+    },
+    {
+      "id": "a_salas_1",
+      "group": "Amigos",
+      "name": "Primeira resenha",
+      "description": "Jogue 1 partida em sala com amigos",
+      "criteria": {
+        "stats": [
+          "room_drafts",
+          "room_fatal_wins",
+          "room_fatal_draws",
+          "room_fatal_losses"
+        ],
+        "count": 1
+      },
+      "rewards": {
+        "coins": 500
+      }
+    },
+    {
+      "id": "a_salas_20",
+      "group": "Amigos",
+      "name": "Turma fiel",
+      "description": "Jogue 20 partidas em salas com amigos",
+      "criteria": {
+        "stats": [
+          "room_drafts",
+          "room_fatal_wins",
+          "room_fatal_draws",
+          "room_fatal_losses"
+        ],
+        "count": 20
+      },
+      "rewards": {
+        "coins": 4000
+      }
+    },
+    {
+      "id": "a_nivel_10",
+      "group": "Nível",
+      "name": "Nível 10",
+      "description": "Chegue ao nível 10",
+      "criteria": {
+        "level": 10
+      },
+      "rewards": {
+        "coins": 1500
+      }
+    },
+    {
+      "id": "a_nivel_25",
+      "group": "Nível",
+      "name": "Nível 25",
+      "description": "Chegue ao nível 25",
+      "criteria": {
+        "level": 25
+      },
+      "rewards": {
+        "coins": 5000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_nivel_50",
+      "group": "Nível",
+      "name": "Nível 50",
+      "description": "Chegue ao nível 50",
+      "criteria": {
+        "level": 50
+      },
+      "rewards": {
+        "coins": 15000,
+        "pack": true
+      }
+    },
+    {
+      "id": "a_liga_titulo_1",
+      "group": "Liga",
+      "name": "Taça na estante",
+      "description": "Seja campeão de uma Liga",
+      "criteria": {
+        "stats": [
+          "league_titles"
+        ],
+        "count": 1
+      },
+      "rewards": {
+        "coins": 1500
+      }
+    },
+    {
+      "id": "a_liga_titulo_10",
+      "group": "Liga",
+      "name": "Clube gigante",
+      "description": "Seja campeão de 10 Ligas",
+      "criteria": {
+        "stats": [
+          "league_titles"
+        ],
+        "count": 10
+      },
+      "rewards": {
+        "coins": 6000
+      }
+    },
+    {
+      "id": "a_liga_acesso_3",
+      "group": "Liga",
+      "name": "Rumo à Elite",
+      "description": "Suba de divisão 3 vezes na Liga",
+      "criteria": {
+        "stats": [
+          "league_promotions"
+        ],
+        "count": 3
+      },
+      "rewards": {
+        "coins": 4000
+      }
+    }
   ],
   "sets": {
     "_comment": "Coleção de time: descobrir uma carta de cada jogador que já teve carta por aquele clube/franquia. Prêmio = jogadores × coins_per_player.",

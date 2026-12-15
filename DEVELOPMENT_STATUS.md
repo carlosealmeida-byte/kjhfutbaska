@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 1 (Liga ligada à progressão e ao Início), 15/12/2026
+- **Liga conta para a progressão:**
+  - XP por jogo (vitória 25, empate 12, derrota 6), por título (120) e por acesso (60).
+  - Missão do dia "Jogue 2 jogos de Liga" e da semana "Vença 6 jogos de Liga".
+  - Gols e pontos da Liga contam nas missões de gols/pontos (texto atualizado).
+  - Conquistas novas no grupo "Liga": "Taça na estante" (1 título), "Clube gigante" (10 títulos) e "Rumo à Elite" (subir 3 vezes).
+  - O Draft rápido já contava como jogo de Draft.
+- **Seu time sempre como mandante** nos jogos de Liga, inclusive nos playoffs, para a tela da partida mostrar o seu time à esquerda.
+- **Início:** bloco "Liga" com a temporada em andamento de cada esporte (divisão, rodada ou fase) ou "Começar temporada", mais a Draft League em andamento, com atalho direto.
+
 ### Plano de evolução — Etapa 5, parte 1 (testes dos modos novos) e primeira calibragem, 15/12/2026
 - **Teste novo `tests/economy.test.js`:**
   - Liga do basquete inteira pelo servidor (HTTP): pede perfil, não começa sem time escalado, outro perfil não joga a sua liga (404), sem empates no basquete, histórico.

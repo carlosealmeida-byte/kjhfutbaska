@@ -12,11 +12,12 @@ const PITCH = '<svg viewBox="0 0 200 170" aria-hidden="true" fill="none" stroke=
 const COURT = '<svg viewBox="0 0 200 170" aria-hidden="true" fill="none" stroke="#ff7a2e" stroke-width="2"><rect x="10" y="10" width="180" height="150"/><line x1="100" y1="10" x2="100" y2="160"/><circle cx="100" cy="85" r="22"/><path d="M10 40h40a45 45 0 0 1 0 90H10"/><path d="M190 40h-40a45 45 0 0 0 0 90h40"/></svg>';
 
 async function sportData(api, sport) {
-  const [col, opens] = await Promise.all([
+  const [col, opens, league] = await Promise.all([
     api(`/api/${sport}/collection?limit=1`).catch(() => null),
     api(`/api/${sport}/openings?limit=4`).catch(() => []),
+    api(`/api/${sport}/league`).catch(() => null),
   ]);
-  return { sport, best: col?.cards?.[0]?.card ?? null, total: col?.total ?? 0, completion: col?.completion ?? null, opens };
+  return { sport, best: col?.cards?.[0]?.card ?? null, total: col?.total ?? 0, completion: col?.completion ?? null, opens, league };
 }
 
 /** Início: palco com a melhor carta + coluna com perfil, esportes, últimas cartas e atalhos. */
@@ -83,6 +84,19 @@ export async function homeView({ el, api, profiles, frame, view, cleanup, sessio
   };
   side.append(portal('football'), portal('basketball'));
   if (logged) {
+    // Liga: temporadas em andamento ou a divisão atual, com atalho (modo principal para ganhar moedas)
+    const rows = data.flatMap((d) => {
+      const lg = d.league;
+      if (!lg) return [];
+      const out = [];
+      const fase = (x) => (x.phase === 'regular' ? `rodada ${x.round + 1} de ${x.rounds}` : x.phase === 'semi' ? 'semifinal' : 'final');
+      out.push(lg.current
+        ? el('a', { href: `#/${SLUG[d.sport]}/liga` }, el('b', {}, `${SPORT_NAME[d.sport]} · ${lg.current.division_name}`), el('small', {}, `Temporada ${lg.current.season}, ${fase(lg.current)}`))
+        : el('a', { href: `#/${SLUG[d.sport]}/liga` }, el('b', {}, `${SPORT_NAME[d.sport]} · ${lg.config.divisions[lg.config.division].name}`), el('small', {}, 'Começar temporada')));
+      if (lg.current_draft) out.push(el('a', { href: `#/${SLUG[d.sport]}/liga/draft` }, el('b', {}, `${SPORT_NAME[d.sport]} · Draft League`), el('small', {}, fase(lg.current_draft))));
+      return out;
+    });
+    if (rows.length) side.append(el('section', { class: 'hm-sect' }, el('h4', {}, 'Liga'), el('div', { class: 'hm-league' }, rows)));
     const recent = data.flatMap((d) => d.opens.flatMap((o) => o.items.filter((i) => i.card).map((i) => ({ ...i, at: o.opened_at }))))
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.card.overall - a.card.overall)).slice(0, 5);
     if (recent.length) {

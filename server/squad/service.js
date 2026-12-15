@@ -660,6 +660,7 @@ export function squadServices(db, repos, packs) {
 
   /** Um jogo: a × b (índices de clube). O 0 é o usuário (time salvo, salvo em matches); os demais só simulam. */
   function leagueGame(userId, l, a, b, knockout, label) {
+    if (b === 0) [a, b] = [b, a]; // o usuário sempre como mandante (a tela da partida mostra o time dele à esquerda)
     const st = l.state;
     const R = rulesFor(l.sport);
     const rng = rngFrom(`${l.seed}:${label}:${a}:${b}`);
@@ -674,6 +675,8 @@ export function squadServices(db, repos, packs) {
       if (coins) repos.users.addCoins(userId, l.sport, coins);
       st.coins_earned += coins;
       repos.users.incrementStat(userId, l.sport, `league_${res}s`);
+      const mine = a === 0 ? sim.score.home : sim.score.away;
+      if (mine > 0) repos.users.incrementStat(userId, l.sport, 'scored', mine);
       matchId = saveMatch({ sport: l.sport, mode: 'league', seed: `${l.seed}:${label}`, userId, home, away, sim, ref: l.id, round: label, extra: { reward: { coins, result: res } } });
     }
     st.results.push({ label, a, b, score: [sim.score.home, sim.score.away], winner, match_id: matchId });
@@ -699,6 +702,7 @@ export function squadServices(db, repos, packs) {
     }
     const move = l.kind === 'draft' ? 0 : rank <= c.promote && l.division < c.divisions.length - 1 ? 1 : rank > st.table.length - c.relegate && l.division > 0 ? -1 : 0;
     if (l.kind !== 'draft') setStat(userId, l.sport, 'league_division', l.division + move);
+    if (move > 0) repos.users.incrementStat(userId, l.sport, 'league_promotions');
     st.rewards = { position, table_rank: rank, coins, pack, move, next_division: c.divisions[l.division + move].name };
     st.phase = 'done';
     l.status = 'finished';
