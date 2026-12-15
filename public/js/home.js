@@ -139,5 +139,62 @@ export async function profileView({ el, api, frame, view, session, route, SLUG, 
       el('div', {}, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`))),
     el('div', { class: 'pf-sports' }, data.map(block)),
     el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma arte de carta importada ainda. Use a extensão "Baixar Cartas" (veja Como adicionar cartas).'),
+      el('a', { class: 'btn ghost', href: '#/artes' }, 'Gerenciar artes e importações'),
       el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil'))));
+}
+
+/**
+ * Tela "Artes" (#/artes, aberta pelo Perfil): estado da regra "só com sua arte", artes importadas
+ * (busca, prévia e exclusão — só no computador do jogo) e histórico das importações com os
+ * arquivos que não acharam jogador ou ficaram ambíguos, para o usuário revisar o nome.
+ */
+export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
+  frame(null, 'perfil');
+  const st = { sport: 'basketball', q: '', offset: 0 };
+  const root = el('section', { class: 'pf-page arts-page' });
+  view.replaceChildren(root);
+  const load = async () => {
+    const d = await api(`/api/card-art/manage?sport=${st.sport}&q=${encodeURIComponent(st.q)}&offset=${st.offset}&limit=60`);
+    const a = d.status;
+    const tabs = el('div', { class: 'arts-tabs', role: 'tablist' }, SPORTS.map((s) => el('button', {
+      class: `btn ${s === st.sport ? '' : 'ghost'}`, role: 'tab', 'aria-selected': String(s === st.sport),
+      onclick: () => { st.sport = s; st.offset = 0; st.q = ''; load(); } }, SPORT_NAME[s])));
+    const search = el('input', { type: 'search', placeholder: 'Buscar jogador ou arquivo', value: st.q, 'aria-label': 'Buscar arte' });
+    search.addEventListener('change', () => { st.q = search.value.trim(); st.offset = 0; load(); });
+    const del = async (x, row) => {
+      if (!confirm(`Apagar a arte de ${x.player_name}? O arquivo sai do computador.`)) return;
+      try { await api(`/api/card-art/${x.id}`, { method: 'DELETE' }); row.remove(); toast?.('Arte apagada'); }
+      catch (e) { toast?.(e.message); }
+    };
+    const list = d.arts.length ? el('ul', { class: 'arts-list' }, d.arts.map((x) => {
+      const row = el('li', {},
+        el('img', { src: `/api/card-art/${x.id}`, alt: `Arte de ${x.player_name}`, loading: 'lazy', width: 56, height: 78 }),
+        el('div', {}, el('b', {}, x.player_name), el('small', { class: 'muted' },
+          [x.ovr_hint ? `${x.ovr_hint} OVR` : null, x.edition, x.original_name].filter(Boolean).join(' · '))),
+        el('button', { class: 'btn ghost', onclick: () => del(x, row) }, 'Apagar'));
+      return row;
+    })) : el('p', { class: 'muted' }, st.q ? 'Nenhuma arte com esse nome.' : 'Nenhuma arte importada para este esporte.');
+    const pager = d.total > 60 ? el('div', { class: 'arts-pager' },
+      el('button', { class: 'btn ghost', disabled: st.offset ? null : true, onclick: () => { st.offset = Math.max(0, st.offset - 60); load(); } }, 'Anteriores'),
+      el('span', { class: 'muted' }, `${fmt(st.offset + 1)}–${fmt(Math.min(d.total, st.offset + 60))} de ${fmt(d.total)}`),
+      el('button', { class: 'btn ghost', disabled: st.offset + 60 < d.total ? null : true, onclick: () => { st.offset += 60; load(); } }, 'Próximas')) : null;
+    const hist = d.history.length ? el('ol', { class: 'arts-hist' }, d.history.map((h) => el('li', {},
+      el('div', {}, el('b', {}, h.item), el('small', { class: 'muted' }, ` ${new Date(h.imported_at).toLocaleString('pt-BR')}`)),
+      el('small', {}, `${fmt(h.importadas)} importadas · ${fmt(h.repetidas)} repetidas · ${fmt(h.nao_ligadas)} sem jogador · ${fmt(h.ambiguas)} ambíguas`),
+      h.pending.length ? el('details', {}, el('summary', {}, `Revisar ${fmt(h.pending.length)} arquivo(s)`),
+        el('ul', {}, h.pending.map((p) => el('li', {}, el('code', {}, p.arquivo), ' — ',
+          p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome')))) : null)))
+      : el('p', { class: 'muted' }, 'Nenhuma importação registrada ainda.');
+    root.replaceChildren(
+      el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
+        el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
+      tabs,
+      el('p', {}, el('b', {}, 'Só com sua arte: '), a.active ? `ligado — ${fmt(a.players_with_art)} jogadores com arte; pacotes, Draft, IA e Fatal usam só eles.`
+        : `desligado — ${fmt(a.players_with_art)} de ${fmt(a.min)} jogadores com arte para ligar.`),
+      el('section', { class: 'pf-settings' }, el('h3', {}, `Artes (${fmt(d.total)})`), search, list, pager),
+      el('section', { class: 'pf-settings' }, el('h3', {}, 'Importações'),
+        el('p', { class: 'muted' }, 'Arquivo sem jogador: renomeie para "Nome do Jogador - 95 - id" ou ajuste o cartas.csv e exporte de novo.'), hist),
+      el('a', { href: '#/perfil' }, 'Voltar ao perfil'));
+  };
+  try { await load(); } catch (e) { root.replaceChildren(el('p', { class: 'muted' }, `Não deu para carregar as artes: ${e.message}`)); }
 }

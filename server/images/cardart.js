@@ -308,6 +308,7 @@ async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
     log(`[artes] ${it.name}: ${r.importadas} novas, ${r.repetidas} repetidas, ${r.nao_ligadas} sem jogador no jogo, ${r.ambiguas} ambíguas`);
     fs.mkdirSync(artDir, { recursive: true });
     fs.writeFileSync(path.join(artDir, `relatorio-${it.sport}-${edition.replace(/[^\w.-]+/g, '_')}.json`), JSON.stringify(r, null, 2));
+    recordImport(db, it.sport, it.name, r);
     seen.add(sig);
     done.push({ sport: it.sport, item: it.name, ...r, itens: undefined });
   }
@@ -315,6 +316,27 @@ async function importItemsOnce(db, { items, key, artDir, log, sourceLabel }) {
     db.run(`INSERT INTO settings (key, value_json) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [key, JSON.stringify([...seen])]);
   }
   return done;
+}
+
+/** Histórico (tela "Artes"): resumo + arquivos pendentes (sem jogador / ambíguos), no máximo 500. */
+export function recordImport(db, sport, item, r) {
+  const pending = (r.itens ?? []).filter((x) => x.status !== 'importada' && x.status !== 'repetida').slice(0, 500);
+  db.run(`INSERT INTO card_art_imports (sport, item, source_label, importadas, repetidas, nao_ligadas, ambiguas, pending_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [sport, item, r.source_label ?? null, r.importadas, r.repetidas, r.nao_ligadas, r.ambiguas, JSON.stringify(pending)]);
+}
+
+/** Dados da tela "Artes": estado da regra, artes (com busca) e histórico de importações. */
+export function manageData(db, { sport, q = '', limit = 60, offset = 0 }) {
+  const where = ['a.sport = :s'];
+  const params = { s: sport, limit, offset };
+  if (q) { where.push('(p.display_name LIKE :q OR p.full_name LIKE :q OR a.original_name LIKE :q)'); params.q = `%${q}%`; }
+  const arts = db.all(`SELECT a.id, a.player_id, p.display_name AS player_name, a.ovr_hint, a.edition, a.source_label, a.original_name, a.imported_at
+    FROM card_art a JOIN players p ON p.id = a.player_id WHERE ${where.join(' AND ')}
+    ORDER BY a.imported_at DESC, a.id DESC LIMIT :limit OFFSET :offset`, params);
+  const total = db.get(`SELECT COUNT(*) AS n FROM card_art a JOIN players p ON p.id = a.player_id WHERE ${where.join(' AND ')}`, params).n;
+  const history = db.all('SELECT * FROM card_art_imports WHERE sport = ? ORDER BY imported_at DESC, id DESC LIMIT 20', [sport])
+    .map((h) => ({ ...h, pending: JSON.parse(h.pending_json), pending_json: undefined }));
+  return { sport, status: artOnlyStatus(db, sport), total, arts, history };
 }
 
 /**

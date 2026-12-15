@@ -324,3 +324,14 @@ body[data-area="basketball"] main :is(h1, h2) { font-family: var(--cond); font-s
 body[data-area="football"] main .btn:not(.ghost) { clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); border-radius: 0; padding-inline: 1.2rem; }
 body[data-area="basketball"] main :is(.pk-item, .sq-card, .card-block) { border-left: 4px solid var(--court); }
 body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
+
+/* Tela "Artes" (Perfil → Gerenciar artes) */
+.arts-tabs { display: flex; gap: .6rem; }
+.arts-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; width: 100%; }
+.arts-list li { display: grid; grid-template-columns: 56px 1fr auto; gap: .9rem; align-items: center; padding: .4rem .6rem; border: 1px solid var(--hair); border-radius: 8px; }
+.arts-list img { object-fit: cover; border-radius: 4px; background: var(--hair); }
+.arts-list small { display: block; overflow-wrap: anywhere; }
+.arts-hist { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
+.arts-hist code { overflow-wrap: anywhere; }
+.arts-pager { display: flex; gap: .8rem; align-items: center; }
+.arts-page input[type="search"] { min-width: min(320px, 100%); }

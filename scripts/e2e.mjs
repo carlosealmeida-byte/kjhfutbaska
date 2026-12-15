@@ -400,6 +400,16 @@ async function main() {
       await shot(A, '10b-counter');
     });
 
+    await step('perfil → tela Artes abre com estado da regra, busca e histórico', async () => {
+      await go(A, '#/perfil');
+      await A.click('a[href="#/artes"]');
+      await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');
+      await A.waitForSelector('.arts-page :text("Só com sua arte")');
+      await A.click('.arts-tabs button:has-text("Futebol")');
+      await A.waitForSelector('.arts-tabs button[aria-selected="true"]:has-text("Futebol")');
+      await shot(A, '11-artes');
+    });
+
     await step('sem erros no console da página', async () => {
       expect(!consoleErrors.length, consoleErrors.slice(0, 5).join(' | '));
     });

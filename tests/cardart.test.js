@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder } from '../server/images/cardart.js';
+import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder, manageData } from '../server/images/cardart.js';
 import { memoryDb, demoPlayer } from './helpers.js';
 
 const PNG = (seed) => Buffer.concat([
@@ -186,6 +186,13 @@ test('importa direto do .zip, usa o cartas.csv e a importação automática roda
     assert.ok(fs.existsSync(path.join(inbox, 'futebol')), 'cria a pasta do futebol');
     assert.equal((await autoImportInbox(db, { inboxDir: inbox, artDir: t.artDir, log: () => {} })).length, 0, 'segunda vez: nada a fazer');
     assert.equal(db.get('SELECT COUNT(*) AS n FROM card_art').n, 2);
+    // histórico para a tela "Artes": um registro, com o arquivo sem jogador listado para revisar
+    const m = manageData(db, { sport: 'basketball' });
+    assert.equal(m.history.length, 1);
+    assert.equal(m.history[0].importadas, 2);
+    assert.deepEqual(m.history[0].pending.map((x) => x.arquivo ?? x.file ?? x.nome ?? JSON.stringify(x)).some((x) => /Fulana/.test(x)), true);
+    assert.equal(m.total, 2);
+    assert.equal(manageData(db, { sport: 'basketball', q: 'lebron' }).arts.length, 1);
     assert.deepEqual(await autoImportInbox(db, { inboxDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
   } finally { t.cleanup(); }
 });

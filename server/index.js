@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus } from './images/cardart.js';
+import { artOnlyStatus, manageData, removeCardArt } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
@@ -712,6 +712,21 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         ...(parts[3] === 'cut' ? { 'X-Image-Modified': 'background-removed' } : {}),
       });
       return fs.createReadStream(abs).pipe(res);
+    }
+    if (url.pathname === '/api/card-art/manage' && req.method === 'GET') {
+      const sp = url.searchParams.get('sport');
+      if (!SPORTS.has(sp)) throw new HttpError(400, 'Esporte inválido');
+      return send(res, 200, manageData(db, { sport: sp, q: (url.searchParams.get('q') ?? '').slice(0, 60),
+        limit: Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 60)), offset: Math.max(0, Number(url.searchParams.get('offset')) || 0) }));
+    }
+    if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3 && req.method === 'DELETE') {
+      // apagar arte mexe nos arquivos do computador: só de quem está nesta máquina (não de amigos na rede)
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para apagar artes no computador onde o jogo está instalado');
+      if (!artDir) throw new HttpError(404, 'Arte não encontrada');
+      const n = removeCardArt(db, { artDir, id: Number(parts[2]) });
+      if (!n) throw new HttpError(404, 'Arte não encontrada');
+      db.flush();
+      return send(res, 200, { removed: n });
     }
     if (url.pathname === '/api/card-art') {
       const rows = db.all('SELECT sport, COUNT(*) AS n, COUNT(DISTINCT player_id) AS players FROM card_art GROUP BY sport');

@@ -9,7 +9,7 @@ import { draftView, squadView } from './squad.js';
 import { fatalView, challengesView } from './modes.js';
 import { multiView } from './multi.js';
 import { progressView } from './progress.js';
-import { homeView, profileView } from './home.js';
+import { homeView, profileView, artsView } from './home.js';
 
 const SPORTS = { futebol: 'football', basquete: 'basketball' };
 const SLUG = { football: 'futebol', basketball: 'basquete' };
@@ -761,6 +761,7 @@ async function route() {
     const shell = { el, api, profiles, frame, view: $view, cleanup, session, toast, route, SLUG, SPORT_NAME };
     if (!parts.length) await homeView(shell);
     else if (parts[0] === 'perfil') await profileView(shell);
+    else if (parts[0] === 'artes') await artsView(shell);
     else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];
