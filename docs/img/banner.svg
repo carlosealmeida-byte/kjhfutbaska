@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="KJH FUT BASKA">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="Draft Rivals">
   <defs>
     <radialGradient id="bg" cx="50%" cy="45%" r="75%">
       <stop offset="0" stop-color="#172234"/><stop offset=".7" stop-color="#070a10"/><stop offset="1" stop-color="#030407"/>
@@ -57,8 +57,8 @@
     <rect x="58" y="210" width="64" height="8" rx="4" fill="#e9d5ff" opacity=".4"/>
   </g>
   <!-- marca -->
-  <text x="70" y="200" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-style="italic" font-size="150" fill="url(#kjh)" letter-spacing="2">KJH</text>
-  <text x="76" y="270" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" letter-spacing="10"><tspan fill="#14b8a6">FUT</tspan><tspan dx="18" fill="#ff8a3d">BASKA</tspan></text>
+  <text x="70" y="200" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-style="italic" font-size="128" fill="url(#kjh)" letter-spacing="2">DRAFT</text>
+  <text x="76" y="270" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="54" letter-spacing="14"><tspan fill="#14b8a6">RIV</tspan><tspan fill="#ff8a3d">ALS</tspan></text>
   <text x="78" y="325" font-family="Segoe UI, Arial, sans-serif" font-size="25" fill="#c7d0dd">Cartas de futebol e basquete para jogar com os amigos</text>
   <text x="78" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="19" fill="#7f8ba0">Abertura de pacotes, jogadores reais e artes próprias — grátis, no seu PC</text>
 </svg>

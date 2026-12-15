@@ -101,7 +101,7 @@
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .45) 0 .22em, rgba(255, 255, 255, .22) .22em .44em); }
 .pk-crimp.top { top: 0; } .pk-crimp.bottom { bottom: 0; }
 .pk-brand { position: absolute; top: 8%; left: 0; right: 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .3em; }
-.pk-brand span { display: block; font-family: var(--cond); font-size: 2.6em; line-height: .9; font-weight: 700; letter-spacing: .02em; font-style: italic; color: var(--p3);
+.pk-brand span { display: block; font-family: var(--cond); font-size: 2.05em; line-height: .9; font-weight: 700; letter-spacing: .02em; font-style: italic; color: var(--p3);
   text-shadow: 0 .04em 0 color-mix(in srgb, var(--p2) 70%, #000), 0 0 .5em color-mix(in srgb, var(--p4) 45%, transparent); }
 .pk-brand small { font-family: var(--cond); font-size: .95em; font-weight: 700; letter-spacing: .28em; padding-left: .28em; line-height: 1; color: var(--teal, #14b8a6); }
 .pk-pack.bk .pk-brand small { color: var(--orange, #ff8a3d); }

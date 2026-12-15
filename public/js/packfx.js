@@ -430,20 +430,20 @@ export class Sfx {
 }
 
 // ================================================================== cena
-/** Costa da carta (desenho próprio KJH), na cor da raridade. */
+/** Costa da carta (desenho próprio Draft Rivals), na cor da raridade. */
 export function cardBack(el, prof) {
-  const b = el('div', { class: 'pk-back' }, el('div', { class: 'pk-back-in' }, el('b', {}, 'KJH'), el('small', {}, 'FUT · BASKA')));
+  const b = el('div', { class: 'pk-back' }, el('div', { class: 'pk-back-in' }, el('b', {}, 'DR'), el('small', {}, 'DRAFT RIVALS')));
   b.style.setProperty('--bc', prof.accentColor ?? '#fff');
   b.style.setProperty('--bc2', prof.primaryColor ?? '#333');
   return b;
 }
 
-/** Pacote: arte própria (folha metalizada com faixa e marca KJH), em CSS. */
+/** Pacote: arte própria (folha metalizada com faixa e marca Draft Rivals), em CSS. */
 export function packEl(el, pack, sport, size) {
   const face = () => el('div', { class: 'pk-art' },
     el('div', { class: 'pk-foil' }), el('div', { class: 'pk-gloss' }),
     el('div', { class: 'pk-crimp top' }), el('div', { class: 'pk-crimp bottom' }),
-    el('div', { class: 'pk-brand' }, el('span', {}, 'KJH'), el('small', {}, sport === 'football' ? 'FUT' : 'BASKA')),
+    el('div', { class: 'pk-brand' }, el('span', {}, 'DRAFT'), el('small', {}, sport === 'football' ? 'RIVALS · FUT' : 'RIVALS · BASKET')),
     el('div', { class: 'pk-gem' }),
     el('div', { class: 'pk-name' }, pack.name),
     el('div', { class: 'pk-count' }, el('b', {}, `${pack.cards}`), el('small', {}, pack.cards === 1 ? 'CARTA' : pack.pick ? 'OPÇÕES' : 'CARTAS')));

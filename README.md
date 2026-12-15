@@ -1,17 +1,18 @@
 <p align="center">
-  <img src="docs/img/banner.svg" alt="KJH FUT BASKA" width="100%">
+  <img src="docs/img/banner.svg" alt="Draft Rivals" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA-Instalador.exe"><img src="docs/img/baixar.svg" alt="Baixar o jogo (instalador para Windows)" height="76"></a>
+  <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/Draft-Rivals-Instalador.exe"><img src="docs/img/baixar.svg" alt="Baixar o jogo (instalador para Windows)" height="76"></a>
 </p>
 <p align="center">
-  Sem instalar: <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA-Portatil.exe">versão portátil (.exe)</a> · <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip">.zip com o "Jogar KJH.bat"</a>
+  Sem instalar: <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/Draft-Rivals-Portatil.exe">versão portátil (.exe)</a> · <a href="https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/Draft-Rivals.zip">.zip com o "Jogar Draft Rivals.bat"</a>
 </p>
 
 <p align="center">
   Jogo de cartas de <b>futebol</b> e <b>basquete</b> para jogar com os amigos.<br>
-  Grátis, sem anúncio, sem dinheiro real. Roda no seu PC.
+  Grátis, sem anúncio, sem dinheiro real. Roda no seu PC.<br>
+  <sub>Antes se chamava KJH FUT BASKA (o repositório continua <code>kjhfutbaska</code>). Quem já jogava não perde nada: perfis, moedas e coleção continuam.</sub>
 </p>
 
 <p align="center">
@@ -22,27 +23,27 @@
 
 | | |
 |---|---|
-| **1. Baixe** | Clique no botão **BAIXAR O JOGO** acima (`KJH-FUT-BASKA-Instalador.exe`). |
+| **1. Baixe** | Clique no botão **BAIXAR O JOGO** acima (`Draft-Rivals-Instalador.exe`). |
 | **2. Instale** | Dê dois cliques no arquivo. O instalador não tem assinatura paga, então o Windows pode avisar: clique em **Mais informações → Executar assim mesmo**. |
-| **3. Jogue** | Abra pelo atalho **KJH FUT BASKA** na área de trabalho. O jogo abre numa janela própria e já vem com todos os jogadores. Não precisa de internet para jogar. |
+| **3. Jogue** | Abra pelo atalho **Draft Rivals** na área de trabalho. O jogo abre numa janela própria e já vem com todos os jogadores. Não precisa de internet para jogar. |
 
-**Jogar com amigos:** abra pelo atalho **Hospedar para amigos (KJH)** (ou ligue no menu **Jogo → Hospedar para amigos**). A janela mostra o endereço que os amigos abrem no navegador, por exemplo `http://192.168.0.10:7777`. Se o Windows perguntar sobre o firewall, permita em **Redes privadas**. Pela internet: veja o [guia](docs/MULTIPLAYER.md).
+**Jogar com amigos:** abra pelo atalho **Hospedar para amigos (Draft Rivals)** (ou ligue no menu **Jogo → Hospedar para amigos**). A janela mostra o endereço que os amigos abrem no navegador, por exemplo `http://192.168.0.10:7777`. Se o Windows perguntar sobre o firewall, permita em **Redes privadas**. Pela internet: veja o [guia](docs/MULTIPLAYER.md).
 
 **Suas cartas:** para usar as imagens de cartas que você baixou (com uma extensão de baixar imagens do navegador) ou importar uma planilha, veja [como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md).
 
 **Versão nova:** o aplicativo avisa sozinho quando sai uma atualização (ou em Ajuda → Procurar nova versão). É só baixar o instalador e rodar por cima.
 
-**Onde ficam os dados:** em `%APPDATA%\KJH FUT BASKA` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
+**Onde ficam os dados:** em `%APPDATA%\Draft Rivals` (perfis, moedas, coleções e fotos). Atualizar ou desinstalar o jogo não apaga nada. O menu **Jogo** tem atalhos para a pasta de dados e para a pasta **minhas-cartas** (onde você coloca o `.zip` das suas artes de carta, que entram sozinhas e ficam só no seu PC).
 
-**Já jogava pelo `Jogar KJH.bat`?** No menu **Jogo → Importar dados do "Jogar KJH.bat"**, escolha a pasta `data` do jogo antigo. Perfis, moedas e coleções passam para o aplicativo (o banco anterior do aplicativo fica guardado como cópia).
+**Já jogava pelo `Jogar Draft Rivals.bat`?** No menu **Jogo → Importar dados do "Jogar Draft Rivals.bat"**, escolha a pasta `data` do jogo antigo. Perfis, moedas e coleções passam para o aplicativo (o banco anterior do aplicativo fica guardado como cópia).
 
-**Versão portátil:** o `KJH-FUT-BASKA-Portatil.exe` abre sem instalar (os dados ficam no mesmo lugar). Para hospedar, use o menu **Jogo → Hospedar para amigos**.
+**Versão portátil:** o `Draft-Rivals-Portatil.exe` abre sem instalar (os dados ficam no mesmo lugar). Para hospedar, use o menu **Jogo → Hospedar para amigos**.
 
 <details>
-<summary>Alternativa sem instalador: <code>.zip</code> com o "Jogar KJH.bat"</summary>
+<summary>Alternativa sem instalador: <code>.zip</code> com o "Jogar Draft Rivals.bat"</summary>
 
-1. Baixe o [`.zip`](https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/KJH-FUT-BASKA.zip) e descompacte numa pasta.
-2. Dê dois cliques em **`Jogar KJH.bat`**. Na primeira vez ele baixa o Node.js portátil (site oficial, conferido por SHA‑256) se o PC não tiver, e instala o que precisa. Leva alguns minutos e precisa de internet.
+1. Baixe o [`.zip`](https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo/Draft-Rivals.zip) e descompacte numa pasta.
+2. Dê dois cliques em **`Jogar Draft Rivals.bat`**. Na primeira vez ele baixa o Node.js portátil (site oficial, conferido por SHA‑256) se o PC não tiver, e instala o que precisa. Leva alguns minutos e precisa de internet.
 3. O navegador abre sozinho em `http://localhost:7777`. Para sair, feche a janela preta. Amigos na mesma rede entram por `http://IP-DO-SEU-PC:7777`.
 
 Nessa versão os dados ficam na pasta `data/` e as artes em `minhas-cartas/`, dentro da pasta do jogo.
@@ -111,11 +112,11 @@ npm start
 
 ### Aplicativo (Electron)
 ```bash
-npm run app        # abre o jogo numa janela (dados em ~/.config/kjh-fut-baska no Linux, %APPDATA%\KJH FUT BASKA no Windows)
+npm run app        # abre o jogo numa janela (dados em ~/.config/kjh-fut-baska no Linux, %APPDATA%\Draft Rivals no Windows)
 npm run app -- --hospedar
 npm run dist:win   # instalador NSIS e versão portátil em dist/ (no GitHub Actions, a cada push na main)
 ```
-O aplicativo (`electron/main.mjs`) sobe o mesmo servidor do `npm start` (`startServer` em `server/index.js`) dentro do processo. Sem `--hospedar`, ele escuta só em `127.0.0.1`. O `Jogar KJH.bat` instala só as dependências do jogo (`npm install --omit=dev`), sem o Electron.
+O aplicativo (`electron/main.mjs`) sobe o mesmo servidor do `npm start` (`startServer` em `server/index.js`) dentro do processo. Sem `--hospedar`, ele escuta só em `127.0.0.1`. O `Jogar Draft Rivals.bat` instala só as dependências do jogo (`npm install --omit=dev`), sem o Electron.
 
 ### Interface
 Abra `http://localhost:7777` no navegador. As telas disponíveis são:

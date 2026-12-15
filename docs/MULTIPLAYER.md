@@ -1,6 +1,6 @@
 # Jogar com amigos (multiplayer)
 
-O KJH FUT BASKA não tem servidor na nuvem. Uma pessoa **hospeda** (deixa o jogo aberto no computador dela) e os amigos entram no mesmo servidor pelo navegador. Cada pessoa usa o próprio perfil (nome + PIN), com as próprias moedas e coleção.
+O Draft Rivals não tem servidor na nuvem. Uma pessoa **hospeda** (deixa o jogo aberto no computador dela) e os amigos entram no mesmo servidor pelo navegador. Cada pessoa usa o próprio perfil (nome + PIN), com as próprias moedas e coleção.
 
 Na aba **Amigos** (futebol ou basquete):
 - **Sala de Draft** (2 a 8 jogadores):
@@ -25,8 +25,8 @@ Tudo é decidido no servidor (sorteio, jogadas, prêmios, trocas). A tela só mo
 ## Na mesma rede (Wi-Fi ou cabo)
 
 1. Quem hospeda abre o jogo pronto para receber amigos:
-   - **aplicativo instalado:** pelo atalho **Hospedar para amigos (KJH)**, ou no menu **Jogo → Hospedar para amigos** (a escolha fica salva). Fora desse modo o aplicativo aceita só conexões do próprio computador, e a aba Amigos avisa isso;
-   - **`Jogar KJH.bat` ou `npm start`:** já abre aceitando a rede.
+   - **aplicativo instalado:** pelo atalho **Hospedar para amigos (Draft Rivals)**, ou no menu **Jogo → Hospedar para amigos** (a escolha fica salva). Fora desse modo o aplicativo aceita só conexões do próprio computador, e a aba Amigos avisa isso;
+   - **`Jogar Draft Rivals.bat` ou `npm start`:** já abre aceitando a rede.
 2. Na aba **Amigos** aparece o endereço para os amigos, por exemplo `http://192.168.0.15:7777`. No aplicativo ele também aparece no título da janela e em **Jogo → Endereço para os amigos** (com botão de copiar); no `.bat`, na janela do servidor.
 3. Os amigos abrem esse endereço no navegador (PC ou celular), criam o próprio perfil e entram na sala com o código de 5 letras.
 

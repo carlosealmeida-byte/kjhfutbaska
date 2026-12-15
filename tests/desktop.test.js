@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
+import { resolveUserDataDir, parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
   readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, UPDATE_URL } from '../electron/config.mjs';
 import { startServer } from '../server/index.js';
 
@@ -33,7 +33,13 @@ test('app: argumentos do atalho, pastas em %APPDATA%, configuração e título',
 
   assert.deepEqual(listenOptions({ hosting: false }), { host: '127.0.0.1', port: DEFAULT_PORT });
   assert.deepEqual(listenOptions({ hosting: true, port: 8000 }), { host: '0.0.0.0', port: 8000 });
-  assert.equal(windowTitle({ hosting: false }), 'KJH FUT BASKA');
+  assert.equal(windowTitle({ hosting: false }), 'Draft Rivals');
+  // nome novo sem perder os dados: quem já tem a pasta antiga continua nela
+  const ad = 'C:/AppData/Roaming';
+  const has = (...names) => (p) => names.some((n) => p === path.join(ad, n));
+  assert.equal(resolveUserDataDir(ad, has()), path.join(ad, 'Draft Rivals'), 'instalação nova');
+  assert.equal(resolveUserDataDir(ad, has('KJH FUT BASKA')), path.join(ad, 'KJH FUT BASKA'), 'quem já jogava continua na pasta antiga');
+  assert.equal(resolveUserDataDir(ad, has('KJH FUT BASKA', 'Draft Rivals')), path.join(ad, 'Draft Rivals'), 'se a nova já existe, usa a nova');
   assert.match(windowTitle({ hosting: true, lan: ['http://192.168.0.10:7777'] }), /192\.168\.0\.10:7777/);
   fs.rmSync(dir, { recursive: true, force: true });
 });

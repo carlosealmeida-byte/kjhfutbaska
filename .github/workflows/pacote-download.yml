@@ -1,10 +1,12 @@
 # Gera o .zip "pronto para jogar" a cada atualização da main e publica sempre no mesmo link:
-# https://github.com/<dono>/<repo>/releases/download/jogo/KJH-FUT-BASKA.zip
+# https://github.com/<dono>/<repo>/releases/download/jogo/Draft-Rivals.zip
 # O .zip sai do próprio repositório (git archive): sem testes, sem imagens do README e
 # sem nenhuma pasta local (data/, minhas-cartas/ com imagens, node_modules/, .runtime/).
 # Fase 12: o job "windows" gera também o aplicativo (Electron) no mesmo link:
-#   .../releases/download/jogo/KJH-FUT-BASKA-Instalador.exe  (instala, com atalhos)
-#   .../releases/download/jogo/KJH-FUT-BASKA-Portatil.exe    (abre sem instalar)
+#   .../releases/download/jogo/Draft-Rivals-Instalador.exe  (instala, com atalhos)
+#   .../releases/download/jogo/Draft-Rivals-Portatil.exe    (abre sem instalar)
+# Nome antigo (KJH FUT BASKA): os mesmos arquivos também saem com os nomes antigos
+# (KJH-FUT-BASKA.zip, -Instalador.exe, -Portatil.exe) para as cópias antigas continuarem se atualizando.
 name: Pacote para download
 on:
   push:
@@ -22,19 +24,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Montar o .zip
         run: |
-          git archive --format=zip --prefix="KJH-FUT-BASKA/" -o KJH-FUT-BASKA.zip HEAD
-          # versao.txt: o "Jogar KJH.bat" compara com o da release e se atualiza sozinho
+          # versao.txt: o "Jogar Draft Rivals.bat" compara com o da release e se atualiza sozinho
           echo "$GITHUB_SHA" > versao.txt
-          mkdir -p pkg/KJH-FUT-BASKA && cp versao.txt pkg/KJH-FUT-BASKA/
-          (cd pkg && zip -q ../KJH-FUT-BASKA.zip KJH-FUT-BASKA/versao.txt)
+          # Draft-Rivals.zip (nome atual) e KJH-FUT-BASKA.zip (nome antigo: o "Jogar KJH.bat" de
+          # cópias antigas baixa este nome e espera esta pasta dentro do .zip)
+          for name in Draft-Rivals KJH-FUT-BASKA; do
+            git archive --format=zip --prefix="$name/" -o "$name.zip" HEAD
+            mkdir -p "pkg/$name" && cp versao.txt "pkg/$name/"
+            (cd pkg && zip -q "../$name.zip" "$name/versao.txt")
+          done
       - name: Publicar no link fixo (release "jogo")
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Versão mais recente do KJH FUT BASKA (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Windows: baixe o KJH-FUT-BASKA-Instalador.exe (instala com atalhos) ou o KJH-FUT-BASKA-Portatil.exe (abre sem instalar). Alternativa: o KJH-FUT-BASKA.zip, descompacte e dê dois cliques em 'Jogar KJH.bat'."
-          gh release view jogo >/dev/null 2>&1 || gh release create jogo --title "KJH FUT BASKA — baixar o jogo" --notes "$NOTES" --target "$GITHUB_SHA" --latest
-          gh release upload jogo KJH-FUT-BASKA.zip versao.txt --clobber
-          gh release edit jogo --notes "$NOTES"
+          NOTES="Versão mais recente do Draft Rivals (commit ${GITHUB_SHA::7}, $(date -u +%d/%m/%Y)). Windows: baixe o Draft-Rivals-Instalador.exe (instala com atalhos) ou o Draft-Rivals-Portatil.exe (abre sem instalar). Alternativa: o Draft-Rivals.zip, descompacte e dê dois cliques em 'Jogar Draft Rivals.bat'. Os arquivos KJH-FUT-BASKA-* são os mesmos, com o nome antigo do jogo (para cópias antigas se atualizarem)."
+          gh release view jogo >/dev/null 2>&1 || gh release create jogo --title "Draft Rivals — baixar o jogo" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          gh release upload jogo Draft-Rivals.zip KJH-FUT-BASKA.zip versao.txt --clobber
+          gh release edit jogo --title "Draft Rivals — baixar o jogo" --notes "$NOTES"
 
   windows:
     needs: zip # a release "jogo" já existe quando este job publica
@@ -73,6 +79,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         # versao-app.txt sobe por último: o aviso de nova versão do app só aparece com o instalador novo já no ar
         run: |
-          gh release upload jogo dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber
+          cp dist/Draft-Rivals-Instalador.exe dist/KJH-FUT-BASKA-Instalador.exe
+          cp dist/Draft-Rivals-Portatil.exe dist/KJH-FUT-BASKA-Portatil.exe
+          gh release upload jogo dist/Draft-Rivals-Instalador.exe dist/Draft-Rivals-Portatil.exe dist/KJH-FUT-BASKA-Instalador.exe dist/KJH-FUT-BASKA-Portatil.exe --clobber
           echo "$GITHUB_SHA" > versao-app.txt
           gh release upload jogo versao-app.txt --clobber

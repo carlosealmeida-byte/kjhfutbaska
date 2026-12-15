@@ -1,4 +1,4 @@
-# Arquitetura — KJH FUT BASKA
+# Arquitetura — Draft Rivals
 
 ## Visão geral
 

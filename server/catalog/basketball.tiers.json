@@ -1,5 +1,5 @@
 {
-  "_comment": "Tiers padrão do basquete (16 níveis). Nomes originais do KJH FUT BASKA; 'reference' documenta o conceito de inspiração. Os overalls de referência seguem a tabela do projeto e são configuráveis por temporada (seasons.config_json.tier_overrides) e por carta. Tiers 1-4 usam faixas; 5-16 usam um overall de referência.",
+  "_comment": "Tiers padrão do basquete (16 níveis). Nomes originais do Draft Rivals; 'reference' documenta o conceito de inspiração. Os overalls de referência seguem a tabela do projeto e são configuráveis por temporada (seasons.config_json.tier_overrides) e por carta. Tiers 1-4 usam faixas; 5-16 usam um overall de referência.",
   "tiers": [
     { "id": "bk_t01_ouro",          "tier_order": 1,  "name": "Ouro",          "ovr_min": 1,  "ovr_max": 79, "reference": "Gold",     "visual": { "theme": "ouro",          "material": "metal" } },
     { "id": "bk_t02_esmeralda",     "tier_order": 2,  "name": "Esmeralda",     "ovr_min": 80, "ovr_max": 83, "reference": "Emerald",  "visual": { "theme": "esmeralda",     "material": "gem" } },

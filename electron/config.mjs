@@ -3,6 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const DEFAULT_PORT = 7777;
+export const APP_NAME = 'Draft Rivals';
+/** Nome antigo do jogo: a pasta de dados de quem já jogava continua sendo usada. */
+export const LEGACY_APP_NAME = 'KJH FUT BASKA';
+
+/**
+ * Pasta de dados do usuário. Com o nome novo, o Electron usaria %APPDATA%\Draft Rivals; quem já
+ * tem %APPDATA%\KJH FUT BASKA (perfis, moedas, coleção) continua nela. Nada é movido nem apagado.
+ */
+export function resolveUserDataDir(appDataDir, exists = fs.existsSync) {
+  const fresh = path.join(appDataDir, APP_NAME);
+  const legacy = path.join(appDataDir, LEGACY_APP_NAME);
+  return !exists(fresh) && exists(legacy) ? legacy : fresh;
+}
 
 /** Lê as opções da linha de comando do atalho: `--hospedar` liga o modo de jogar com amigos. */
 export function parseArgs(argv = []) {
@@ -15,7 +28,7 @@ export function parseArgs(argv = []) {
   return out;
 }
 
-/** Pastas do aplicativo dentro da pasta de dados do usuário (no Windows, %APPDATA%\KJH FUT BASKA). */
+/** Pastas do aplicativo dentro da pasta de dados do usuário (no Windows, %APPDATA%\Draft Rivals, ou a pasta antiga KJH FUT BASKA). */
 export function appPaths(userData) {
   return {
     dataDir: path.join(userData, 'dados'), // banco (kjh.sqlite), fotos e artes importadas
@@ -54,12 +67,12 @@ export function listenOptions({ hosting, port = DEFAULT_PORT }) {
 
 /** Título da janela, com o endereço para os amigos quando está hospedando. */
 export function windowTitle({ hosting, lan = [] }) {
-  if (!hosting) return 'KJH FUT BASKA';
-  return lan.length ? `KJH FUT BASKA — hospedando para amigos: ${lan[0]}` : 'KJH FUT BASKA — hospedando para amigos (sem rede local)';
+  if (!hosting) return APP_NAME;
+  return lan.length ? `${APP_NAME} — hospedando para amigos: ${lan[0]}` : `${APP_NAME} — hospedando para amigos (sem rede local)`;
 }
 
 /**
- * Copia os dados da versão "Jogar KJH.bat" (pasta data/ com kjh.sqlite) para a pasta do aplicativo.
+ * Copia os dados da versão de navegador ("Jogar Draft Rivals.bat", antes "Jogar KJH.bat") (pasta data/ com kjh.sqlite) para a pasta do aplicativo.
  * O banco atual do aplicativo é guardado como kjh.sqlite.antes-da-importacao. Devolve o que foi copiado.
  */
 export function importLegacyData(fromDir, toDir) {
@@ -84,7 +97,7 @@ export function importLegacyData(fromDir, toDir) {
 
 export const RELEASE_BASE = 'https://github.com/carlosealmeida-byte/kjhfutbaska/releases/download/jogo';
 export const UPDATE_URL = `${RELEASE_BASE}/versao-app.txt`; // gravado pelo GitHub Actions depois de publicar os .exe
-export const INSTALLER_URL = `${RELEASE_BASE}/KJH-FUT-BASKA-Instalador.exe`;
+export const INSTALLER_URL = `${RELEASE_BASE}/Draft-Rivals-Instalador.exe`;
 
 const COMMIT_RE = /^[0-9a-f]{40}$/;
 

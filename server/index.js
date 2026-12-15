@@ -1,4 +1,4 @@
-// Servidor KJH FUT BASKA.
+// Servidor Draft Rivals.
 // Fase 1: saúde e catálogo. Fase 2: jogadores, fotos (com crédito/licença),
 // histórico de alterações e administração das atualizações de dados.
 // As rotas de jogo entram nas próximas fases (ver docs/ROADMAP.md).
@@ -778,7 +778,7 @@ function openBrowser(url) {
 
 /**
  * Sobe o jogo completo (banco em arquivo, seed, artes da pasta do usuário, loja, atualização automática).
- * Usado pelo `npm start`/"Jogar KJH.bat" (main abaixo) e pelo aplicativo de Windows (electron/main.mjs).
+ * Usado pelo `npm start`/"Jogar Draft Rivals.bat" (main abaixo) e pelo aplicativo de Windows (electron/main.mjs).
  * @param {object} [o]
  * @param {number} [o.port] 0 = porta livre qualquer
  * @param {string} [o.host] '0.0.0.0' = amigos na rede entram; '127.0.0.1' = só este computador
@@ -830,8 +830,8 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
 
 async function main() {
   const app = await startServer({ port: Number(process.env.PORT || 7777), host: process.env.HOST || '0.0.0.0' });
-  console.log(`KJH FUT BASKA rodando em ${app.url}${app.host === '0.0.0.0' ? ' (amigos na mesma rede: http://IP-DESTE-PC:' + app.port + ')' : ''}`);
-  // "Jogar KJH.bat" define KJH_OPEN=1: o próprio servidor abre o navegador quando está pronto.
+  console.log(`Draft Rivals rodando em ${app.url}${app.host === '0.0.0.0' ? ' (amigos na mesma rede: http://IP-DESTE-PC:' + app.port + ')' : ''}`);
+  // "Jogar Draft Rivals.bat" define KJH_OPEN=1: o próprio servidor abre o navegador quando está pronto.
   if (process.env.KJH_OPEN === '1') openBrowser(app.url);
   const shutdown = async () => {
     await app.close().catch(() => {});

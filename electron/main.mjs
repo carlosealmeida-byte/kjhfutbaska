@@ -1,15 +1,17 @@
 // Fase 12: aplicativo de Windows (Electron). Sobe o mesmo servidor do "npm start" dentro do app e
-// abre o jogo numa janela própria. Dados do usuário em %APPDATA%\KJH FUT BASKA (sobrevivem a
+// abre o jogo numa janela própria. Dados do usuário em %APPDATA%\Draft Rivals (ou na pasta antiga KJH FUT BASKA) (sobrevivem a
 // atualizações e à desinstalação). Modo "Hospedar para amigos": servidor aberto na rede local.
 import { app, BrowserWindow, Menu, dialog, shell, clipboard } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, appPaths, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
+import { parseArgs, appPaths, resolveUserDataDir, readConfig, writeConfig, listenOptions, windowTitle, importLegacyData, DEFAULT_PORT,
   readBuildInfo, checkForUpdate, shouldNotify, readIgnoredUpdate, writeIgnoredUpdate, INSTALLER_URL } from './config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = parseArgs(process.argv.slice(1));
+// Nome novo (Draft Rivals) sem perder os dados de quem já jogava com o nome antigo.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', resolveUserDataDir(app.getPath('appData')));
 const paths = appPaths(app.getPath('userData'));
 let config = readConfig(paths.configFile);
 if (args.hosting !== null) config = { ...config, hosting: args.hosting };
@@ -34,7 +36,7 @@ if (!app.requestSingleInstanceLock()) {
 
 function fatal(err) {
   console.error(err);
-  if (!args.smoke) dialog.showErrorBox('KJH FUT BASKA não conseguiu abrir', String(err?.message ?? err));
+  if (!args.smoke) dialog.showErrorBox('Draft Rivals não conseguiu abrir', String(err?.message ?? err));
   app.exit(1);
 }
 
@@ -55,7 +57,7 @@ async function startGame() {
   } catch (err) {
     if (err?.code !== 'EADDRINUSE') throw err;
     if (config.hosting) {
-      throw new Error(`A porta ${opts.port} já está em uso (o jogo pela "Jogar KJH.bat" ou outro programa está aberto?). Feche-o e abra de novo.`);
+      throw new Error(`A porta ${opts.port} já está em uso (o jogo pelo "Jogar Draft Rivals.bat" ou outro programa está aberto?). Feche-o e abra de novo.`);
     }
     game = await startServer({ ...opts, port: 0, dataDir: paths.dataDir, cardsDir: paths.cardsDir }); // só este PC: qualquer porta livre serve
   }
@@ -100,8 +102,8 @@ async function checkUpdate({ quiet }) {
   if (quiet && !shouldNotify(check, readIgnoredUpdate(paths.updateFile))) return;
   const { response } = await dialog.showMessageBox(win, {
     type: 'info', title: 'Nova versão', buttons: ['Baixar o instalador', 'Agora não'], defaultId: 0, cancelId: 1,
-    message: 'Saiu uma versão nova do KJH FUT BASKA.',
-    detail: `Sua versão: ${check.local.slice(0, 7)} · nova: ${check.remote.slice(0, 7)}.\n\nBaixe e rode o instalador: ele atualiza por cima e mantém perfis, moedas e coleções (ficam em %APPDATA%\\KJH FUT BASKA). Usa o portátil? Baixe o KJH-FUT-BASKA-Portatil.exe na mesma página.`,
+    message: 'Saiu uma versão nova do Draft Rivals.',
+    detail: `Sua versão: ${check.local.slice(0, 7)} · nova: ${check.remote.slice(0, 7)}.\n\nBaixe e rode o instalador: ele atualiza por cima e mantém perfis, moedas e coleções (ficam na pasta de dados do jogo). Usa o portátil? Baixe o Draft-Rivals-Portatil.exe na mesma página.`,
   });
   if (response === 0) shell.openExternal(INSTALLER_URL);
   else writeIgnoredUpdate(paths.updateFile, check.remote); // não lembra de novo desta versão
@@ -155,7 +157,7 @@ function showFriendsAddress() {
 }
 
 async function importOldData() {
-  const pick = await dialog.showOpenDialog(win, { title: 'Escolha a pasta "data" do jogo antigo (Jogar KJH.bat)', properties: ['openDirectory'] });
+  const pick = await dialog.showOpenDialog(win, { title: 'Escolha a pasta "data" da versão de navegador (Jogar Draft Rivals.bat ou Jogar KJH.bat)', properties: ['openDirectory'] });
   if (pick.canceled || !pick.filePaths[0]) return;
   const ok = await dialog.showMessageBox(win, {
     type: 'warning', buttons: ['Importar', 'Cancelar'], cancelId: 1, title: 'Importar dados',
@@ -183,7 +185,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Abrir pasta de dados', click: () => shell.openPath(paths.dataDir) },
         { label: 'Abrir pasta minhas-cartas', click: () => shell.openPath(paths.cardsDir) },
-        { label: 'Importar dados do "Jogar KJH.bat"…', click: importOldData },
+        { label: 'Importar dados da versão de navegador (.bat)…', click: importOldData },
         { type: 'separator' },
         { label: 'Abrir no navegador', click: () => game && shell.openExternal(game.url) },
         { role: 'reload', label: 'Recarregar' },

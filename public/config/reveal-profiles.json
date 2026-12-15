@@ -1,5 +1,5 @@
 {
- "_comment": "Perfis visuais e de revelação por raridade/tier (originais do KJH FUT BASKA). 'extends' herda de outro perfil. Raridades sem perfil usam o do material (_mat_<material>) ou _base. A abertura de pacotes (Fase 5) usa durations, walkout, sfx e revealAnimation.",
+ "_comment": "Perfis visuais e de revelação por raridade/tier (originais do Draft Rivals). 'extends' herda de outro perfil. Raridades sem perfil usam o do material (_mat_<material>) ou _base. A abertura de pacotes (Fase 5) usa durations, walkout, sfx e revealAnimation.",
  "version": 1,
  "profiles": {
   "_base": {

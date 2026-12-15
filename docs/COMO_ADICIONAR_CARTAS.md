@@ -26,7 +26,7 @@ Use uma extensão que baixe todas as imagens de uma página e salve em `.zip` ou
 4. Coloque o `.zip` (do jeito que baixou) ou a pasta em:
    - `minhas-cartas/basquete/` para o basquete;
    - `minhas-cartas/futebol/` para o futebol.
-5. Abra o jogo de novo: o `Jogar KJH.bat`, o aplicativo, ou `npm start`. A importação acontece sozinha na abertura.
+5. Abra o jogo de novo: o `Jogar Draft Rivals.bat`, o aplicativo, ou `npm start`. A importação acontece sozinha na abertura.
 6. No jogo, abra **Mais → Usar minhas artes**. As cartas ligadas passam a usar a imagem.
 
 ### Arquivos sem nome (ou com nome estranho)

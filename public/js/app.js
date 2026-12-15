@@ -1,4 +1,4 @@
-// KJH FUT BASKA — interface (Fase 4): escolha de esporte, cartas, galeria de raridades,
+// Draft Rivals — interface (Fase 4): escolha de esporte, cartas, galeria de raridades,
 // detalhe da carta, importação/cadastro e revisão. Roteamento por hash, sem bundler.
 
 import { ProfileBook } from './profiles.js';
@@ -180,7 +180,7 @@ async function homeView() {
     el('span', { html: svg }), el('b', {}, SPORT_NAME[sport]),
     el('span', { class: 'muted' }, health ? `${health.sports[sport].players.toLocaleString('pt-BR')} jogadores, ${health.sports[sport].cards.toLocaleString('pt-BR')} cartas` : 'Servidor indisponível'));
   $view.replaceChildren(el('section', { class: 'home' },
-    el('h1', {}, 'KJH ', el('span', {}, 'FUT'), ' ', el('span', {}, 'BASKA')),
+    el('h1', {}, 'DRAFT ', el('span', {}, 'RIVALS')),
     el('div', { class: 'sport-tiles' }, tile('football', ball), tile('basketball', hoop)),
   ));
 }
@@ -394,8 +394,8 @@ async function raritiesView(sport, params = new URLSearchParams()) {
   const body = el('div');
   $view.replaceChildren(el('div', {}, el('p', { class: 'muted' },
     sport === 'football'
-      ? 'Biblioteca de cartas do futebol: linguagem de carta de futebol colecionável, desenho próprio do KJH. Cada modelo indica o conceito de referência e a fonte.'
-      : 'Biblioteca de cartas do basquete: tier (gema) separado de série e template. Desenho próprio do KJH; cada modelo indica a referência e a fonte.'),
+      ? 'Biblioteca de cartas do futebol: linguagem de carta de futebol colecionável, desenho próprio do Draft Rivals. Cada modelo indica o conceito de referência e a fonte.'
+      : 'Biblioteca de cartas do basquete: tier (gema) separado de série e template. Desenho próprio do Draft Rivals; cada modelo indica a referência e a fonte.'),
   filters, count, body));
 
   function draw() {
@@ -479,7 +479,7 @@ function showcase(sport, st, cat) {
     r ? el('div', { class: 'small' }, el('p', {}, el('b', {}, 'Referência: '), `${r.concept} (${r.game}). `, r.evidence),
       r.note ? el('p', { class: 'muted' }, r.note) : null,
       r.sources.length ? el('ul', { class: 'src' }, r.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title) : s.title, ` — ${s.type}`))) : null,
-      el('p', { class: 'muted' }, 'Desenho próprio do KJH: nenhuma arte, logotipo ou imagem da referência é usada.')) : el('p', { class: 'small muted' }, 'Raridade criada por você, sem referência externa.'),
+      el('p', { class: 'muted' }, 'Desenho próprio do Draft Rivals: nenhuma arte, logotipo ou imagem da referência é usada.')) : el('p', { class: 'small muted' }, 'Raridade criada por você, sem referência externa.'),
     el('p', { class: 'small' }, el('b', {}, 'Opções de desenho')), optBtns,
     el('div', { class: 'row' }, el('button', { class: 'btn', onclick: reveal }, 'Testar revelação'), stillBtn, cmp),
     el('div', { class: 'row' },
@@ -513,7 +513,7 @@ async function cardDetailView(id) {
   const o = c.origin_info ?? {};
   const artNote = c.art ? el('div', { class: 'panel' }, el('h3', {}, 'Arte importada (uso local)'),
     el('p', { class: 'small' }, `Origem informada por você: ${c.art.source_label}${c.art.edition ? ` · ${c.art.edition}` : ''}${c.art.label ? ` · ${c.art.label}` : ''}. Arquivo: ${c.art.original_name}.`),
-    el('p', { class: 'small muted' }, 'A imagem não é dado oficial do KJH e não muda a carta: overall, atributos e raridade continuam os desta página'
+    el('p', { class: 'small muted' }, 'A imagem não é dado oficial do Draft Rivals e não muda a carta: overall, atributos e raridade continuam os desta página'
       + (c.art.ovr_hint != null && c.art.ovr_hint !== c.overall ? ` (a imagem mostra ${c.art.ovr_hint}, a carta é ${c.overall}).` : '.')
       + (importedArtOn() ? '' : ' As artes importadas estão desligadas no topo da tela.'))) : null;
   info.append(el('h1', {}, c.player?.name ?? c.player_name),

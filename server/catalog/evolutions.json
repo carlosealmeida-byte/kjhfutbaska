@@ -1,5 +1,5 @@
 {
-  "_comment": "Evoluções padrão (nomes originais do KJH FUT BASKA). O sync só insere as que faltam; edições no banco são preservadas. As métricas das tarefas (partidas, vitórias, gols...) passam a ser alimentadas pelos modos de jogo a partir da Fase 6.",
+  "_comment": "Evoluções padrão (nomes originais do Draft Rivals). O sync só insere as que faltam; edições no banco são preservadas. As métricas das tarefas (partidas, vitórias, gols...) passam a ser alimentadas pelos modos de jogo a partir da Fase 6.",
   "evolutions": [
     {
       "id": "evo_fb_arrancada", "sport": "football", "name": "Arrancada",

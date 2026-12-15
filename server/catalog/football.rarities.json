@@ -1,5 +1,5 @@
 {
-  "_comment": "Catálogo padrão de raridades do futebol. Os nomes são originais do KJH FUT BASKA; o campo 'reference' só documenta qual conceito de outros jogos serviu de inspiração de mecânica. Tudo pode ser renomeado/desativado pelo app sem perder cartas: o sync só insere raridades novas, nunca sobrescreve edições.",
+  "_comment": "Catálogo padrão de raridades do futebol. Os nomes são originais do Draft Rivals; o campo 'reference' só documenta qual conceito de outros jogos serviu de inspiração de mecânica. Tudo pode ser renomeado/desativado pelo app sem perder cartas: o sync só insere raridades novas, nunca sobrescreve edições.",
   "rarities": [
     {"id": "fb_bronze", "name": "Bronze", "category": "base", "ovr_min": 1, "ovr_max": 64, "reference": "Bronze", "visual": {"theme": "bronze", "material": "metal"}},
     {"id": "fb_prata", "name": "Prata", "category": "base", "ovr_min": 65, "ovr_max": 74, "reference": "Silver", "visual": {"theme": "prata", "material": "metal"}},

@@ -1,9 +1,9 @@
 {
   "name": "kjh-fut-baska",
-  "productName": "KJH FUT BASKA",
+  "productName": "Draft Rivals",
   "version": "0.12.0",
   "private": true,
-  "description": "KJH FUT BASKA - jogo de cartas colecionaveis de futebol e basquete para jogar com amigos (uso privado).",
+  "description": "Draft Rivals - jogo de cartas colecionaveis de futebol e basquete para jogar com amigos (uso privado).",
   "type": "module",
   "main": "electron/main.mjs",
   "engines": {
@@ -18,6 +18,7 @@
     "test:visual": "node scripts/visual-check.mjs",
     "test:load": "node scripts/load-rooms.mjs 20",
     "test:e2e": "node scripts/e2e.mjs",
+    "capturas": "node scripts/capturas.mjs",
     "app": "electron .",
     "dist:win": "electron-builder --win nsis portable --publish never"
   },
@@ -37,7 +38,7 @@
   "author": "KJH",
   "build": {
     "appId": "local.kjh.futbaska",
-    "productName": "KJH FUT BASKA",
+    "productName": "Draft Rivals",
     "copyright": "Uso privado entre amigos",
     "directories": {
       "output": "dist",
@@ -70,13 +71,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "KJH FUT BASKA",
+      "shortcutName": "Draft Rivals",
       "include": "build/installer.nsh",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "KJH-FUT-BASKA-Instalador.${ext}"
+      "artifactName": "Draft-Rivals-Instalador.${ext}"
     },
     "portable": {
-      "artifactName": "KJH-FUT-BASKA-Portatil.${ext}"
+      "artifactName": "Draft-Rivals-Portatil.${ext}"
     },
     "linux": {
       "target": [
