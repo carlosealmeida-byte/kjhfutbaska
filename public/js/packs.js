@@ -4,7 +4,7 @@
 // animação roda (packfx.js). Chances públicas, histórico com "rever", pacote de escolha
 // e venda rápida das repetidas. Moedas são do jogo: não há compra com dinheiro real.
 
-import { renderCard } from './card.js';
+import { renderCard, ORIGIN_TAG } from './card.js';
 import { playOpening, packEl, cardBack, effectLevel, timingFor, Sfx } from './packfx.js';
 
 export { effectLevel, timingFor };
@@ -254,7 +254,7 @@ export async function collectionView(deps) {
     view.replaceChildren(await loginPanel({ el, api, session, onDone: () => collectionView(deps) }));
     return;
   }
-  const state = { rarity: '', q: '', mode: 'owned' };
+  const state = { rarity: '', q: '', mode: 'owned', sel: null };
   const body = el('div', {});
   const rarSel = el('select', { onchange: () => { state.rarity = rarSel.value; load(); } }, el('option', { value: '' }, 'Todas as raridades'));
   const qIn = el('input', { type: 'search', placeholder: 'Buscar jogador', oninput: () => { clearTimeout(qIn.t); qIn.t = setTimeout(() => { state.q = qIn.value.trim(); load(); }, 250); } });
@@ -262,7 +262,9 @@ export async function collectionView(deps) {
     el('option', { value: 'owned' }, 'Minhas cartas'), el('option', { value: 'dup' }, 'Só repetidas'), el('option', { value: 'missing' }, 'Faltando'));
   const bars = el('div', { class: 'col-bars' });
   const head = el('div', { class: 'col-head' });
-  view.replaceChildren(el('section', { class: 'col-page' }, head, bars, el('div', { class: 'filters' }, modeSel, rarSel, qIn), body));
+  const side = el('aside', { class: 'col-side', 'aria-label': 'Carta selecionada' });
+  view.replaceChildren(el('section', { class: 'col-page' }, head, bars, el('div', { class: 'filters' }, modeSel, rarSel, qIn),
+    el('div', { class: 'col-layout' }, body, side)));
 
   let first = true;
   async function load() {
@@ -298,12 +300,48 @@ export async function collectionView(deps) {
           session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();
         } catch (e) { toast(e.message); }
       } }, `Vender repetidas (+${fmt(extra)})`)) : null,
-      data.cards.length ? el('div', { class: 'grid col-grid' }, data.cards.map((x) => el('a', { class: 'card-cell', href: `#/carta/${x.card_id}`, style: '--cw:170px' },
+      data.cards.length ? el('div', { class: 'grid col-grid' }, data.cards.map((x) => el('a', { class: `card-cell${state.sel === x.card_id ? ' sel' : ''}`, href: `#/carta/${x.card_id}`, style: '--cw:170px',
+        // clique seleciona e mostra o painel ao lado (Ctrl/clique do meio ainda abre a página da carta)
+        onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); select(x, e.currentTarget); } },
         el('div', { class: 'col-card' }, renderCard(x.card, profiles.for(x.card.rarity), { size: 170, still: true }),
           x.copies > 1 ? el('span', { class: 'col-copies' }, `×${x.copies}`) : null, x.is_new ? el('span', { class: 'col-new' }, 'NOVA') : null),
         el('span', { class: 'cap' }, `${x.card.player_name} · ${x.card.overall}`))))
         : el('div', { class: 'msg' }, 'Nenhuma carta aqui ainda. ', el('a', { href: `#/${sport === 'football' ? 'futebol' : 'basquete'}/pacotes` }, 'Abra um pacote')),
     ].filter(Boolean));
+    const keep = data.cards.find((x) => x.card_id === state.sel);
+    if (keep) select(keep); else if (data.cards[0] && innerWidth > 1000) select(data.cards[0]); else side.replaceChildren();
+  }
+
+  /** Painel de detalhe: carta grande, dados e ações (vender repetidas, usar no time, página da carta). */
+  function select(x, cellEl) {
+    state.sel = x.card_id;
+    for (const c of body.querySelectorAll('.card-cell.sel')) c.classList.remove('sel');
+    (cellEl ?? body.querySelector(`.card-cell[href="#/carta/${x.card_id}"]`))?.classList.add('sel');
+    const c = x.card;
+    const slug = sport === 'football' ? 'futebol' : 'basquete';
+    const row = (k, v) => (v ? el('div', {}, el('dt', {}, k), el('dd', {}, v)) : null);
+    const extra = x.copies - 1;
+    side.replaceChildren(el('div', { class: 'col-side-in' },
+      renderCard(c, profiles.for(c.rarity), { size: 250 }),
+      el('h3', {}, c.player_name),
+      el('p', { class: 'muted small' }, `${c.rarity?.name ?? ''} · ${c.overall}`),
+      el('dl', {},
+        row('Posição', [c.position, ...(c.alt_positions ?? [])].filter(Boolean).join(' / ')),
+        row(sport === 'football' ? 'Clube' : 'Time', c.team?.name),
+        row('Nação', c.nation?.name),
+        row('Rating', ORIGIN_TAG[c.origin] ?? c.origin),
+        row('Cópias', String(x.copies)),
+        row('Venda', extra ? `${fmt(x.sell_value)} por repetida` : 'só quando repetir')),
+      el('div', { class: 'col-side-act' },
+        el('a', { class: 'btn', href: `#/${slug}/time` }, 'Usar no time'),
+        extra ? el('button', { class: 'btn warn', onclick: async () => {
+          if (!confirm(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(extra * x.sell_value)} moedas? Fica 1.`)) return;
+          try {
+            const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: x.user_card_ids.slice(1) } });
+            session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();
+          } catch (e) { toast(e.message); }
+        } }, `Vender ${extra} ${extra === 1 ? 'repetida' : 'repetidas'}`) : null,
+        el('a', { class: 'btn ghost', href: `#/carta/${c.id}` }, 'Ver página da carta'))));
   }
   await load();
 }

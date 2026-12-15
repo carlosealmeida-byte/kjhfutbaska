@@ -308,6 +308,20 @@
 .pk-sum .row { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
 
 /* ================================================================ coleção */
+.col-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.4rem; align-items: start; }
+.col-side:empty { display: none; }
+.col-side { position: sticky; top: 7.5rem; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem; }
+.col-side-in { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.col-side h3 { margin: .5rem 0 0; font-family: var(--cond); font-size: 1.5rem; text-transform: uppercase; text-align: center; }
+.col-side p { margin: 0; }
+.col-side dl { width: 100%; margin: .6rem 0; display: grid; gap: .3rem; }
+.col-side dl div { display: flex; justify-content: space-between; gap: 1rem; font-size: .88rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+.col-side dt { color: var(--muted); } .col-side dd { margin: 0; text-align: right; }
+.col-side-act { display: flex; flex-direction: column; gap: .45rem; width: 100%; }
+.col-side-act .btn { text-align: center; text-decoration: none; }
+.card-cell.sel .col-card { filter: drop-shadow(0 0 .5rem color-mix(in srgb, var(--court, #ff7a2e) 75%, transparent)); }
+.card-cell.sel .cap { color: var(--text); font-weight: 600; }
+@media (max-width: 1000px) { .col-layout { grid-template-columns: 1fr; } .col-side { position: static; } }
 .col-page { max-width: 1300px; margin: 0 auto; padding: 1.2rem; }
 .col-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .col-head h2 { margin: 0; }
