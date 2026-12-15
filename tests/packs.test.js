@@ -224,3 +224,26 @@ test('HTTP: perfil → loja → abrir → coleção → histórico → vender', 
     ctx.db.close();
   }
 });
+
+test('só jogadores com arte importada: com artes suficientes, pacotes e Draft usam só eles', async () => {
+  const { db, packs } = await bkWorld(4); // 44 cartas, 44 jogadores
+  const { ART_ONLY_MIN_PLAYERS, artOnlyStatus } = await import('../server/images/cardart.js');
+  const players = db.all("SELECT DISTINCT player_id AS p FROM cards WHERE sport = 'basketball' ORDER BY player_id").map((r) => r.p);
+  const pool = () => poolsOf(db, 'basketball', packCatalog().basketball[0]).flat(2);
+  const art = (ids) => ids.forEach((p, i) => db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, source_label, match_method)
+    VALUES ('basketball', ?, 'x', 'x.png', ?, 'teste', 'nome')`, [p, `h${p}${i}`]));
+  const all = pool().length;
+  // poucas artes: regra desligada, nada some
+  art(players.slice(0, 5));
+  assert.equal(artOnlyStatus(db, 'basketball').active, false);
+  assert.equal(pool().length, all);
+  // artes suficientes: só os jogadores com arte
+  art(players.slice(5, ART_ONLY_MIN_PLAYERS));
+  assert.equal(artOnlyStatus(db, 'basketball').active, true);
+  const withArt = new Set(players.slice(0, ART_ONLY_MIN_PLAYERS));
+  const ids = pool();
+  assert.ok(ids.length > 0 && ids.length < all);
+  for (const id of ids) assert.ok(withArt.has(db.get('SELECT player_id FROM cards WHERE id = ?', [id]).player_id));
+  void packs;
+  db.close();
+});

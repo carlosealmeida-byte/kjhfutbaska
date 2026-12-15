@@ -16,6 +16,7 @@
 import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError, rngFrom, getPack } from '../packs/engine.js';
+import { artOnlyClause } from '../images/cardart.js';
 import * as football from './football.js';
 import * as basketball from './basketball.js';
 
@@ -72,7 +73,7 @@ export function squadServices(db, repos, packs) {
       where += ` AND c.position IN (${positions.map((_, i) => `:p${i}`).join(',')})`;
       positions.forEach((p, i) => { params[`p${i}`] = p; });
     }
-    const rows = db.all(`SELECT c.id, c.player_id FROM cards c WHERE ${where} ORDER BY c.id`, params);
+    const rows = db.all(`SELECT c.id, c.player_id FROM cards c WHERE ${where}${artOnlyClause(db, sport, 'c.player_id')} ORDER BY c.id`, params);
     const ex = new Set(excludePlayers);
     return rows.filter((r) => !ex.has(r.player_id));
   }

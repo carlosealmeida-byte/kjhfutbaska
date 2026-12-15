@@ -20,6 +20,25 @@ export function aliasesOf(sport, extra = {}) {
   return new Map(Object.entries({ ...(ALIASES[sport] ?? {}), ...extra }).map(([k, v]) => [normalizeText(k), v]));
 }
 
+/**
+ * Regra do usuário: com artes importadas suficientes num esporte, pacotes, Draft, times da IA e
+ * Fatal usam SÓ jogadores que têm arte (evita cartas geradas que não existem no jogo de origem,
+ * ex.: um Pixel de quem nunca teve essa carta). Abaixo do mínimo a regra fica desligada para o
+ * jogo não quebrar (não dá para montar times com poucos jogadores).
+ * Devolve um trecho SQL "AND <coluna> IN (...)" ou '' quando a regra não vale.
+ */
+export const ART_ONLY_MIN_PLAYERS = 30;
+const SPORT_RE = /^[a-z]+$/;
+export function artOnlyClause(db, sport, column = 'player_id') {
+  if (!SPORT_RE.test(sport)) return '';
+  const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
+  return n >= ART_ONLY_MIN_PLAYERS ? ` AND ${column} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')` : '';
+}
+export function artOnlyStatus(db, sport) {
+  const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
+  return { players_with_art: n, min: ART_ONLY_MIN_PLAYERS, active: n >= ART_ONLY_MIN_PLAYERS };
+}
+
 export const ART_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const IGNORE_WORDS = new Set(['nba', '2k', '2k23', '2k24', '2k25', '2k26', '2k27', '2kdb', 'myteam', 'card', 'carta', 'cards', 'cartas', 'png', 'jpg', 'jpeg', 'webp', 'copy', 'copia']);
 

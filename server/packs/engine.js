@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import { readCatalogFile } from '../db/catalog.js';
 import { newId, nowIso } from '../lib/ids.js';
+import { artOnlyClause } from '../images/cardart.js';
 
 export class PackError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -77,7 +78,7 @@ export function poolFor(db, sport, opt) {
   if (opt.min != null) { where.push('overall >= :min'); params.min = opt.min; }
   if (opt.max != null) { where.push('overall <= :max'); params.max = opt.max; }
   if (opt.kind) { where.push('kind = :kind'); params.kind = opt.kind; }
-  return db.all(`SELECT id FROM cards WHERE ${where.join(' AND ')} ORDER BY id`, params).map((r) => r.id);
+  return db.all(`SELECT id FROM cards WHERE ${where.join(' AND ')}${artOnlyClause(db, sport)} ORDER BY id`, params).map((r) => r.id);
 }
 
 /** Grupos de um pacote: pools[slot][opção] = ids. */
@@ -310,7 +311,7 @@ export function packService(db, repos) {
     /** Cartas que faltam (obtíveis, atuais, nunca descobertas), das melhores para as piores. */
     missing(userId, sport, { rarity = null, limit = 60, offset = 0 } = {}) {
       return db.all(
-        `SELECT c.id FROM cards c WHERE c.sport = :s AND c.is_obtainable = 1 AND c.superseded_by IS NULL ${rarity ? 'AND c.rarity_id = :r' : ''}
+        `SELECT c.id FROM cards c WHERE c.sport = :s AND c.is_obtainable = 1 AND c.superseded_by IS NULL ${rarity ? 'AND c.rarity_id = :r' : ''}${artOnlyClause(db, sport, 'c.player_id')}
            AND NOT EXISTS (SELECT 1 FROM user_card_discoveries d WHERE d.user_id = :u AND d.card_id = c.id)
          ORDER BY c.overall DESC, c.id LIMIT :limit OFFSET :offset`, { s: sport, u: userId, r: rarity, limit, offset },
       ).map((r) => r.id);

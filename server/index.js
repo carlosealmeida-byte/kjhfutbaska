@@ -24,6 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
+import { artOnlyStatus } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
@@ -715,6 +716,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (url.pathname === '/api/card-art') {
       const rows = db.all('SELECT sport, COUNT(*) AS n, COUNT(DISTINCT player_id) AS players FROM card_art GROUP BY sport');
       return send(res, 200, { counts: Object.fromEntries(rows.map((r) => [r.sport, r.n])), players: Object.fromEntries(rows.map((r) => [r.sport, r.players])),
+        art_only: Object.fromEntries(['football', 'basketball'].map((sp) => [sp, artOnlyStatus(db, sp)])),
         note: 'Artes importadas pelo usuário de uma pasta local; uso local, não são dados oficiais.' });
     }
     if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {

@@ -121,7 +121,15 @@ export async function profileView({ el, api, frame, view, session, route, SLUG, 
         el('div', {}, el('dt', {}, 'Nível'), el('dd', {}, fmt(p.level ?? 1))),
         el('div', {}, el('dt', {}, 'Moedas'), el('dd', {}, fmt(p.coins))),
         el('div', {}, el('dt', {}, 'Cartas'), el('dd', {}, fmt(d.total))),
-        Number.isFinite(pct) ? el('div', {}, el('dt', {}, 'Coleção'), el('dd', {}, `${String(pct).replace('.', ',')}%`)) : null),
+        Number.isFinite(pct) ? el('div', {}, el('dt', {}, 'Coleção'), el('dd', {}, `${String(pct).replace('.', ',')}%`)) : null,
+        (() => {
+          // regra "só jogadores com a sua arte": liga sozinha com artes suficientes
+          const a = arts?.art_only?.[d.sport];
+          if (!a) return null;
+          return el('div', { title: 'Com artes suficientes, pacotes, Draft, IA e Fatal usam só jogadores que têm a sua arte.' },
+            el('dt', {}, 'Só com sua arte'),
+            el('dd', {}, a.active ? `ligado (${fmt(a.players_with_art)} jogadores)` : `desligado (${fmt(a.players_with_art)} de ${a.min})`));
+        })()),
       el('div', { class: 'pf-links' }, el('a', { href: `#/${SLUG[d.sport]}/progresso` }, 'Progresso e conquistas'), el('a', { href: `#/${SLUG[d.sport]}/colecao` }, 'Coleção')));
   };
   const artBox = nArts ? el('label', { class: 'pf-opt' }, el('input', { type: 'checkbox', checked: importedArtOn() ? true : null, onchange: (e) => { setImportedArt(e.target.checked); } }),
