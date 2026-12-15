@@ -76,6 +76,6 @@ Todas cobertas por testes: `npm test` 162/162, `npm run test:e2e` 17/17 sem erro
 6. Sistema de artes único com fila, revisão e histórico (Fase 4), juntando a pasta, a extensão e a API local.
 
 ## 8. O que ficou de fora desta auditoria
-- **Estudo das referências visuais** (EA FC, MADFUT, NBA 2K, 2kdb, Mobbin, Scrolltide): é a Fase 2. Nesta máquina, os sites com Cloudflare (2kdb, futbin) bloqueiam o acesso automático; o estudo vai usar o que for acessível e as capturas que você mandar.
+- **Estudo das referências visuais** (EA FC, MADFUT, NBA 2K, Mobbin, Scrolltide): é a Fase 2. O 2kdb e o futbin **não** entram no estudo de design do app: são só as fontes de onde a extensão do usuário tira as imagens das cartas (Fase 4).
 - **Disponibilidade de domínio e de marca de "Draft Rivals"**: não verificada (fica para a etapa de identidade).
 - **App Electron no Windows**: não foi aberto aqui (só Linux e CI).
