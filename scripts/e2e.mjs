@@ -288,8 +288,12 @@ async function main() {
       if (claim) { await claim.click(); await A.waitForTimeout(500); }
       await A.click('.pg-nav >> text=Conquistas');
       await A.waitForSelector('.pg-grid');
-      await A.click('.pg-nav >> text=Coleções de time');
+      await A.click('.pg-nav >> text=Coleções');
       await A.waitForSelector('.pg-set');
+      await A.click('.pg-kinds >> text=Nações');
+      await A.waitForSelector('.pg-kinds button[data-kind=nation]:not(.ghost)');
+      await A.waitForSelector('.pg-set'); // coleções por nacionalidade
+      await shot(A, '08a-progress-nations');
       await A.click('.pg-nav >> text=Histórico');
       await A.waitForSelector('.pg-hist');
       expect(/Draft|Fatal/.test(await A.textContent('.pg-hist')), 'histórico sem as partidas jogadas');

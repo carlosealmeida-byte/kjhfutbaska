@@ -272,3 +272,27 @@ test('histórico e estatísticas: Fatal contra a IA entra no histórico e dá XP
     assert.equal((await call('GET', '/xadrez/progress', null, token)).status, 404);
   } finally { await new Promise((r) => server.close(r)); }
 });
+
+test('coleções por nação e por liga: mesma regra, resgate separado das de time', async () => {
+  const w = await world();
+  w.repos.players.upsertNation({ id: 'n_x', name: 'Nação X' });
+  w.repos.players.upsertLeague({ id: 'lg_x', sport: 'football', name: 'Liga X' });
+  // os 5 jogadores do Clube Completo são da Nação X e jogam na Liga X
+  for (const c of w.full) w.db.run('UPDATE cards SET nation_id = ?, league_id = ? WHERE id = ?', ['n_x', 'lg_x', c.id]);
+  assert.throws(() => w.progress.sets(w.user.id, 'football', { kind: 'clube' }), /inválido/);
+  let n = w.progress.sets(w.user.id, 'football', { kind: 'nation' });
+  assert.deepEqual(n.sets.map((x) => [x.team_id, x.name, x.total]), [['nation:n_x', 'Nação X', 5]]);
+  assert.deepEqual(w.progress.sets(w.user.id, 'football', { kind: 'league' }).sets.map((x) => x.team_id), ['league:lg_x']);
+  for (const c of w.full.slice(0, 5)) w.repos.collection.grant(w.user.id, c.id, { via: 'admin' });
+  assert.equal(w.progress.setDetail(w.user.id, 'football', 'nation:n_x').players.length, 5);
+  const c0 = w.coins();
+  assert.equal(w.progress.claimSet(w.user.id, 'football', 'nation:n_x').coins, 200);
+  assert.equal(w.progress.claimSet(w.user.id, 'football', 'league:lg_x').coins, 200);
+  assert.equal(w.progress.claimSet(w.user.id, 'football', 'tm_full').coins, 200, 'a de time continua separada');
+  assert.equal(w.coins() - c0, 600);
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'nation:n_x'), /já resgatada/);
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'nation:nada'), /não encontrada/);
+  n = w.progress.sets(w.user.id, 'football', { kind: 'nation' });
+  assert.equal(n.sets[0].status, 'claimed');
+  assert.equal(w.progress.stats(w.user.id, 'football').collection.sets_completed, 1, 'a conquista "coleções de time" conta só time');
+});

@@ -190,6 +190,33 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
   };
 
   // ---------------------------------------------------------------- coleções de time
+  // Coleções por nação e por liga (Etapa 6): a mesma regra, agrupando pela nacionalidade ou pela
+  // liga da carta. O id na API leva o tipo na frente ("nation:…", "league:…"); time continua sem prefixo.
+  const THEME = {
+    nation: { col: 'c.nation_id', join: 'JOIN nations t ON t.id = c.nation_id', extra: '' },
+    league: { col: 'c.league_id', join: 'JOIN leagues t ON t.id = c.league_id', extra: 'AND t.sport = c.sport' },
+  };
+  const parseSetId = (id) => {
+    const m = /^(nation|league):(.+)$/.exec(String(id));
+    return m ? { kind: m[1], ref: m[2] } : { kind: 'team', ref: String(id) };
+  };
+  function themeRows(userId, sport, kind, refId = null) {
+    const k = THEME[kind];
+    return db.all(`SELECT ${k.col} AS ref_id, t.name,
+                          COUNT(DISTINCT c.player_id) AS total,
+                          COUNT(DISTINCT CASE WHEN d.card_id IS NOT NULL THEN c.player_id END) AS got
+                   FROM cards c ${k.join} ${k.extra}
+                   LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
+                   WHERE c.sport = ? ${refId ? `AND ${k.col} = ?` : ''}
+                   GROUP BY ${k.col} HAVING total >= ?`,
+    refId ? [userId, sport, refId, cat.sets.min_players] : [userId, sport, cat.sets.min_players])
+      .map((r) => ({ ...r, team_id: `${kind}:${r.ref_id}`, short_name: null, is_national: 0 }));
+  }
+  const claimedThemes = (userId, sport, kind) => new Map(db.all('SELECT ref_id, claimed_at, coins FROM user_theme_sets WHERE user_id = ? AND sport = ? AND kind = ?', [userId, sport, kind])
+    .map((r) => [`${kind}:${r.ref_id}`, r]));
+  const rowsOf = (userId, sport, kind, id = null) => (kind === 'team' ? setRows(userId, sport, id) : themeRows(userId, sport, kind, id));
+  const claimedOf = (userId, sport, kind) => (kind === 'team' ? claimedSets(userId, sport) : claimedThemes(userId, sport, kind));
+
   function setRows(userId, sport, teamId = null) {
     return db.all(`SELECT c.team_id, t.name, t.short_name, t.is_national, t.league_id,
                           COUNT(DISTINCT c.player_id) AS total,
@@ -320,42 +347,48 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     },
 
     /** Coleções de time. `q` filtra pelo nome; por padrão, as mais adiantadas primeiro. */
-    sets(userId, sport, { q = '', limit = 60 } = {}) {
+    sets(userId, sport, { q = '', limit = 60, kind = 'team' } = {}) {
       mustSport(sport);
-      const claimed = claimedSets(userId, sport);
-      const all = setRows(userId, sport).map((r) => setOut(r, claimed.get(r.team_id)));
+      if (!['team', 'nation', 'league'].includes(kind)) throw new PackError(400, 'Tipo de coleção inválido: team, nation ou league');
+      const claimed = claimedOf(userId, sport, kind);
+      const all = rowsOf(userId, sport, kind).map((r) => setOut(r, claimed.get(r.team_id)));
       const needle = String(q).trim().toLowerCase();
       const order = { claimable: 0, open: 1, claimed: 2 };
       const list = all.filter((x) => !needle || x.name.toLowerCase().includes(needle))
         .sort((a, b) => order[a.status] - order[b.status] || b.got / b.total - a.got / a.total || a.name.localeCompare(b.name));
-      return { total: all.length, completed: all.filter((x) => x.status === 'claimed').length,
+      return { kind, total: all.length, completed: all.filter((x) => x.status === 'claimed').length,
         claimable: all.filter((x) => x.status === 'claimable').length, sets: list.slice(0, Math.min(300, Math.max(1, Number(limit) || 60))) };
     },
 
     /** Jogadores de uma coleção de time, com o que falta. */
     setDetail(userId, sport, teamId) {
       mustSport(sport);
-      const r = setRows(userId, sport, teamId)[0];
+      const { kind, ref } = parseSetId(teamId);
+      const r = rowsOf(userId, sport, kind, ref)[0];
       if (!r) throw new PackError(404, 'Coleção não encontrada');
+      const col = kind === 'team' ? 'c.team_id' : THEME[kind].col;
       const players = db.all(`SELECT p.id AS player_id, p.display_name AS name, MAX(c.overall) AS overall,
                                      MAX(CASE WHEN d.card_id IS NOT NULL THEN 1 ELSE 0 END) AS got
                               FROM cards c JOIN players p ON p.id = c.player_id
                               LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
-                              WHERE c.sport = ? AND c.team_id = ? GROUP BY p.id ORDER BY got, overall DESC, name`, [userId, sport, teamId])
+                              WHERE c.sport = ? AND ${col} = ? GROUP BY p.id ORDER BY got, overall DESC, name`, [userId, sport, ref])
         .map((x) => ({ ...x, got: !!x.got }));
-      return { ...setOut(r, claimedSets(userId, sport).get(teamId)), players };
+      return { ...setOut(r, claimedOf(userId, sport, kind).get(r.team_id)), kind, players };
     },
 
     claimSet(userId, sport, teamId) {
       mustSport(sport);
       let out;
       db.transaction(() => {
-        const r = setRows(userId, sport, teamId)[0];
+        const { kind, ref } = parseSetId(teamId);
+        const r = rowsOf(userId, sport, kind, ref)[0];
         if (!r) throw new PackError(404, 'Coleção não encontrada');
         if (r.got < r.total) throw new PackError(409, `Faltam ${r.total - r.got} jogador(es) para completar`);
         const coins = r.total * cat.sets.coins_per_player;
-        if (db.run('INSERT OR IGNORE INTO user_collection_sets (user_id, sport, team_id, players, coins) VALUES (?, ?, ?, ?, ?)',
-          [userId, sport, teamId, r.total, coins]).changes !== 1) throw new PackError(409, 'Coleção já resgatada');
+        const ins = kind === 'team'
+          ? db.run('INSERT OR IGNORE INTO user_collection_sets (user_id, sport, team_id, players, coins) VALUES (?, ?, ?, ?, ?)', [userId, sport, ref, r.total, coins])
+          : db.run('INSERT OR IGNORE INTO user_theme_sets (user_id, sport, kind, ref_id, players, coins) VALUES (?, ?, ?, ?, ?, ?)', [userId, sport, kind, ref, r.total, coins]);
+        if (ins.changes !== 1) throw new PackError(409, 'Coleção já resgatada');
         repos.users.addCoins(userId, sport, coins);
         out = { team_id: teamId, name: r.name, coins };
       });

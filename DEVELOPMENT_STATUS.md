@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 8 (trava do PIN no banco e coleções por nação e liga), 15/12/2026
+Pedido: "continua as fases por enquanto mantém o nome Draft Rivals". O nome fica **Draft Rivals**.
+- **Trava do PIN no banco** (migration `013_login_locks.sql`). Antes ficava na memória e reiniciar o servidor zerava a contagem. As regras não mudaram: 5 erros travam, e cada trava dura o dobro, até 1 h. O teste agora reinicia o servidor com o mesmo banco e confere que a trava continua.
+- **Coleções por nação e por liga** (migration `014_theme_sets.sql`). A aba "Coleções" (antes "Coleções de time") tem três botões: Clubes, Nações e Ligas. O basquete tem só Times e Nações, porque lá a liga é uma só.
+  - A regra é a mesma das de time: uma carta de cada jogador, qualquer versão. O prêmio é de 40 moedas por jogador, com resgate uma vez.
+  - Nas nações grandes o prêmio é alto (Brasil: 613 jogadores), mas completar é proporcionalmente difícil.
+  - A conquista "Complete N coleções de time" continua contando só as de time.
+  - API: `GET /api/:esporte/sets?kind=team|nation|league`. Os ids de nação e liga levam o tipo na frente (`nation:…`, `league:…`). Detalhe e resgate usam as rotas que já existiam.
+- Testes: 180 (nação/liga e trava depois de reiniciar). O e2e abre a aba Nações (captura `08a-progress-nations`), 21/21.
+
 ### Plano de evolução — Etapa 6, parte 7 (desafios de ligação e de clube da semana), 15/12/2026
 - **Cartas ligadas** (`linked_min`, futebol): uma carta conta se outra do grupo tem o mesmo clube, a mesma liga ou a mesma nação. É a ligação da química **sem depender de formação** (desafio não tem campo), e o texto diz isso. Novo desafio "Time entrosado" (categoria Química): as 5 cartas ligadas, overall 70+, 900 moedas, uma vez.
 - **Clube da semana** (`featured_team_min`): o clube (ou franquia) muda toda semana. É sorteado de forma fixa pela semana e pelo desafio, **só entre clubes com pelo menos o dobro das cartas pedidas disponíveis nos pacotes**. Isso respeita a regra "só com sua arte", então não aparece clube cujas cartas não saem. O nome do clube vem dos dados importados, nada inventado.
@@ -491,7 +501,7 @@ Pedido: "e pq vc n continuou as fases".
 - **Carga:** só salas de Fatal. As salas de Draft não foram testadas com muitos jogadores ao mesmo tempo. Não houve otimização: com 60 salas jogando sem pausa a jogada leva ~0,4 s.
 - ~~**Limite de pedidos:** só o login tem trava.~~ Feito em 14/12/2026: limite por IP para ações, perfis e conexões.
 - **Rede:** continua sem HTTPS (ver `docs/MULTIPLAYER.md`). A sessão fica guardada no navegador (localStorage).
-- **Trava do PIN:** fica na memória. Reiniciar o servidor zera.
+- ~~**Trava do PIN:** fica na memória. Reiniciar o servidor zera.~~ No banco desde a Etapa 6, parte 8.
 - **Fuzz:** lista fixa de entradas ruins, não um gerador aleatório.
 - **Pendentes de antes:** 60 fps com GPU; lista de fotos aprovadas. *(Os demais foram resolvidos em 14/12/2026.)*
 
@@ -530,7 +540,7 @@ Pedido: "e pq vc n continuou as fases".
   - histórico com um Fatal jogado.
 
 ## O que ficou de fora da Fase 10 (para revisar)
-- **Coleções temáticas:** só por time/franquia. Não há coleções por seleção nacional/nação, liga ou raridade.
+- **Coleções temáticas:** ~~só por time/franquia~~ nação e liga feitas na Etapa 6, parte 8. Por raridade ainda não.
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
 - **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
 - ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.

@@ -120,7 +120,16 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   const packs = packService(db, repos);
   // Proteção contra adivinhar o PIN: a cada 5 erros seguidos o perfil trava, e cada nova trava
   // dura o dobro da anterior (30 s, 1 min, 2 min... até 1 h). Só um acerto zera a contagem.
-  const failedLogins = new Map(); // usuário → { n, strikes, until }
+  // Fica no banco (tabela login_locks): reiniciar o servidor não zera a contagem.
+  const failedLogins = {
+    get: (k) => { const r = db.get('SELECT fails AS n, strikes, until_ms AS until FROM login_locks WHERE username = ?', [k]); return r ?? null; },
+    delete: (k) => db.run('DELETE FROM login_locks WHERE username = ?', [k]),
+    set: (k, v) => db.run(`INSERT INTO login_locks (username, fails, strikes, until_ms) VALUES (?, ?, ?, ?)
+      ON CONFLICT(username) DO UPDATE SET fails = excluded.fails, strikes = excluded.strikes, until_ms = excluded.until_ms`, [k, v.n, v.strikes, v.until]),
+    // nomes digitados que não existem também entram; limpa os que já não estão travados nem com erros
+    prune: () => db.run('DELETE FROM login_locks WHERE fails = 0 AND until_ms < ? AND username NOT IN (SELECT LOWER(username) FROM users)', [Date.now()]),
+    size: () => db.get('SELECT COUNT(*) AS n FROM login_locks').n,
+  };
   // Limite de pedidos por IP para quem vem pela rede (o computador que hospeda não tem limite):
   // ações (POST) e criação de perfis. Janela fixa por IP; o mapa é limpo quando cresce demais.
   const RATE = { write: { max: 120, windowMs: 10e3 }, profiles: { max: 10, windowMs: 3600e3 } };
@@ -224,8 +233,9 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       } catch (e) {
         const n = (f?.n ?? 0) + 1;
         const strikes = (f?.strikes ?? 0) + (n >= 5 ? 1 : 0);
-        if (failedLogins.size > 5000) for (const [k, v] of failedLogins) if (v.until < Date.now() && !v.n) failedLogins.delete(k);
+        if (failedLogins.size() > 5000) failedLogins.prune();
         failedLogins.set(key, { n: n >= 5 ? 0 : n, strikes, until: n >= 5 ? Date.now() + Math.min(3600e3, 30e3 * 2 ** (strikes - 1)) : 0 });
+        db.flush();
         throw new HttpError(401, e.message);
       }
     }
@@ -429,7 +439,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (parts[2] === 'history' && parts.length === 3 && method === 'GET') return { body: progress.history(me().id, sport, { limit: url.searchParams.get('limit') }) };
     if (parts[2] === 'sets' && method === 'GET') {
       const u = me();
-      if (parts.length === 3) return { body: progress.sets(u.id, sport, { q: url.searchParams.get('q') ?? '', limit: url.searchParams.get('limit') }) };
+      if (parts.length === 3) return { body: game(() => progress.sets(u.id, sport, { q: url.searchParams.get('q') ?? '', limit: url.searchParams.get('limit'), kind: url.searchParams.get('kind') ?? 'team' })) };
       if (parts.length === 4) return { body: game(() => progress.setDetail(u.id, sport, decodeURIComponent(parts[3]))) };
     }
     if (method === 'POST' && parts.length === 5 && parts[4] === 'swap' && parts[2] === 'missions') {

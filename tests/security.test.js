@@ -147,6 +147,13 @@ test('PIN: trava depois de 5 erros (até com o PIN certo) e não afeta outros pe
     assert.ok(Number(/(\d+) segundos/.exec(locked.body.error)[1]) <= 30);
     assert.equal((await login('ALVO', '1234')).status, 429, 'maiúsculas não escapam da trava');
     assert.equal((await login('outro', '1234')).status, 200, 'outro perfil continua entrando');
+    // servidor reiniciado com o mesmo banco: a trava continua
+    const again = createServer({ db: w.db, repos: w.repos });
+    await new Promise((r) => again.listen(0, '127.0.0.1', r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${again.address().port}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'alvo', pin: '1234' }) });
+      assert.equal(res.status, 429, 'reiniciar não zera a trava');
+    } finally { await new Promise((r) => { again.closeAllConnections?.(); again.close(r); }); }
   } finally { await w.close(); }
 });
 
