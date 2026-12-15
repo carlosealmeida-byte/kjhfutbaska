@@ -5,6 +5,9 @@ Coloque aqui as imagens de cartas que você tem no seu computador. O jogo carreg
 - `minhas-cartas/basquete/`: o `.zip` como você baixou (ex.: `NBA 2K27.zip`) ou uma pasta com as imagens.
 - `minhas-cartas/futebol/`: o mesmo, para o futebol.
 
+Usando a extensão do KJH (`ferramentas/extensao-cartas`), não precisa usar esta pasta: o jogo lê sozinho
+`Downloads/2kdb-cartas/<jogo>` (`NBA 2K27` → basquete, `FC 27` → futebol), ao abrir e a cada 2 minutos.
+
 ## Como funciona
 - Cada `.zip` ou pasta é importado **uma vez**. As imagens ficam guardadas em `data/card-art/`. Se você trocar o `.zip` por um maior, só as imagens novas entram.
 - A ligação com o jogador é pelo nome do arquivo (`A'ja Wilson - 95 - 2761632.webp`). Se tiver um `cartas.csv` com as colunas `nome;overall;carta;arquivo`, ele também é usado.

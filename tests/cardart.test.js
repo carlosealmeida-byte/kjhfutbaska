@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox } from '../server/images/cardart.js';
+import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder } from '../server/images/cardart.js';
 import { memoryDb, demoPlayer } from './helpers.js';
 
 const PNG = (seed) => Buffer.concat([
@@ -187,5 +187,52 @@ test('importa direto do .zip, usa o cartas.csv e a importação automática roda
     assert.equal((await autoImportInbox(db, { inboxDir: inbox, artDir: t.artDir, log: () => {} })).length, 0, 'segunda vez: nada a fazer');
     assert.equal(db.get('SELECT COUNT(*) AS n FROM card_art').n, 2);
     assert.deepEqual(await autoImportInbox(db, { inboxDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
+  } finally { t.cleanup(); }
+});
+
+test('pasta de jogo da extensão: NBA 2K → basquete, FC → futebol, o resto fica de fora', () => {
+  assert.equal(sportOfGameFolder('NBA 2K27'), 'basketball');
+  assert.equal(sportOfGameFolder('NBA 2K20'), 'basketball');
+  assert.equal(sportOfGameFolder('FC 27'), 'football');
+  assert.equal(sportOfGameFolder('Outros'), null);
+  assert.equal(sportOfGameFolder('fotos da viagem'), null);
+});
+
+test('cartas.csv: linha de carta repetida não muda a carta original', () => {
+  const csv = 'id;nome;overall;carta;arquivo;repetida\n'
+    + '"1";"Kawhi Leonard";"96";"Season 3";"Kawhi Leonard - 96 - 1.webp";""\n'
+    + '"2";"Kawhi Leonard";"95";"Season 2";"Kawhi Leonard - 96 - 1.webp";"sim"\n';
+  assert.deepEqual(readCardList(csv).get('kawhi leonard - 96 - 1'), { nome: 'Kawhi Leonard', overall: 96, carta: 'Season 3' });
+});
+
+test('lê direto a pasta da extensão (Downloads/2kdb-cartas) e só importa o que é novo', async () => {
+  const t = tmp();
+  try {
+    const { db, lebron, curry } = await setup();
+    const dl = path.join(t.root, '2kdb-cartas');
+    fs.mkdirSync(path.join(dl, 'NBA 2K27'), { recursive: true });
+    fs.mkdirSync(path.join(dl, 'Outros'), { recursive: true });
+    fs.writeFileSync(path.join(dl, 'NBA 2K27', 'LeBron James - 97 - 7.webp'), PNG(21));
+    fs.writeFileSync(path.join(dl, 'NBA 2K27', 'cartas.csv'), 'id;nome;overall;carta;arquivo\n"7";"LeBron James";"97";"Season 3";"LeBron James - 97 - 7.webp"\n');
+    fs.writeFileSync(path.join(dl, 'Outros', 'Stephen Curry - 99 - 8.webp'), PNG(22));
+    const logs = [];
+    const got = await autoImportDownloads(db, { downloadsDir: dl, artDir: t.artDir, log: (x) => logs.push(x) });
+    assert.equal(got.length, 1, 'só a pasta de jogo');
+    assert.equal(got[0].importadas, 1);
+    const lb = artsOf(db, lebron.id)[0];
+    assert.equal(lb.edition, 'NBA 2K27');
+    assert.equal(lb.label, 'Season 3');
+    assert.match(lb.source_label, /extensão/);
+    assert.equal(artsOf(db, curry.id).length, 0, 'pasta "Outros" fica de fora');
+    assert.equal((await autoImportDownloads(db, { downloadsDir: dl, artDir: t.artDir, log: () => {} })).length, 0, 'nada mudou: nada a fazer');
+    // a extensão baixou mais cartas na mesma pasta: entra só a nova
+    fs.writeFileSync(path.join(dl, 'NBA 2K27', 'Stephen Curry - 99 - 8.webp'), PNG(23));
+    const again = await autoImportDownloads(db, { downloadsDir: dl, artDir: t.artDir, log: () => {} });
+    assert.equal(again.length, 1);
+    assert.equal(again[0].importadas, 1);
+    assert.equal(again[0].repetidas, 1, 'a do LeBron já estava');
+    assert.equal(artsOf(db, curry.id).length, 1);
+    assert.deepEqual(await autoImportDownloads(db, { downloadsDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
+    assert.deepEqual(await autoImportDownloads(db, { downloadsDir: '', artDir: t.artDir }), [], 'vazio = desligado');
   } finally { t.cleanup(); }
 });
