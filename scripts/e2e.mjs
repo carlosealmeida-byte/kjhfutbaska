@@ -225,6 +225,9 @@ async function main() {
     await step('desafios: lista e entrega de um desafio', async () => {
       await go(A, '#/futebol/desafios');
       await A.waitForSelector('.ch-item');
+      await A.waitForSelector('.ch-gr');
+      expect(await A.$('.ch-item .pk-guar:has-text("semanal")'), 'desafio semanal com prazo');
+      await shot(A, '07a-challenges');
       await A.click('[data-ch=fb_ch_primeiros] .btn');
       await A.waitForSelector('.ch-req.live li');
       await A.click('text=+ Escolher cartas');

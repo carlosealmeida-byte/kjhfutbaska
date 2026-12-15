@@ -448,3 +448,10 @@
 .lg-results li.you { border-color: var(--accent, #22c58b); }
 .lg-results small { display: block; }
 .lg-table tbody tr:last-child td { color: inherit; font-weight: inherit; }
+
+/* Desafios: grupos com prêmio extra (Etapa 6) */
+.ch-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .7rem; margin: 1rem 0; }
+.ch-gr { display: grid; gap: .3rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); }
+.ch-gr.done { opacity: .7; }
+.ch-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.ch-bar i { display: block; height: 100%; background: var(--accent, #22c58b); }

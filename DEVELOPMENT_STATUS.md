@@ -141,6 +141,18 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 3 (desafios com prazo, grupos e raridade), 15/12/2026
+- **Desafios da semana** (categoria "Da semana", no topo da lista): valem uma vez por semana e voltam toda segunda (00:00 UTC). O selo mostra "semanal · N dia(s)" e, depois de feito, "Feito nesta semana · volta em N dia(s)".
+  - Futebol: "Faxina de prata" (5 Prata → 400 + Prata) e "Ouro da semana" (3 Ouro → Ouro).
+  - Basquete: "Faxina de ouro" (5 Ouro → 400 + Esmeralda) e "Esmeraldas da semana" (2 Esmeralda/Safira → Safira).
+  - Dão destino às repetidas, que agora vendem por pouco.
+- **Requisito novo de raridade** (`rarity_in`): "Pelo menos N cartas Prata", com o nome da raridade tirado do catálogo.
+- **Grupos de desafios** (`challenge_groups` em `modes.json`): terminar todos os desafios do grupo dá um prêmio extra, uma vez. A tela mostra o progresso de cada grupo, e cada desafio diz a que grupo pertence.
+  - Futebol: "Caminho do iniciante" (1.000 + Ouro) e "Montando a seleção" (Jumbo).
+  - Basquete: "Caminho do iniciante" (1.000 + Safira) e "Especialistas" (Ametista).
+- Requisitos de química e de clube específico ficaram de fora. A química depende da formação, e um clube fixo poderia não existir com a regra "só com sua arte".
+- Testes: raridade, semanal (recusa na mesma semana, volta na seguinte) e grupo (paga uma vez, pacote em "Seus pacotes"). O e2e confere os grupos e o selo semanal. 175 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 2 (pacote grátis não vira fonte de moedas), 15/12/2026
 - **Problema achado na conta da economia:** com o pacote grátis infinito e a coleção cheia, cada abertura vira 5 repetidas. Isso dava ≈ 500 moedas por Bronze e ≈ 1.200 por Básico (as cartas Ouro do basquete vendem por 150 a 400). Com a abertura rápida, eram milhares de moedas por minuto, mais que uma temporada inteira de Liga.
 - **Regra nova (o pacote continua infinito):** a cópia que saiu de um pacote grátis vende por **10%** do valor (`free_pack_sell_multiplier` em `packs.json`; mínimo 1 moeda). Cópias de pacotes pagos, prêmios, desafios e trocas valem o preço cheio.
@@ -939,5 +951,5 @@ Pendências que continuam:
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
    - salas: convite direto, espectadores, tempo por jogada no Fatal entre amigos;
-   - desafios com prazo e grupos; requisitos de química/raridade/clube nos desafios.
+   - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); faltam química e clube específico.
 3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.

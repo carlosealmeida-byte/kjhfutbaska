@@ -402,6 +402,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (parts[2] === 'challenges') {
       const u = me();
       if (method === 'GET' && parts.length === 3) return { body: challenges.list(u.id, sport) };
+      if (method === 'GET' && parts.length === 4 && parts[3] === 'groups') return { body: challenges.groups(u.id, sport) };
       if (method === 'POST' && parts.length === 5 && ['check', 'submit'].includes(parts[4])) {
         const b = await readJson(req);
         if (parts[4] === 'check') return { body: game(() => challenges.check(u.id, sport, parts[3], b.user_card_ids)) };

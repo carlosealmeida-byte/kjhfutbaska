@@ -21,6 +21,27 @@ function attributeName(sport, key) {
   return attrNames[sport]?.[key] ?? key;
 }
 
+// Nomes das raridades/tiers (para o texto do requisito "rarity_in")
+let rarNames = null;
+function rarityName(id) {
+  if (!rarNames) {
+    rarNames = new Map();
+    const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.id && x.name) rarNames.set(x.id, x.name); Object.values(x).forEach(walk); } };
+    walk(readCatalogFile('football.rarities.json'));
+    walk(readCatalogFile('basketball.tiers.json'));
+  }
+  return rarNames.get(id) ?? id;
+}
+
+/** Semana dos desafios semanais: começa na segunda 00:00 UTC. */
+export function weekWindow(now = new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const end = new Date(d); end.setUTCDate(end.getUTCDate() + 7);
+  return { start: d.toISOString(), end: end.toISOString() };
+}
+export const challengeGroups = (sport) => modesCatalog().challenge_groups?.[sport] ?? [];
+
 /** Copia os desafios do catálogo para a tabela challenges (não apaga conclusões antigas). */
 export function syncChallenges(db) {
   db.transaction(() => {
@@ -88,6 +109,11 @@ export function evaluate(sport, req, cards, { currentSeason = null } = {}) {
     const n = cards.filter((c) => currentSeason && c.season_id === currentSeason).length;
     add('current_season_min', `Pelo menos ${req.current_season_min} da temporada atual`, n, req.current_season_min, n >= req.current_season_min);
   }
+  if (req.rarity_in) {
+    const { rarities, count } = req.rarity_in;
+    const n = cards.filter((c) => rarities.includes(c.rarity_id)).length;
+    add('rarity_in', `Pelo menos ${count} ${count === 1 ? 'carta' : 'cartas'} ${rarities.map(rarityName).join(' ou ')}`, n, count, n >= count);
+  }
   if (req.attribute_min) {
     const { key, value, count } = req.attribute_min;
     const n = cards.filter((c) => Number(c.attributes?.[key] ?? 0) >= value).length;
@@ -105,6 +131,31 @@ export function challengeService(db, repos, packs, squads) {
     return c;
   };
   const completions = (userId, id) => db.get('SELECT COUNT(*) AS n FROM challenge_completions WHERE user_id = ? AND challenge_id = ?', [userId, id]).n;
+  // desafio semanal: vale uma vez por semana (prazo até a próxima segunda, UTC)
+  const weekCompletions = (userId, id) => db.get('SELECT COUNT(*) AS n FROM challenge_completions WHERE user_id = ? AND challenge_id = ? AND completed_at >= ?',
+    [userId, id, weekWindow().start]).n;
+  const availableFor = (userId, c) => (c.weekly ? weekCompletions(userId, c.id) === 0 : !!c.repeatable || completions(userId, c.id) === 0);
+  const groupKey = (g) => `chgroup_${g.id}`;
+  /** Grupos: terminar todos os desafios do grupo dá um prêmio extra, uma vez. */
+  function groupsOut(userId, sport) {
+    const stats = repos.users.stats(userId, sport);
+    return challengeGroups(sport).map((g) => {
+      const done = g.challenges.filter((id) => completions(userId, id) > 0).length;
+      return { id: g.id, name: g.name, challenges: g.challenges, done, total: g.challenges.length, rewards: rewardOut(sport, g.rewards), claimed: !!stats[groupKey(g)] };
+    });
+  }
+  function payGroups(userId, sport) {
+    const paid = [];
+    for (const g of groupsOut(userId, sport)) {
+      if (g.claimed || g.done < g.total) continue;
+      const def = challengeGroups(sport).find((x) => x.id === g.id);
+      if (def.rewards.coins) repos.users.addCoins(userId, sport, def.rewards.coins);
+      const pack = def.rewards.pack ? packs.grantPack(userId, sport, def.rewards.pack, `challenge-group:${g.id}`) : null;
+      repos.users.incrementStat(userId, sport, groupKey(g));
+      paid.push({ id: g.id, name: g.name, rewards: g.rewards, user_pack: pack });
+    }
+    return paid;
+  }
   const rewardOut = (sport, r) => ({ coins: r.coins ?? 0, pack: r.pack ?? null, pack_name: r.pack ? getPack(sport, r.pack)?.name ?? r.pack : null });
 
   /** Carrega as cartas entregues, validando dono, esporte, repetição, bloqueio e "Meu time". */
@@ -130,12 +181,20 @@ export function challengeService(db, repos, packs, squads) {
   return {
     list(userId, sport) {
       rulesFor(sport);
+      const week = weekWindow();
+      const groupOf = new Map(challengeGroups(sport).flatMap((g) => g.challenges.map((id) => [id, g.name])));
       return challengeCatalog(sport).map((c) => {
         const done = completions(userId, c.id);
-        return { id: c.id, name: c.name, category: c.category, description: c.description, repeatable: !!c.repeatable,
+        return { id: c.id, name: c.name, category: c.category, description: c.description, repeatable: !!c.repeatable, weekly: !!c.weekly,
+          expires_at: c.weekly ? week.end : null, group: groupOf.get(c.id) ?? null,
           requirements: c.requirements, checks: evaluate(sport, c.requirements, []).map(({ key, label, target }) => ({ key, label, target })),
-          rewards: rewardOut(sport, c.rewards), completed: done, available: !!c.repeatable || done === 0 };
+          rewards: rewardOut(sport, c.rewards), completed: done, available: availableFor(userId, c) };
       });
+    },
+
+    groups(userId, sport) {
+      rulesFor(sport);
+      return groupsOut(userId, sport);
     },
 
     /** Confere sem entregar (para a tela mostrar o que falta). */
@@ -151,7 +210,7 @@ export function challengeService(db, repos, packs, squads) {
       const c = getChallenge(sport, challengeId);
       let out;
       db.transaction(() => {
-        if (!c.repeatable && completions(userId, c.id) > 0) throw new PackError(409, 'Esse desafio já foi concluído');
+        if (!availableFor(userId, c)) throw new PackError(409, c.weekly ? 'Esse desafio semanal já foi feito esta semana. Volta na segunda.' : 'Esse desafio já foi concluído');
         const cards = loadSubmitted(userId, sport, userCardIds);
         const checks = evaluate(sport, c.requirements, cards, { currentSeason: currentSeason(sport) });
         const missing = checks.filter((x) => !x.ok);
@@ -167,7 +226,8 @@ export function challengeService(db, repos, packs, squads) {
         if (c.rewards.coins) repos.users.addCoins(userId, sport, c.rewards.coins);
         const pack = c.rewards.pack ? packs.grantPack(userId, sport, c.rewards.pack, `challenge:${c.id}`) : null;
         repos.users.incrementStat(userId, sport, 'challenges_completed');
-        out = { completion_id: completionId, challenge_id: c.id, cards_used: cards.length, rewards: rewardOut(sport, c.rewards), user_pack: pack };
+        out = { completion_id: completionId, challenge_id: c.id, cards_used: cards.length, rewards: rewardOut(sport, c.rewards), user_pack: pack,
+          groups_completed: payGroups(userId, sport) };
       });
       return { ...out, coins: repos.users.progress(userId, sport).coins };
     },

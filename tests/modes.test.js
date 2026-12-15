@@ -300,3 +300,35 @@ test('HTTP: fatal, desafios e pacotes guardados', async () => {
     server.close();
   }
 });
+
+test('desafios: requisito de raridade, desafio semanal com prazo e grupo com prêmio extra', async () => {
+  const c = (o) => ({ overall: 80, rarity_id: 'fb_ouro', ...o });
+  const r = evaluate('football', { rarity_in: { rarities: ['fb_prata'], count: 2 } }, [c({ rarity_id: 'fb_prata' }), c({}), c({ rarity_id: 'fb_prata' })]);
+  assert.equal(r[0].ok, true);
+  assert.match(r[0].label, /2 cartas Prata/);
+  const w = await world();
+  const ucs = give(w, 'football', 64, 90);
+  // semanal: uma vez por semana, com prazo até a próxima segunda
+  const wk = w.ch.list(w.user.id, 'football').find((x) => x.id === 'fb_ch_semana_ouro');
+  assert.equal(wk.weekly, true);
+  assert.ok(new Date(wk.expires_at) > new Date() && new Date(wk.expires_at) - new Date() <= 7 * 86400e3);
+  w.ch.submit(w.user.id, 'football', 'fb_ch_semana_ouro', ucs.slice(0, 5));
+  assert.throws(() => w.ch.submit(w.user.id, 'football', 'fb_ch_semana_ouro', ucs.slice(5, 10)), /esta semana/);
+  assert.equal(w.ch.list(w.user.id, 'football').find((x) => x.id === 'fb_ch_semana_ouro').available, false);
+  // na semana seguinte volta (simula conclusão antiga)
+  w.db.run("UPDATE challenge_completions SET completed_at = '2000-01-03T00:00:00.000Z' WHERE challenge_id = 'fb_ch_semana_ouro'");
+  assert.equal(w.ch.list(w.user.id, 'football').find((x) => x.id === 'fb_ch_semana_ouro').available, true);
+  // grupo: faltando só "Primeiros passos", entregar paga o prêmio do grupo uma vez
+  for (const id of ['fb_ch_mesmo_clube', 'fb_ch_mundo']) w.db.run("INSERT INTO challenge_completions (id, user_id, challenge_id, submitted_json) VALUES (?, ?, ?, '[]')", [`cc_${id}`, w.user.id, id]);
+  let g = w.ch.groups(w.user.id, 'football').find((x) => x.id === 'fb_gr_iniciante');
+  assert.equal(g.done, 2);
+  const before = coins(w);
+  const out = w.ch.submit(w.user.id, 'football', 'fb_ch_primeiros', ucs.slice(10, 13));
+  assert.equal(out.groups_completed.length, 1);
+  assert.equal(out.groups_completed[0].id, 'fb_gr_iniciante');
+  assert.equal(coins(w), before + 300 + 1000);
+  assert.ok(out.groups_completed[0].user_pack.id, 'pacote do grupo em "Seus pacotes"');
+  g = w.ch.groups(w.user.id, 'football').find((x) => x.id === 'fb_gr_iniciante');
+  assert.equal(g.claimed, true);
+  assert.equal(w.ch.submit(w.user.id, 'football', 'fb_ch_limite70', w.db.all('SELECT uc.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.user_id = ? AND c.overall <= 70 LIMIT 5', [w.user.id]).map((x) => x.id)).groups_completed.length, 0, 'não paga de novo');
+});

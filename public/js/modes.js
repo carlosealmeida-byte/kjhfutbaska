@@ -194,23 +194,31 @@ export async function challengesView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'desafios');
   if (await needLogin(deps, 'Desafios', () => challengesView(deps))) return;
-  const [list, packs] = await Promise.all([api(`/api/${sport}/challenges`), api(`/api/${sport}/user-packs`).catch(() => [])]);
+  const [list, packs, groups] = await Promise.all([api(`/api/${sport}/challenges`), api(`/api/${sport}/user-packs`).catch(() => []),
+    api(`/api/${sport}/challenges/groups`).catch(() => [])]);
+  const daysLeft = (iso) => Math.max(1, Math.ceil((new Date(iso) - Date.now()) / 86400e3));
   const reward = (r) => [r.coins ? `${fmt(r.coins)} moedas` : null, r.pack_name ? `pacote ${r.pack_name}` : null].filter(Boolean).join(' + ');
-  const cats = [...new Set(list.map((c) => c.category))];
+  // os da semana (com prazo) vêm primeiro
+  const cats = [...new Set([...list.filter((c) => c.weekly), ...list.filter((c) => !c.weekly)].map((c) => c.category))];
   put(view, el('section', { class: 'ch' },
     el('div', { class: 'ft-head' },
       el('div', {}, el('h2', {}, 'Desafios'),
         el('p', { class: 'lead' }, 'Entregue cartas que cumprem os requisitos e ganhe moedas ou pacotes.'),
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'As cartas entregues saem da coleção, mas continuam contando como descobertas. Cartas escaladas no Meu time não podem ser entregues.'))),
       packs.length ? el('a', { class: 'btn warn', href: `#/${location.hash.split('/')[1]}/pacotes` }, `${packs.length} pacote(s) para abrir`) : null),
+    groups.length ? el('div', { class: 'ch-groups' }, groups.map((g) => el('div', { class: `ch-gr${g.claimed ? ' done' : ''}` },
+      el('b', {}, g.name), el('small', { class: 'muted' }, ` ${g.done}/${g.total} desafios`),
+      el('div', { class: 'ch-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': g.total, 'aria-valuenow': g.done }, el('i', { style: `width:${(g.done / g.total) * 100}%` })),
+      el('small', {}, g.claimed ? 'Prêmio do grupo recebido' : `Prêmio do grupo: ${reward(g.rewards)}`)))) : null,
     cats.map((cat) => el('div', { class: 'ch-group' }, el('h3', {}, cat), el('div', { class: 'ch-list' },
       list.filter((c) => c.category === cat).map((c) => el('article', { class: `ch-item${c.available ? '' : ' done'}`, 'data-ch': c.id },
-        el('div', { class: 'row' }, el('b', {}, c.name), c.repeatable ? el('span', { class: 'pk-guar' }, 'repetível') : null),
+        el('div', { class: 'row' }, el('b', {}, c.name), c.weekly ? el('span', { class: 'pk-guar' }, `semanal · ${daysLeft(c.expires_at)} dia(s)`) : c.repeatable ? el('span', { class: 'pk-guar' }, 'repetível') : null,
+          c.group ? el('span', { class: 'muted small' }, c.group) : null),
         el('p', { class: 'muted small' }, c.description),
         el('ul', { class: 'ch-req' }, c.checks.map((x) => el('li', {}, x.label))),
         el('p', { class: 'ch-reward' }, reward(c.rewards)),
         c.available ? el('button', { class: 'btn', onclick: () => build(c) }, c.completed ? `Fazer de novo (${c.completed}×)` : 'Montar')
-          : el('span', { class: 'ch-ok' }, 'Concluído'))))))));
+          : el('span', { class: 'ch-ok' }, c.weekly ? `Feito nesta semana · volta em ${daysLeft(c.expires_at)} dia(s)` : 'Concluído'))))))));
 
   function build(c) {
     const chosen = new Map();
@@ -240,6 +248,7 @@ export async function challengesView(deps) {
         const r = await api(`/api/${sport}/challenges/${c.id}/submit`, { method: 'POST', body: { user_card_ids: [...chosen.keys()] } });
         session.setCoins(sport, r.coins);
         toast(`Desafio concluído: ${reward(r.rewards)}${r.user_pack ? ' (o pacote está na aba Pacotes)' : ''}`);
+        for (const g of r.groups_completed ?? []) toast(`Grupo "${g.name}" completo: ${reward(g.rewards)}`);
         close();
         challengesView(deps);
       } catch (e) { toast(e.message); }
