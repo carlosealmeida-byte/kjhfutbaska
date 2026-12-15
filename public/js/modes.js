@@ -218,6 +218,7 @@ export async function challengesView(deps) {
         el('ul', { class: 'ch-req' }, c.checks.map((x) => el('li', {}, x.label))),
         el('p', { class: 'ch-reward' }, reward(c.rewards)),
         c.available ? el('button', { class: 'btn', onclick: () => build(c) }, c.completed ? `Fazer de novo (${c.completed}×)` : 'Montar')
+          : c.unavailable ? el('span', { class: 'muted small' }, c.unavailable)
           : el('span', { class: 'ch-ok' }, c.weekly ? `Feito nesta semana · volta em ${daysLeft(c.expires_at)} dia(s)` : 'Concluído'))))))));
 
   function build(c) {

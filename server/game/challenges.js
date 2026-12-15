@@ -5,7 +5,8 @@
 
 import { readCatalogFile } from '../db/catalog.js';
 import { newId } from '../lib/ids.js';
-import { PackError, getPack } from '../packs/engine.js';
+import { PackError, getPack, rngFrom } from '../packs/engine.js';
+import { artOnlyClause } from '../images/cardart.js';
 import { modesCatalog } from './fatal.js';
 import { rulesFor } from '../squad/service.js';
 
@@ -66,7 +67,7 @@ export function syncChallenges(db) {
  * Confere um conjunto de cartas contra os requisitos. Devolve uma linha por requisito
  * ({key, label, ok, current, target}) — a mesma usada na tela para mostrar o progresso.
  */
-export function evaluate(sport, req, cards, { currentSeason = null } = {}) {
+export function evaluate(sport, req, cards, { currentSeason = null, featuredTeam = null } = {}) {
   const bk = sport === 'basketball';
   const leagueKey = bk ? 'conference' : 'league_id';
   const maxSame = (k) => {
@@ -108,6 +109,19 @@ export function evaluate(sport, req, cards, { currentSeason = null } = {}) {
   if (req.current_season_min != null) {
     const n = cards.filter((c) => currentSeason && c.season_id === currentSeason).length;
     add('current_season_min', `Pelo menos ${req.current_season_min} da temporada atual`, n, req.current_season_min, n >= req.current_season_min);
+  }
+  // Cartas ligadas (futebol): a carta conta se outra do grupo tem o mesmo clube, liga ou nação.
+  // É a ligação da química sem depender de formação (o desafio não tem campo).
+  if (req.linked_min != null) {
+    const linked = cards.filter((c) => cards.some((o) => o !== c && (
+      (c.team_id != null && o.team_id === c.team_id) || (c.league_id != null && o.league_id === c.league_id) || (c.nation_id != null && o.nation_id === c.nation_id)))).length;
+    add('linked_min', `Pelo menos ${req.linked_min} cartas ligadas (mesmo clube, liga ou nação de outra carta do grupo)`, linked, req.linked_min, linked >= req.linked_min);
+  }
+  // Clube da semana: sorteado entre os clubes que têm cartas suficientes no jogo (ver featuredTeamOf).
+  if (req.featured_team_min != null) {
+    const n = featuredTeam ? cards.filter((c) => c.team_id === featuredTeam.id).length : 0;
+    add('featured_team_min', featuredTeam ? `Pelo menos ${req.featured_team_min} ${bk ? 'da franquia' : 'do clube'} da semana: ${featuredTeam.name}`
+      : `${bk ? 'Franquia' : 'Clube'} da semana indisponível (faltam cartas no jogo)`, n, req.featured_team_min, !!featuredTeam && n >= req.featured_team_min);
   }
   if (req.rarity_in) {
     const { rarities, count } = req.rarity_in;
@@ -178,6 +192,23 @@ export function challengeService(db, repos, packs, squads) {
     });
   }
 
+  /**
+   * Clube (ou franquia) da semana de um desafio: sorteio fixo pela semana e pelo desafio, só entre
+   * clubes com pelo menos o dobro de cartas pedidas disponíveis nos pacotes (respeita a regra
+   * "só com sua arte"). Sem clube assim, o desafio fica indisponível — nada de clube que não sai.
+   */
+  function featuredTeamOf(sport, c) {
+    const need = c.requirements?.featured_team_min;
+    if (need == null) return null;
+    const rows = db.all(`SELECT t.id, t.name, COUNT(DISTINCT c.id) AS n FROM cards c JOIN teams t ON t.id = c.team_id
+                         WHERE c.sport = ? AND t.is_national = 0 ${artOnlyClause(db, sport, 'c.player_id', 'c.overall')}
+                         GROUP BY t.id HAVING n >= ? ORDER BY t.id`, [sport, need * 2]);
+    if (!rows.length) return null;
+    const t = rows[Math.floor(rngFrom(`${weekWindow().start}:${sport}:${c.id}`)() * rows.length)];
+    return { id: t.id, name: t.name };
+  }
+  const evalOpts = (sport, c) => ({ currentSeason: currentSeason(sport), featuredTeam: featuredTeamOf(sport, c) });
+
   return {
     list(userId, sport) {
       rulesFor(sport);
@@ -185,10 +216,13 @@ export function challengeService(db, repos, packs, squads) {
       const groupOf = new Map(challengeGroups(sport).flatMap((g) => g.challenges.map((id) => [id, g.name])));
       return challengeCatalog(sport).map((c) => {
         const done = completions(userId, c.id);
+        const featured = featuredTeamOf(sport, c);
+        const blocked = c.requirements?.featured_team_min != null && !featured;
         return { id: c.id, name: c.name, category: c.category, description: c.description, repeatable: !!c.repeatable, weekly: !!c.weekly,
           expires_at: c.weekly ? week.end : null, group: groupOf.get(c.id) ?? null,
-          requirements: c.requirements, checks: evaluate(sport, c.requirements, []).map(({ key, label, target }) => ({ key, label, target })),
-          rewards: rewardOut(sport, c.rewards), completed: done, available: availableFor(userId, c) };
+          requirements: c.requirements, checks: evaluate(sport, c.requirements, [], { featuredTeam: featured }).map(({ key, label, target }) => ({ key, label, target })),
+          rewards: rewardOut(sport, c.rewards), completed: done, available: !blocked && availableFor(userId, c),
+          unavailable: blocked ? 'Ainda não há clube com cartas suficientes no jogo para este desafio.' : null };
       });
     },
 
@@ -201,7 +235,7 @@ export function challengeService(db, repos, packs, squads) {
     check(userId, sport, challengeId, userCardIds) {
       const c = getChallenge(sport, challengeId);
       const cards = loadSubmitted(userId, sport, userCardIds);
-      const checks = evaluate(sport, c.requirements, cards, { currentSeason: currentSeason(sport) });
+      const checks = evaluate(sport, c.requirements, cards, evalOpts(sport, c));
       return { ok: checks.every((x) => x.ok), checks };
     },
 
@@ -212,7 +246,7 @@ export function challengeService(db, repos, packs, squads) {
       db.transaction(() => {
         if (!availableFor(userId, c)) throw new PackError(409, c.weekly ? 'Esse desafio semanal já foi feito esta semana. Volta na segunda.' : 'Esse desafio já foi concluído');
         const cards = loadSubmitted(userId, sport, userCardIds);
-        const checks = evaluate(sport, c.requirements, cards, { currentSeason: currentSeason(sport) });
+        const checks = evaluate(sport, c.requirements, cards, evalOpts(sport, c));
         const missing = checks.filter((x) => !x.ok);
         if (missing.length) throw new PackError(400, `Requisitos não cumpridos: ${missing.map((x) => x.label).join('; ')}`);
         for (const card of cards) {

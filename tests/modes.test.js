@@ -332,3 +332,34 @@ test('desafios: requisito de raridade, desafio semanal com prazo e grupo com pr�
   assert.equal(g.claimed, true);
   assert.equal(w.ch.submit(w.user.id, 'football', 'fb_ch_limite70', w.db.all('SELECT uc.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.user_id = ? AND c.overall <= 70 LIMIT 5', [w.user.id]).map((x) => x.id)).groups_completed.length, 0, 'não paga de novo');
 });
+
+test('desafios: cartas ligadas (química sem formação) e clube da semana sorteado entre clubes com cartas', async () => {
+  const c = (o) => ({ overall: 80, team_id: null, league_id: null, nation_id: null, ...o });
+  const ev = (req, cards, opts) => evaluate('football', req, cards, opts)[0];
+  // a e b ligadas pelo clube; c e d pela nação; e solta
+  const set = [c({ team_id: 't1' }), c({ team_id: 't1' }), c({ nation_id: 'n1' }), c({ nation_id: 'n1', league_id: 'l9' }), c({ league_id: 'l8' })];
+  assert.equal(ev({ linked_min: 4 }, set).ok, true);
+  assert.equal(ev({ linked_min: 5 }, set).current, 4);
+  assert.equal(ev({ linked_min: 5 }, set).ok, false);
+  assert.equal(ev({ featured_team_min: 1 }, set).ok, false, 'sem clube da semana não cumpre');
+  assert.match(ev({ featured_team_min: 1 }, set).label, /indisponível/);
+  assert.equal(ev({ featured_team_min: 2 }, set, { featuredTeam: { id: 't1', name: 'T1' } }).ok, true);
+
+  const w = await world();
+  const wk = w.ch.list(w.user.id, 'football').find((x) => x.id === 'fb_ch_semana_clube');
+  assert.equal(wk.weekly, true);
+  const label = wk.checks.find((x) => x.key === 'featured_team_min').label;
+  const m = label.match(/clube da semana: (Time tm\d)/);
+  assert.ok(m, `o clube sorteado aparece no texto: ${label}`);
+  assert.equal(w.ch.list(w.user.id, 'football').find((x) => x.id === 'fb_ch_semana_clube').checks.find((x) => x.key === 'featured_team_min').label, label, 'mesmo clube na mesma semana');
+  const teamId = m[1].replace('Time ', '');
+  const mine = (team, n) => w.db.all('SELECT id FROM cards WHERE sport = ? AND team_id = ? ORDER BY id LIMIT ?', ['football', team, n])
+    .map((r) => w.repos.collection.grant(w.user.id, r.id, { via: 'admin' }).id);
+  const other = teamId === 'tm1' ? 'tm2' : 'tm1';
+  const bad = [...mine(teamId, 2), ...mine(other, 3)];
+  assert.equal(w.ch.check(w.user.id, 'football', 'fb_ch_semana_clube', bad).ok, false);
+  const good = [...mine(teamId, 3), ...mine(other, 2)];
+  assert.equal(w.ch.check(w.user.id, 'football', 'fb_ch_semana_clube', good).ok, true);
+  const out = w.ch.submit(w.user.id, 'football', 'fb_ch_semana_clube', good);
+  assert.equal(out.rewards.coins, 600);
+});

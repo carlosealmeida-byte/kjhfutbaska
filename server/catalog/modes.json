@@ -373,6 +373,37 @@
         },
         "repeatable": true,
         "weekly": true
+      },
+      {
+        "id": "fb_ch_semana_clube",
+        "category": "Da semana",
+        "name": "Clube da semana",
+        "description": "Toda semana um clube diferente, sorteado entre os que têm cartas no jogo: três cartas dele no grupo.",
+        "requirements": {
+          "cards": 5,
+          "featured_team_min": 3
+        },
+        "rewards": {
+          "coins": 600,
+          "pack": "fb_ouro"
+        },
+        "repeatable": true,
+        "weekly": true
+      },
+      {
+        "id": "fb_ch_entrosado",
+        "category": "Química",
+        "name": "Time entrosado",
+        "description": "Todas as cinco cartas ligadas a outra do grupo pelo clube, pela liga ou pela nação (a ligação da química, sem precisar de formação).",
+        "requirements": {
+          "cards": 5,
+          "linked_min": 5,
+          "min_overall": 70
+        },
+        "rewards": {
+          "coins": 900
+        },
+        "repeatable": false
       }
     ],
     "basketball": [
@@ -564,6 +595,22 @@
         },
         "rewards": {
           "pack": "bk_safira"
+        },
+        "repeatable": true,
+        "weekly": true
+      },
+      {
+        "id": "bk_ch_semana_franquia",
+        "category": "Da semana",
+        "name": "Franquia da semana",
+        "description": "Toda semana uma franquia diferente, sorteada entre as que têm cartas no jogo: duas cartas dela no grupo.",
+        "requirements": {
+          "cards": 5,
+          "featured_team_min": 2
+        },
+        "rewards": {
+          "coins": 600,
+          "pack": "bk_esmeralda"
         },
         "repeatable": true,
         "weekly": true

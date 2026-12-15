@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 7 (desafios de ligação e de clube da semana), 15/12/2026
+- **Cartas ligadas** (`linked_min`, futebol): uma carta conta se outra do grupo tem o mesmo clube, a mesma liga ou a mesma nação. É a ligação da química **sem depender de formação** (desafio não tem campo), e o texto diz isso. Novo desafio "Time entrosado" (categoria Química): as 5 cartas ligadas, overall 70+, 900 moedas, uma vez.
+- **Clube da semana** (`featured_team_min`): o clube (ou franquia) muda toda semana. É sorteado de forma fixa pela semana e pelo desafio, **só entre clubes com pelo menos o dobro das cartas pedidas disponíveis nos pacotes**. Isso respeita a regra "só com sua arte", então não aparece clube cujas cartas não saem. O nome do clube vem dos dados importados, nada inventado.
+- Sem clube que sirva, o desafio aparece como indisponível, com o motivo, e não deixa montar.
+- Novos semanais: "Clube da semana" (futebol: 3 do clube, 600 moedas + Ouro) e "Franquia da semana" (basquete: 2 da franquia, 600 + Esmeralda).
+- Testes: ligação (conta e recusa), clube da semana (mesmo clube na mesma semana, entrega com e sem o clube). 179 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 6 (espectadores nas salas), 15/12/2026
 - Em "Jogar com amigos", o botão **Assistir** ao lado de "Entrar" usa o código para ver a sala **sem ocupar vaga** (até 8 espectadores, `multiplayer.max_spectators` em `modes.json`).
 - O espectador recebe tudo ao vivo pelo WebSocket. No Fatal ele vê o placar, a vez de quem, o relógio da jogada e as rodadas: **só as cartas já reveladas**, nunca a mão de ninguém nem a carta escolhida antes da resposta. No Draft vê o andamento e o ranking.
@@ -172,7 +179,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Grupos de desafios** (`challenge_groups` em `modes.json`): terminar todos os desafios do grupo dá um prêmio extra, uma vez. A tela mostra o progresso de cada grupo, e cada desafio diz a que grupo pertence.
   - Futebol: "Caminho do iniciante" (1.000 + Ouro) e "Montando a seleção" (Jumbo).
   - Basquete: "Caminho do iniciante" (1.000 + Safira) e "Especialistas" (Ametista).
-- Requisitos de química e de clube específico ficaram de fora. A química depende da formação, e um clube fixo poderia não existir com a regra "só com sua arte".
+- Requisitos de química e de clube específico ficaram de fora. A química depende da formação, e um clube fixo poderia não existir com a regra "só com sua arte". (Resolvido na parte 7 com "cartas ligadas" e "clube da semana".)
 - Testes: raridade, semanal (recusa na mesma semana, volta na seguinte) e grupo (paga uma vez, pacote em "Seus pacotes"). O e2e confere os grupos e o selo semanal. 175 testes, e2e 21/21.
 
 ### Plano de evolução — Etapa 6, parte 2 (pacote grátis não vira fonte de moedas), 15/12/2026
@@ -973,5 +980,5 @@ Pendências que continuam:
    - 60 fps com GPU (precisa de uma máquina com placa de vídeo);
    - fotos: virão do usuário, exportadas por ele (não buscar na internet);
    - ✅ salas: tempo por jogada no Fatal entre amigos (Etapa 6, parte 4), convite direto (parte 5) e espectadores (parte 6);
-   - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); faltam química e clube específico.
+   - ✅ desafios com prazo (semanais), grupos e requisito de raridade (Etapa 6, parte 3); ✅ cartas ligadas e clube da semana (parte 7).
 3. **Possíveis melhorias do aplicativo:** assinatura de código (sem ela o Windows pode mostrar o aviso do SmartScreen) e regra de firewall na instalação. A atualização que instala sozinha foi feita.
