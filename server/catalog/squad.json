@@ -728,6 +728,70 @@
         "loss": 100
       },
       "rewarded_per_day": 15
+    },
+    "league": {
+      "_comment": "Liga (franquia), Etapa 4B. Clubes da IA com nomes inventados e cartas reais perto do overall da divisão.",
+      "clubs": 7,
+      "playoff_teams": 4,
+      "promote": 2,
+      "relegate": 2,
+      "divisions": [
+        {
+          "name": "Terceira divisão",
+          "target": 74,
+          "mult": 1,
+          "pack": "fb_prata"
+        },
+        {
+          "name": "Segunda divisão",
+          "target": 78,
+          "mult": 1.4,
+          "pack": "fb_ouro"
+        },
+        {
+          "name": "Primeira divisão",
+          "target": 82,
+          "mult": 1.8,
+          "pack": "fb_ouro_premium"
+        },
+        {
+          "name": "Elite",
+          "target": 86,
+          "mult": 2.4,
+          "pack": "fb_jumbo"
+        }
+      ],
+      "match_coins": {
+        "win": 200,
+        "draw": 70,
+        "loss": 30
+      },
+      "season_coins": [
+        2000,
+        1200,
+        700,
+        700,
+        300,
+        300,
+        300,
+        300
+      ],
+      "club_names": [
+        "Esporte Clube Vale Verde",
+        "Atlético Serra Azul",
+        "União Ribeirinha",
+        "Real Porto Alto",
+        "Sociedade Esportiva Areia Branca",
+        "Ferroviário do Norte",
+        "Clube Atlético Lagoa Funda",
+        "Grêmio Pedra Lisa",
+        "Estrela do Cerrado",
+        "Operário da Costa",
+        "Independente Campo Belo",
+        "Baía Clara Futebol Clube",
+        "Alvorada do Planalto",
+        "Recreativo Monte Sereno"
+      ]
     }
   },
   "basketball": {
@@ -957,6 +1021,70 @@
         "loss": 100
       },
       "rewarded_per_day": 15
+    },
+    "league": {
+      "_comment": "Liga (franquia), Etapa 4B. Times da IA com nomes inventados e cartas reais perto do overall da divisão.",
+      "clubs": 7,
+      "playoff_teams": 4,
+      "promote": 2,
+      "relegate": 2,
+      "divisions": [
+        {
+          "name": "Terceira divisão",
+          "target": 75,
+          "mult": 1,
+          "pack": "bk_esmeralda"
+        },
+        {
+          "name": "Segunda divisão",
+          "target": 79,
+          "mult": 1.4,
+          "pack": "bk_safira"
+        },
+        {
+          "name": "Primeira divisão",
+          "target": 83,
+          "mult": 1.8,
+          "pack": "bk_rubi"
+        },
+        {
+          "name": "Elite",
+          "target": 87,
+          "mult": 2.4,
+          "pack": "bk_ametista"
+        }
+      ],
+      "match_coins": {
+        "win": 200,
+        "draw": 70,
+        "loss": 30
+      },
+      "season_coins": [
+        2000,
+        1200,
+        700,
+        700,
+        300,
+        300,
+        300,
+        300
+      ],
+      "club_names": [
+        "Tempestade de Porto Novo",
+        "Falcões da Serra",
+        "Lobos do Litoral",
+        "Trovões de Vila Rica",
+        "Cometas do Vale",
+        "Corsários da Baía",
+        "Panteras do Cerrado",
+        "Vulcões de Monte Alto",
+        "Raios do Planalto",
+        "Coyotes de Campo Belo",
+        "Marés de Areia Branca",
+        "Titãs da Lagoa",
+        "Furacões do Norte",
+        "Gigantes de Pedra Lisa"
+      ]
     }
   }
 }

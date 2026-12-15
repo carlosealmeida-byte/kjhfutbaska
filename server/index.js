@@ -274,6 +274,16 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         }
       }
     }
+    // ---- Liga (Etapa 4B): ações sobre uma temporada
+    if (parts[1] === 'seasons' && parts[2] && parts.length === 4 && method === 'POST') {
+      const u = me();
+      if (parts[3] === 'abandon') { const out = game(() => squads.league.abandon(u.id, parts[2])); db.flush(); return { body: out }; }
+      if (parts[3] === 'play') {
+        const out = game(() => squads.league.play(u.id, parts[2]));
+        db.flush();
+        return { body: { league: out.league, match: out.match ? withCards(out.match) : null, coins: out.coins } };
+      }
+    }
     // ---- Fatal (Fase 8): ações sobre uma partida existente
     if (parts[1] === 'fatal' && parts[2]) {
       const u = me();
@@ -346,6 +356,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (!SPORTS.has(parts[1])) return undefined;
     const sport = parts[1];
     const sub0 = parts.slice(2).join('/');
+    if (sub0 === 'league' || sub0 === 'league/history') {
+      const u = me();
+      if (method === 'GET' && sub0 === 'league') return { body: { config: squads.league.config(sport, u.id), current: squads.league.current(u.id, sport) } };
+      if (method === 'GET' && sub0 === 'league/history') return { body: squads.league.history(u.id, sport) };
+      if (method === 'POST' && sub0 === 'league') { const out = game(() => squads.league.start(u.id, sport)); db.flush(); return { status: 201, body: out }; }
+    }
     if (['draft', 'drafts', 'squad', 'squad/auto', 'squad/match'].includes(sub0)) {
       const u = me();
       if (method === 'GET' && sub0 === 'draft') return { body: { config: squads.draft.config(sport), current: withCards(squads.draft.current(u.id, sport)) } };

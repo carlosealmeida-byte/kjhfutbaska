@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 4B, parte 2 (Liga / franquia), 15/12/2026
+- **Aba nova "Liga"** no futebol e no basquete, entre Meu time e Draft. O time salvo em "Meu time" joga uma temporada contra 7 clubes da IA.
+- **Clubes inventados** (nomes próprios do jogo, sem nomes de clubes reais), com elencos de **cartas reais** perto do nível da divisão, uns um pouco abaixo e outros acima. O elenco de cada clube fica fixo na temporada. A regra "só com sua arte" vale também para eles.
+- **Formato:** turno único (7 rodadas, os outros jogos da rodada são simulados), tabela com pontos (3/1/0), saldo e gols, e playoffs dos 4 primeiros (1º×4º, 2º×3º, final). Fora dos playoffs, o resto é simulado e a temporada acaba.
+- **4 divisões:** Terceira (IA ~74 no futebol, ~75 no basquete) → Segunda → Primeira → Elite (~86/87). Os 2 primeiros da tabela sobem e os 2 últimos caem. A próxima temporada começa na divisão nova.
+- **Moedas:** 200, 70 ou 30 por vitória, empate ou derrota, multiplicadas pela divisão (×1 a ×2,4). No fim, prêmio por colocação (campeão 2.000 × divisão) e pacote para o campeão (Prata/Ouro/Ouro Premium/Jumbo no futebol; Esmeralda/Safira/Rubi/Ametista no basquete), que vai para "Seus pacotes". Abandonar mantém as moedas dos jogos, sem prêmio final e sem mudar de divisão.
+- O time evolui: cada rodada usa o "Meu time" da hora, então cartas novas dos pacotes já entram.
+- Banco: migração 011 (`franchise_seasons`; `leagues` já era a tabela das ligas reais). API: `GET/POST /api/:esporte/league`, `GET /api/:esporte/league/history`, `POST /api/seasons/:id/play|abandon`.
+- Testes: temporada completa no unitário (tabela fecha, todos jogam 7, moedas batem, acesso e divisão da próxima) e e2e "basquete: Liga" (170 testes, e2e 20/20).
+
 ### Plano de evolução — Etapa 4B, parte 1 (Draft rápido), 15/12/2026
 - **Draft rápido** na tela Draft, ao lado de "Começar draft": mesma montagem (formação, capitão, 1 entre 5 por posição, banco), mas **uma partida só** contra a IA (overall 82 no futebol, 84 no basquete). Depois o draft acaba e já dá para montar outro.
 - **Entrada grátis.** Vitória rende 450 moedas e derrota 100, até 15 partidas premiadas por dia por esporte. Depois disso joga sem moedas, e a tela avisa. Valores em `server/catalog/squad.json` (`quick_draft`).
@@ -877,7 +887,7 @@ Plano de evolução (pedido de 15/12/2026), uma etapa por vez, sem reconstruir n
    - ✅ Ligar à mão um arquivo pendente a um jogador pela tela (busca o jogador, liga; vale para as próximas exportações).
    - Falta: fila visível durante a importação (hoje ela roda ao abrir o jogo e aparece no histórico ao terminar).
 4. **Etapa 4B — Modos de jogo e economia** (pedido de 15/12/2026; entra depois das imagens e antes dos testes finais, para a Etapa 5 já testar tudo):
-   - **Liga (franquia), futebol e basquete:** o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
+   - ✅ **Liga (franquia), futebol e basquete** (feito, parte 2): o seu time da coleção joga uma temporada contra 7 clubes da IA (nomes inventados, elencos com cartas reais), turno único e playoffs dos 4 primeiros (semifinal e final). Os 2 primeiros sobem, os 2 últimos caem: terceira → segunda → primeira → elite, com a IA mais forte a cada divisão. Moedas por jogo (vitória/empate/derrota, multiplicadas pela divisão) e prêmio no fim da temporada (campeão ganha pacote). O time evolui com as cartas que você tira; o histórico de temporadas fica salvo.
    - **Draft League:** montar um time de draft e jogar uma liga inteira com ele.
    - ✅ **Draft rápido** (feito): monta o time de draft, joga uma partida e reseta. Entrada grátis, moedas pelo resultado, com limite diário.
    - Moedas vindo principalmente desses modos (o pacote grátis já existe).

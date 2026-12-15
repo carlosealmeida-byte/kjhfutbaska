@@ -300,6 +300,22 @@ async function main() {
       await shot(A, '13-bk-squad');
     });
 
+    await step('basquete: Liga — começa a temporada, joga uma rodada e a tabela anda', async () => {
+      await go(A, '#/basquete/liga');
+      await A.click('.sq-intro .btn:has-text("Começar temporada")');
+      await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
+      await A.click('.sq-top .btn:has-text("Jogar rodada")');
+      await A.waitForSelector('.mt-stage');
+      await A.waitForTimeout(1200);
+      await A.click('text=Pular');
+      await A.waitForSelector('.mt-foot .btn');
+      await A.click('.mt-foot .btn');
+      await A.waitForSelector('.lg-table');
+      const played = await A.$$eval('.lg-table tbody tr', (rows) => rows.map((r) => Number(r.children[2].textContent)));
+      expect(played.length === 8 && played.every((n) => n === 1), 'todos jogaram a rodada 1');
+      await shot(A, '13b-bk-liga');
+    });
+
     // ---- dois jogadores: sala de Fatal e troca
     const B = await newPage(browser, 'bia');
     await step('amigos: segunda pessoa entra pelo código e as duas jogam o Fatal', async () => {

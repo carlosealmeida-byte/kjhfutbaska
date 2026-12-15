@@ -333,3 +333,43 @@ test('HTTP: draft e time pelo servidor; basquete ainda não tem draft; partida d
     server.close();
   }
 });
+
+test('liga: temporada completa com tabela, playoffs, moedas por jogo, prêmio e acesso/rebaixamento', async () => {
+  const { sq, user, repos, db } = await fbWorld();
+  assert.throws(() => sq.league.start(user.id, 'football'), /titulares/);
+  const cards = db.all("SELECT id FROM cards WHERE sport = 'football' ORDER BY overall DESC").map((r) => r.id);
+  for (const id of cards.slice(0, 40)) repos.collection.grant(user.id, id, { via: 'admin' });
+  sq.squad.auto(user.id, 'football', '4-3-3');
+  const coins0 = repos.users.progress(user.id, 'football').coins;
+  let l = sq.league.start(user.id, 'football', { seed: 'liga-1' });
+  assert.equal(l.clubs.length, 8);
+  assert.equal(new Set(l.clubs.map((c) => c.name)).size, 8, 'clubes com nomes diferentes');
+  assert.equal(l.rounds, 7);
+  assert.throws(() => sq.league.start(user.id, 'football'), /andamento/);
+  let matchCoins = 0, games = 0;
+  while (l.status === 'playing') {
+    const r = sq.league.play(user.id, l.id);
+    l = r.league;
+    if (r.match) { games++; matchCoins += r.match.reward.coins; }
+    assert.ok(games <= 9);
+  }
+  assert.equal(l.status, 'finished');
+  assert.ok(games >= 7, 'joga as 7 rodadas');
+  const total = l.table.reduce((n, t) => n + t.p, 0);
+  assert.equal(total, 8 * 7, 'todos jogam 7 vezes');
+  assert.equal(l.table.reduce((n, t) => n + t.gf, 0), l.table.reduce((n, t) => n + t.ga, 0));
+  assert.equal(l.coins_earned, matchCoins);
+  assert.equal(repos.users.progress(user.id, 'football').coins, coins0 + matchCoins + l.rewards.coins);
+  const rank = l.table.find((t) => t.you).pos;
+  assert.equal(l.rewards.table_rank, rank);
+  assert.equal(l.rewards.move, rank <= 2 ? 1 : rank >= 7 ? 0 : 0, 'na terceira divisão não cai mais');
+  assert.equal(sq.league.config('football', user.id).division, l.rewards.move === 1 ? 1 : 0);
+  if (l.rewards.position === 1) assert.ok(l.rewards.pack?.user_pack_id, 'campeão ganha pacote');
+  assert.equal(sq.league.current(user.id, 'football'), null);
+  assert.equal(sq.league.history(user.id, 'football').length, 1);
+  // a próxima temporada começa na divisão nova
+  const l2 = sq.league.start(user.id, 'football', { seed: 'liga-2' });
+  assert.equal(l2.season, 2);
+  assert.equal(l2.division, l.rewards.move === 1 ? 1 : 0);
+  assert.equal(sq.league.abandon(user.id, l2.id).status, 'abandoned');
+});

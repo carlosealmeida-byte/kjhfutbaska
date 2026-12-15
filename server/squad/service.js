@@ -598,5 +598,217 @@ export function squadServices(db, repos, packs) {
     },
   };
 
-  return { draft, squad, match: { get: getMatch }, load, candidates, activeSquad, hooks, summaryOf: draftSummary, getDraftRow: getDraft };
+
+  // ================================================================ LIGA (Etapa 4B)
+  // Temporada: o time da coleção contra 7 clubes da IA, turno único, playoffs dos 4 primeiros,
+  // 2 sobem e 2 caem (pela tabela). Moedas por jogo e prêmio de fim de temporada.
+  const lcfg = (sport) => cat(sport).league;
+  const setStat = (userId, sport, k, v) => db.run(`INSERT INTO user_statistics (user_id, sport, key, value) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, sport, key) DO UPDATE SET value = excluded.value`, [userId, sport, k, v]);
+  const divisionOf = (userId, sport) => Math.max(0, Math.min(lcfg(sport).divisions.length - 1, repos.users.stats(userId, sport).league_division ?? 0));
+
+  function getLeague(userId, id) {
+    const r = db.get('SELECT * FROM franchise_seasons WHERE id = ?', [id]);
+    if (!r || r.user_id !== userId) throw new PackError(404, 'Liga não encontrada');
+    return { ...r, state: JSON.parse(r.state_json) };
+  }
+  const saveLeague = (l) => db.run('UPDATE franchise_seasons SET status = ?, state_json = ?, finished_at = ? WHERE id = ?', [l.status, JSON.stringify(l.state), l.finished_at ?? null, l.id]);
+
+  function userTeam(userId, sport) {
+    const R = rulesFor(sport);
+    const sq = squadOut(userId, sport);
+    if (sq.summary.filled < sq.slots.length) throw new PackError(400, `Escale os ${sq.slots.length} titulares em "Meu time" antes de jogar a liga`);
+    const f = R.formationById(sq.formation.id);
+    return { name: sq.name, formation: f.id,
+      players: sq.slots.map((u, i) => ({ card: load(sq.card_of[u]), pos: f.slots[i][0], chem: sq.summary.chem_per?.[i] ?? 3 })),
+      bench: sq.bench.filter(Boolean).map((u) => load(sq.card_of[u])) };
+  }
+  const clubTeam = (c) => ({ name: c.name, formation: c.formation, players: c.players.map((p) => ({ card: load(p.card_id), pos: p.pos, chem: 3 })), bench: c.bench.map(load) });
+
+  function roundRobin(n) {
+    const rest = Array.from({ length: n - 1 }, (_, i) => i + 1);
+    return Array.from({ length: n - 1 }, (_, r) => {
+      const list = [0, ...rest.slice(r), ...rest.slice(0, r)];
+      return Array.from({ length: n / 2 }, (_, i) => [list[i], list[n - 1 - i]]);
+    });
+  }
+  function standings(st) {
+    return [...st.table].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.team - y.team);
+  }
+  function leagueOut(l) {
+    const st = l.state;
+    const names = st.clubs.map((c) => c.name);
+    return { id: l.id, sport: l.sport, season: l.season, division: l.division, division_name: st.division_name, status: l.status,
+      phase: st.phase, round: st.round, rounds: st.schedule.length, clubs: st.clubs.map((c, i) => ({ team: i, name: c.name, rating: c.rating, you: i === 0 })),
+      table: standings(st).map((t, i) => ({ pos: i + 1, ...t, name: names[t.team], you: t.team === 0 })),
+      next: st.phase === 'regular' ? st.schedule[st.round].find((p) => p.includes(0)).map((t) => names[t])
+        : st.phase === 'semi' || st.phase === 'final' ? st.playoffs[st.phase].find((p) => p.includes(0))?.map((t) => names[t]) ?? null : null,
+      results: st.results.slice(-12), playoffs: st.playoffs, coins_earned: st.coins_earned, rewards: st.rewards ?? null,
+      created_at: l.created_at, finished_at: l.finished_at ?? null };
+  }
+
+  /** Um jogo: a × b (índices de clube). O 0 é o usuário (time salvo, salvo em matches); os demais só simulam. */
+  function leagueGame(userId, l, a, b, knockout, label) {
+    const st = l.state;
+    const R = rulesFor(l.sport);
+    const rng = rngFrom(`${l.seed}:${label}:${a}:${b}`);
+    const team = (i) => (i === 0 ? userTeam(userId, l.sport) : clubTeam(st.clubs[i]));
+    const home = team(a), away = team(b);
+    const sim = R.simulateMatch({ home, away, rng, knockout: knockout || l.sport === 'basketball' });
+    const winner = sim.winner === 'home' ? a : sim.winner === 'away' ? b : null;
+    let matchId = null;
+    if (a === 0 || b === 0) {
+      const res = winner === 0 ? 'win' : winner == null ? 'draw' : 'loss';
+      const coins = Math.round(lcfg(l.sport).match_coins[res] * lcfg(l.sport).divisions[l.division].mult);
+      if (coins) repos.users.addCoins(userId, l.sport, coins);
+      st.coins_earned += coins;
+      repos.users.incrementStat(userId, l.sport, `league_${res}s`);
+      matchId = saveMatch({ sport: l.sport, mode: 'league', seed: `${l.seed}:${label}`, userId, home, away, sim, ref: l.id, round: label, extra: { reward: { coins, result: res } } });
+    }
+    st.results.push({ label, a, b, score: [sim.score.home, sim.score.away], winner, match_id: matchId });
+    return { winner, sim, matchId };
+  }
+
+  function finishLeague(userId, l) {
+    const st = l.state, c = lcfg(l.sport);
+    const table = standings(st).map((t) => t.team);
+    const order = st.playoffs.champion != null
+      ? [st.playoffs.champion, st.playoffs.runner_up, ...table.slice(0, c.playoff_teams).filter((t) => t !== st.playoffs.champion && t !== st.playoffs.runner_up), ...table.slice(c.playoff_teams)]
+      : table;
+    const position = order.indexOf(0) + 1;
+    const rank = table.indexOf(0) + 1;
+    const div = c.divisions[l.division];
+    const coins = Math.round((c.season_coins[position - 1] ?? 0) * div.mult);
+    if (coins) repos.users.addCoins(userId, l.sport, coins);
+    let pack = null;
+    if (position === 1 && div.pack) {
+      const g = packs.grantPack(userId, l.sport, div.pack, `league:${l.id}`);
+      pack = { user_pack_id: g.id, pack_id: g.pack_id, pack_name: g.pack_name };
+      repos.users.incrementStat(userId, l.sport, 'league_titles');
+    }
+    const move = rank <= c.promote && l.division < c.divisions.length - 1 ? 1 : rank > st.table.length - c.relegate && l.division > 0 ? -1 : 0;
+    setStat(userId, l.sport, 'league_division', l.division + move);
+    st.rewards = { position, table_rank: rank, coins, pack, move, next_division: c.divisions[l.division + move].name };
+    st.phase = 'done';
+    l.status = 'finished';
+    l.finished_at = nowIso();
+    saveLeague(l);
+  }
+
+  const league = {
+    config(sport, userId = null) {
+      const c = lcfg(sport);
+      return { divisions: c.divisions.map((d) => ({ name: d.name, target: d.target, mult: d.mult, pack: d.pack, pack_name: getPack(sport, d.pack)?.name ?? null })),
+        match_coins: c.match_coins, season_coins: c.season_coins, promote: c.promote, relegate: c.relegate, playoff_teams: c.playoff_teams,
+        division: userId ? divisionOf(userId, sport) : 0 };
+    },
+    current(userId, sport) {
+      const r = db.get(`SELECT id FROM franchise_seasons WHERE user_id = ? AND sport = ? AND status = 'playing' ORDER BY created_at DESC, rowid DESC LIMIT 1`, [userId, sport]);
+      return r ? leagueOut(getLeague(userId, r.id)) : null;
+    },
+    history(userId, sport, { limit = 10 } = {}) {
+      return db.all(`SELECT id FROM franchise_seasons WHERE user_id = ? AND sport = ? AND status <> 'playing' ORDER BY created_at DESC, rowid DESC LIMIT ?`, [userId, sport, limit])
+        .map((r) => leagueOut(getLeague(userId, r.id)));
+    },
+    start(userId, sport, { seed = crypto.randomBytes(12).toString('hex') } = {}) {
+      const c = lcfg(sport);
+      const id = newId('lg');
+      db.transaction(() => {
+        if (this.current(userId, sport)) throw new PackError(409, 'Você já tem uma temporada em andamento');
+        const me = userTeam(userId, sport);
+        const division = divisionOf(userId, sport);
+        const div = c.divisions[division];
+        const rng = rngFrom(`${seed}:clubs`);
+        const names = sample(rng, c.club_names, c.clubs);
+        const clubs = [{ name: me.name, rating: rulesFor(sport).teamRating(me.players.map((p) => p.card)) }];
+        names.forEach((name, i) => {
+          // força variada: uns abaixo, outros acima do overall da divisão
+          const t = aiTeam(rng, sport, div.target - 2 + Math.round((i / Math.max(1, names.length - 1)) * 4), name);
+          clubs.push({ name, formation: t.formation, rating: t.rating, players: t.players.map((p) => ({ card_id: p.card.id, pos: p.pos })), bench: t.bench.map((b) => b.id) });
+        });
+        const n = clubs.length;
+        const season = (db.get('SELECT MAX(season) AS s FROM franchise_seasons WHERE user_id = ? AND sport = ?', [userId, sport])?.s ?? 0) + 1;
+        const state = { division_name: div.name, clubs, schedule: roundRobin(n), round: 0, phase: 'regular',
+          table: clubs.map((_, team) => ({ team, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 })), results: [],
+          playoffs: { semi: null, final: null, champion: null, runner_up: null }, coins_earned: 0, rewards: null };
+        db.run('INSERT INTO franchise_seasons (id, user_id, sport, season, division, seed, status, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, userId, sport, season, division, seed, 'playing', JSON.stringify(state)]);
+        repos.users.incrementStat(userId, sport, 'leagues_started');
+      });
+      return { ...leagueOut(getLeague(userId, id)), coins: repos.users.progress(userId, sport).coins };
+    },
+    /** Joga o próximo jogo do usuário (e simula os outros jogos da rodada). */
+    play(userId, leagueId) {
+      let out, sport;
+      db.transaction(() => {
+        const l = getLeague(userId, leagueId);
+        sport = l.sport;
+        if (l.status !== 'playing') throw new PackError(409, 'Esta temporada já terminou');
+        const st = l.state, c = lcfg(l.sport);
+        let mine = null;
+        const knockoutRound = (phase, label) => {
+          const winners = st.playoffs[phase].map(([a, b]) => {
+            const g = leagueGame(userId, l, a, b, true, label);
+            if (a === 0 || b === 0) mine = g;
+            return g.winner;
+          });
+          return winners;
+        };
+        if (st.phase === 'regular') {
+          const label = `Rodada ${st.round + 1}`;
+          for (const [a, b] of st.schedule[st.round]) {
+            const g = leagueGame(userId, l, a, b, false, label);
+            if (a === 0 || b === 0) mine = g;
+            const [ga, gb] = st.results.at(-1).score;
+            for (const [t, f, ag] of [[a, ga, gb], [b, gb, ga]]) {
+              const row = st.table[t];
+              row.p++; row.gf += f; row.ga += ag;
+              if (g.winner === t) { row.w++; row.pts += 3; } else if (g.winner == null) { row.d++; row.pts += 1; } else row.l++;
+            }
+          }
+          st.round++;
+          if (st.round === st.schedule.length) {
+            const top = standings(st).slice(0, c.playoff_teams).map((t) => t.team);
+            st.playoffs.semi = [[top[0], top[3]], [top[1], top[2]]];
+            st.phase = 'semi';
+            // fora dos playoffs: o resto da temporada é simulado e ela acaba
+            if (!top.includes(0)) {
+              const w = st.playoffs.semi.map(([a, b]) => leagueGame(userId, l, a, b, true, 'Semifinal').winner);
+              st.playoffs.final = [w];
+              const f = leagueGame(userId, l, w[0], w[1], true, 'Final');
+              st.playoffs.champion = f.winner; st.playoffs.runner_up = f.winner === w[0] ? w[1] : w[0];
+              finishLeague(userId, l);
+            }
+          }
+        } else if (st.phase === 'semi') {
+          const w = knockoutRound('semi', 'Semifinal');
+          st.playoffs.final = [w];
+          st.phase = 'final';
+          if (!w.includes(0)) {
+            const f = leagueGame(userId, l, w[0], w[1], true, 'Final');
+            st.playoffs.champion = f.winner; st.playoffs.runner_up = f.winner === w[0] ? w[1] : w[0];
+            finishLeague(userId, l);
+          }
+        } else if (st.phase === 'final') {
+          const [a, b] = st.playoffs.final[0];
+          mine = leagueGame(userId, l, a, b, true, 'Final');
+          st.playoffs.champion = mine.winner; st.playoffs.runner_up = mine.winner === a ? b : a;
+          finishLeague(userId, l);
+        }
+        if (l.status === 'playing') saveLeague(l);
+        out = { league: leagueOut(l), match: mine?.matchId ? matchOut(mine.matchId) : null };
+      });
+      return { ...out, coins: repos.users.progress(userId, sport).coins };
+    },
+    /** Abandonar: a temporada acaba sem prêmio final e sem mudar de divisão (as moedas por jogo ficam). */
+    abandon(userId, leagueId) {
+      const l = getLeague(userId, leagueId);
+      if (l.status !== 'playing') throw new PackError(409, 'Esta temporada já terminou');
+      l.status = 'abandoned'; l.finished_at = nowIso(); l.state.phase = 'done';
+      saveLeague(l);
+      return leagueOut(l);
+    },
+  };
+
+  return { draft, squad, league, match: { get: getMatch }, load, candidates, activeSquad, hooks, summaryOf: draftSummary, getDraftRow: getDraft };
 }

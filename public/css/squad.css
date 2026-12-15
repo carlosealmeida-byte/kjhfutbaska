@@ -435,3 +435,16 @@
 .sq-chip.art { display: block; width: 76px; height: 106px; background: none; border-radius: 6px; box-shadow: 0 8px 18px -8px rgba(0,0,0,.8); }
 .sq-chip.art .sq-art { width: 100%; height: 100%; object-fit: contain; display: block; }
 .sq-chip.art .sq-cap { position: absolute; top: 2px; right: 2px; }
+
+/* Liga (Etapa 4B) */
+.lg-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.2rem; align-items: start; margin-top: 1rem; }
+@media (max-width: 860px) { .lg-grid { grid-template-columns: 1fr; } }
+.lg-table td:nth-child(n+3), .lg-table th:nth-child(n+3) { text-align: center; }
+.lg-table tr.po td:first-child { box-shadow: inset 3px 0 0 var(--accent, #22c58b); }
+.lg-table tr.down td:first-child { box-shadow: inset 3px 0 0 #e5484d; }
+.sq-rewards tr.you td, .lg-table tbody tr.you:last-child td { background: color-mix(in srgb, var(--accent, #22c58b) 14%, transparent); font-weight: 700; }
+.lg-results { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .35rem; }
+.lg-results li { padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 8px; }
+.lg-results li.you { border-color: var(--accent, #22c58b); }
+.lg-results small { display: block; }
+.lg-table tbody tr:last-child td { color: inherit; font-weight: inherit; }

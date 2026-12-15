@@ -6,6 +6,7 @@ import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImport
 import { ParticleField } from './fx.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
+import { leagueView } from './league.js';
 import { fatalView, challengesView } from './modes.js';
 import { multiView } from './multi.js';
 import { progressView } from './progress.js';
@@ -142,7 +143,7 @@ function paintWallet() {
 // ---------------------------------------------------------------- moldura
 // Barra principal (6 destinos) e, abaixo, a barra do esporte: abas de jogo no Futebol/Basquete,
 // ou só a escolha do esporte na Coleção e no Social (que continuam separados por esporte).
-const GAME_TABS = [['pacotes', 'Pacotes'], ['time', 'Meu time'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['progresso', 'Progresso']];
+const GAME_TABS = [['pacotes', 'Pacotes'], ['time', 'Meu time'], ['liga', 'Liga'], ['draft', 'Draft'], ['fatal', 'Fatal'], ['desafios', 'Desafios'], ['progresso', 'Progresso']];
 const AREA_OF_TAB = { colecao: 'colecao', amigos: 'social' };
 function frame(sport, tab) {
   const area = !sport ? (tab === 'perfil' ? 'perfil' : 'inicio') : AREA_OF_TAB[tab] ?? sport;
@@ -770,6 +771,7 @@ async function route() {
       if (tab === 'pacotes') await packsView(deps);
       else if (tab === 'colecao') await collectionView(deps);
       else if (tab === 'draft') await draftView(deps);
+      else if (tab === 'liga') await leagueView(deps);
       else if (tab === 'time') await squadView(deps);
       else if (tab === 'fatal') await fatalView(deps);
       else if (tab === 'desafios') await challengesView(deps);
