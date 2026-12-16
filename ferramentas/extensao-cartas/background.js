@@ -44,6 +44,7 @@ function extOf(url) {
 // scrolls through it, and returns {id: {name, ovr, sub}} for every player row.
 async function collectPage(prevKey, firstPage) {
   const FUTGG_PAGE_SIZE = 30;
+  const deadline = Date.now() + 90000; // nunca mais de 90 s lendo uma página
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const players = {};
   // fut.gg: cada carta da lista é um link /jogadores/<jogador>/27-<id>/ com a imagem pronta e
@@ -180,13 +181,15 @@ async function collectPage(prevKey, firstPage) {
   read();
   let stable = futgg ? 3 : 0, lastH = -1; // fut.gg: as 30 cartas já vêm na página, não precisa rolar
   if (futgg) { await wait(700); read(); }
-  for (let step = 0; step < 2000 && stable < 3; step++) {
+  let bottoms = 0;
+  for (let step = 0; step < 300 && stable < 3 && bottoms < 8 && Date.now() < deadline; step++) {
     window.scrollBy(0, Math.max(300, window.innerHeight * 0.8));
     await wait(600);
     read();
     const h = document.documentElement.scrollHeight;
     const atBottom = window.innerHeight + window.scrollY >= h - 5;
     stable = atBottom && h === lastH ? stable + 1 : 0;
+    if (atBottom) bottoms++; // algo na página (anúncio, imagem) muda de tamanho sem parar: chega
     lastH = h;
   }
   read();
@@ -255,7 +258,7 @@ async function findCardInPage(id, wantImage = true) {
   const asData = async (img) => {
     const src = img.currentSrc || img.src;
     try {
-      const r = await fetch(src, { credentials: 'include' });
+      const r = await fetch(src, { credentials: 'include', signal: AbortSignal.timeout(20000) });
       const blob = await r.blob();
       if (r.ok && blob.type.startsWith('image/')) {
         return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
@@ -356,13 +359,16 @@ const isScreenshotSite = (origin) => /futbin\./i.test(origin || '');
 
 // ---------- helpers ----------
 
-async function inTab(tabId, func, args = []) {
+async function inTab(tabId, func, args = [], timeoutMs = 150000) {
   for (let i = 0; ; i++) {
     try {
-      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
+      let timer;
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('a página não respondeu a tempo')), timeoutMs); });
+      const [{ result }] = await Promise.race([chrome.scripting.executeScript({ target: { tabId }, func, args }), timeout])
+        .finally(() => clearTimeout(timer));
       return result;
     } catch (e) {
-      if (i >= 4) throw e;
+      if (i >= 4 || /a tempo/.test(e.message)) throw e;
       await sleep(1500);
     }
   }
@@ -457,7 +463,7 @@ async function saveImageBlob(blob, fileBase) {
 async function saveFromUrl(url, fileBase) {
   let r;
   try {
-    r = await fetch(url, { credentials: 'include' });
+    r = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(45000) });
   } catch (e) {
     const file = `${fileBase}.${extOf(url)}`;
     const reason = await tryDownload(url, file);
@@ -500,7 +506,7 @@ function decodeEntities(s) {
 // Lê só o título da página do jogador (sem abrir aba) para saber o tipo da carta.
 async function cardInfoFromTitle(href) {
   try {
-    const r = await fetch(href, { credentials: 'include' });
+    const r = await fetch(href, { credentials: 'include', signal: AbortSignal.timeout(30000) });
     if (!r.ok) return null;
     const html = await r.text();
     pageHtmlCache.set(href, html);
@@ -557,7 +563,7 @@ function clearPageCaches() { pageTextCache.clear(); pageHtmlCache.clear(); }
 async function fetchHtml(href) {
   if (pageHtmlCache.has(href)) return pageHtmlCache.get(href);
   try {
-    const r = await fetch(href, { credentials: 'include' });
+    const r = await fetch(href, { credentials: 'include', signal: AbortSignal.timeout(30000) });
     if (!r.ok) return null;
     const html = await r.text();
     pageHtmlCache.set(href, html);
@@ -865,6 +871,66 @@ function isListPath(path) {
   return /\/players(\/|$)/.test(path) && !/\/players\/[^/]+\/\d{2}-\d+/.test(path) || /\/jogadores\/?$/.test(path);
 }
 
+// ---------- continuar sozinho ----------
+// Se o Chrome desligar a extensão no meio (acontece quando um passo demora demais), ela volta
+// sozinha e continua da página onde estava. A memória das cartas já lidas fica guardada, então nada
+// é baixado ou lido de novo.
+async function saveResume(patch) {
+  const { resume } = await chrome.storage.local.get('resume');
+  if (!resume && !patch.kind) return;
+  await chrome.storage.local.set({ resume: Object.assign(resume || {}, patch) });
+}
+
+function workWindowOptions(url) {
+  return isScreenshotSite(url)
+    ? { url, focused: false, state: 'normal', width: 1100, height: 950 }
+    : { url, focused: false, state: 'minimized' };
+}
+
+async function runResume(r, folder, limits) {
+  // a janela que a extensão tinha aberto para a busca interrompida (nunca a do usuário)
+  if (r.windowId) await chrome.windows.remove(r.windowId).catch(() => {});
+  const win = await chrome.windows.create(workWindowOptions(r.url));
+  workWindowId = win.id;
+  await saveResume({ windowId: win.id });
+  const tabId = win.tabs[0].id;
+  try {
+    await sleep(1500);
+    reloads = 0;
+    await processList(tabId, folder, { maxPages: limits.maxPages });
+    if (r.kind === 'years') {
+      const urlFor = SITE_LIST_URL[r.site] || SITE_LIST_URL['2kdb'];
+      const rest = (r.years || []).slice(1);
+      for (let i = 0; i < rest.length && !stopRequested; i++) {
+        await saveResume({ years: rest.slice(i), url: urlFor(rest[i]) });
+        await chrome.tabs.update(tabId, { url: urlFor(rest[i]) });
+        await sleep(1500);
+        reloads = 0;
+        await processList(tabId, folder, limits);
+      }
+    }
+  } finally {
+    if (!endNote) chrome.windows.remove(win.id).catch(() => {});
+  }
+}
+
+let resumeChecked = false; // uma vez por vida do service worker (o alarme e o início chamam)
+async function resumeIfInterrupted() {
+  if (resumeChecked || running) return;
+  resumeChecked = true;
+  const { status, resume } = await chrome.storage.local.get(['status', 'resume']);
+  if (running || !status || !status.running) return;
+  if (!resume || !resume.url || (resume.tries || 0) >= 5) {
+    await chrome.storage.local.remove('resume');
+    await chrome.storage.local.set({ status: { running: false, text: 'A busca foi interrompida. Clique de novo para continuar: ela pula o que já tem.' } });
+    return;
+  }
+  resume.tries = (resume.tries || 0) + 1;
+  await chrome.storage.local.set({ resume });
+  await chrome.storage.local.set({ status: { running: false, text: `A busca foi interrompida; continuando de onde parou (${resume.url.replace(/^https?:\/\/(www\.)?/, '')})...` } });
+  startJob((folder, limits) => runResume(resume, folder, limits), { keepResume: true });
+}
+
 // Goes to ?page=N+1 on list pages that keep the page number in the address.
 async function gotoNextPage(tabId) {
   try {
@@ -877,6 +943,7 @@ async function gotoNextPage(tabId) {
     if (wait > 1000) await waitWithCountdown(Math.ceil(wait / 1000), (s) => `Esperando ${s}s antes da próxima página, para não sobrecarregar o site...`);
     else if (wait > 0) await sleep(wait);
     lastPageLoad = Date.now();
+    await saveResume({ url: u.toString() });
     await chrome.tabs.update(tabId, { url: u.toString() });
     await sleep(2000);
     return true;
@@ -898,6 +965,7 @@ async function waitWithCountdown(seconds, textFor) {
 // skipping pages already handled.
 async function processList(tabId, folder, limits = {}) {
   workTabId = tabId;
+  try { await saveResume({ url: (await chrome.tabs.get(tabId)).url }); } catch (e) {}
   const maxPages = parseInt(limits.maxPages, 10) || 0;
   // lidas a cada carta: mudar a opção no popup vale na hora, mesmo com a busca já rodando
   const wantImages = () => liveWant.images;
@@ -1003,6 +1071,7 @@ async function processList(tabId, folder, limits = {}) {
           // uma carta por vez, com folga para o site (no fut.gg a imagem vem do servidor de imagens: pausa menor)
           await sleep(res.players[id].img ? 150 : 500);
         }
+        await saveResume({ tries: 0 });
         const all = Object.values(catalog);
         await chrome.storage.local.set({ downloaded, catalog, counts: { cartas: all.length, stats: all.filter((c) => c.stats).length } });
         // a cada 5 páginas, atualiza cartas.csv / cartas.json (dá para conferir sem esperar acabar)
@@ -1053,9 +1122,11 @@ async function runYears(site, years, folder, limits) {
   const urlFor = SITE_LIST_URL[site] || SITE_LIST_URL['2kdb'];
   const win = await chrome.windows.create({ url: urlFor(years[0]), focused: true });
   workWindowId = win.id;
+  await chrome.storage.local.set({ resume: { kind: 'years', windowId: win.id } });
   const tabId = win.tabs[0].id;
   try {
     for (let i = 0; i < years.length && !stopRequested; i++) {
+      await saveResume({ kind: 'years', site, years: years.slice(i), url: urlFor(years[i]) });
       if (i > 0) {
         await chrome.tabs.update(tabId, { url: urlFor(years[i]) });
         await sleep(1500);
@@ -1075,8 +1146,11 @@ chrome.storage.onChanged.addListener((ch) => {
   if (ch.wantStats) liveWant.stats = ch.wantStats.newValue !== false;
 });
 
-async function startJob(job) {
+async function startJob(job, opts = {}) {
   if (running) return false;
+  if (!opts.keepResume) await chrome.storage.local.remove('resume');
+  // vigia: se o Chrome desligar a extensão no meio da busca, este alarme a acorda e ela continua
+  chrome.alarms.create('job-watch', { periodInMinutes: 0.5 });
   running = true;
   stopRequested = false;
   template = null;
@@ -1101,6 +1175,8 @@ async function startJob(job) {
     final = `Erro: ${e.message}. ${stats.ok} cartas baixadas até aqui; rode de novo para continuar.`;
   } finally {
     running = false;
+    await chrome.storage.local.remove('resume');
+    chrome.alarms.clear('job-watch');
     workWindowId = null;
     workTabId = null;
     await setStatus(final);
@@ -1156,8 +1232,9 @@ async function runAutoQueue() {
       : { url: base, focused: false, state: 'minimized' });
     let clean = false;
     try {
-      clean = await startJob((folder, limits) => {
+      clean = await startJob(async (folder, limits) => {
         workWindowId = win.id;
+        await chrome.storage.local.set({ resume: { kind: 'list', windowId: win.id } });
         return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages });
       });
     } finally {
@@ -1180,8 +1257,13 @@ async function scanOpenLists() {
 }
 
 chrome.alarms.create('auto-recheck', { periodInMinutes: 60 });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'auto-recheck') scanOpenLists(); });
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === 'auto-recheck') scanOpenLists();
+  else if (a.name === 'job-watch') { if (running) return; resumeIfInterrupted().then(async () => { if (!running) chrome.alarms.clear('job-watch'); }); }
+});
 chrome.runtime.onStartup.addListener(scanOpenLists);
+// o service worker acabou de (re)começar: se havia uma busca rodando, ela foi interrompida
+setTimeout(() => resumeIfInterrupted().catch(() => {}), 2000);
 chrome.runtime.onInstalled.addListener(scanOpenLists);
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
@@ -1191,9 +1273,15 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   } else if (msg.type === 'autoChanged') {
     scanOpenLists();
   } else if (msg.type === 'list') {
-    startJob((folder, limits) => { workWindowId = msg.windowId; return processList(msg.tabId, folder, limits); });
+    startJob(async (folder, limits) => {
+      workWindowId = msg.windowId;
+      await chrome.storage.local.set({ resume: { kind: 'list' } });
+      return processList(msg.tabId, folder, limits);
+    });
   } else if (msg.type === 'years') {
     startJob((folder, limits) => runYears(msg.site, msg.years, folder, limits));
+  } else if (msg.type === 'ping') {
+    // o popup foi aberto (isso também acorda a extensão; ver resumeIfInterrupted)
   } else if (msg.type === 'stop') {
     stopRequested = true;
     autoQueue.length = 0;

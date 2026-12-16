@@ -104,9 +104,11 @@ $('allYears').addEventListener('click', async () => {
 
 $('stop').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'stop' }));
 $('reset').addEventListener('click', async () => {
-  await chrome.storage.local.remove(['downloaded', 'errors', 'catalog', 'hashes', 'counts']);
+  await chrome.storage.local.remove(['downloaded', 'errors', 'catalog', 'hashes', 'counts', 'resume']);
   $('status').textContent = 'Pronto: na próxima vez ele baixa tudo de novo.';
 });
 
+// acorda a extensão: se uma busca foi interrompida pelo Chrome, ela continua
+chrome.runtime.sendMessage({ type: 'ping' }).catch(() => {});
 chrome.storage.onChanged.addListener(render);
 render();
