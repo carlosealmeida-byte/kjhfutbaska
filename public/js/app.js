@@ -550,6 +550,32 @@ function showcase(sport, st, cat, onClose = null) {
   cleanup.push(close);
 }
 
+/**
+ * Escolha da arte importada (Etapa 6, parte 29): quando o jogador tem várias artes, mostra todas e
+ * deixa escolher qual vale para esta carta. Só no computador que hospeda (vale para todos os perfis).
+ */
+function artPicker(c) {
+  const box = el('div', { class: 'panel art-pick' }, el('h3', {}, `Escolher a arte (${c.art.options})`), el('p', { class: 'small muted' }, 'Carregando…'));
+  const paint = (d) => {
+    const cur = d.chosen_id ?? d.auto_id;
+    const pick = async (artId) => {
+      try { await api('/api/card-art/choose', { body: { card_id: c.id, art_id: artId } }); route(); } catch (e) { box.querySelector('.msg')?.remove(); box.append(el('p', { class: 'msg' }, e.message)); }
+    };
+    box.replaceChildren(...[el('h3', {}, `Escolher a arte (${d.arts.length})`),
+      el('p', { class: 'small muted' }, d.chosen_id ? 'Escolhida por você. Vale para esta carta em todos os perfis deste computador.'
+        : 'Escolha automática: a arte com o overall do nome do arquivo mais perto do overall da carta.'),
+      el('div', { class: 'art-pick-grid' }, d.arts.map((a) => el('button', {
+        class: `art-pick-item${a.id === cur ? ' on' : ''}`, disabled: !hostLocal || a.id === cur || null, 'aria-pressed': a.id === cur ? 'true' : 'false',
+        title: a.original_name, onclick: () => pick(a.id),
+      }, el('img', { src: a.url, alt: `Arte ${a.original_name}`, loading: 'lazy' }),
+      el('small', {}, [a.ovr_hint, a.label ?? a.edition].filter(Boolean).join(' · ') || a.original_name)))),
+      d.chosen_id && hostLocal ? el('button', { class: 'btn ghost', onclick: () => pick(null) }, 'Voltar à escolha automática') : null,
+      hostLocal ? null : el('p', { class: 'small muted' }, 'Pela rede só dá para ver: a escolha é feita no computador onde o jogo está rodando.')].filter(Boolean));
+  };
+  api(`/api/card-art/choices?card=${encodeURIComponent(c.id)}`).then(paint, (e) => box.append(el('p', { class: 'msg' }, e.message)));
+  return box;
+}
+
 async function cardDetailView(id) {
   const c = await api(`/api/cards/${encodeURIComponent(id)}`);
   const sport = c.sport;
@@ -581,6 +607,7 @@ async function cardDetailView(id) {
       c.evidence?.note ? el('p', { class: 'small' }, `Nota: ${c.evidence.note}`) : null,
       !c.is_obtainable ? el('p', { class: 'small' }, c.superseded_by ? 'Versão substituída: fica na coleção de quem já tem, mas não sai mais em pacotes.' : 'Fora dos pacotes.') : null));
   if (artNote) info.append(artNote);
+  if (c.art?.options > 1) info.append(artPicker(c));
 
   const facts = [c.position && `Posição: ${[c.position, ...(c.alt_positions ?? [])].join(' / ')}`, c.team && `Time: ${c.team.name}`, c.league && `Liga: ${c.league.name}`,
     c.nation && `Nação: ${c.nation.name}`, c.player?.birth_date && `Nascimento: ${c.player.birth_date}`, c.player?.height_cm && `Altura: ${c.player.height_cm} cm`,

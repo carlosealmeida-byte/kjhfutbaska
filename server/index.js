@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus, manageData, removeCardArt, searchPlayers, linkPending } from './images/cardart.js';
+import { artOnlyStatus, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
@@ -717,6 +717,17 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         return send(res, 200, out);
       } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
     }
+    if (url.pathname === '/api/card-art/choose' && req.method === 'POST') {
+      // a arte vale para todo mundo que joga neste computador: só quem está nesta máquina escolhe
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para escolher a arte no computador onde o jogo está instalado');
+      const b = await readJson(req);
+      if (typeof b.card_id !== 'string' || !(b.art_id === null || Number.isInteger(b.art_id))) throw new HttpError(400, 'Dados inválidos');
+      try {
+        const out = chooseArt(db, b.card_id, b.art_id);
+        db.flush();
+        return send(res, 200, out);
+      } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
+    }
     if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3 && req.method === 'DELETE') {
       // apagar arte mexe nos arquivos do computador: só de quem está nesta máquina (não de amigos na rede)
       if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para apagar artes no computador onde o jogo está instalado');
@@ -831,6 +842,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         ...(parts[3] === 'cut' ? { 'X-Image-Modified': 'background-removed' } : {}),
       });
       return fs.createReadStream(abs).pipe(res);
+    }
+    if (url.pathname === '/api/card-art/choices' && req.method === 'GET') {
+      const out = artChoices(db, url.searchParams.get('card') ?? '');
+      if (!out) throw new HttpError(404, 'Carta não encontrada');
+      return send(res, 200, out);
     }
     if (url.pathname === '/api/card-art/manage' && req.method === 'GET') {
       const sp = url.searchParams.get('sport');

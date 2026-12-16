@@ -355,3 +355,10 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 .pf-title-list { display: flex; flex-wrap: wrap; gap: .5rem; }
 .pf-title-list .btn small { font-weight: 500; opacity: .75; }
 .pf-title { color: var(--accent); font-weight: 700; }
+/* Etapa 6, parte 29: escolha da arte importada no detalhe da carta */
+.art-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: .5rem; margin: .4rem 0 .6rem; }
+.art-pick-item { display: flex; flex-direction: column; gap: .25rem; padding: .3rem; border-radius: 10px; background: var(--bg3, #1a1f27); border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); cursor: pointer; }
+.art-pick-item img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; border-radius: 6px; }
+.art-pick-item small { font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art-pick-item.on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); cursor: default; }
+.art-pick-item:disabled:not(.on) { cursor: not-allowed; opacity: .75; }

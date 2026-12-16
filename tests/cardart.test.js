@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder, manageData, searchPlayers, linkPending } from '../server/images/cardart.js';
-import { memoryDb, demoPlayer } from './helpers.js';
+import { parseArtName, importCardArt, readMap, artsOf, pickArt, removeCardArt, normalizeText, readCardList, autoImportInbox, autoImportDownloads, sportOfGameFolder, manageData, searchPlayers, linkPending, artChoices, chooseArt } from '../server/images/cardart.js';
+import { cardViewer } from '../server/cards/view.js';
+import { memoryDb, demoPlayer, demoCard } from './helpers.js';
 
 const PNG = (seed) => Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 1, 0, 0, 0, 1, 0x80, 8, 6, 0, 0, 0]),
@@ -251,5 +252,37 @@ test('lê direto a pasta da extensão (Downloads/2kdb-cartas) e só importa o qu
     assert.equal(artsOf(db, curry.id).length, 1);
     assert.deepEqual(await autoImportDownloads(db, { downloadsDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
     assert.deepEqual(await autoImportDownloads(db, { downloadsDir: '', artDir: t.artDir }), [], 'vazio = desligado');
+  } finally { t.cleanup(); }
+});
+
+test('escolha manual da arte: vale por cima da automática, só arte do mesmo jogador, volta ao automático', async () => {
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    fs.writeFileSync(path.join(t.src, 'LeBron James 98.png'), PNG(11));
+    fs.writeFileSync(path.join(t.src, 'LeBron James 95.png'), PNG(12));
+    fs.writeFileSync(path.join(t.src, 'Stephen Curry 97.png'), PNG(13));
+    await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste' });
+    const lebronId = db.get("SELECT id FROM players WHERE display_name = 'LeBron James'").id;
+    const card = demoCard(repos, 'basketball', repos.players.get(lebronId), { overall: 98 });
+    const id = (ovr) => db.get('SELECT id FROM card_art WHERE player_id = ? AND ovr_hint = ?', [lebronId, ovr]).id;
+    const shown = () => cardViewer(repos, db)(repos.cards.get(card.id)).art;
+    assert.deepEqual([shown().id, shown().chosen, shown().options], [id(98), false, 2]);
+    let ch = artChoices(db, card.id);
+    assert.deepEqual([ch.chosen_id, ch.auto_id, ch.arts.length], [null, id(98), 2]);
+    ch = chooseArt(db, card.id, id(95));
+    assert.equal(ch.chosen_id, id(95));
+    assert.deepEqual([shown().id, shown().chosen], [id(95), true]);
+    const curryArt = db.get("SELECT a.id FROM card_art a JOIN players p ON p.id = a.player_id WHERE p.display_name = 'Stephen Curry'").id;
+    assert.throws(() => chooseArt(db, card.id, curryArt), /outro jogador/);
+    assert.throws(() => chooseArt(db, card.id, 9999), /Arte não encontrada/);
+    assert.throws(() => chooseArt(db, 'nada', id(95)), /Carta não encontrada/);
+    assert.equal(chooseArt(db, card.id, null).chosen_id, null);
+    assert.equal(shown().id, id(98));
+    // apagar a arte escolhida apaga a escolha e a carta volta ao automático
+    chooseArt(db, card.id, id(95));
+    removeCardArt(db, { artDir: t.artDir, id: id(95) });
+    assert.equal(artChoices(db, card.id).chosen_id, null);
+    assert.equal(shown().id, id(98));
   } finally { t.cleanup(); }
 });

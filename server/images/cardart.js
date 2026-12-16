@@ -440,6 +440,29 @@ export function pickArt(arts, overall) {
   });
 }
 
+/** Artes do jogador de uma carta, com a escolhida à mão (se houver) e a que a escolha automática daria. */
+export function artChoices(db, cardId) {
+  const c = db.get('SELECT id, player_id, overall FROM cards WHERE id = ?', [cardId]);
+  if (!c) return null;
+  const arts = artsOf(db, c.player_id);
+  const chosen = db.get('SELECT art_id FROM card_art_choice WHERE card_id = ?', [cardId])?.art_id ?? null;
+  return { card_id: c.id, chosen_id: chosen, auto_id: pickArt(arts, c.overall)?.id ?? null,
+    arts: arts.map((a) => ({ id: a.id, url: `/api/card-art/${a.id}`, original_name: a.original_name, label: a.label, edition: a.edition, ovr_hint: a.ovr_hint, source_label: a.source_label })) };
+}
+
+/** Escolhe à mão a arte de uma carta (artId null volta à escolha automática). A arte tem de ser do mesmo jogador. */
+export function chooseArt(db, cardId, artId) {
+  const c = db.get('SELECT id, player_id FROM cards WHERE id = ?', [cardId]);
+  if (!c) throw Object.assign(new Error('Carta não encontrada'), { status: 404 });
+  if (artId == null) { db.run('DELETE FROM card_art_choice WHERE card_id = ?', [cardId]); return artChoices(db, cardId); }
+  const a = db.get('SELECT id, player_id FROM card_art WHERE id = ?', [artId]);
+  if (!a) throw Object.assign(new Error('Arte não encontrada'), { status: 404 });
+  if (a.player_id !== c.player_id) throw Object.assign(new Error('Essa arte é de outro jogador'), { status: 409 });
+  db.run(`INSERT INTO card_art_choice (card_id, art_id) VALUES (?, ?)
+          ON CONFLICT(card_id) DO UPDATE SET art_id = excluded.art_id, chosen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`, [cardId, artId]);
+  return artChoices(db, cardId);
+}
+
 /** Remove artes importadas (todas do esporte ou uma só), apagando também as cópias locais. */
 export function removeCardArt(db, { artDir, sport = null, id = null }) {
   const rows = id != null ? db.all('SELECT * FROM card_art WHERE id = ?', [id]) : db.all('SELECT * FROM card_art WHERE sport = ?', [sport]);

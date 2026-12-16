@@ -29,7 +29,7 @@ export function teamAbbr(name) {
 
 /** Cria um montador com cache por requisição (listas de até 500 cartas). */
 export function cardViewer(repos, db, imagesDir = null) {
-  const cache = { team: new Map(), league: new Map(), nation: new Map(), rarity: new Map(), source: new Map(), image: new Map(), player: new Map(), art: new Map() };
+  const cache = { team: new Map(), league: new Map(), nation: new Map(), rarity: new Map(), source: new Map(), image: new Map(), player: new Map(), art: new Map(), 'art-choice': new Map() };
   const memo = (kind, id, fn) => {
     if (id == null) return null;
     if (!cache[kind].has(id)) cache[kind].set(id, fn(id));
@@ -62,10 +62,15 @@ export function cardViewer(repos, db, imagesDir = null) {
   });
   // Artes de carta importadas pelo usuário (uso local; ver server/images/cardart.js).
   const arts = (playerId) => memo('art', playerId, () => (db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'card_art'") ? artsOf(db, playerId) : []));
+  // escolha manual na tela da carta (Etapa 6, parte 29) vale por cima da automática
+  const choices = () => memo('art-choice', 'all', () => (db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'card_art_choice'")
+    ? new Map(db.all('SELECT card_id, art_id FROM card_art_choice').map((r) => [r.card_id, r.art_id])) : new Map()));
   const art = (c) => {
-    const a = pickArt(arts(c.player_id), c.overall);
+    const list = arts(c.player_id);
+    const pick = choices().get(c.id);
+    const a = (pick != null && list.find((x) => x.id === pick)) || pickArt(list, c.overall);
     return a && { id: a.id, url: `/api/card-art/${a.id}`, source_label: a.source_label, edition: a.edition, label: a.label, ovr_hint: a.ovr_hint,
-      original_name: a.original_name, width: a.width, height: a.height, imported_by_user: true };
+      original_name: a.original_name, width: a.width, height: a.height, imported_by_user: true, chosen: pick === a.id, options: list.length };
   };
   const player = (id) => memo('player', id, () => {
     const p = repos.players.get(id);

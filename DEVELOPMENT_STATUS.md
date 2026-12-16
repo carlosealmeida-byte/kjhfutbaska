@@ -141,6 +141,19 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 29 (escolher a arte da carta quando há várias), 16/12/2026
+
+**Feito**
+- No detalhe da carta, quando o jogador tem mais de uma arte importada, aparece o painel "Escolher a arte (N)" com as miniaturas. Clicar numa delas faz essa arte valer para a carta. "Voltar à escolha automática" desfaz.
+- A escolha é por carta: outras versões do mesmo jogador continuam com a escolha automática, que pega o overall do nome do arquivo mais perto do overall da carta.
+- Só aceita arte do mesmo jogador da carta (409 se for de outro). Apagar a arte na tela Artes apaga a escolha, e a carta volta ao automático.
+- A escolha vale para todos os perfis do computador, como as próprias artes. Por isso só quem está no computador que hospeda pode escolher (403 pela rede). Pela rede o painel aparece só para ver.
+- Migration `018_card_art_choice.sql`. Rotas `GET /api/card-art/choices?card=` e `POST /api/card-art/choose` `{ card_id, art_id | null }`. A carta passa a trazer `art.chosen` e `art.options`.
+
+**Verificado**
+- `npm test`: 189 passam. O teste novo cobre automática, escolha, outro jogador recusado, volta ao automático e arte apagada.
+- No navegador, com duas imagens de teste geradas aqui (retângulos coloridos com "imagem de teste", sem foto de ninguém) importadas por `minhas-cartas/basquete`: a carta trocou da arte 88 para a 95 ao clicar, sem erros no console. O e2e completo também passou.
+
 ### Plano de evolução — Etapa 6, parte 28 (coleções grandes pagam por etapas), 16/12/2026
 
 **Feito**
@@ -1016,7 +1029,7 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **Não testei com os arquivos reais da pasta do usuário** (não tenho acesso a ela). Se os nomes dos arquivos não tiverem o nome do jogador (ex.: só um número), quase tudo cai em "não ligado" e o caminho é o mapa CSV. O `--dry-run` mostra isso antes de copiar.
 - **Só liga jogadores que existem no banco** (652 no basquete nesta base de desenvolvimento). Cartas de jogadores que não estão no banco ficam no relatório; não crio jogador a partir de imagem.
 - O rótulo da versão vem do nome do arquivo (ex.: "galaxy opal"); não há leitura do conteúdo da imagem.
-- Não há tela no app para importar (só linha de comando) nem para escolher manualmente qual arte usar quando há várias.
+- ~~Não há tela no app para importar (só linha de comando) nem para escolher manualmente qual arte usar quando há várias.~~ Importar: pasta `minhas-cartas` e extensão, lidas sozinhas (Etapa 4). Escolher a arte: Etapa 6, parte 29.
 
 ## O que ficou de fora da expansão do basquete (para revisar)
 - **Shawn Marion (Joias Escondidas) ficou sem foto aprovada:** nas fotos disponíveis, o logo do patrocinador ou outras pessoas ficam grudados no recorte. A carta dele mostra "imagem indisponível" até alguém escolher outra foto (`photo-candidates bkp_wikidata_Q311869`).
