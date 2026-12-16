@@ -141,6 +141,22 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 32 (opções do draft pela posição natural; extensão sem anúncio no print), 16/12/2026
+
+**Feito**
+- **Draft:** a vaga de titular agora sorteia primeiro só jogadores cuja posição **principal** é a da vaga. Antes, a vaga de PG aceitava qualquer SG, então apareciam alas-armadores (ex.: Paul George, Zach LaVine) como opção de armador. As posições compatíveis (`positions_ok`) só completam as opções quando faltam cartas da posição natural, o que acontece no modo "só com sua arte", com poucos jogadores. Vale para futebol e basquete. Escalar fora da posição natural e o rodízio continuam com a regra larga.
+- **Extensão (v5.1):** no futbin, a carta não é salva se tiver anúncio, cabeçalho ou janela na frente, nem antes nem na hora do print. Não esconde nada da página.
+- **fut.gg avaliado e não usado:** os termos da Stormstrike, dona do site, proíbem acesso automatizado ("bots, scrapers, or crawlers") e o uso do conteúdo sem autorização escrita.
+- **futbin e 2kdb:** os dois recusaram a leitura automática do `robots.txt` e da página inicial (403). Os termos deles não puderam ser conferidos daqui. O usuário foi avisado para conferir no navegador antes de usar o modo automático.
+
+**Verificado**
+- `npm test`: 189 passam (no draft do basquete, as 5 opções de cada vaga têm a posição da vaga como principal).
+- e2e completo.
+- Extensão: as funções da página testadas no Chromium com uma página simulada (sem anúncio salva; anúncio fixo por cima, ou anúncio que aparece na hora, não salva).
+
+**O que ficou de fora**
+- As posições vêm da Wikidata e às vezes discordam do 2K. Exemplo: Kasparas Jakučionis é PG/SG na Wikidata e SG/SF na carta do 2K. A extensão não lê a posição do site.
+
 ### Plano de evolução — Etapa 6, parte 31 (e2e estável e pendências antigas conferidas), 16/12/2026
 
 **Feito**

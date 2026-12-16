@@ -147,7 +147,12 @@ test('basquete: draft vai direto ao capitão, 5 titulares + 5 reservas, joga at�
   d = sq.draft.chooseCaptain(user.id, d.id, d.captain_options[0]);
   for (const k of [...d.slots.map((x, i) => (x ? null : `s${i}`)).filter(Boolean), ...d.bench.map((_, i) => `b${i}`)]) {
     d = sq.draft.slotOptions(user.id, d.id, k);
-    if (k[0] === 's') for (const id of d.options[k]) assert.ok(fitsSlot(sq.load(id), d.formation.slots[Number(k.slice(1))].pos));
+    if (k[0] === 's') {
+      const pos = d.formation.slots[Number(k.slice(1))].pos;
+      for (const id of d.options[k]) assert.ok(fitsSlot(sq.load(id), pos));
+      // opções de titular: só a posição natural da vaga (o banco de teste tem cartas de sobra em cada posição)
+      assert.deepEqual([...new Set(d.options[k].map((id) => sq.load(id).position))], [pos], `vaga ${pos}`);
+    }
     d = sq.draft.pick(user.id, d.id, k, d.options[k][0]);
   }
   assert.equal(d.summary.filled, 5);

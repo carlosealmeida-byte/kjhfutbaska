@@ -285,10 +285,17 @@ export function squadServices(db, repos, packs) {
         const R = rulesFor(d.sport);
         const f = R.formationById(st.formation);
         const inTeam = [...st.slots, ...st.bench].filter(Boolean).map((id) => load(id).player_id);
-        const positions = kind === 's' ? R.acceptedPositions(f.slots[idx][0]) : null;
+        const accepted = kind === 's' ? R.acceptedPositions(f.slots[idx][0]) : null;
         // Semente por posição e número de sorteios já feitos: nada depende da ordem dos toques.
         const nth = Object.keys(st.options).length + st.slots.filter(Boolean).length + st.bench.filter(Boolean).length;
-        const opts = draftOptions(rngFrom(`${d.seed}:${key}:${nth}`), { sport: d.sport, positions, excludePlayers: inTeam, k: R.squadCatalog().draft.pick_choices });
+        const k = R.squadCatalog().draft.pick_choices;
+        // Opções de titular: primeiro só quem tem a posição da vaga como principal (PG para armador).
+        // As compatíveis (um SG na vaga de PG) só completam quando faltam cartas da posição natural.
+        let opts = draftOptions(rngFrom(`${d.seed}:${key}:${nth}`), { sport: d.sport, positions: accepted ? [accepted[0]] : null, excludePlayers: inTeam, k });
+        if (accepted && opts.length < k && accepted.length > 1) {
+          opts = opts.concat(draftOptions(rngFrom(`${d.seed}:${key}:${nth}:compat`), { sport: d.sport, positions: accepted.slice(1),
+            excludePlayers: [...inTeam, ...opts.map((id) => load(id).player_id)], k: k - opts.length }));
+        }
         if (!opts.length) throw new PackError(409, 'Não há cartas para essa posição');
         st.options[key] = opts;
         save(d);
