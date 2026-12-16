@@ -186,6 +186,13 @@ test('limite por aparelho da rede: perfis por hora, ações por 10 s e conexões
     assert.equal(blocked.status, 429);
     assert.match(blocked.body.error, /perfis/);
     assert.equal((await w.raw('POST', '/api/profiles', JSON.stringify({ username: 'local1', pin: '1234' }))).status, 201, 'no computador que hospeda, sem limite');
+    // servidor reiniciado com o mesmo banco: o limite de perfis continua (fica na tabela rate_limits)
+    const again = createServer({ db: w.db, repos: w.repos });
+    await new Promise((r) => again.listen(0, '0.0.0.0', r));
+    try {
+      const res = await fetch(`http://${lan}:${again.address().port}/api/profiles`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'rede11', pin: '1234' }) });
+      assert.equal(res.status, 429, 'reiniciar não zera o limite de perfis');
+    } finally { await new Promise((r) => { again.closeAllConnections?.(); again.close(r); }); }
     // ações: 120 por 10 s (as 11 tentativas de criar perfil já contaram)
     const statuses = [];
     for (let i = 0; i < 112; i++) statuses.push((await w.raw('POST', '/api/logout', '{}', null, net)).status);

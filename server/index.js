@@ -133,7 +133,20 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   // Limite de pedidos por IP para quem vem pela rede (o computador que hospeda não tem limite):
   // ações (POST) e criação de perfis. Janela fixa por IP; o mapa é limpo quando cresce demais.
   const RATE = { write: { max: 120, windowMs: 10e3 }, profiles: { max: 10, windowMs: 3600e3 } };
-  const hits = { write: new Map(), profiles: new Map() };
+  // `write` fica na memória (janela curta); `profiles` fica no banco (tabela rate_limits).
+  const dbHits = (kind) => ({
+    get: (ip) => db.get('SELECT start_ms AS start, n FROM rate_limits WHERE kind = ? AND ip = ?', [kind, ip]) ?? undefined,
+    set: (ip, h) => db.run(`INSERT INTO rate_limits (kind, ip, start_ms, n) VALUES (?, ?, ?, ?)
+      ON CONFLICT(kind, ip) DO UPDATE SET start_ms = excluded.start_ms, n = excluded.n`, [kind, ip, h.start, h.n]),
+    get size() { return db.get('SELECT COUNT(*) AS n FROM rate_limits WHERE kind = ?', [kind]).n; },
+    prune: (cutoff) => db.run('DELETE FROM rate_limits WHERE kind = ? AND start_ms < ?', [kind, cutoff]),
+  });
+  const memHits = () => {
+    const m = new Map();
+    return { get: (ip) => m.get(ip), set: (ip, h) => m.set(ip, h), get size() { return m.size; },
+      prune: (cutoff) => { for (const [k, v] of m) if (v.start < cutoff) m.delete(k); } };
+  };
+  const hits = { write: memHits(), profiles: dbHits('profiles') };
   const limited = (kind, req) => {
     if (isLocalRequest(req)) return;
     const ip = req.socket.remoteAddress ?? '?';
@@ -142,11 +155,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const now = Date.now();
     let h = map.get(ip);
     if (!h || now - h.start >= windowMs) {
-      if (map.size > 5000) for (const [k, v] of map) if (now - v.start >= windowMs) map.delete(k);
+      if (map.size > 5000) map.prune(now - windowMs);
       h = { start: now, n: 0 };
-      map.set(ip, h);
     }
-    if (++h.n > max) {
+    h.n++;
+    map.set(ip, h);
+    if (h.n > max) {
       const wait = Math.ceil((h.start + windowMs - now) / 1000);
       throw new HttpError(429, kind === 'profiles'
         ? `Muitos perfis criados a partir deste aparelho. Tente de novo em ${wait >= 120 ? `${Math.ceil(wait / 60)} minutos` : `${wait} segundos`}.`

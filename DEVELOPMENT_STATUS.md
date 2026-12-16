@@ -141,6 +141,11 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 22 (limite de perfis guardado no banco), 16/12/2026
+- O limite de **10 perfis por hora por aparelho da rede** passa a ficar no banco (tabela `rate_limits`, migração 016). Antes, reiniciar o servidor zerava a contagem.
+- **Ficam na memória, de propósito:** o limite de ações (120 em 10 s) e o do chat (1 mensagem a cada 0,8 s). Um reinício demora mais que a janela deles, então guardar no banco não protegeria nada e só geraria uma gravação a cada clique.
+- Teste: servidor reiniciado com o mesmo banco continua recusando o 11º perfil. 186 testes.
+
 ### Plano de evolução — Etapa 6, parte 21 (desenho padrão escolhido na galeria), 16/12/2026
 - Na vitrine da galeria (Basquete/Futebol → Mais → Raridades → clicar num modelo), escolher outra "opção de desenho" mostra **"Definir como padrão"**:
   - as cartas daquela raridade passam a usar esse desenho em todo o jogo: coleção, pacotes, times e a própria grade da galeria;
@@ -533,7 +538,7 @@ Pedido: "continua ate onde vai / as fotos eu vou pegar depois para enviar igual 
 ## O que ficou de fora das pendências resolvidas (para revisar)
 - **Lendas:** o seed versionado (`seed/football.wikidata.json`) ainda traz os 7 nomes. Eles são filtrados ao gerar as cartas e só saem do arquivo quando o importador rodar de novo, com internet. A lista de exclusão é manual: nomes novos que o Wikidata trouxer precisam ser revisados.
 - ~~**Prazo do draft:** o encerramento é manual.~~ Fase 13: o servidor encerra sozinho no prazo.
-- **Limites por IP:** ficam na memória (reiniciar zera). Amigos atrás do mesmo roteador, vistos de fora pelo mesmo IP (por exemplo pelo Tailscale com relay), dividem o limite.
+- **Limites por IP:** ~~ficam na memória (reiniciar zera)~~ (Etapa 6, parte 22: o de perfis fica no banco; os de janela curta continuam na memória, de propósito). Amigos atrás do mesmo roteador, vistos de fora pelo mesmo IP (por exemplo pelo Tailscale com relay), dividem o limite.
 - **Aviso de versão:** compara o commit, não um número de versão. Um `.exe` de uma execução cancelada do Actions também avisa, o que está certo, porque a release tem outro commit. Sem atualização automática.
 - **Ainda abertos:** 60 fps com GPU; lista de fotos aprovadas (as fotos do futebol virão do usuário, como as do NBA); teste no Windows de verdade.
 
