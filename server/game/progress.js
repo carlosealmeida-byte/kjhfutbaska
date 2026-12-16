@@ -130,13 +130,15 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     return ups;
   }
 
+  /** Quantas trocas o período permite (diária: swaps_per_day; semanal: swaps_per_week). */
+  const swapsAllowed = (period) => (period === 'daily' ? cat.missions.swaps_per_day ?? 1 : cat.missions.swaps_per_week ?? 1);
+
   /** Lista do período para este jogador: a sorteada pela data, com a troca dele aplicada. */
   function listFor(userId, sport, period, key) {
     const base = activeMissions(sport, period, key);
-    if (period !== 'daily') return base;
     const sw = db.get('SELECT old_id, new_id FROM user_mission_swaps WHERE user_id = ? AND sport = ? AND period_key = ?', [userId, sport, key]);
     if (!sw) return base;
-    const repl = cat.missions.daily.find((m) => m.id === sw.new_id);
+    const repl = cat.missions[period].find((m) => m.id === sw.new_id);
     return repl ? base.map((m) => (m.id === sw.old_id ? { ...repl, swapped: true } : m)) : base;
   }
 
@@ -279,8 +281,8 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
       const now = svc.clock();
       return Object.fromEntries(['daily', 'weekly'].map((period) => {
         const key = periodKey(period, now);
-        const swapped = period === 'daily' && !!db.get('SELECT 1 FROM user_mission_swaps WHERE user_id = ? AND sport = ? AND period_key = ?', [userId, sport, key]);
-        return [period, { key, resets_at: resetsAt(period, now).toISOString(), can_swap: period === 'daily' && !swapped && (cat.missions.swaps_per_day ?? 1) > 0,
+        const swapped = !!db.get('SELECT 1 FROM user_mission_swaps WHERE user_id = ? AND sport = ? AND period_key = ?', [userId, sport, key]);
+        return [period, { key, resets_at: resetsAt(period, now).toISOString(), can_swap: !swapped && swapsAllowed(period) > 0,
           list: listFor(userId, sport, period, key).map((m) => {
           const row = db.get('SELECT * FROM user_missions WHERE user_id = ? AND mission_id = ? AND period_key = ?', [userId, `${sport}:${m.id}`, key]);
           return { id: m.id, name: m.name, count: m.count, progress: row?.progress ?? 0, rewards: m.rewards, swapped: !!m.swapped,
@@ -310,27 +312,30 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     },
 
     /**
-     * Troca uma missão do dia por outra do catálogo (uma vez por dia e esporte). Não vale para
+     * Troca uma missão do dia (uma vez por dia) ou da semana (uma vez por semana) por outra do catálogo. Não vale para
      * missão já concluída; o progresso da nova começa do zero.
      */
     swapMission(userId, sport, missionId) {
       mustSport(sport);
-      if ((cat.missions.swaps_per_day ?? 1) < 1) throw new PackError(409, 'Troca de missões desligada');
       let out;
       db.transaction(() => {
-        const key = periodKey('daily', svc.clock());
-        const list = listFor(userId, sport, 'daily', key);
-        if (!list.some((m) => m.id === missionId)) throw new PackError(404, 'Essa missão não está entre as de hoje');
+        const now = svc.clock();
+        const period = ['daily', 'weekly'].find((p) => listFor(userId, sport, p, periodKey(p, now)).some((m) => m.id === missionId));
+        if (!period) throw new PackError(404, 'Essa missão não está entre as de hoje nem as da semana');
+        const when = period === 'daily' ? 'hoje' : 'nesta semana';
+        if (swapsAllowed(period) < 1) throw new PackError(409, 'Troca de missões desligada');
+        const key = periodKey(period, now);
+        const list = listFor(userId, sport, period, key);
         if (db.get('SELECT 1 FROM user_mission_swaps WHERE user_id = ? AND sport = ? AND period_key = ?', [userId, sport, key])) {
-          throw new PackError(409, 'Você já trocou uma missão hoje');
+          throw new PackError(409, `Você já trocou uma missão ${when}`);
         }
         const row = db.get('SELECT completed_at FROM user_missions WHERE user_id = ? AND mission_id = ? AND period_key = ?', [userId, `${sport}:${missionId}`, key]);
         if (row?.completed_at) throw new PackError(409, 'Missão já concluída não pode ser trocada');
         const ids = new Set(list.map((m) => m.id));
-        const next = swapPool(sport, 'daily', key).find((m) => !ids.has(m.id));
-        if (!next) throw new PackError(409, 'Não há outra missão para trocar hoje');
+        const next = swapPool(sport, period, key).find((m) => !ids.has(m.id));
+        if (!next) throw new PackError(409, `Não há outra missão para trocar ${when}`);
         db.run('INSERT INTO user_mission_swaps (user_id, sport, period_key, old_id, new_id) VALUES (?, ?, ?, ?, ?)', [userId, sport, key, missionId, next.id]);
-        out = { from: missionId, to: { id: next.id, name: next.name } };
+        out = { period, from: missionId, to: { id: next.id, name: next.name } };
       });
       return { ...out, missions: svc.missions(userId, sport) };
     },

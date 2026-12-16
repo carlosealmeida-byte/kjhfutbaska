@@ -55,7 +55,6 @@ async function levelSection(ctx) {
   const { el, api, sport, body } = ctx;
   const o = await api(`/api/${sport}/progress`);
   const statName = Object.fromEntries(o.stats.counters.map((c) => [c.key, c.name]));
-  const canSwap = o.missions.daily.can_swap;
   const swap = async (m) => {
     try {
       const r = await ctx.api(`/api/${sport}/missions/${encodeURIComponent(m.id)}/swap`, { method: 'POST', body: {} });
@@ -63,13 +62,13 @@ async function levelSection(ctx) {
     } catch (e) { ctx.toast(e.message); }
     levelSection(ctx);
   };
-  const mission = (m, daily = false) => el('div', { class: `pg-item ${m.status}` },
+  const mission = (m, period) => el('div', { class: `pg-item ${m.status}` },
     el('div', { class: 'row' }, el('b', {}, m.name), el('span', { style: 'flex:1' }), el('small', { class: 'muted' }, `${Math.min(m.progress, m.count)}/${m.count}`)),
     bar(el, m.progress, m.count),
     el('div', { class: 'row' }, el('small', { class: 'pg-reward' }, rewardText(m.rewards)), el('span', { style: 'flex:1' }),
       m.status === 'claimable' ? el('button', { class: 'btn', onclick: () => claim(ctx, `/api/${sport}/missions/${m.id}/claim`, () => `Missão concluída: ${rewardText(m.rewards)}`, () => levelSection(ctx)) }, 'Resgatar')
         : m.status === 'claimed' ? el('small', { class: 'pg-ok' }, 'Resgatada')
-          : daily && canSwap && m.status === 'open' ? el('button', { class: 'btn ghost pg-swap', title: 'Troca esta missão por outra (uma vez por dia)', onclick: () => swap(m) }, 'Trocar') : null));
+          : o.missions[period].can_swap && m.status === 'open' ? el('button', { class: 'btn ghost pg-swap', title: `Troca esta missão por outra (uma vez por ${period === 'daily' ? 'dia' : 'semana'})`, onclick: () => swap(m) }, 'Trocar') : null));
   put(body,
     el('div', { class: 'pg-level' },
       el('div', { class: 'pg-lv' }, el('small', {}, 'Nível'), el('b', {}, o.level)),
@@ -80,10 +79,11 @@ async function levelSection(ctx) {
         el('p', { class: 'muted small', title: 'O limite renova à meia-noite; missões não entram no limite. Cada esporte tem o seu nível.' }, `XP de partidas hoje: ${fmt(o.xp_today)} de ${fmt(o.xp_cap)}`))),
     el('div', { class: 'pg-cols' },
       el('div', { class: 'pg-box' }, el('div', { class: 'row' }, el('h3', {}, 'Missões do dia'), el('span', { style: 'flex:1' }), el('small', { class: 'muted' }, `renovam em ${until(o.missions.daily.resets_at)}`)),
-        o.missions.daily.list.map((m) => mission(m, true)),
-        canSwap ? null : el('small', { class: 'muted' }, 'Você já trocou uma missão hoje.')),
+        o.missions.daily.list.map((m) => mission(m, 'daily')),
+        o.missions.daily.can_swap ? null : el('small', { class: 'muted' }, 'Você já trocou uma missão hoje.')),
       el('div', { class: 'pg-box' }, el('div', { class: 'row' }, el('h3', {}, 'Missões da semana'), el('span', { style: 'flex:1' }), el('small', { class: 'muted' }, `renovam em ${until(o.missions.weekly.resets_at)}`)),
-        o.missions.weekly.list.map(mission))),
+        o.missions.weekly.list.map((m) => mission(m, 'weekly')),
+        o.missions.weekly.can_swap ? null : el('small', { class: 'muted' }, 'Você já trocou uma missão nesta semana.'))),
     el('details', { class: 'pg-box' }, el('summary', {}, 'Como ganhar XP'),
       el('table', { class: 'pg-table' }, el('tbody', {}, Object.entries(o.xp_table).map(([k, v]) => el('tr', {}, el('td', {}, statName[k] ?? k), el('td', {}, `${v} XP`)))))));
 }

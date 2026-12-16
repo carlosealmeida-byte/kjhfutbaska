@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 18 (trocar missão da semana), 16/12/2026
+- **Missões da semana também trocam**, uma vez por semana e por esporte (`swaps_per_week` em `progression.json`). A troca do dia continua à parte.
+- A mesma rota `POST /api/:sport/missions/:id/swap` descobre se a missão é do dia ou da semana e responde com `period`.
+- **Bug corrigido:** a lista da semana passava o índice da missão no lugar de "é do dia". Com isso, a 2ª e a 3ª missão semanal mostravam "Trocar", e o servidor recusava a troca (botão sem função). Agora o botão aparece só onde a troca é aceita.
+- Teste: troca da semana, a do dia continua intacta, segunda troca na semana recusada, dia novo não libera a semanal e semana nova libera. 185 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 17 (moderação do chat das salas), 16/12/2026
 - **Apagar mensagem:** cada mensagem tem "apagar" para quem escreveu. Quem criou a sala pode apagar qualquer uma. A mensagem some para todos, ao vivo.
 - **Silenciar pessoa:** "silenciar" numa mensagem de outra pessoa esconde tudo o que ela escreve, só para quem silenciou. Vale em todas as salas e aparelhos, porque fica guardado no perfil. Os silenciados aparecem embaixo do chat, com um botão para voltar a mostrar.
@@ -427,7 +433,7 @@ Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências 
 - **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). O prazo de 48 h não é configurável na tela.
 - **Chat:** ~~sem moderação, sem bloquear pessoa e sem apagar mensagem~~ (Etapa 6, parte 17: apagar e silenciar). O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
 - **Revanche:** não guarda o baralho do Fatal da sala anterior (cada um escolhe de novo, com a sugestão do último baralho).
-- **Missões:** a troca vale só para as diárias; as semanais não trocam.
+- **Missões:** ~~a troca vale só para as diárias; as semanais não trocam~~ (Etapa 6, parte 18).
 - **Ainda abertos de antes:** convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos; HTTPS; 60 fps com GPU; teste no Windows de verdade. ~~Nome novo do jogo~~: Draft Rivals (15/12/2026).
 
 ### Redesign da interface, matéria viva nas cartas e abertura por material, 14/12/2026

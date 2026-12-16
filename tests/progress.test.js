@@ -132,9 +132,9 @@ test('missões: cada esporte tem as suas; trocar uma do dia (uma vez), progresso
 
   let ms = w.progress.missions(w.user.id, 'football');
   assert.equal(ms.daily.can_swap, true);
-  assert.equal(ms.weekly.can_swap, false, 'só as do dia trocam');
+  assert.equal(ms.weekly.can_swap, true, 'as da semana também trocam (uma vez por semana)');
   const old = ms.daily.list[1];
-  assert.throws(() => w.progress.swapMission(w.user.id, 'football', 'nao_existe'), /não está entre as de hoje/);
+  assert.throws(() => w.progress.swapMission(w.user.id, 'football', 'nao_existe'), /não está entre as de hoje nem as da semana/);
   const r = w.progress.swapMission(w.user.id, 'football', old.id);
   assert.equal(r.from, old.id);
   ms = r.missions;
@@ -151,10 +151,23 @@ test('missões: cada esporte tem as suas; trocar uma do dia (uma vez), progresso
   assert.equal(w.progress.missions(w.user.id, 'football').daily.list[1].status, 'claimable');
   w.progress.claimMission(w.user.id, 'football', def.id);
   assert.throws(() => w.progress.claimMission(w.user.id, 'football', old.id), /não encontrada/);
-  // outro esporte troca à parte; dia seguinte libera de novo
+  // a troca da semana é à parte da do dia
+  const wk = w.progress.missions(w.user.id, 'football').weekly;
+  assert.equal(wk.can_swap, true);
+  const rw = w.progress.swapMission(w.user.id, 'football', wk.list[0].id);
+  assert.equal(rw.period, 'weekly');
+  assert.ok(rw.missions.weekly.list[0].swapped && rw.missions.weekly.list[0].id === rw.to.id);
+  assert.ok(!rw.missions.weekly.list.some((m) => m.id === wk.list[0].id));
+  assert.equal(rw.missions.weekly.can_swap, false);
+  assert.deepEqual(rw.missions.daily.list.map((m) => m.id), w.progress.missions(w.user.id, 'football').daily.list.map((m) => m.id), 'troca da semana não mexe nas do dia');
+  assert.throws(() => w.progress.swapMission(w.user.id, 'football', rw.missions.weekly.list[1].id), /já trocou uma missão nesta semana/);
+  // outro esporte troca à parte; dia seguinte libera de novo a do dia (a da semana segue usada)
   assert.equal(w.progress.missions(w.user.id, 'basketball').daily.can_swap, true);
   w.setNow(new Date(2026, 11, 12, 9, 0));
   assert.equal(w.progress.missions(w.user.id, 'football').daily.can_swap, true);
+  assert.equal(w.progress.missions(w.user.id, 'football').weekly.can_swap, false);
+  w.setNow(new Date(2026, 11, 22, 9, 0));
+  assert.equal(w.progress.missions(w.user.id, 'football').weekly.can_swap, true, 'semana nova libera');
 });
 
 test('missões: missão concluída não troca; gols/pontos do Draft e amistoso entram na estatística "scored"', async () => {
