@@ -46,6 +46,19 @@ export function artOnlyStatus(db, sport) {
 }
 
 export const ART_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+// Posições impressas nas cartas (2K, FC em inglês ou português) → códigos do jogo.
+const FB_POS = { GK: 'GOL', GOL: 'GOL', CB: 'ZAG', ZAG: 'ZAG', RB: 'LD', RWB: 'LD', LD: 'LD', LB: 'LE', LWB: 'LE', LE: 'LE', CDM: 'VOL', VOL: 'VOL',
+  CM: 'MC', MC: 'MC', CAM: 'MEI', MEI: 'MEI', RM: 'MD', MD: 'MD', LM: 'ME', ME: 'ME', RW: 'PD', PD: 'PD', LW: 'PE', PE: 'PE', CF: 'SA', SA: 'SA', ST: 'ATA', ATA: 'ATA' };
+const BK_POS = { PG: 'PG', SG: 'SG', SF: 'SF', PF: 'PF', C: 'C' };
+/** "SF/PF", "SF, PF", "CAM" → ["SF","PF"] / ["MEI"]; null se nada for reconhecido. */
+export function parsePositions(sport, text) {
+  if (!text) return null;
+  const map = sport === 'basketball' ? BK_POS : FB_POS;
+  const out = [];
+  for (const t of String(text).toUpperCase().split(/[^A-Z]+/)) if (map[t] && !out.includes(map[t])) out.push(map[t]);
+  return out.length ? out : null;
+}
+
 const IGNORE_WORDS = new Set(['nba', '2k', '2k23', '2k24', '2k25', '2k26', '2k27', '2kdb', 'myteam', 'card', 'carta', 'cards', 'cartas', 'png', 'jpg', 'jpeg', 'webp', 'copy', 'copia']);
 
 /** Normaliza texto para comparação: sem acento, minúsculo, camelCase e separadores viram espaço. */
@@ -175,6 +188,7 @@ export function readCardList(text) {
   const iFile = col('arquivo', 'file', 'filename'), iName = col('nome', 'name', 'jogador', 'player');
   const iOvr = col('overall', 'ovr'), iCard = col('carta', 'card', 'versao', 'serie');
   const iDup = col('repetida', 'duplicate');
+  const iPos = col('posicao', 'posicoes', 'position', 'positions', 'pos');
   const out = new Map();
   if (iFile < 0) return out;
   for (const l of lines.slice(1)) {
@@ -183,7 +197,8 @@ export function readCardList(text) {
     // linha de carta repetida (imagem igual à de outra carta): aponta para o arquivo da outra; não muda nada
     if (iDup >= 0 && /^(sim|s|yes|y|1|true)$/i.test(c[iDup] || '')) continue;
     const ovr = iOvr >= 0 ? Number(c[iOvr]) : NaN;
-    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null });
+    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null,
+      posicao: iPos >= 0 ? c[iPos] || null : null });
   }
   return out;
 }
@@ -246,7 +261,13 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
 
     const buf = read();
     const sha = crypto.createHash('sha256').update(buf).digest('hex');
-    if (db.get('SELECT id FROM card_art WHERE sport = ? AND sha256 = ?', [sport, sha])) { item.status = 'repetida'; report.repetidas++; report.itens.push(item); continue; }
+    const positions = parsePositions(sport, meta?.posicao);
+    const old = db.get('SELECT id, positions FROM card_art WHERE sport = ? AND sha256 = ?', [sport, sha]);
+    if (old) {
+      // a mesma imagem de novo: só completa a posição da carta, se a lista nova trouxer
+      if (positions && !dryRun && old.positions !== JSON.stringify(positions)) { db.run('UPDATE card_art SET positions = ? WHERE id = ?', [JSON.stringify(positions), old.id]); report.posicoes = (report.posicoes ?? 0) + 1; }
+      item.status = 'repetida'; report.repetidas++; report.itens.push(item); continue;
+    }
     const ext = path.extname(rel).toLowerCase().replace('.jpeg', '.jpg');
     const local = path.posix.join(sport, `${sha.slice(0, 16)}${ext}`);
     // rótulo = nome da carta na lista; senão, o que sobra do nome do arquivo (ex.: "galaxy opal")
@@ -255,9 +276,9 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
     if (!dryRun) {
       fs.writeFileSync(path.join(artDir, local), buf);
       const { width, height } = await imageSize(buf);
-      db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, width, height, ovr_hint, label, edition, source_label, match_method)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [sport, m.player_id, local, rel, sha, width, height, info.ovr_hint, label, edition, sourceLabel, method]);
+      db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, width, height, ovr_hint, label, edition, source_label, match_method, positions)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [sport, m.player_id, local, rel, sha, width, height, info.ovr_hint, label, edition, sourceLabel, method, positions ? JSON.stringify(positions) : null]);
     }
     item.status = dryRun ? 'ligada (teste)' : 'importada';
     report.importadas++;
@@ -461,6 +482,46 @@ export function chooseArt(db, cardId, artId) {
   db.run(`INSERT INTO card_art_choice (card_id, art_id) VALUES (?, ?)
           ON CONFLICT(card_id) DO UPDATE SET art_id = excluded.art_id, chosen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')`, [cardId, artId]);
   return artChoices(db, cardId);
+}
+
+/**
+ * Posição pela carta (Etapa 6, parte 33): devolve (carta) → ["SF","PF"] quando a arte que essa carta
+ * mostra (escolhida à mão ou pela automática) traz a posição impressa; senão null (vale a do banco).
+ * Guarda o mapa por banco e só relê quando as artes ou as escolhas mudam (conferido a cada 2 s).
+ */
+const posCache = new WeakMap();
+export function cardPositionsByArt(db) {
+  let c = posCache.get(db);
+  if (!c) posCache.set(db, (c = { at: 0, sig: null, byPlayer: new Map(), choice: new Map() }));
+  if (Date.now() - c.at > 2000) {
+    c.at = Date.now();
+    const has = db.get("SELECT 1 AS ok FROM pragma_table_info('card_art') WHERE name = 'positions'");
+    const sig = has ? JSON.stringify([db.get("SELECT COUNT(*) AS n, MAX(id) AS m, COUNT(positions) AS p, SUM(LENGTH(positions)) AS l FROM card_art"),
+      db.get('SELECT COUNT(*) AS n, MAX(chosen_at) AS m, SUM(art_id) AS s FROM card_art_choice')]) : 'sem-coluna';
+    if (sig !== c.sig) {
+      c.sig = sig;
+      c.byPlayer = new Map();
+      c.choice = new Map();
+      if (has) {
+        for (const a of db.all(`SELECT id, player_id, ovr_hint, positions FROM card_art
+                                WHERE player_id IN (SELECT player_id FROM card_art WHERE positions IS NOT NULL) ORDER BY id DESC`)) {
+          if (!c.byPlayer.has(a.player_id)) c.byPlayer.set(a.player_id, []);
+          c.byPlayer.get(a.player_id).push(a);
+        }
+        for (const r of db.all('SELECT card_id, art_id FROM card_art_choice')) c.choice.set(r.card_id, r.art_id);
+      }
+    }
+  }
+  const { byPlayer, choice } = c;
+  const fn = (card) => {
+    const arts = card && byPlayer.get(card.player_id);
+    if (!arts) return null;
+    const pick = choice.get(card.id);
+    const a = (pick != null && arts.find((x) => x.id === pick)) || pickArt(arts, card.overall);
+    return a?.positions ? JSON.parse(a.positions) : null;
+  };
+  fn.players = () => [...byPlayer.keys()];
+  return fn;
 }
 
 /** Remove artes importadas (todas do esporte ou uma só), apagando também as cópias locais. */

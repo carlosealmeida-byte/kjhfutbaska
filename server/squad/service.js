@@ -16,7 +16,7 @@
 import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError, rngFrom, getPack } from '../packs/engine.js';
-import { artOnlyClause } from '../images/cardart.js';
+import { artOnlyClause, cardPositionsByArt } from '../images/cardart.js';
 import * as football from './football.js';
 import * as basketball from './basketball.js';
 
@@ -31,7 +31,14 @@ export const rulesFor = (sport) => {
 /** Carrega cartas (forma enxuta usada pelas regras do time). Inclui a conferência do time (basquete). */
 function cardLoader(db) {
   const memo = new Map();
-  return (id) => {
+  // posição pela carta: se a arte que a carta mostra traz a posição impressa, ela vale (Etapa 6, parte 33)
+  const withArtPos = (card) => {
+    const pos = card && cardPositionsByArt(db)(card);
+    if (!pos) return card;
+    return { ...card, position: pos[0], alt_positions: pos.slice(1), position_from_art: true };
+  };
+  return (id) => withArtPos(base(id));
+  function base(id) {
     if (!id) return null;
     if (memo.has(id)) return memo.get(id);
     const r = db.get(`SELECT c.id, c.sport, c.player_id, c.overall, c.position, c.alt_positions_json, c.attributes_json, c.team_id, c.league_id,
@@ -41,7 +48,7 @@ function cardLoader(db) {
     if (card) { delete card.alt_positions_json; delete card.attributes_json; }
     memo.set(id, card ?? null);
     return card ?? null;
-  };
+  }
 }
 
 /** Sorteia k itens diferentes de uma lista (Fisher–Yates parcial). */
@@ -69,13 +76,23 @@ export function squadServices(db, repos, packs) {
   function candidates({ sport, positions = null, min = 1, max = 100, excludePlayers = [] }) {
     const params = { s: sport, min, max };
     let where = 'c.sport = :s AND c.superseded_by IS NULL AND c.is_obtainable = 1 AND c.overall BETWEEN :min AND :max';
+    const artPos = cardPositionsByArt(db);
     if (positions) {
-      where += ` AND c.position IN (${positions.map((_, i) => `:p${i}`).join(',')})`;
+      // a posição do banco, ou qualquer carta de jogador com posição na arte (conferida abaixo pela arte)
+      const posIn = `c.position IN (${positions.map((_, i) => `:p${i}`).join(',')})`;
+      const fromArt = artPos.players();
+      where += fromArt.length ? ` AND (${posIn} OR c.player_id IN (${fromArt.map((_, i) => `:a${i}`).join(',')}))` : ` AND ${posIn}`;
       positions.forEach((p, i) => { params[`p${i}`] = p; });
+      fromArt.forEach((p, i) => { params[`a${i}`] = p; });
     }
-    const rows = db.all(`SELECT c.id, c.player_id FROM cards c WHERE ${where}${artOnlyClause(db, sport, 'c.player_id', 'c.overall')} ORDER BY c.id`, params);
+    const rows = db.all(`SELECT c.id, c.player_id, c.overall, c.position FROM cards c WHERE ${where}${artOnlyClause(db, sport, 'c.player_id', 'c.overall')} ORDER BY c.id`, params);
     const ex = new Set(excludePlayers);
-    return rows.filter((r) => !ex.has(r.player_id));
+    return rows.filter((r) => {
+      if (ex.has(r.player_id)) return false;
+      if (!positions) return true;
+      const pos = artPos(r);
+      return positions.includes(pos ? pos[0] : r.position);
+    }).map(({ id, player_id }) => ({ id, player_id }));
   }
 
   /** k opções de cartas para uma posição, cada uma com um nível sorteado pelos pesos do draft. */

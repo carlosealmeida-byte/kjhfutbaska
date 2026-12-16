@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describeOrigin } from './import.js';
 import { cutoutPath } from '../images/cutout.js';
-import { artsOf, pickArt } from '../images/cardart.js';
+import { artsOf, pickArt, cardPositionsByArt } from '../images/cardart.js';
 
 /** O recorte (fundo removido) existe ao lado da foto original? */
 export function hasCutout(imagesDir, localPath) {
@@ -84,8 +84,9 @@ export function cardViewer(repos, db, imagesDir = null) {
     player_id: c.player_id,
     player_name: c.player_name ?? player(c.player_id)?.name ?? null,
     overall: c.overall,
-    position: c.position,
-    alt_positions: c.alt_positions ?? [],
+    // posição pela carta: a impressa na arte mostrada vale por cima da do banco (Etapa 6, parte 33)
+    ...((pos) => (pos ? { position: pos[0], alt_positions: pos.slice(1), position_from_art: true, db_position: c.position }
+      : { position: c.position, alt_positions: c.alt_positions ?? [] }))(cardPositionsByArt(db)(c)),
     attributes: c.attributes,
     attributes_complete: !!c.attributes_complete,
     extra_attributes: c.extra_attributes ?? {},

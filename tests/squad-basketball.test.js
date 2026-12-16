@@ -211,3 +211,25 @@ test('HTTP: draft e time do basquete pelo servidor', async () => {
     assert.equal((await call('GET', '/football/draft', null, t)).body.current, null, 'draft de basquete não aparece no futebol');
   } finally { server.close(); }
 });
+
+test('posição pela carta: armador cuja arte diz SF/PF não aparece na vaga de PG e o time o vê como SF', async () => {
+  const { sq, user, db } = await bkWorld();
+  const { ART_ONLY_MIN_PLAYERS } = await import('../server/images/cardart.js');
+  const pgs = db.all("SELECT DISTINCT player_id AS p FROM cards WHERE sport = 'basketball' AND position = 'PG' ORDER BY player_id").map((r) => r.p)
+    .slice(0, ART_ONLY_MIN_PLAYERS - 1); // abaixo do mínimo: a regra "só com sua arte" fica desligada
+  assert.ok(pgs.length >= 3);
+  pgs.forEach((p, i) => db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, source_label, match_method, positions)
+    VALUES ('basketball', ?, 'x', 'x.png', ?, 'teste', 'nome', '["SF","PF"]')`, [p, `pos${i}`]));
+  const someCard = db.get('SELECT id FROM cards WHERE player_id = ?', [pgs[0]]).id;
+  assert.deepEqual([sq.load(someCard).position, sq.load(someCard).alt_positions, sq.load(someCard).position_from_art], ['SF', ['PF'], true]);
+  const changed = new Set(pgs);
+  for (const seed of ['p1', 'p2', 'p3', 'p4']) {
+    let d = sq.draft.start(user.id, 'basketball', { seed });
+    d = sq.draft.chooseCaptain(user.id, d.id, d.captain_options[0]);
+    const k = `s${d.formation.slots.findIndex((s, i) => s.pos === 'PG' && !d.slots[i])}`;
+    if (k === 's-1') { sq.draft.abandon?.(user.id, d.id); continue; }
+    d = sq.draft.slotOptions(user.id, d.id, k);
+    for (const id of d.options[k]) assert.ok(!changed.has(sq.load(id).player_id), 'armador com carta de SF/PF não é opção de PG');
+    db.run("UPDATE drafts SET status = 'abandoned' WHERE id = ?", [d.id]);
+  }
+});

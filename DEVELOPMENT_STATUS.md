@@ -141,6 +141,33 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 33 (posição pela carta, não pela do jogador), 16/12/2026
+Pedido: "é pela carta e n pela posição do jgaodr oficial" (o Paul George tem carta de SF/PF e aparecia como armador).
+
+**Feito**
+- **Extensão 5.2:** lê a posição que a lista mostra para cada carta (coluna POS/Position, ou uma célula só com posições, ex.: `SF/PF`, `CAM`) e grava a coluna `posicao` no `cartas.csv`. A coluna `repetida` ganhou o cabeçalho, que faltava: o jogo não a via.
+- **Jogo:**
+  - o importador lê `posicao` e guarda em `card_art.positions` (migration 019). Aceita códigos do 2K (PG, SG, SF, PF, C) e do FC em inglês ou português (CAM → MEI, ST → ATA…);
+  - a mesma imagem importada de novo só completa a posição. Por isso basta passar a lista de novo com a extensão para as cartas já baixadas.
+- **Onde vale:** quando a carta mostra uma arte com posição (a escolhida à mão ou a automática pelo overall), essa posição substitui a do banco:
+  - no draft, nas opções por vaga (SQL + conferência pela arte);
+  - no Meu time e no preenchimento automático;
+  - no rodízio e nas regras do time;
+  - no detalhe e nas listas de cartas, com `position_from_art` e a do banco em `db_position`.
+- Sem arte com posição, continua a do banco (Wikidata).
+
+**Verificado**
+- `npm test`: 191 passam. Testes novos:
+  - leitura de "SF/PF", "pg, sg", "CAM", "ST / LW";
+  - a primeira importação sem a coluna vale o banco, e a segunda com `SF/PF` atualiza a mesma imagem e a tela mostra SF/PF;
+  - no draft, armadores com carta de SF/PF não aparecem na vaga de PG.
+- Extensão: leitura da posição testada numa tabela simulada no Chromium (coluna POS com quebra de linha, "SG / SF", célula solta "PG/SG", "CAM", linha sem posição e um time chamado "C. Hawks").
+- e2e 23/23.
+
+**O que ficou de fora**
+- **Não testei no 2kdb nem no futbin de verdade** (os dois recusam acesso daqui). Se a lista deles não mostrar a posição em coluna ou célula própria, a coluna `posicao` sai vazia e vale a do banco. Nesse caso, mande um print da lista.
+- O filtro "posição" da tela de cartas ainda filtra pela posição do banco.
+
 ### Plano de evolução — Etapa 6, parte 32 (opções do draft pela posição natural; extensão sem anúncio no print), 16/12/2026
 
 **Feito**
@@ -155,7 +182,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - Extensão: as funções da página testadas no Chromium com uma página simulada (sem anúncio salva; anúncio fixo por cima, ou anúncio que aparece na hora, não salva).
 
 **O que ficou de fora**
-- As posições vêm da Wikidata e às vezes discordam do 2K. Exemplo: Kasparas Jakučionis é PG/SG na Wikidata e SG/SF na carta do 2K. A extensão não lê a posição do site.
+- ~~As posições vêm da Wikidata e às vezes discordam do 2K. Exemplo: Kasparas Jakučionis é PG/SG na Wikidata e SG/SF na carta do 2K. A extensão não lê a posição do site.~~ (Etapa 6, parte 33: vale a posição da carta.)
 
 ### Plano de evolução — Etapa 6, parte 31 (e2e estável e pendências antigas conferidas), 16/12/2026
 

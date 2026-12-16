@@ -80,9 +80,32 @@ async function collectPage(prevKey, firstPage) {
     }
     return '';
   };
+  // Posição impressa na carta (ex.: "SF/PF", "CAM"), da mesma linha da lista: coluna POS/Position,
+  // ou uma célula que tenha só posições. Vai para a coluna "posicao" do cartas.csv.
+  const POS_RE = /^\s*(PG|SG|SF|PF|C|GK|CB|LB|RB|LWB|RWB|CDM|CM|CAM|LM|RM|LW|RW|CF|ST)(\s*[\/,|]\s*(PG|SG|SF|PF|C|GK|CB|LB|RB|LWB|RWB|CDM|CM|CAM|LM|RM|LW|RW|CF|ST))*\s*$/i;
+  const posOf = (a) => {
+    const row = a.closest('tr, [role="row"]');
+    if (!row) return '';
+    const cells = [...row.children];
+    const table = row.closest('table, [role="table"], [role="grid"], [role="treegrid"]');
+    if (table) {
+      const heads = [...table.querySelectorAll('th, [role="columnheader"]')];
+      const idx = heads.findIndex((h) => /^\s*(POS|POSITION|POSITIONS|POSI[ÇC][ÃA]O)\s*$/i.test(h.innerText || h.textContent || ''));
+      if (idx >= 0 && heads.length === cells.length) {
+        const t = (cells[idx].innerText || '').replace(/\s*\n\s*/g, '/');
+        if (POS_RE.test(t)) return t.toUpperCase().replace(/\s+/g, '');
+      }
+    }
+    for (const c of cells) {
+      const t = (c.innerText || '').replace(/\s*\n\s*/g, '/');
+      if (!c.contains(a) && POS_RE.test(t)) return t.toUpperCase().replace(/\s+/g, '');
+    }
+    return '';
+  };
   const read = () => {
     for (const [id, a] of links()) {
-      const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', href: a.href });
+      const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', pos: '', href: a.href });
+      if (!p.pos) p.pos = posOf(a);
       const l = lines(a);
       if (!p.name && l[0]) { p.name = l[0]; p.sub = l[1] || ''; }
       if (!p.name) {
@@ -483,8 +506,9 @@ async function saveCatalog(game, folder) {
     .sort((a, b) => (parseInt(b[1].ovr, 10) || 0) - (parseInt(a[1].ovr, 10) || 0));
   if (!rows.length) return;
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const csv = '﻿' + ['id;nome;overall;carta;arquivo']
-    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : ''].map(esc).join(';')))
+  // "repetida" estava sem cabeçalho até a 5.1 (o jogo não via a coluna); "posicao" é a da carta
+  const csv = '﻿' + ['id;nome;overall;carta;arquivo;repetida;posicao']
+    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : '', c.pos || ''].map(esc).join(';')))
     .join('\r\n');
   try {
     await chrome.downloads.download({
@@ -629,7 +653,7 @@ async function processList(tabId, folder, limits = {}) {
         const { downloaded = {}, catalog = {} } = await chrome.storage.local.get(['downloaded', 'catalog']);
         for (const id of fresh) {
           const p = res.players[id];
-          catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, sub: p.sub });
+          catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, sub: p.sub, pos: p.pos || (catalog[id] && catalog[id].pos) || '' });
         }
         await chrome.storage.local.set({ catalog });
         const todo = fresh.filter((id) => !downloaded[id]);

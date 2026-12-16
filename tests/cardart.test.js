@@ -153,7 +153,7 @@ function makeZip(files) {
 
 test('lista cartas.csv: nome, overall e nome da carta pelo arquivo (extensão diferente)', () => {
   const m = readCardList('\uFEFFid;nome;overall;carta;arquivo\n"1";"LeBron James";"98";"Season 2 / Fright";"LeBron James - 98 - 1.png"\n');
-  assert.deepEqual(m.get('lebron james - 98 - 1'), { nome: 'LeBron James', overall: 98, carta: 'Season 2 / Fright' });
+  assert.deepEqual(m.get('lebron james - 98 - 1'), { nome: 'LeBron James', overall: 98, carta: 'Season 2 / Fright', posicao: null });
   assert.equal(readCardList('a;b\n1;2').size, 0, 'sem coluna arquivo: ignora');
 });
 
@@ -220,7 +220,7 @@ test('cartas.csv: linha de carta repetida não muda a carta original', () => {
   const csv = 'id;nome;overall;carta;arquivo;repetida\n'
     + '"1";"Kawhi Leonard";"96";"Season 3";"Kawhi Leonard - 96 - 1.webp";""\n'
     + '"2";"Kawhi Leonard";"95";"Season 2";"Kawhi Leonard - 96 - 1.webp";"sim"\n';
-  assert.deepEqual(readCardList(csv).get('kawhi leonard - 96 - 1'), { nome: 'Kawhi Leonard', overall: 96, carta: 'Season 3' });
+  assert.deepEqual(readCardList(csv).get('kawhi leonard - 96 - 1'), { nome: 'Kawhi Leonard', overall: 96, carta: 'Season 3', posicao: null });
 });
 
 test('lê direto a pasta da extensão (Downloads/2kdb-cartas) e só importa o que é novo', async () => {
@@ -284,5 +284,34 @@ test('escolha manual da arte: vale por cima da automática, só arte do mesmo jo
     removeCardArt(db, { artDir: t.artDir, id: id(95) });
     assert.equal(artChoices(db, card.id).chosen_id, null);
     assert.equal(shown().id, id(98));
+  } finally { t.cleanup(); }
+});
+
+test('posição pela carta: coluna posicao do cartas.csv vale no draft, no time e na tela da carta', async () => {
+  const { parsePositions, cardPositionsByArt } = await import('../server/images/cardart.js');
+  assert.deepEqual(parsePositions('basketball', 'SF/PF'), ['SF', 'PF']);
+  assert.deepEqual(parsePositions('basketball', 'pg, sg'), ['PG', 'SG']);
+  assert.deepEqual(parsePositions('football', 'CAM'), ['MEI']);
+  assert.deepEqual(parsePositions('football', 'ST / LW'), ['ATA', 'PE']);
+  assert.equal(parsePositions('basketball', 'xyz'), null);
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    const lebronId = db.get("SELECT id FROM players WHERE display_name = 'LeBron James'").id;
+    const card = demoCard(repos, 'basketball', repos.players.get(lebronId), { overall: 98, position: 'PG' });
+    fs.writeFileSync(path.join(t.src, 'LeBron James - 98 - 1.png'), PNG(21));
+    // primeira importação sem a coluna: vale a posição do banco
+    fs.writeFileSync(path.join(t.src, 'cartas.csv'), 'id;nome;overall;carta;arquivo\n1;LeBron James;98;Série 1;LeBron James - 98 - 1.png\n');
+    await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste' });
+    const view = () => cardViewer(repos, db)(repos.cards.get(card.id));
+    assert.equal(view().position, 'PG');
+    // a extensão nova baixa a lista com a posição da carta: a mesma imagem ganha a posição
+    fs.writeFileSync(path.join(t.src, 'cartas.csv'), 'id;nome;overall;carta;arquivo;repetida;posicao\n1;LeBron James;98;Série 1;LeBron James - 98 - 1.png;;SF/PF\n');
+    const r = await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste' });
+    assert.equal(r.posicoes, 1);
+    await new Promise((ok) => setTimeout(ok, 2100)); // o mapa de posições é relido a cada 2 s
+    const v = view();
+    assert.deepEqual([v.position, v.alt_positions, v.position_from_art, v.db_position], ['SF', ['PF'], true, 'PG']);
+    assert.deepEqual(cardPositionsByArt(db)({ id: card.id, player_id: lebronId, overall: 98 }), ['SF', 'PF']);
   } finally { t.cleanup(); }
 });

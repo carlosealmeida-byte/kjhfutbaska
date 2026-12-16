@@ -32,6 +32,11 @@ O número no ícone mostra quantas cartas já foram. Para desligar, desmarque **
 No futbin, o Chrome pede uma vez a permissão de **"ler e alterar dados em todos os sites"**. É a única forma de uma
 extensão tirar print de uma aba.
 
+**Posição da carta (versão 5.2):** a extensão lê a posição que a lista mostra para cada carta (ex.: `SF/PF`,
+`CAM`) e grava na coluna `posicao` do `cartas.csv`. No jogo, essa posição vale no lugar da do banco: no draft,
+um jogador com carta de SF/PF não aparece como opção de armador. Para as cartas que você já baixou, passe a lista
+de novo com a extensão (as imagens repetidas não são baixadas outra vez, só o `cartas.csv` é atualizado).
+
 **Anúncio na frente da carta (versão 5.1):** antes do print, a extensão confere se tem algo na frente da carta
 (anúncio flutuante, cabeçalho, aviso). Se tiver, ela muda a posição da carta na tela e espera alguns segundos.
 Se continuar coberta, **não salva** e põe o jogador em **Ver erros**. Ele é tentado de novo na próxima vez.
