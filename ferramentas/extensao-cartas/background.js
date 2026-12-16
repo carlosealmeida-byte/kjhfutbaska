@@ -538,7 +538,7 @@ function fillFromTitle(p, info) {
 
 // Versão do leitor de stats. Os stats do NBA lidos antes da versão 2 vinham com os números trocados
 // entre atributos; essas cartas são lidas de novo sozinhas.
-const STATS_VERSION = 2;
+const STATS_VERSION = 3; // 3: Shot Close/Mid/3pt do 2kdb e sem o "Durability" errado
 function needStats(c) {
   if (!c || !c.stats) return true;
   return /^NBA/i.test(c.game || '') && c.statsV !== STATS_VERSION;
@@ -604,7 +604,7 @@ const NBA_ATTRS = [
   'Pass Perception', 'Defensive Consistency', 'Offensive Rebound', 'Defensive Rebound', 'Intangibles', 'Potential',
 ];
 const NBA_ALIASES = { 'mid range shot': 'Mid-Range Shot', 'midrange shot': 'Mid-Range Shot', '3pt shot': 'Three-Point Shot',
-  'three point shot': 'Three-Point Shot', '3-point shot': 'Three-Point Shot', 'durability': 'Overall Durability',
+  'three point shot': 'Three-Point Shot', '3-point shot': 'Three-Point Shot',
   'speed w/ ball': 'Speed with Ball', 'speed with the ball': 'Speed with Ball', 'help defensive iq': 'Help Defense IQ',
   'offensive rebounding': 'Offensive Rebound', 'defensive rebounding': 'Defensive Rebound', 'post moves': 'Post Control' };
 const NBA_INFO = { position: 'posição', positions: 'posição', height: 'altura', weight: 'peso', wingspan: 'envergadura',
@@ -616,9 +616,10 @@ const NBA_KEY = (() => {
   const m = new Map(NBA_ATTRS.map((a) => [norm(a), a]));
   for (const [k, v] of Object.entries(NBA_ALIASES)) m.set(norm(k), v);
   const extra = {
-    'Close Shot': ['close', 'closeshooting', 'closerange', 'closerangeshot'],
-    'Mid-Range Shot': ['midrange', 'midrangeshot', 'midrangeshooting', 'mid', 'midshot'],
-    'Three-Point Shot': ['3pt', '3ptshot', '3pointshot', '3point', 'threepoint', 'threept', 'threepointshot', '3pointer', 'threepointer', '3ptshooting'],
+    // no 2kdb: "Shot Close", "Shot Mid", "Shot 3pt"
+    'Close Shot': ['close', 'closeshooting', 'closerange', 'closerangeshot', 'shotclose'],
+    'Mid-Range Shot': ['midrange', 'midrangeshot', 'midrangeshooting', 'mid', 'midshot', 'shotmid', 'shotmidrange'],
+    'Three-Point Shot': ['3pt', '3ptshot', '3pointshot', '3point', 'threepoint', 'threept', 'threepointshot', '3pointer', 'threepointer', '3ptshooting', 'shot3pt', 'shotthree', 'shot3', 'shot3point'],
     'Free Throw': ['ft', 'freethrows'],
     'Layup': ['layups', 'driving layup', 'drivinglayup'],
     'Pass Accuracy': ['passacc', 'passingaccuracy', 'passaccuracy'],
@@ -626,7 +627,7 @@ const NBA_KEY = (() => {
     'Pass Vision': ['passingvision', 'vision'],
     'Ball Handle': ['ballhandling', 'handle', 'balhandle'],
     'Lateral Quickness': ['lateralquick', 'lateral', 'lateralquickness'],
-    'Overall Durability': ['durability', 'overalldurability'],
+    'Overall Durability': ['overalldurability'],
     'Speed with Ball': ['speedwball', 'speedwithball', 'speedwiththeball'],
     'Help Defense IQ': ['helpdefiq', 'helpdefenseiq', 'helpdefensiveiq', 'helpd'],
     'Interior Defense': ['interiordef', 'interiord'],
@@ -644,10 +645,12 @@ const NBA_KEY = (() => {
 function statsFromPairs(pairs) {
   const out = {};
   for (const [label, val] of pairs || []) {
+    // "True OVR" do 2kdb (nota real da carta, calculada pelo site)
+    if (/^true\s*ovr$/i.test(label.trim())) { if (out['True OVR'] == null) out['True OVR'] = val; continue; }
     const key = NBA_KEY(label);
     if (key && out[key] == null && val >= 0 && val <= 120) out[key] = val;
   }
-  return Object.keys(out).length >= 5 ? out : null;
+  return NBA_ATTRS.filter((a) => out[a] != null).length >= 5 ? out : null;
 }
 
 // Posição, altura, peso... do texto (isso o leitor por texto acerta); atributos pela estrutura
@@ -718,7 +721,7 @@ const FC_ATTRS = [
 
 const STAT_ORDER = [
   'posição', 'outras posições', 'pé', 'dribles', 'perna ruim', 'altura', 'peso', 'envergadura', 'nascimento',
-  'clube', 'time', 'liga', 'nação', 'raridade', 'arquétipo', 'camisa', 'universidade', 'estilo de corrida',
+  'clube', 'time', 'liga', 'nação', 'raridade', 'arquétipo', 'camisa', 'universidade', 'estilo de corrida', 'True OVR',
   'RIT', 'FIN', 'PAS', 'DRI', 'DEF', 'FIS', 'ELA', 'MAN', 'CHU', 'REF', 'VEL', 'POS',
   ...FC_ATTRS.map((a) => a[1]), ...NBA_ATTRS,
 ];
