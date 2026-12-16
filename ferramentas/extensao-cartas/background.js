@@ -97,7 +97,7 @@ async function collectPage(prevKey, firstPage) {
       if (!p.ovr) p.ovr = ovrOf(a);
     }
   };
-  const tries = firstPage ? 80 : 30;
+  const tries = firstPage ? 80 : 60; // até 30 s para a lista aparecer
   for (let t = 0; t < tries; t++) {
     const k = links().map((x) => x[0]).sort().join(',');
     if (k && k !== prevKey) break;
@@ -462,18 +462,33 @@ async function collectWithRecovery(tabId, prevKey, firstPage, pageNo, attempts =
     if (attempt > 0) {
       await logPageProblem(tabId, pageNo, 'sem jogadores na página');
       reloads++;
-      await setStatus(`A página ${pageNo} travou. Recarregando (tentativa ${attempt})...`);
+      slowDown();
+      await waitWithCountdown(Math.round(pageDelayMs / 1000), (s) =>
+        `A página ${pageNo} veio vazia (o site pode estar segurando pedidos rápidos). Recarregando em ${s}s (tentativa ${attempt})...`);
+      lastPageLoad = Date.now();
       try { await chrome.tabs.reload(tabId); } catch (e) {}
       await sleep(3000);
     }
     try {
       await waitTabComplete(tabId);
       const res = await inTab(tabId, collectPage, [attempt > 0 ? '' : prevKey, firstPage || attempt > 0]);
-      if (Object.keys(res.players).length) return { res, reloaded: attempt > 0 };
+      if (Object.keys(res.players).length) {
+        if (attempt === 0) speedUp();
+        return { res, reloaded: attempt > 0 };
+      }
     } catch (e) {}
   }
   return null;
 }
+
+// Ritmo entre páginas da lista: mínimo de 4 s; dobra (até 60 s) quando uma página vem vazia e
+// volta aos poucos quando as páginas carregam de novo.
+const MIN_PAGE_DELAY_MS = 4000;
+const MAX_PAGE_DELAY_MS = 60000;
+let pageDelayMs = MIN_PAGE_DELAY_MS;
+let lastPageLoad = 0;
+function slowDown() { pageDelayMs = Math.min(MAX_PAGE_DELAY_MS, pageDelayMs * 2); }
+function speedUp() { pageDelayMs = Math.max(MIN_PAGE_DELAY_MS, Math.round(pageDelayMs * 0.85)); }
 
 // Goes to ?page=N+1 on list pages that keep the page number in the address.
 async function gotoNextPage(tabId) {
@@ -482,6 +497,11 @@ async function gotoNextPage(tabId) {
     if (!/\/players(\/|$)/.test(u.pathname)) return false;
     const cur = parseInt(u.searchParams.get('page') || '1', 10) || 1;
     u.searchParams.set('page', String(cur + 1));
+    // não pedir páginas em sequência rápida: o site (e o Cloudflare) devolve página vazia
+    const wait = lastPageLoad + pageDelayMs + Math.random() * 2000 - Date.now();
+    if (wait > 1000) await waitWithCountdown(Math.ceil(wait / 1000), (s) => `Esperando ${s}s antes da próxima página, para não sobrecarregar o site...`);
+    else if (wait > 0) await sleep(wait);
+    lastPageLoad = Date.now();
     await chrome.tabs.update(tabId, { url: u.toString() });
     await sleep(2000);
     return true;
@@ -494,7 +514,7 @@ async function gotoNextPage(tabId) {
 async function waitWithCountdown(seconds, textFor) {
   for (let s = seconds; s > 0 && !stopRequested; s -= 5) {
     await setStatus(textFor(s));
-    await sleep(5000);
+    await sleep(Math.min(5, s) * 1000);
   }
 }
 
@@ -608,6 +628,8 @@ async function processList(tabId, folder, limits = {}) {
       }
       if (stopRequested) break;
       if (maxPages && pagesDone >= maxPages) { endNote = ''; break; }
+      // já pegou todos os jogadores que o site diz ter: não abre uma página a mais
+      if (listTotal && seen.size >= listTotal) break;
       // The site keeps the page number in the address (?page=N): go straight to the next one.
       if (await gotoNextPage(tabId)) {
         usingUrl = true;
