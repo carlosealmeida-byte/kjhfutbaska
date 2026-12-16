@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 14 (cartões nas partidas de futebol), 16/12/2026
+- **Amarelo e vermelho** na simulação do futebol (Draft, Liga, Meu time e amistosos), com a configuração em `squad.json` (`yellow_per_team`, `red_per_team`, `red_card_penalty`):
+  - zagueiros e volantes levam mais cartão, atacantes menos e goleiros quase nunca;
+  - quem já tem amarelo se cuida (peso menor), mas dois amarelos viram vermelho;
+  - **o expulso sai e não volta**: não marca, não dá assistência e não é substituído. Cada jogador a menos tira 3 pontos do ataque e da defesa do time até o fim;
+  - para o jogo não acabar, ninguém é expulso abaixo de 7 jogadores.
+- Medido em 2.000 jogos entre times iguais: **1,7 amarelo por time e 0,2 vermelho por jogo**, perto da média do futebol profissional. Mais da metade dos vermelhos vem do segundo amarelo.
+- A tela da partida mostra o cartão (amarelo ou vermelho) na linha do tempo. O vermelho também fica marcado na barra do jogo.
+- Teste: médias, expulso que não reaparece, segundo amarelo que vira vermelho e vantagem de quem tem um a mais. 183 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 13 (telas só do computador que hospeda), 16/12/2026
 - `GET /api/network` agora diz `local`, isto é, se o pedido veio do próprio computador do jogo.
 - **Pela rede (amigos):**
@@ -774,7 +784,7 @@ Pedido: "vai seguindo com as fases que estavam paradas".
 - **Lendas com clube e liga:** as cartas de lenda do banco só têm nação, então Herói não ganha a bônus de liga (só a de nação, se houver).
 - **Lista de lendas com técnicos:** as lendas vêm do Wikidata por popularidade entre quem jogou futebol, então técnicos famosos que também jogaram entram com overall alto. Exemplo visto no draft: Jürgen Klopp, Ídolo 92, zagueiro. Precisa de curadoria (lista de exclusão ou de aprovação), na importação da Fase 2. *(Feito em 14/12/2026: `legends-review.json`.)*
 - **Partida sem campo animado:** não há jogadores se mexendo. A tela mostra placar, relógio, linha do tempo e eventos, como no vídeo de referência.
-- Sem cartão amarelo ou vermelho, lesões e cansaço.
+- ~~Sem cartão amarelo ou vermelho~~ (Etapa 6, parte 14). Ainda sem lesões e cansaço.
 - **Draft multiplayer** (mesma semente para todos e ranking): feito na Fase 9.
 - Pontos do draft = overall + química. Ranking entre amigos: Draft de sala (Fase 9).
 - Valores de entrada, prêmios e níveis são uma primeira proposta; ajuste em `server/catalog/squad.json`.

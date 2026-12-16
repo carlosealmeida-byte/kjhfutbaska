@@ -120,8 +120,11 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   const m = squadCatalog().match;
   const sides = { home: { ...home, players: home.players.map((p) => ({ ...p })), bench: [...(home.bench ?? [])].filter(Boolean) },
     away: { ...away, players: away.players.map((p) => ({ ...p })), bench: [...(away.bench ?? [])].filter(Boolean) } };
+  const down = { home: 0, away: 0 }; // expulsos (cada um tira força do time até o fim)
+  const pen = m.red_card_penalty ?? 3;
+  const weaken = (x, n) => ({ attack: x.attack - pen * n, defense: x.defense - pen * n });
   const lambdas = () => {
-    const h = lineStrength(sides.home.players), a = lineStrength(sides.away.players);
+    const h = weaken(lineStrength(sides.home.players), down.home), a = weaken(lineStrength(sides.away.players), down.away);
     const lam = (att, def) => Math.min(m.max_lambda, Math.max(m.min_lambda, m.base_goals * Math.exp((att - def) / m.spread)));
     return { home: lam(h.attack, a.defense), away: lam(a.attack, h.defense), h, a };
   };
@@ -148,9 +151,35 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     if (made) lam = lambdas();
   };
 
+  const booked = new Set(); // quem já tem amarelo
+  const CARD_W = { gk: 0.15, def: 3, mid: 2, att: 1 };
+  const sendOff = (side, p, minute, second) => {
+    const s = sides[side];
+    s.players = s.players.filter((x) => x !== p);
+    down[side]++;
+    events.push({ minute, type: 'red', team: side, card_id: p.card.id, text: `${p.card.player_name} expulso${second ? ' (segundo amarelo)' : ''}` });
+    lam = lambdas();
+  };
+  const cardsMinute = (side, minute) => {
+    const s = sides[side];
+    if (s.players.length <= 7) return; // abaixo de 7 o jogo acabaria: não expulsa mais
+    if (rng() < (m.yellow_per_team ?? 0) / 90) {
+      // quem já tem amarelo se cuida: chance bem menor de levar outro
+      const p = weightedPick(rng, s.players, (x) => CARD_W[groupOf(x.pos)] * (booked.has(x) ? 0.3 : 1));
+      if (!p) return;
+      if (booked.has(p)) return sendOff(side, p, minute, true);
+      booked.add(p);
+      events.push({ minute, type: 'yellow', team: side, card_id: p.card.id, text: `Amarelo para ${p.card.player_name}` });
+    } else if (rng() < (m.red_per_team ?? 0) / 90) {
+      const p = weightedPick(rng, s.players, (x) => CARD_W[groupOf(x.pos)]);
+      if (p) sendOff(side, p, minute, false);
+    }
+  };
+
   for (let minute = 1; minute <= 90; minute++) {
     for (const side of ['home', 'away']) {
       if (minute === subMinute[side] && sides[side].bench.length) doSubs(side, minute);
+      cardsMinute(side, minute);
       if (rng() >= lam[side] / 90) continue;
       const s = sides[side];
       const scorer = weightedPick(rng, s.players, (p) => SCORE_W[groupOf(p.pos)] * (attr(p.card, 'shooting') / 70) ** 3);

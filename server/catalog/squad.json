@@ -715,7 +715,11 @@
         58,
         75
       ],
-      "max_subs": 3
+      "max_subs": 3,
+      "_cards": "Cartões: chance por minuto vinda da média por time e por jogo. Dois amarelos = vermelho. Expulso sai e não é substituído; cada jogador a menos tira red_card_penalty pontos do ataque e da defesa do time.",
+      "yellow_per_team": 1.7,
+      "red_per_team": 0.04,
+      "red_card_penalty": 3
     },
     "quick_draft": {
       "entry_cost": 0,

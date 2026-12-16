@@ -112,6 +112,29 @@ test('partida: reserva melhor entra no lugar do titular mais fraco da mesma posi
   assert.ok(sub.minute >= 58 && sub.minute <= 75);
 });
 
+test('partida: cartões amarelo e vermelho com média realista; expulso sai e o time perde força', () => {
+  let y = 0, r = 0, second = 0, games = 600, downWins = 0, downGames = 0;
+  for (let i = 0; i < games; i++) {
+    const m = simulateMatch({ home: sideOf(82, 'A'), away: sideOf(82, 'B'), rng: rngFrom(`c${i}`) });
+    const ys = m.events.filter((e) => e.type === 'yellow'), rs = m.events.filter((e) => e.type === 'red');
+    y += ys.length; r += rs.length; second += rs.filter((e) => /segundo amarelo/.test(e.text)).length;
+    // quem levou vermelho não aparece depois em gol, assistência nem cartão
+    for (const red of rs) {
+      assert.ok(!m.events.some((e) => e.minute > red.minute && (e.card_id === red.card_id || e.assist_id === red.card_id)), 'expulso voltou a aparecer');
+    }
+    // dois amarelos do mesmo jogador viram vermelho
+    const byPlayer = Object.groupBy(ys, (e) => e.card_id);
+    assert.ok(Object.values(byPlayer).every((l) => l.length <= 1), 'segundo amarelo não pode virar só amarelo');
+    const homeDown = rs.filter((e) => e.team === 'home').length, awayDown = rs.filter((e) => e.team === 'away').length;
+    if (homeDown !== awayDown) { downGames++; if ((homeDown > awayDown ? 'away' : 'home') === m.winner) downWins++; }
+  }
+  const yPerTeam = y / games / 2;
+  assert.ok(yPerTeam > 1.3 && yPerTeam < 2.1, `amarelos por time ${yPerTeam}`);
+  assert.ok(r / games < 0.4 && r > 0, `vermelhos por jogo ${r / games}`);
+  assert.ok(second > 0, 'segundo amarelo acontece');
+  assert.ok(downGames > 10 && downWins / downGames > 0.4, `quem tem um a mais venceu ${downWins}/${downGames}`);
+});
+
 /** Monta o draft inteiro pegando sempre a primeira opção. */
 function buildDraft(sq, uid, { bench = true, quick = false, kind = null, seed = 'draft-teste' } = {}) {
   let d = sq.draft.start(uid, 'football', { seed, quick, kind });

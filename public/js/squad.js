@@ -163,7 +163,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   document.body.append(back);
   const fill = bar.querySelector('.mt-fill');
 
-  const icon = { goal: '⚽', sub: '⇄', half: '⏸', end: '⏹', pens: '◎' };
+  const icon = { goal: '⚽', sub: '⇄', half: '⏸', end: '⏹', pens: '◎', yellow: el('i', { class: 'mt-card y', 'aria-label': 'cartão amarelo' }), red: el('i', { class: 'mt-card r', 'aria-label': 'cartão vermelho' }) };
   const addEvent = (e) => {
     const side = e.team ?? null;
     if (e.type === 'goal') {
@@ -179,7 +179,9 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
       bar.append(mark);
     }
     if (e.type === 'end') return;
-    list.prepend(el('li', { class: `ev ${e.type}${side ? ` t-${side}` : ''}` }, el('span', { class: 'm' }, `${e.minute}'`), el('span', { class: 'i' }, icon[e.type] ?? '•'),
+    if (e.type === 'red') bar.append(el('i', { class: `mt-mark red t-${side}`, style: `left:${(e.minute / 90) * 100}%`, title: `${e.minute}' ${e.text}` }));
+    const ic = icon[e.type];
+    list.prepend(el('li', { class: `ev ${e.type}${side ? ` t-${side}` : ''}` }, el('span', { class: 'm' }, `${e.minute}'`), el('span', { class: 'i' }, ic instanceof Node ? ic.cloneNode() : ic ?? '•'),
       el('span', {}, e.type === 'goal' ? `Gol: ${e.text}` : e.text)));
   };
 

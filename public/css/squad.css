@@ -455,3 +455,9 @@
 .ch-gr.done { opacity: .7; }
 .ch-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .ch-bar i { display: block; height: 100%; background: var(--accent, #22c58b); }
+
+/* Cartões na partida (Etapa 6) */
+.mt-card { display: inline-block; width: 10px; height: 14px; border-radius: 2px; vertical-align: -2px; }
+.mt-card.y { background: #f5c518; }
+.mt-card.r { background: #e5383b; }
+.mt-mark.red { background: #e5383b; }
