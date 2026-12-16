@@ -66,7 +66,13 @@ async function newPage(browser, who) {
   return page;
 }
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
-const go = async (page, hash) => { await page.goto(`${base}/${hash}`); await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 }); };
+// Espera a tela pronta e a rede quieta: a tela pode se redesenhar quando chegam dados (cartas,
+// avisos), e um clique logo antes disso cai num botão que já saiu da página.
+const go = async (page, hash) => {
+  await page.goto(`${base}/${hash}`);
+  await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+};
 const coinsOf = () => Number(document.querySelector('#wallet .pk-coins b')?.textContent.replace(/\D/g, '') || 0);
 
 async function main() {

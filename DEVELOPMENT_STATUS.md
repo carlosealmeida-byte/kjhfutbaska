@@ -141,6 +141,17 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 31 (e2e estável e pendências antigas conferidas), 16/12/2026
+
+**Feito**
+- **Falhas ocasionais do e2e:** a causa provável era um clique logo depois de abrir a tela. A tela se redesenha quando chegam os dados (cartas, avisos), e o clique caía num botão que já tinha saído da página. Por isso falhava em passos diferentes, como "Preencher com as melhores" no basquete e o chat da sala. Agora cada tela aberta no e2e espera a rede ficar quieta (no máximo 5 s) antes de agir. O teste não ficou mais lento (~63 s).
+- **Pendências antigas conferidas no código:**
+  - convite direto, espectadores e tempo por jogada no Fatal entre amigos já estavam feitos (partes 4 a 6). A linha "Ainda abertos de antes" foi corrigida;
+  - a atualização automática do app instalado também já existia (`electron-updater`, grátis). A anotação antiga foi corrigida.
+
+**Verificado**
+- e2e 23/23 em 5 execuções seguidas. Antes, 2 de 8 tinham falhado.
+
 ### Plano de evolução — Etapa 6, parte 30 (banco de reservas cobrindo as posições), 16/12/2026
 
 **Feito**
@@ -194,7 +205,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - e2e: 23/23 nas últimas 4 execuções. Em 8 execuções do dia, 2 falharam por tempo esgotado em passos diferentes (Meu time do basquete, chat da sala), sem relação com a mudança: os mesmos passos passaram em seguida.
 
 **O que ficou de fora**
-- O e2e às vezes estoura o tempo de 15 s em passos pesados nesta máquina. Ainda não foi investigado.
+- ~~O e2e às vezes estoura o tempo de 15 s em passos pesados nesta máquina. Ainda não foi investigado.~~ (Etapa 6, parte 31.)
 
 ### Plano de evolução — Etapa 6, parte 26 (pacotes liberados por nível), 16/12/2026
 
@@ -562,7 +573,7 @@ Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências 
 - **Chat:** ~~sem moderação, sem bloquear pessoa e sem apagar mensagem~~ (Etapa 6, parte 17: apagar e silenciar). O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
 - **Revanche:** ~~não guarda o baralho do Fatal da sala anterior~~ (Etapa 6, parte 23).
 - **Missões:** ~~a troca vale só para as diárias; as semanais não trocam~~ (Etapa 6, parte 18).
-- **Ainda abertos de antes:** convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos; HTTPS; 60 fps com GPU; teste no Windows de verdade. ~~Nome novo do jogo~~: Draft Rivals (15/12/2026).
+- **Ainda abertos de antes:** ~~convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos~~ (Etapa 6, partes 4 a 6); HTTPS; 60 fps com GPU; teste no Windows de verdade. ~~Nome novo do jogo~~: Draft Rivals (15/12/2026).
 
 ### Redesign da interface, matéria viva nas cartas e abertura por material, 14/12/2026
 Pedido: "ta tudo muito IA slop, fontes feias, muita informação"; usar as skills de design (ui-ux-pro-max, frontend-design, Impeccable, Taste, Emil Kowalski, Vercel web-design-guidelines, Better UI, Refero) e melhorar o desenho e a abertura das cartas ("se for magma, um efeito de vulcão"). A imagem de referência de molduras de cristal enviada pelo usuário serviu só de direção: os desenhos são gerados por código, sem copiar a imagem.
