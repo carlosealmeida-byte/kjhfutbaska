@@ -90,6 +90,14 @@ export function roomService(db, repos, { squads, fatal }) {
     return t;
   }
 
+  /** Revanche do Fatal: o baralho que esta pessoa usou na sala anterior, se as cópias ainda valem. */
+  function lastRoomDeck(room, userId) {
+    const prev = room.settings.rematch_of && db.get('SELECT settings_json FROM rooms WHERE id = ?', [room.settings.rematch_of]);
+    const ids = prev ? JSON.parse(prev.settings_json || '{}').deck_uc?.[userId] : null;
+    if (!Array.isArray(ids) || !ids.length) return null;
+    try { fatal.deckOf(userId, room.sport, ids); return ids; } catch { return null; }
+  }
+
   /** Quem o usuário silenciou (guardado no perfil: vale em todas as salas e aparelhos). */
   function mutedBy(userId) {
     if (!userId) return [];
@@ -132,6 +140,7 @@ export function roomService(db, repos, { squads, fatal }) {
     out.chat = (room.settings.chat ?? []).slice(-CHAT_KEEP).filter((c) => !muted.has(c.user_id));
     out.muted = muted.size ? db.all(`SELECT id AS user_id, username FROM users WHERE id IN (${[...muted].map(() => '?').join(',')})`, [...muted]) : [];
     out.rematch = room.settings.rematch ?? null;
+    out.my_last_deck = room.mode === 'fatal' && room.status === 'lobby' ? lastRoomDeck(room, viewerId) : null;
     if (room.mode === 'fatal' && st.seats) {
       const mine = st.seats.indexOf(viewerId);
       const other = mine === 0 ? 1 : 0;
@@ -408,7 +417,11 @@ export function roomService(db, repos, { squads, fatal }) {
         const room = getRoom(roomId);
         mustBeMember(room, userId);
         if (room.status !== 'lobby') throw new PackError(409, 'A partida já começou');
-        if (ready && room.mode === 'fatal') room.settings.decks[userId] = fatal.deckOf(userId, room.sport, user_card_ids);
+        if (ready && room.mode === 'fatal') {
+          room.settings.decks[userId] = fatal.deckOf(userId, room.sport, user_card_ids);
+          // as cópias escolhidas ficam guardadas para a revanche sugerir o mesmo baralho
+          if (user_card_ids?.length) (room.settings.deck_uc ??= {})[userId] = user_card_ids.map(String);
+        }
         if (!ready) delete room.settings.decks[userId];
         db.run('UPDATE room_members SET is_ready = ? WHERE room_id = ? AND user_id = ?', [ready ? 1 : 0, roomId, userId]);
         bump(room);
@@ -617,9 +630,12 @@ export function roomService(db, repos, { squads, fatal }) {
         const r = getRoom(roomId);
         r.settings.rematch = { room_id: out.id, code: out.code, by: userId };
         bump(r);
+        const n = getRoom(out.id);
+        n.settings.rematch_of = roomId;
+        bump(n);
       });
       changed(roomId);
-      return out;
+      return roomOut(getRoom(out.id), userId);
     },
 
     /**

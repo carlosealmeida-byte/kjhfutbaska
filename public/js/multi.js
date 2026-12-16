@@ -391,13 +391,16 @@ async function roomView(ctx, roomId) {
       const cfg = info.config;
       const deck = new Map();
       const coll = await api(`/api/${sport}/collection?limit=500`);
-      for (const uc of info.suggested) { const r = coll.cards.find((x) => x.user_card_ids.includes(uc)); if (r?.card) deck.set(uc, r.card); }
+      // revanche: o baralho usado na sala anterior; senão o último contra a IA (ou o sugerido)
+      const fromRematch = !!room.my_last_deck?.length;
+      for (const uc of fromRematch ? room.my_last_deck : info.suggested) { const r = coll.cards.find((x) => x.user_card_ids.includes(uc)); if (r?.card) deck.set(uc, r.card); }
       const deckBox = el('div', { class: 'ft-deck' });
       const drawDeck = () => put(deckBox, deck.size ? [...deck.values()].map((c) => chip(el, ctx.profiles, c)) : el('p', { class: 'muted' }, 'Você ainda não tem cartas suficientes. Abra pacotes na aba Pacotes.'),
         me.ready ? null : el('button', { class: 'btn ghost', onclick: () => collectionPicker(ctx, { title: 'Seu baralho', max: cfg.deck_size, chosen: deck, exclude: (c) => cfg.excluded_positions.includes(c.position),
           onChange: (_, fin) => { if (fin) drawDeck(); } }) }, 'Trocar cartas'));
       drawDeck();
-      parts.push(el('h3', {}, `Seu baralho (${cfg.deck_size} cartas)`), deckBox,
+      parts.push(el('h3', {}, `Seu baralho (${cfg.deck_size} cartas)`,
+        fromRematch ? el('small', { class: 'muted ft-deck-src' }, ' o mesmo da partida anterior') : info.suggested_from === 'last' ? el('small', { class: 'muted ft-deck-src' }, ' o mesmo da última partida') : null), deckBox,
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => post('ready', me.ready ? { ready: false } : { ready: true, user_card_ids: [...deck.keys()] }) }, me.ready ? 'Não estou pronto' : 'Pronto com este baralho')));
     } else {
       parts.push(el('p', { class: 'muted' }, `Quando todos estiverem prontos, o dono começa. Cada um monta o próprio time ao mesmo tempo, com as mesmas opções sorteadas; quem fizer mais pontos vence (${sport === 'basketball' ? 'overall do time' : 'overall + química'}).`),

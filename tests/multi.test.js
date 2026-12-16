@@ -259,13 +259,14 @@ test('fatal entre amigos: carta escondida, jogadas inválidas recusadas, partida
   try {
     const [a, b] = await w.players(['ana', 'bia']);
     w.give(a.id, 80, 92);
-    w.give(b.id, 70, 78); // cartas diferentes das da Ana, para checar o que fica escondido
+    const cb = w.give(b.id, 70, 78); // cartas diferentes das da Ana, para checar o que fica escondido
     const room = await w.ok('POST', '/football/rooms', { mode: 'fatal', max_players: 6 }, a.token);
     assert.equal(room.max_players, 2);
     await w.ok('POST', '/rooms/join', { code: room.code }, b.token);
     await w.ok('POST', `/rooms/${room.id}/ready`, {}, a.token);
     assert.equal((await w.call('POST', `/rooms/${room.id}/ready`, { user_card_ids: ['x'] }, b.token)).status, 400, 'baralho inválido');
-    await w.ok('POST', `/rooms/${room.id}/ready`, {}, b.token);
+    const bDeck = cb.slice(0, 7);
+    await w.ok('POST', `/rooms/${room.id}/ready`, { user_card_ids: bDeck }, b.token);
     await w.ok('POST', `/rooms/${room.id}/start`, {}, a.token);
     const tok = { [a.id]: a.token, [b.id]: b.token };
     let ra;
@@ -295,6 +296,13 @@ test('fatal entre amigos: carta escondida, jogadas inválidas recusadas, partida
     assert.equal(ra.fatal.score[0] + ra.fatal.score[1] + ra.fatal.draws, 7);
     assert.ok(ra.fatal.prizes[a.id] > 0 && ra.fatal.prizes[b.id] > 0);
     assert.equal((await w.call('POST', `/rooms/${room.id}/play`, { card_id: 'x' }, a.token)).status, 409);
+    // revanche: quem escolheu o baralho recebe o mesmo de volta; quem usou o automático não
+    const re = await w.ok('POST', `/rooms/${room.id}/rematch`, {}, b.token);
+    assert.deepEqual(re.my_last_deck, bDeck.map(String), 'revanche sugere o baralho da partida anterior');
+    await w.ok('POST', `/rooms/${room.id}/rematch`, {}, a.token);
+    assert.equal((await w.ok('GET', `/rooms/${re.id}`, null, a.token)).my_last_deck, null);
+    await w.ok('POST', `/rooms/${re.id}/leave`, {}, a.token);
+    await w.ok('POST', `/rooms/${re.id}/leave`, {}, b.token);
     // W.O.: só depois de o outro ficar desconectado pelo tempo configurado
     const r2 = await w.ok('POST', '/football/rooms', { mode: 'fatal' }, a.token);
     await w.ok('POST', '/rooms/join', { code: r2.code }, b.token);

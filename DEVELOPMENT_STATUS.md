@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 23 (revanche do Fatal com o mesmo baralho), 16/12/2026
+- A sala do Fatal guarda as cópias que cada um escolheu ao ficar pronto. Na revanche, o lobby já vem com **o mesmo baralho da partida anterior**, com a marca "o mesmo da partida anterior".
+- Se alguma carta foi vendida ou trocada nesse meio tempo, volta para a sugestão normal: o último baralho contra a IA ou os 7 melhores.
+- Corrigido junto: a resposta de "Revanche" saía antes de a sala nova ser ligada à anterior.
+- Teste: quem escolheu o baralho recebe o mesmo; quem usou o automático não recebe nada. 186 testes, e2e 22/22.
+
 ### Plano de evolução — Etapa 6, parte 22 (limite de perfis guardado no banco), 16/12/2026
 - O limite de **10 perfis por hora por aparelho da rede** passa a ficar no banco (tabela `rate_limits`, migração 016). Antes, reiniciar o servidor zerava a contagem.
 - **Ficam na memória, de propósito:** o limite de ações (120 em 10 s) e o do chat (1 mensagem a cada 0,8 s). Um reinício demora mais que a janela deles, então guardar no banco não protegeria nada e só geraria uma gravação a cada clique.
@@ -462,7 +468,7 @@ Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências 
 - **Fotos de jogadores:** a pedido do usuário, não são mais buscadas na internet. Ele mesmo vai exportar as fotos (como as do NBA) e colocar pela pasta `minhas-cartas` (ver [Como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md)).
 - **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). ~~O prazo de 48 h não é configurável na tela~~ (Etapa 6, parte 19: 12, 24, 48 ou 72 h).
 - **Chat:** ~~sem moderação, sem bloquear pessoa e sem apagar mensagem~~ (Etapa 6, parte 17: apagar e silenciar). O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
-- **Revanche:** não guarda o baralho do Fatal da sala anterior (cada um escolhe de novo, com a sugestão do último baralho).
+- **Revanche:** ~~não guarda o baralho do Fatal da sala anterior~~ (Etapa 6, parte 23).
 - **Missões:** ~~a troca vale só para as diárias; as semanais não trocam~~ (Etapa 6, parte 18).
 - **Ainda abertos de antes:** convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos; HTTPS; 60 fps com GPU; teste no Windows de verdade. ~~Nome novo do jogo~~: Draft Rivals (15/12/2026).
 
