@@ -26,7 +26,7 @@
 </style>
 </head>
 <body>
-  <h1>Baixar Cartas (2KDB e FUTBIN)</h1>
+  <h1>Baixar Cartas (2KDB, FUTBIN e FUT.GG)</h1>
   <label>Pasta (dentro de Downloads):
     <input id="folder" type="text" value="2kdb-cartas">
     <small>Cada jogo vai para uma subpasta: NBA 2K27, FC 27... O jogo KJH lê sozinho <b>Downloads/2kdb-cartas</b>.</small>
@@ -36,19 +36,19 @@
     <label>Máximo de páginas:<input id="maxPages" type="number" min="0" placeholder="todas"></label>
   </div>
   <label class="auto"><input id="autoMode" type="checkbox" checked> <b>Modo automático</b></label>
-  <small>Ligado: é só deixar aberta uma lista do 2kdb.net ou do futbin.com. A extensão baixa sozinha, numa
+  <small>Ligado: é só deixar aberta uma lista do 2kdb.net, futbin.com ou fut.gg. A extensão baixa sozinha, numa
   janela à parte, e verifica de novo a cada 12 horas, pegando só as cartas novas.</small>
   <small id="autoInfo"></small>
   <hr>
   <div><b>Opção 1:</b> a lista aberta agora</div>
   <button id="thisList">Baixar esta lista inteira</button>
-  <small>Funciona no 2kdb.net e no futbin.com. Lê a página, baixa as cartas e vai sozinho para a próxima.</small>
+  <small>Funciona no 2kdb.net, futbin.com e fut.gg. Lê a página, baixa as cartas e vai sozinho para a próxima.</small>
   <hr>
   <div><b>Opção 2:</b> vários jogos, tudo automático</div>
-  <label>Site: <select id="site"><option value="2kdb">2kdb.net (NBA 2K)</option><option value="futbin">futbin.com (FC / FUT)</option></select></label>
+  <label>Site: <select id="site"><option value="2kdb">2kdb.net (NBA 2K)</option><option value="futbin">futbin.com (FC / FUT)</option><option value="futgg">fut.gg (FC / FUT)</option></select></label>
   <div id="years"></div>
   <button id="allYears">Baixar os jogos marcados</button>
-  <small>Abre uma janela do 2kdb.net e trabalha nela. Deixe essa janela aberta, sem minimizar.</small>
+  <small>Abre uma janela do site e trabalha nela. Deixe essa janela aberta, sem minimizar.</small>
   <hr>
   <button id="stop" class="sec">Parar</button>
   <button id="reset" class="sec">Esquecer o que já foi baixado</button>

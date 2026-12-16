@@ -1,4 +1,4 @@
-// Walks 2kdb.net player lists page by page and downloads each player's card,
+// Walks 2kdb.net / futbin.com / fut.gg player lists page by page and downloads each player's card,
 // one at a time, into <Downloads>/<folder>/<NBA 2Kxx>/<Name> - <id>.<ext>.
 const DEFAULT_ORIGIN = 'https://2kdb.net';
 let running = false;
@@ -43,10 +43,22 @@ function extOf(url) {
 // List page: waits for the list to load (and to differ from the previous page),
 // scrolls through it, and returns {id: {name, ovr, sub}} for every player row.
 async function collectPage(prevKey, firstPage) {
+  const FUTGG_PAGE_SIZE = 30;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const players = {};
+  // fut.gg: cada carta da lista é um link /jogadores/<jogador>/27-<id>/ com a imagem pronta e
+  // o texto "Nome - 89 - Tipo" (alt da imagem), então nada precisa ser aberto
+  const futgg = /(^|\.)fut\.gg$/i.test(location.hostname);
+  const FUTGG_LINK = /\/(?:jogadores|players)\/[^/]+\/(\d{2})-(\d+)\/?$/;
   const links = () => {
     const out = [];
+    if (futgg) {
+      for (const a of document.querySelectorAll('a[href*="/jogadores/"], a[href*="/players/"]')) {
+        const m = (a.getAttribute('href') || '').match(FUTGG_LINK);
+        if (m && a.querySelector('img[alt]')) out.push([`futgg:${m[2]}`, a]);
+      }
+      return out;
+    }
     for (const a of document.querySelectorAll('a[href*="/player/"]')) {
       const m = (a.getAttribute('href') || '').match(/\/player\/(\d+)/);
       if (m) out.push([m[1], a]);
@@ -118,7 +130,24 @@ async function collectPage(prevKey, firstPage) {
     }
     return '';
   };
+  const readFutgg = () => {
+    for (const [id, a] of links()) {
+      if (players[id] && players[id].img) continue;
+      const img = a.querySelector('img[alt]');
+      const alt = (img.getAttribute('alt') || '').trim();
+      const m = alt.match(/^(.*?)\s+-\s+(\d{2,3})(?:\s+-\s+(.*))?$/);
+      const src = img.currentSrc || img.src || '';
+      players[id] = {
+        name: m ? m[1].trim() : alt, ovr: m ? m[2] : '', tier: m && m[3] ? m[3].trim() : '', sub: '',
+        href: a.href,
+        // sem o "/cdn-cgi/image/width=300/" o site entrega a imagem no tamanho original
+        img: src.replace(/\/cdn-cgi\/image\/[^/]+\//, '/'),
+        imgSmall: src,
+      };
+    }
+  };
   const read = () => {
+    if (futgg) return readFutgg();
     for (const [id, a] of links()) {
       const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', tier: '', href: a.href });
       if (!p.ovr) {
@@ -149,7 +178,8 @@ async function collectPage(prevKey, firstPage) {
   window.scrollTo(0, 0);
   await wait(300);
   read();
-  let stable = 0, lastH = -1;
+  let stable = futgg ? 3 : 0, lastH = -1; // fut.gg: as 30 cartas já vêm na página, não precisa rolar
+  if (futgg) { await wait(700); read(); }
   for (let step = 0; step < 2000 && stable < 3; step++) {
     window.scrollBy(0, Math.max(300, window.innerHeight * 0.8));
     await wait(600);
@@ -161,7 +191,14 @@ async function collectPage(prevKey, firstPage) {
   }
   read();
   let game = '';
-  if (/futbin\./i.test(location.hostname)) {
+  if (futgg) {
+    // /pt-br/26/jogadores/ = FC 26; a lista do jogo atual (/pt-br/jogadores/) não tem o ano no
+    // endereço, mas o link de cada carta tem (27-84154969)
+    const y = location.pathname.match(/\/(\d{2})\/(?:jogadores|players)\//);
+    const fromLink = Object.values(players).map((p) => (p.href.match(FUTGG_LINK) || [])[1]).find(Boolean);
+    const year = y ? y[1] : fromLink;
+    game = year ? `FC ${year}` : 'FC';
+  } else if (/futbin\./i.test(location.hostname)) {
     const y = location.pathname.match(/^\/(\d{2})\//);
     game = y ? `FC ${y[1]}` : 'FC';
   } else {
@@ -174,6 +211,8 @@ async function collectPage(prevKey, firstPage) {
   return {
     players,
     total: foundTxt ? parseInt(foundTxt.replace(/[.,]/g, ''), 10) : 0,
+    // fut.gg mostra 30 cartas por página: uma página com menos é a última
+    lastPage: futgg && Object.keys(players).length > 0 && Object.keys(players).length < FUTGG_PAGE_SIZE,
     key: Object.keys(players).sort().join(','),
     game,
     origin: location.origin,
@@ -435,7 +474,7 @@ async function logError(id, name, url, reason) {
 }
 
 function cardBase(id, p, game, folder) {
-  const parts = [safeName(p.name), p.ovr, safeName(p.tier), id].filter(Boolean);
+  const parts = [safeName(p.name), p.ovr, safeName(p.tier), String(id).replace(/^[a-z]+:/, '')].filter(Boolean);
   return `${folder}/${safeName(game) || 'Outros'}/${parts.join(' - ')}`;
 }
 
@@ -489,6 +528,13 @@ async function noteMissingTier(id, name, title) {
 // already exists, or {error}.
 async function downloadCard(id, p, game, origin, folder) {
   let fileBase = cardBase(id, p, game, folder);
+  if (p.img) {
+    // fut.gg: a lista já traz a imagem da carta pronta (tamanho original; se falhar, a menor)
+    let res = await saveFromUrl(p.img, fileBase);
+    if (res.error && p.imgSmall && p.imgSmall !== p.img) res = await saveFromUrl(p.imgSmall, fileBase);
+    if (res.error) await logError(id, p.name, p.img, res.error);
+    return res;
+  }
   if (isScreenshotSite(origin)) {
     const res = await captureCard(p.href || `${origin}/player/${id}`, fileBase);
     if (res.error) await logError(id, p.name, p.href, res.error);
@@ -595,11 +641,17 @@ let lastPageLoad = 0;
 function slowDown() { pageDelayMs = Math.min(MAX_PAGE_DELAY_MS, pageDelayMs * 2); }
 function speedUp() { pageDelayMs = Math.max(MIN_PAGE_DELAY_MS, Math.round(pageDelayMs * 0.85)); }
 
+// Lista de jogadores: 2kdb.net/players/27, futbin.com/27/players, fut.gg/pt-br/jogadores/
+// (no fut.gg, /jogadores/<nome>/27-123/ é a página de uma carta, não a lista)
+function isListPath(path) {
+  return /\/players(\/|$)/.test(path) && !/\/players\/[^/]+\/\d{2}-\d+/.test(path) || /\/jogadores\/?$/.test(path);
+}
+
 // Goes to ?page=N+1 on list pages that keep the page number in the address.
 async function gotoNextPage(tabId) {
   try {
     const u = new URL((await chrome.tabs.get(tabId)).url);
-    if (!/\/players(\/|$)/.test(u.pathname)) return false;
+    if (!isListPath(u.pathname)) return false;
     const cur = parseInt(u.searchParams.get('page') || '1', 10) || 1;
     u.searchParams.set('page', String(cur + 1));
     // não pedir páginas em sequência rápida: o site (e o Cloudflare) devolve página vazia
@@ -719,7 +771,8 @@ async function processList(tabId, folder, limits = {}) {
           } else {
             stats.failed++;
           }
-          await sleep(500); // uma carta por vez, com folga para o site
+          // uma carta por vez, com folga para o site (no fut.gg a imagem vem do servidor de imagens: pausa menor)
+          await sleep(res.players[id].img ? 150 : 500);
         }
       } else {
         // Same players as before: either the list ended, or we are catching up after a reload.
@@ -737,6 +790,7 @@ async function processList(tabId, folder, limits = {}) {
       if (maxPages && pagesDone >= maxPages) { endNote = ''; break; }
       // já pegou todos os jogadores que o site diz ter: não abre uma página a mais
       if (listTotal && seen.size >= listTotal) break;
+      if (res.lastPage) break;
       // The site keeps the page number in the address (?page=N): go straight to the next one.
       if (await gotoNextPage(tabId)) {
         usingUrl = true;
@@ -757,7 +811,10 @@ async function processList(tabId, folder, limits = {}) {
 const SITE_LIST_URL = {
   '2kdb': (y) => `https://2kdb.net/players/${y}`,
   futbin: (y) => `https://www.futbin.com/${y}/players`,
+  // o jogo atual fica em /pt-br/jogadores/ (com /27/ o site dá erro); os anteriores têm o ano
+  futgg: (y) => (String(y) === FUTGG_CURRENT ? 'https://www.fut.gg/pt-br/jogadores/' : `https://www.fut.gg/pt-br/${y}/jogadores/`),
 };
+const FUTGG_CURRENT = '27';
 
 async function runYears(site, years, folder, limits) {
   const urlFor = SITE_LIST_URL[site] || SITE_LIST_URL['2kdb'];
@@ -833,7 +890,7 @@ async function autoEnabled() {
 
 async function enqueueAuto(url) {
   const base = listBase(url);
-  if (!base || !(await autoEnabled())) return;
+  if (!base || !isListPath(new URL(base).pathname) || !(await autoEnabled())) return;
   const { lastRun = {} } = await chrome.storage.local.get('lastRun');
   if (lastRun[base] && Date.now() - lastRun[base] < RECHECK_HOURS * 3600e3) return;
   if (autoQueue.includes(base)) return;
@@ -850,7 +907,7 @@ async function runAutoQueue() {
       await setStatus('Modo automático: para o futbin, clique uma vez no ícone da extensão e permita os prints das cartas.');
       continue;
     }
-    // 2kdb: janela minimizada (não aparece). futbin: janela comum sem foco, porque o print da carta
+    // 2kdb e fut.gg: janela minimizada (não aparece). futbin: janela comum sem foco, porque o print da carta
     // só sai de uma janela visível.
     const win = await chrome.windows.create(futbin
       ? { url: base, focused: false, state: 'normal', width: 1100, height: 950 }
@@ -876,7 +933,7 @@ async function runAutoQueue() {
 /** Procura listas abertas em qualquer janela e coloca na fila (ao iniciar e de hora em hora). */
 async function scanOpenLists() {
   if (!(await autoEnabled())) return;
-  const tabs = await chrome.tabs.query({ url: ['https://2kdb.net/players/*', 'https://www.futbin.com/*/players*'] });
+  const tabs = await chrome.tabs.query({ url: ['https://2kdb.net/players/*', 'https://www.futbin.com/*/players*', 'https://www.fut.gg/*'] });
   for (const t of tabs) if (t.url && t.windowId !== workWindowId) await enqueueAuto(t.url);
 }
 

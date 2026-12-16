@@ -12,11 +12,11 @@ O uso das imagens é só no seu computador. A pasta `minhas-cartas/` não vai pa
 ## 1. Arte das cartas com a extensão "Baixar Cartas" (do próprio KJH)
 
 A extensão fica em [`ferramentas/extensao-cartas`](../ferramentas/extensao-cartas/LEIA-ME.md) e funciona no
-**2kdb.net** (NBA 2K) e no **futbin.com** (FC).
+**2kdb.net** (NBA 2K), no **futbin.com** (FC) e no **fut.gg** (FC).
 
 ### Passo a passo
 1. Instale a extensão (veja o LEIA-ME dela).
-2. Deixe aberta uma lista de jogadores, por exemplo `2kdb.net/players/27` ou `futbin.com/27/players`.
+2. Deixe aberta uma lista de jogadores, por exemplo `2kdb.net/players/27`, `futbin.com/27/players` ou `fut.gg/pt-br/jogadores/`.
    Com o **Modo automático** ligado, ela baixa tudo sozinha em segundo plano, sem repetir.
 3. As cartas vão para `Downloads/2kdb-cartas/<jogo>/` (ex.: `NBA 2K27`, `FC 27`), já com o nome certo
    (`Nome - Overall - número`) e um `cartas.csv`.

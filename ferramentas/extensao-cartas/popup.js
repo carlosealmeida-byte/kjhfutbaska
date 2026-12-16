@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const YEARS = {
   '2kdb': { prefix: '2K', list: [27, 26, 25, 24, 23, 22, 21, 20] },
   futbin: { prefix: 'FC ', list: [27, 26, 25, 24, 23, 22] },
+  futgg: { prefix: 'FC ', list: [27, 26, 25, 24, 23] },
 };
 
 function buildYears() {
@@ -71,8 +72,9 @@ async function render() {
 $('thisList').addEventListener('click', async () => {
   await saveSettings();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !/\/players(\/|\?|$)/.test(tab.url || '')) {
-    $('status').textContent = 'Abra primeiro a lista de jogadores (ex.: 2kdb.net/players/27 ou futbin.com/27/players).';
+  const path = (() => { try { return new URL(tab.url).pathname; } catch (e) { return ''; } })();
+  if (!tab || !(/\/players(\/|$)/.test(path) || /\/jogadores\/?$/.test(path))) {
+    $('status').textContent = 'Abra primeiro a lista de jogadores (ex.: 2kdb.net/players/27, futbin.com/27/players ou fut.gg/pt-br/jogadores).';
     return;
   }
   if (/futbin\./i.test(tab.url) && !(await allowScreenshots())) return;

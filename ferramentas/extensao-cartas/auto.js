@@ -1,7 +1,11 @@
-// Modo automático: avisa a extensão quando uma lista de jogadores do 2kdb.net ou do futbin.com é
+// Modo automático: avisa a extensão quando uma lista de jogadores do 2kdb.net, futbin.com ou fut.gg é
 // aberta. Quem decide se baixa (e quando) é o background.js; esta página não é alterada.
 (() => {
-  const isList = () => /\/players(\/|$)/.test(location.pathname);
+  // 2kdb.net/players/27, futbin.com/27/players, fut.gg/pt-br/jogadores/ (não a página de uma carta)
+  const isList = () => {
+    const p = location.pathname;
+    return (/\/players(\/|$)/.test(p) && !/\/players\/[^/]+\/\d{2}-\d+/.test(p)) || /\/jogadores\/?$/.test(p);
+  };
   let last = '';
   const tell = () => {
     if (!isList() || location.href === last) return;

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Baixar Cartas 2KDB e FUTBIN",
-  "version": "5.3",
-  "description": "Percorre as listas de jogadores do 2kdb.net e do futbin.com, página por página, e baixa a carta de cada um separada por jogo.",
+  "name": "Baixar Cartas 2KDB, FUTBIN e FUT.GG",
+  "version": "5.4",
+  "description": "Percorre as listas de jogadores do 2kdb.net, futbin.com e fut.gg, página por página, e baixa a carta de cada um separada por jogo.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -14,7 +14,10 @@
     "https://2kdb.net/*",
     "https://*.2kdb.net/*",
     "https://www.futbin.com/*",
-    "https://*.futbin.com/*"
+    "https://*.futbin.com/*",
+    "https://www.fut.gg/*",
+    "https://fut.gg/*",
+    "https://game-assets.fut.gg/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -30,7 +33,8 @@
     {
       "matches": [
         "https://2kdb.net/players/*",
-        "https://www.futbin.com/*/players*"
+        "https://www.futbin.com/*/players*",
+        "https://www.fut.gg/*"
       ],
       "js": [
         "auto.js"
