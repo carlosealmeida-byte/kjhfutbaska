@@ -141,6 +141,20 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 28 (coleções grandes pagam por etapas), 16/12/2026
+
+**Feito**
+- Coleções com 30 jogadores ou mais (clubes, nações, ligas e raridades) pagam por etapas: ao chegar em 25%, 50% e 75% dos jogadores, o jogador resgata a parte daquela etapa. Exemplo: o Brasil tem 613 jogadores e paga 6.130 moedas em 154, 307 e 460 jogadores, e o resto ao completar.
+- **O prêmio total não muda.** A completa paga o que ainda não foi pago. Quem completa sem resgatar as etapas recebe tudo de uma vez, e as etapas aparecem como "pulada".
+- Coleções pequenas (menos de 30) continuam como antes: só a completa paga.
+- A lista mostra "Etapa alcançada! Resgatar". O detalhe mostra as 4 etapas com jogadores necessários, moedas e estado. O sino conta a etapa pronta como coleção para resgatar.
+- Os limites ficam em `progression.json` → `sets.stages` (`min_players` 30, `percent` [25, 50, 75]). A migration `017_set_stages.sql` cria a tabela das etapas pagas.
+- A conquista "Complete N coleções de time" continua contando só coleções completas.
+
+**Verificado**
+- `npm test`: 188 passam (teste novo com um clube de 40 jogadores: etapa de 25% paga 400, recusa antes da próxima, a completa paga as etapas puladas e a soma dá o prêmio cheio).
+- e2e completo e captura do detalhe do Brasil conferida.
+
 ### Plano de evolução — Etapa 6, parte 27 (aviso de pacote liberado pelo nível), 16/12/2026
 
 **Feito**
@@ -311,7 +325,7 @@ Pedido: "continua as fases por enquanto mantém o nome Draft Rivals". O nome fic
 - **Trava do PIN no banco** (migration `013_login_locks.sql`). Antes ficava na memória e reiniciar o servidor zerava a contagem. As regras não mudaram: 5 erros travam, e cada trava dura o dobro, até 1 h. O teste agora reinicia o servidor com o mesmo banco e confere que a trava continua.
 - **Coleções por nação e por liga** (migration `014_theme_sets.sql`). A aba "Coleções" (antes "Coleções de time") tem três botões: Clubes, Nações e Ligas. O basquete tem só Times e Nações, porque lá a liga é uma só.
   - A regra é a mesma das de time: uma carta de cada jogador, qualquer versão. O prêmio é de 40 moedas por jogador, com resgate uma vez.
-  - Nas nações grandes o prêmio é alto (Brasil: 613 jogadores), mas completar é proporcionalmente difícil.
+  - Nas nações grandes o prêmio é alto (Brasil: 613 jogadores), mas completar é proporcionalmente difícil. *(Etapa 6, parte 28: coleções com 30+ jogadores pagam por etapas.)*
   - A conquista "Complete N coleções de time" continua contando só as de time.
   - API: `GET /api/:esporte/sets?kind=team|nation|league`. Os ids de nação e liga levam o tipo na frente (`nation:…`, `league:…`). Detalhe e resgate usam as rotas que já existiam.
 - Testes: 180 (nação/liga e trava depois de reiniciar). O e2e abre a aba Nações (captura `08a-progress-nations`), 21/21.
@@ -620,7 +634,7 @@ Pedido: "e pq vc n continuou as fases".
 
 ## O que ficou de fora da Fase 12 (para revisar)
 - **Assinatura de código:** o instalador não é assinado (certificado é pago). O Windows mostra o aviso do SmartScreen na primeira vez.
-- **Atualização automática do aplicativo:** não tem. Para atualizar, baixe o instalador de novo (os dados ficam). O `.bat` continua se atualizando sozinho. *(14/12/2026: o app agora avisa quando sai versão nova, mas não instala sozinho.)*
+- ~~**Atualização automática do aplicativo:** não tem.~~ Já existe na versão instalada (`electron-updater`, grátis, lendo a release "jogo"); só o portátil avisa e abre o link. Texto antigo: Para atualizar, baixe o instalador de novo (os dados ficam). O `.bat` continua se atualizando sozinho. *(14/12/2026: o app agora avisa quando sai versão nova, mas não instala sozinho.)*
 - **Portátil:** guarda os dados no mesmo `%APPDATA%` do instalado (não numa pasta ao lado do `.exe`) e não tem atalho de hospedar (usa o menu).
 - **Firewall:** o app não cria regra no firewall; o Windows pergunta na primeira vez que hospeda.
 - **Recorte de fotos (curadoria):** só pelo `npm` (dependências opcionais fora do pacote).

@@ -681,7 +681,8 @@
   "sets": {
     "_comment": "Coleção de time: descobrir uma carta de cada jogador que já teve carta por aquele clube/franquia. Prêmio = jogadores × coins_per_player.",
     "min_players": 5,
-    "coins_per_player": 40
+    "coins_per_player": 40,
+    "stages": { "_comment": "Coleções com pelo menos min_players jogadores pagam uma parte do prêmio ao chegar em cada porcentagem; a completa paga o resto (o total não muda).", "min_players": 30, "percent": [25, 50, 75] }
   },
   "stat_names": {
     "packs_opened": "Pacotes abertos",

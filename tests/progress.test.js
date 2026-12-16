@@ -332,3 +332,36 @@ test('títulos de perfil: liberados pelo nível de cada esporte, escolha validad
   assert.equal(titleName('fb_l25'), 'Titular absoluto');
   assert.equal(w.progress.setTitle(w.user.id, null).current, null);
 });
+
+test('coleção grande paga por etapas (25/50/75%) e a completa paga o resto; o total não muda', async () => {
+  const w = await world();
+  w.repos.players.upsertTeam({ id: 'tm_big', sport: 'football', name: 'Clube Grande' });
+  const big = [];
+  for (let i = 0; i < 40; i++) big.push(demoCard(w.repos, 'football', demoPlayer(w.repos, 'football', 500 + i), { team_id: 'tm_big' }));
+  const get = () => w.progress.sets(w.user.id, 'football', { q: 'grande' }).sets[0];
+  let s = get();
+  assert.equal(s.reward, 1600);
+  assert.deepEqual(s.stages.map((x) => [x.pct, x.need, x.coins, x.status]), [[25, 10, 400, 'open'], [50, 20, 400, 'open'], [75, 30, 400, 'open']]);
+  assert.equal(w.progress.sets(w.user.id, 'football', { q: 'completo' }).sets[0].stages.length, 0, 'coleção pequena não tem etapas');
+  for (const c of big.slice(0, 9)) w.repos.collection.grant(w.user.id, c.id, { via: 'admin' });
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'tm_big'), /Faltam 31/);
+  w.repos.collection.grant(w.user.id, big[9].id, { via: 'admin' });
+  assert.equal(get().status, 'claimable');
+  const c0 = w.coins();
+  const r = w.progress.claimSet(w.user.id, 'football', 'tm_big');
+  assert.deepEqual([r.stage, r.coins, w.coins() - c0], [25, 400, 400]);
+  assert.equal(get().status, 'open');
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'tm_big'), /Faltam 30/);
+  // pula direto para completa sem resgatar 50% e 75%: a completa paga tudo o que falta
+  for (const c of big.slice(10)) w.repos.collection.grant(w.user.id, c.id, { via: 'admin' });
+  const c1 = w.coins();
+  const fin = w.progress.claimSet(w.user.id, 'football', 'tm_big');
+  assert.equal(fin.stage, undefined);
+  assert.equal(fin.coins, 1200);
+  assert.equal(w.coins() - c0, 1600, 'soma das etapas + completa = prêmio cheio');
+  s = get();
+  assert.equal(s.status, 'claimed');
+  assert.deepEqual(s.stages.map((x) => x.status), ['claimed', 'skipped', 'skipped']);
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'tm_big'), /já resgatada/);
+  assert.ok(w.coins() - c1 === 1200);
+});

@@ -235,9 +235,39 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     teamId ? [userId, sport, teamId, cat.sets.min_players] : [userId, sport, cat.sets.min_players]);
   }
   const claimedSets = (userId, sport) => new Map(db.all('SELECT team_id, claimed_at, coins FROM user_collection_sets WHERE user_id = ? AND sport = ?', [userId, sport]).map((r) => [r.team_id, r]));
-  const setOut = (r, claimed) => ({ team_id: r.team_id, name: r.name, short_name: r.short_name, national: !!r.is_national, total: r.total, got: r.got,
-    reward: r.total * cat.sets.coins_per_player, claimed_at: claimed?.claimed_at ?? null,
-    status: claimed ? 'claimed' : r.got >= r.total ? 'claimable' : 'open' });
+  /** Etapas pagas de cada coleção do jogador: set_id → Map(pct → moedas). */
+  const stagesPaid = (userId, sport) => {
+    const out = new Map();
+    for (const x of db.all('SELECT set_id, pct, coins FROM user_set_stages WHERE user_id = ? AND sport = ?', [userId, sport])) {
+      if (!out.has(x.set_id)) out.set(x.set_id, new Map());
+      out.get(x.set_id).set(x.pct, x.coins);
+    }
+    return out;
+  };
+  /** Etapas de uma coleção (vazio nas pequenas): quantos jogadores pede, quanto paga e o estado. */
+  const stagesOf = (r, paid, claimed) => {
+    const st = cat.sets.stages;
+    if (!st || r.total < st.min_players) return [];
+    const reward = r.total * cat.sets.coins_per_player;
+    let prev = 0;
+    return st.percent.map((pct) => {
+      const coins = Math.floor((reward * pct) / 100) - Math.floor((reward * prev) / 100);
+      prev = pct;
+      const need = Math.ceil((r.total * pct) / 100);
+      const done = paid?.has(pct);
+      return { pct, need, coins: done ? paid.get(pct) : coins, status: done ? 'claimed' : claimed ? 'skipped' : r.got >= need ? 'claimable' : 'open' };
+    });
+  };
+  const setOut = (r, claimed, paid) => {
+    const stages = stagesOf(r, paid, claimed);
+    const reward = r.total * cat.sets.coins_per_player;
+    const paidSum = stages.filter((x) => x.status === 'claimed').reduce((t, x) => t + x.coins, 0);
+    const stageReady = stages.some((x) => x.status === 'claimable');
+    return { team_id: r.team_id, name: r.name, short_name: r.short_name, national: !!r.is_national, total: r.total, got: r.got,
+      reward, paid: paidSum, stages, claimed_at: claimed?.claimed_at ?? null,
+      status: claimed ? 'claimed' : r.got >= r.total || stageReady ? 'claimable' : 'open',
+      complete: r.got >= r.total };
+  };
 
   const svc = {
     clock,
@@ -376,7 +406,8 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
       mustSport(sport);
       if (!['team', 'nation', 'league', 'rarity'].includes(kind)) throw new PackError(400, 'Tipo de coleção inválido: team, nation, league ou rarity');
       const claimed = claimedOf(userId, sport, kind);
-      const all = rowsOf(userId, sport, kind).map((r) => setOut(r, claimed.get(r.team_id)));
+      const paid = stagesPaid(userId, sport);
+      const all = rowsOf(userId, sport, kind).map((r) => setOut(r, claimed.get(r.team_id), paid.get(r.team_id)));
       const needle = String(q).trim().toLowerCase();
       const order = { claimable: 0, open: 1, claimed: 2 };
       const list = all.filter((x) => !needle || x.name.toLowerCase().includes(needle))
@@ -398,7 +429,7 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
                               LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
                               WHERE c.sport = ? AND ${col} = ? GROUP BY p.id ORDER BY got, overall DESC, name`, [userId, sport, ref])
         .map((x) => ({ ...x, got: !!x.got }));
-      return { ...setOut(r, claimedOf(userId, sport, kind).get(r.team_id)), kind, players };
+      return { ...setOut(r, claimedOf(userId, sport, kind).get(r.team_id), stagesPaid(userId, sport).get(r.team_id)), kind, players };
     },
 
     claimSet(userId, sport, teamId) {
@@ -408,8 +439,18 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
         const { kind, ref } = parseSetId(teamId);
         const r = rowsOf(userId, sport, kind, ref)[0];
         if (!r) throw new PackError(404, 'Coleção não encontrada');
-        if (r.got < r.total) throw new PackError(409, `Faltam ${r.total - r.got} jogador(es) para completar`);
-        const coins = r.total * cat.sets.coins_per_player;
+        const o = setOut(r, claimedOf(userId, sport, kind).get(r.team_id), stagesPaid(userId, sport).get(r.team_id));
+        if (o.status === 'claimed') throw new PackError(409, 'Coleção já resgatada');
+        if (r.got < r.total) {
+          // coleção grande ainda incompleta: paga a próxima etapa alcançada
+          const st = o.stages.find((x) => x.status === 'claimable');
+          if (!st) throw new PackError(409, `Faltam ${r.total - r.got} jogador(es) para completar`);
+          db.run('INSERT INTO user_set_stages (user_id, sport, set_id, pct, coins) VALUES (?, ?, ?, ?, ?)', [userId, sport, r.team_id, st.pct, st.coins]);
+          repos.users.addCoins(userId, sport, st.coins);
+          out = { team_id: teamId, name: r.name, coins: st.coins, stage: st.pct };
+          return;
+        }
+        const coins = o.reward - o.paid;
         const ins = kind === 'team'
           ? db.run('INSERT OR IGNORE INTO user_collection_sets (user_id, sport, team_id, players, coins) VALUES (?, ?, ?, ?, ?)', [userId, sport, ref, r.total, coins])
           : db.run('INSERT OR IGNORE INTO user_theme_sets (user_id, sport, kind, ref_id, players, coins) VALUES (?, ?, ?, ?, ?, ?)', [userId, sport, kind, ref, r.total, coins]);

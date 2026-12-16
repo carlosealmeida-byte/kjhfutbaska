@@ -116,7 +116,7 @@ async function setsSection(ctx, q = '', kind = 'team') {
   search.oninput = () => { clearTimeout(t); t = setTimeout(() => setsSection(ctx, search.value, kind).then(() => { const s = body.querySelector('input[type=search]'); s?.focus(); s?.setSelectionRange(s.value.length, s.value.length); }), 300); };
   const row = (s) => el('button', { class: `pg-set ${s.status}`, onclick: () => setDetail(ctx, s.team_id, () => setsSection(ctx, search.value, kind)) },
     el('b', {}, s.name), el('small', { class: 'muted' }, `${s.got}/${s.total} jogadores`), bar(el, s.got, s.total),
-    el('small', { class: s.status === 'claimed' ? 'pg-ok' : 'pg-reward' }, s.status === 'claimed' ? 'Resgatada' : s.status === 'claimable' ? 'Completa! Resgatar' : `${fmt(s.reward)} moedas`));
+    el('small', { class: s.status === 'claimed' ? 'pg-ok' : 'pg-reward' }, s.status === 'claimed' ? 'Resgatada' : s.status === 'claimable' ? (s.complete ? 'Completa! Resgatar' : 'Etapa alcançada! Resgatar') : s.stages.length ? `${fmt(s.reward)} moedas em ${s.stages.length + 1} etapas` : `${fmt(s.reward)} moedas`));
   put(body,
     el('p', { class: 'muted' }, `Descubra uma carta de cada jogador que já teve carta ${{ team: sport === 'basketball' ? 'pelo time' : 'pelo clube', nation: 'dessa nacionalidade', league: 'nessa liga', rarity: 'dessa raridade' }[kind]} (qualquer versão vale) para completar a coleção. ${data.completed} de ${data.total} completas${data.claimable ? `, ${data.claimable} esperando resgate` : ''}.`),
     el('div', { class: 'filters' }, kinds, search),
@@ -129,8 +129,11 @@ async function setDetail(ctx, teamId, again) {
   const { box, close } = overlay(el, {});
   put(box, el('div', { class: 'pg-modal' },
     el('div', { class: 'row' }, el('h3', {}, d.name), el('span', { style: 'flex:1' }), el('button', { class: 'btn ghost', onclick: close }, 'Fechar')),
-    el('p', {}, `${d.got} de ${d.total} jogadores · prêmio ${fmt(d.reward)} moedas`), bar(el, d.got, d.total),
-    d.status === 'claimable' ? el('button', { class: 'btn', onclick: () => { close(); claim(ctx, `/api/${sport}/sets/${encodeURIComponent(teamId)}/claim`, (r) => `Coleção ${r.name} completa: +${fmt(r.coins)} moedas`, again); } }, 'Resgatar prêmio') : null,
+    el('p', {}, `${d.got} de ${d.total} jogadores · prêmio ${fmt(d.reward)} moedas${d.paid ? ` (${fmt(d.paid)} já recebidas nas etapas)` : ''}`), bar(el, d.got, d.total),
+    d.stages.length ? el('ol', { class: 'pg-stages' }, [...d.stages.map((x) => el('li', { class: x.status },
+      el('b', {}, `${x.pct}%`), el('span', {}, `${x.need} jogadores`), el('small', {}, x.status === 'claimed' ? `+${fmt(x.coins)} recebidas` : x.status === 'skipped' ? 'pulada (coleção completa)' : `${fmt(x.coins)} moedas`))),
+      el('li', { class: d.status === 'claimed' ? 'claimed' : d.complete ? 'claimable' : 'open' }, el('b', {}, '100%'), el('span', {}, `${d.total} jogadores`), el('small', {}, `${fmt(d.reward - d.stages.reduce((t, x) => t + x.coins, 0))} moedas${d.stages.some((x) => x.status !== 'claimed') ? ' + etapas não resgatadas' : ''}`))]) : null,
+    d.status === 'claimable' ? el('button', { class: 'btn', onclick: () => { close(); claim(ctx, `/api/${sport}/sets/${encodeURIComponent(teamId)}/claim`, (r) => r.stage ? `Coleção ${r.name}: etapa de ${r.stage}% +${fmt(r.coins)} moedas` : `Coleção ${r.name} completa: +${fmt(r.coins)} moedas`, again); } }, d.complete ? 'Resgatar prêmio' : 'Resgatar etapa') : null,
     el('ul', { class: 'pg-players' }, d.players.map((p) => el('li', { class: p.got ? 'got' : null }, el('span', {}, p.got ? '✓' : '·'), el('span', {}, p.name), el('small', { class: 'muted' }, `até ${p.overall}`))))));
 }
 
