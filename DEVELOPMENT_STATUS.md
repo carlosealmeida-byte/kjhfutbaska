@@ -141,6 +141,19 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 27 (aviso de pacote liberado pelo nível), 16/12/2026
+
+**Feito**
+- A central de avisos (sino) mostra "Futebol: pacote Veterano liberado no nível 15" quando o nível libera um pacote. Se forem vários ao mesmo tempo, mostra quantos. O aviso leva à loja do esporte.
+- O aviso some quando o jogador abre a loja daquele esporte. O servidor guarda o maior nível já visto em `user_statistics` (`level_packs_seen`, fora da lista de estatísticas da tela).
+
+**Verificado**
+- `npm test`: 187 passam (o teste de nível agora confere o aviso, e que só a loja aberta pela tela o apaga).
+- e2e: 23/23 nas últimas 4 execuções. Em 8 execuções do dia, 2 falharam por tempo esgotado em passos diferentes (Meu time do basquete, chat da sala), sem relação com a mudança: os mesmos passos passaram em seguida.
+
+**O que ficou de fora**
+- O e2e às vezes estoura o tempo de 15 s em passos pesados nesta máquina. Ainda não foi investigado.
+
 ### Plano de evolução — Etapa 6, parte 26 (pacotes liberados por nível), 16/12/2026
 
 **Feito**
@@ -157,7 +170,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - e2e: 23/23 em 4 execuções seguidas. Captura da loja com os pacotes bloqueados conferida.
 
 **O que ficou de fora**
-- Não há aviso quando o jogador atinge o nível de um pacote; ele só aparece liberado na loja.
+- ~~Não há aviso quando o jogador atinge o nível de um pacote; ele só aparece liberado na loja.~~ (Etapa 6, parte 27.)
 
 ### Plano de evolução — Etapa 6, parte 25 (capturas automáticas das revelações por raridade), 16/12/2026
 - `npm run revelacoes` (script `scripts/revelacoes.mjs`) captura a revelação de **cada raridade jogável** pela mesma animação da abertura de pacotes (`playOpening`):

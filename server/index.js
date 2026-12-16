@@ -236,6 +236,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         push('achievements', ac, `${ac} ${ac === 1 ? 'conquista' : 'conquistas'} para resgatar`, `#/${SL[s]}/progresso/conquistas`);
         const sc = ['team', 'nation', 'rarity', ...(s === 'football' ? ['league'] : [])].reduce((t, kind) => t + progress.sets(u.id, s, { kind, limit: 1 }).claimable, 0);
         push('sets', sc, `${sc} ${sc === 1 ? 'coleção completa' : 'coleções completas'} para resgatar`, `#/${SL[s]}/progresso/colecoes`);
+        const lp = packs.levelPacksUnseen(u.id, s);
+        push('level-packs', lp.length, lp.length === 1 ? `pacote ${lp[0].name} liberado no nível ${lp[0].min_level}` : `${lp.length} pacotes novos liberados pelo nível`, `#/${SL[s]}/pacotes`);
         const pk = packs.ownedPacks(u.id, s).length;
         push('packs', pk, `${pk} ${pk === 1 ? 'pacote guardado' : 'pacotes guardados'} para abrir`, `#/${SL[s]}/pacotes`);
         const inv = rooms.invites(u.id, s).length;
@@ -534,7 +536,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     }
     if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport) };
     const sub = parts.slice(2).join('/');
-    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport, repos.users.userBySession(auth)?.id ?? null) };
+    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport, repos.users.userBySession(auth)?.id ?? null, { markSeen: true }) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
       const u = me();
       const out = game(() => packs.open(u.id, sport, parts[3]));

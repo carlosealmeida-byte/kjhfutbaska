@@ -181,9 +181,23 @@ export function packService(db, repos) {
   const levelFor = (userId, sport) => levelCurve().levelOf(repos.users.progress(userId, sport)?.xp ?? 0).level;
 
   return {
+    /** Pacotes de nível que o jogador já liberou e ainda não viu na loja (para a central de avisos). */
+    levelPacksUnseen(userId, sport) {
+      const lvl = levelFor(userId, sport);
+      const seen = repos.users.stats(userId, sport).level_packs_seen ?? 1;
+      return packCatalog()[sport].filter((p) => p.min_level && p.min_level <= lvl && p.min_level > seen).map((p) => ({ id: p.id, name: p.name, min_level: p.min_level }));
+    },
+
+    /** Marca como vistos os pacotes liberados até o nível atual (chamado quando a loja é aberta). */
+    markLevelPacksSeen(userId, sport, lvl = levelFor(userId, sport)) {
+      const seen = repos.users.stats(userId, sport).level_packs_seen ?? 1;
+      if (lvl > seen) setStat(userId, sport, 'level_packs_seen', lvl);
+    },
+
     /** Loja do esporte: pacotes com preço e chances públicas (com o jogador, diz o que o nível ainda não liberou). */
-    shop(sport, userId = null) {
+    shop(sport, userId = null, { markSeen = false } = {}) {
       const lvl = userId ? levelFor(userId, sport) : null;
+      if (markSeen && userId) this.markLevelPacksSeen(userId, sport, lvl);
       return packCatalog()[sport].map((p) => ({
         id: p.id, name: p.name, price: p.price, hue: p.hue ?? 'gold', motif: p.motif ?? 'plain', cards: cardCount(p), pick: p.pick ?? 0,
         min_level: p.min_level ?? null, locked: !!(p.min_level && lvl != null && lvl < p.min_level),

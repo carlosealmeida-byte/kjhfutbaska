@@ -55,6 +55,12 @@ test('pacote liberado por nível: loja mostra o cadeado, comprar exige o nível,
   assert.equal(curve.levelOf(xp).level, 15);
   db.run('UPDATE user_progress SET xp = ? WHERE user_id = ? AND sport = ?', [xp, u.id, 'basketball']);
   assert.equal(lockedNow().locked, false);
+  // aviso: liberado e ainda não visto na loja; abrir a loja marca como visto
+  assert.deepEqual(packs.levelPacksUnseen(u.id, 'basketball').map((p) => p.id), ['bk_veterano']);
+  packs.shop('basketball', u.id);
+  assert.equal(packs.levelPacksUnseen(u.id, 'basketball').length, 1, 'só olhar sem markSeen não apaga o aviso');
+  packs.shop('basketball', u.id, { markSeen: true });
+  assert.deepEqual(packs.levelPacksUnseen(u.id, 'basketball'), []);
   const o = packs.open(u.id, 'basketball', 'bk_veterano', { seed: 'c' });
   assert.equal(o.items.length, 4);
   assert.equal(repos.users.progress(u.id, 'basketball').coins, 100000 - 16000);
