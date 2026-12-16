@@ -286,15 +286,15 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
     const ck = gameClock(e.t);
     list.prepend(el('li', { class: `ev ${e.type === 'score' ? 'goal' : e.type}${side ? ` t-${side}` : ''}` },
       el('span', { class: 'm' }, e.type === 'quarter' ? '—' : `${ck.label} ${mmss(ck.left)}`),
-      el('span', { class: 'i' }, { score: '🏀', block: '✋', steal: '⚡', quarter: '⏸' }[e.type] ?? '•'),
+      el('span', { class: 'i' }, { score: '🏀', block: '✋', steal: '⚡', quarter: '⏸', foulout: '⛔' }[e.type] ?? '•'),
       el('span', {}, e.type === 'quarter' ? `${e.text}: ${e.score.home} x ${e.score.away}` : e.text)));
   };
 
   const boxTable = (side) => {
     const rows = Object.entries(match.box[side]).filter(([, b]) => b.min > 0).sort((a, b) => b[1].pts - a[1].pts || b[1].min - a[1].min);
     return el('div', { class: 'mt-box' }, el('h4', {}, match[side].name),
-      el('table', {}, el('tr', {}, ...['Jogador', 'MIN', 'PTS', 'REB', 'AST', 'ROU', 'TOC', '3PT'].map((h) => el('th', {}, h))),
-        ...rows.map(([id, b]) => el('tr', {}, el('td', {}, name(id)), el('td', {}, b.min), el('td', {}, el('b', {}, b.pts)), el('td', {}, b.reb), el('td', {}, b.ast), el('td', {}, b.stl), el('td', {}, b.blk), el('td', {}, b.tpm)))));
+      el('table', {}, el('tr', {}, ...['Jogador', 'MIN', 'PTS', 'REB', 'AST', 'ROU', 'TOC', '3PT', 'FAL'].map((h) => el('th', {}, h))),
+        ...rows.map(([id, b]) => el('tr', {}, el('td', {}, name(id)), el('td', {}, b.min), el('td', {}, el('b', {}, b.pts)), el('td', {}, b.reb), el('td', {}, b.ast), el('td', {}, b.stl), el('td', {}, b.blk), el('td', {}, b.tpm), el('td', { class: b.pf >= 6 ? 'foulout' : null, title: b.pf >= 6 ? 'excluído' : null }, b.pf ?? '–')))));
   };
 
   const events = match.events;

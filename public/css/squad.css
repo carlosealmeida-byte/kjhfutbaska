@@ -209,9 +209,9 @@
 .mt-box { overflow-x: auto; }
 .mt-box h4 { margin: 0 0 .3rem; font-size: .9rem; }
 .mt-box table { border-collapse: collapse; width: 100%; font-size: .78rem; font-variant-numeric: tabular-nums; }
-.mt-box th, .mt-box td { padding: .18rem .3rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,.06); }
+.mt-box th, .mt-box td { padding: .18rem .22rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,.06); }
 .mt-box th { color: var(--muted); font-weight: 600; }
-.mt-box th:first-child, .mt-box td:first-child { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
+.mt-box th:first-child, .mt-box td:first-child { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7.5rem; }
 
 /* ---------------------------------------------------------------- Fatal e Desafios (Fase 8) */
 .ft, .ch { display: flex; flex-direction: column; gap: .8rem; }
@@ -461,3 +461,4 @@
 .mt-card.y { background: #f5c518; }
 .mt-card.r { background: #e5383b; }
 .mt-mark.red { background: #e5383b; }
+td.foulout { color: #e5383b; font-weight: 800; }

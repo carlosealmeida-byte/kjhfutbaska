@@ -1017,7 +1017,10 @@
         12,
         21
       ],
-      "max_bench_on": 3
+      "max_bench_on": 3,
+      "common_foul_chance": 0.13,
+      "foul_limit": 6,
+      "_fouls": "Faltas pessoais: as no arremesso (foul_chance) e as comuns (common_foul_chance por posse) contam para quem marcou; com foul_limit o jogador é excluído e o melhor reserva livre entra."
     },
     "quick_draft": {
       "entry_cost": 0,

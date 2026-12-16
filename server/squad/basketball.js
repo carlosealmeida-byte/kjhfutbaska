@@ -105,7 +105,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   };
   const T = { home: prep(home), away: prep(away) };
   const box = { home: {}, away: {} };
-  const line = (side, p) => (box[side][p.card.id] ??= { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tpm: 0, poss: 0 });
+  const line = (side, p) => (box[side][p.card.id] ??= { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tpm: 0, pf: 0, poss: 0 });
   for (const side of ['home', 'away']) for (const p of [...T[side].starters, ...T[side].bench]) line(side, p);
 
   // Segunda unidade: na janela de cada quarto, até N reservas descansam os titulares que mais jogaram
@@ -126,10 +126,36 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     }
     return on;
   };
-  const lineup = (side, idx) => {
+  const baseLineup = (side, idx) => {
     if (idx < m.bench_window[0] || idx >= m.bench_window[1] || !T[side].bench.length) return T[side].starters;
     if (idx === m.bench_window[0] || !second[side]) second[side] = buildSecond(side);
     return second[side];
+  };
+  // Faltas pessoais: com 6 o jogador é excluído e o melhor reserva livre entra (fora de posição
+  // rende como química 0). Sem reserva livre, o excluído continua (para o time não ficar com 4).
+  const fouled = { home: new Set(), away: new Set() };
+  const lineup = (side, idx) => {
+    const on = baseLineup(side, idx);
+    if (!fouled[side].size || !on.some((p) => fouled[side].has(p.card.id))) return on;
+    const used = new Set(on.map((p) => p.card.id));
+    return on.map((p) => {
+      if (!fouled[side].has(p.card.id)) return p;
+      const free = T[side].bench.filter((b) => !used.has(b.card.id) && !fouled[side].has(b.card.id)).sort((x, y) => y.eff - x.eff);
+      const b = free.find((x) => fitsSlot(x.card, p.pos)) ?? free[0];
+      if (!b) return p;
+      used.add(b.card.id);
+      return fitsSlot(b.card, p.pos) ? { ...b, pos: p.pos } : { ...b.off, pos: p.pos };
+    });
+  };
+  // quem comete: de preferência o marcador, mas quem já está carregado de faltas se cuida
+  const fouler = (side, def, d) => pick(rng, def, (p) => (p === d ? 3 : 1) / (1 + line(side, p).pf ** 2));
+  const foul = (side, p, t) => {
+    const l = line(side, p);
+    l.pf++;
+    if (l.pf === (m.foul_limit ?? 6)) {
+      fouled[side].add(p.card.id);
+      events.push({ t, type: 'foulout', team: side, card_id: p.card.id, text: `${p.card.player_name} excluído com ${l.pf} faltas`, score: { ...score }, hl: true });
+    }
   };
 
   const score = { home: 0, away: 0 };
@@ -142,6 +168,8 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     const opp = side === 'home' ? 'away' : 'home';
     const off = lineup(side, idx), def = lineup(opp, idx);
     for (const p of off) line(side, p).poss++;
+    // falta fora do arremesso (marcação, bloqueio): só conta para o jogador
+    if (rng() < (m.common_foul_chance ?? 0)) foul(opp, fouler(opp, def, null), t);
     const tov = clamp(m.turnover_base + (avg(def, 'stl') - avg(off, 'handle')) / 400, 0.06, 0.2);
     if (rng() < tov) {
       if (rng() < 0.55) {
@@ -181,7 +209,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
           line(side, assist).ast++;
         }
         let and1 = false;
-        if (kind === 'inside' && rng() < m.foul_chance * 0.5 && rng() < shooter.s.ft / 100) { score[side]++; line(side, shooter).pts++; and1 = true; }
+        if (kind === 'inside' && rng() < m.foul_chance * 0.5) { foul(opp, fouler(opp, def, d), t); if (rng() < shooter.s.ft / 100) { score[side]++; line(side, shooter).pts++; and1 = true; } }
         const dunk = kind === 'inside' && s.dunk > 80 && rng() < 0.45;
         const what = pts === 3 ? 'cesta de 3' : dunk ? 'enterrada' : kind === 'mid' ? 'arremesso de meia distância' : 'bandeja';
         events.push({ t, type: 'score', team: side, pts: pts + (and1 ? 1 : 0), card_id: shooter.card.id, assist_id: assist?.card.id ?? null,
@@ -191,6 +219,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
       }
       // Falta no arremesso: 2 ou 3 lances livres.
       if (!blocked && rng() < m.foul_chance) {
+        foul(opp, fouler(opp, def, d), t);
         const n = kind === 'three' ? 3 : 2;
         let got = 0;
         for (let k = 0; k < n; k++) if (rng() < clamp(shooter.s.ft / 100, 0.45, 0.95)) got++;

@@ -87,6 +87,25 @@ test('basquete: jogo reproduzível, sem empate, placar = soma do box score, mais
   assert.ok(ot > 0, 'prorrogação acontece entre times iguais');
 });
 
+test('basquete: faltas pessoais com média realista; com 6 o jogador é excluído e não volta à quadra', () => {
+  let pf = 0, outs = 0, checked = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) {
+    const m = simulateMatch({ home: side(84, 'A', 5), away: side(84, 'B', 5), rng: rngFrom(`pf${i}`) });
+    for (const t of ['home', 'away']) for (const b of Object.values(m.box[t])) { pf += b.pf; assert.ok(b.pf <= 6, 'ninguém passa de 6 faltas'); }
+    for (const e of m.events.filter((x) => x.type === 'foulout')) {
+      outs++;
+      assert.equal(m.box[e.team][e.card_id].pf, 6);
+      // excluído não marca mais pontos depois
+      assert.ok(!m.events.some((x) => x.t > e.t && x.type === 'score' && x.card_id === e.card_id), 'excluído pontuou depois');
+      checked++;
+    }
+  }
+  const perTeam = pf / N / 2;
+  assert.ok(perTeam > 15 && perTeam < 24, `faltas por time ${perTeam}`);
+  assert.ok(outs / N < 0.3, `exclusões por jogo ${outs / N}`);
+});
+
 test('basquete: reservas jogam minutos e o total de minutos é 5 × duração', () => {
   const m = simulateMatch({ home: side(80, 'A', 3), away: side(80, 'B'), rng: rngFrom('banco') });
   const mins = Object.entries(m.box.home);

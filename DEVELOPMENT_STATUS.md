@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 15 (faltas pessoais no basquete), 16/12/2026
+- **Faltas pessoais** na simulação do basquete, com a configuração em `squad.json` (`common_foul_chance`, `foul_limit`):
+  - falta comum na posse (sem arremesso) e falta no arremesso (lances livres e "and-one") contam para quem defendeu;
+  - quem já tem muitas faltas se cuida (peso menor), e o marcador direto comete mais;
+  - **com 6 faltas o jogador é excluído**: sai e o melhor reserva livre entra no lugar (de preferência na mesma posição). A linha do tempo mostra "excluído com 6 faltas".
+- Medido em 2.000 jogos: **18,8 faltas por time e cerca de 0,05 exclusão por jogo**. A pontuação não mudou (~218 por jogo).
+- O box score tem a coluna **FAL**, destacada em vermelho para quem chegou a 6. As colunas ficaram mais estreitas para caber tudo.
+- Teste: médias, exclusão com 6 e excluído que não volta. 184 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 14 (cartões nas partidas de futebol), 16/12/2026
 - **Amarelo e vermelho** na simulação do futebol (Draft, Liga, Meu time e amistosos), com a configuração em `squad.json` (`yellow_per_team`, `red_per_team`, `red_card_penalty`):
   - zagueiros e volantes levam mais cartão, atacantes menos e goleiros quase nunca;
@@ -738,7 +747,7 @@ Pedido: "vai seguindo as fases".
 - **Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.
 - **Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos: o banco aceita qualquer posição, e o rodízio prefere quem joga na posição.
 - O jogo não tem quadra animada nem jogada a jogada completa na tela; mostra os destaques e o box score.
-- Sem faltas pessoais, cansaço ou "clutch". O mando de quadra não dá vantagem.
+- ~~Sem faltas pessoais~~ (Etapa 6, parte 15). Ainda sem cansaço ou "clutch". O mando de quadra não dá vantagem.
 - Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.
 
 ### Fase 6 — Draft de futebol, Meu time e partidas simuladas, 11/12/2026
