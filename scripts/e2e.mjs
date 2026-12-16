@@ -505,6 +505,7 @@ async function main() {
       await shot(A, '12-perfil-titulos');
       await A.click('a[href="#/artes"]');
       await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');
+      expect(!/\bnull\b|undefined/.test(await A.textContent('.arts-page')), 'texto "null"/"undefined" solto na tela Artes');
       await A.waitForSelector('.arts-page :text("Só com sua arte")');
       await A.click('.arts-tabs button:has-text("Futebol")');
       await A.waitForSelector('.arts-tabs button[aria-selected="true"]:has-text("Futebol")');

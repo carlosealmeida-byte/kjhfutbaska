@@ -181,6 +181,8 @@ async function titleBox({ el, api, session, route }) {
 export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
   frame(null, 'perfil');
   const st = { sport: 'basketball', q: '', offset: 0 };
+  // apagar e ligar mexem em arquivos do computador do jogo: pela rede, a tela só mostra
+  const local = (await api('/api/network').catch(() => ({ local: true }))).local !== false;
   const root = el('section', { class: 'pf-page arts-page' });
   view.replaceChildren(root);
   const load = async () => {
@@ -201,7 +203,7 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
         el('img', { src: `/api/card-art/${x.id}`, alt: `Arte de ${x.player_name}`, loading: 'lazy', width: 56, height: 78 }),
         el('div', {}, el('b', {}, x.player_name), el('small', { class: 'muted' },
           [x.ovr_hint ? `${x.ovr_hint} OVR` : null, x.edition, x.original_name].filter(Boolean).join(' · '))),
-        el('button', { class: 'btn ghost', onclick: () => del(x, row) }, 'Apagar'));
+        local ? el('button', { class: 'btn ghost', onclick: () => del(x, row) }, 'Apagar') : null);
       return row;
     })) : el('p', { class: 'muted' }, st.q ? 'Nenhuma arte com esse nome.' : 'Nenhuma arte importada para este esporte.');
     const pager = d.total > 60 ? el('div', { class: 'arts-pager' },
@@ -216,6 +218,7 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
       : el('p', { class: 'muted' }, 'Nenhuma importação registrada ainda.');
     // arquivo pendente: buscar o jogador certo e ligar (fica salvo para as próximas importações)
     function pendingRow(h, p) {
+      if (!local) return el('li', {}, el('code', {}, p.arquivo), ' — ', p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome');
       const found = el('div', { class: 'arts-found' });
       const q = el('input', { type: 'search', placeholder: 'Ligar a qual jogador?', 'aria-label': `Jogador para ${p.arquivo}` });
       q.addEventListener('change', async () => {
@@ -237,8 +240,8 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
     if (imp?.running) st.poll = setTimeout(() => { if (root.isConnected) load(); }, 2500);
     const running = imp?.running ? el('p', { class: 'arts-running', role: 'status' },
       el('b', {}, 'Importando agora: '), `${imp.item} (${imp.index} de ${imp.total}). A lista atualiza sozinha.`) : null;
-    root.replaceChildren(
-      running,
+    const remote = local ? null : el('p', { class: 'msg' }, 'Você está vendo pela rede: apagar artes e ligar arquivos só funciona no computador onde o jogo está rodando.');
+    root.replaceChildren(...[remote, running].filter(Boolean),
       el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
         el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
       tabs,

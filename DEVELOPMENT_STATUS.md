@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 13 (telas só do computador que hospeda), 16/12/2026
+- `GET /api/network` agora diz `local`, isto é, se o pedido veio do próprio computador do jogo.
+- **Pela rede (amigos):**
+  - o menu "Mais" não mostra mais "Importar / cadastrar" nem "Revisão";
+  - abrir esses endereços direto mostra "Só no computador que hospeda", com o motivo;
+  - a tela "Artes" mostra as artes e o histórico, sem "Apagar" e sem a busca de "ligar arquivo", com um aviso. O servidor já recusava essas ações, então eram botões sem função para quem vinha pela rede.
+- **Bug corrigido:** a tela "Artes" mostrava a palavra "null" quando não havia importação rodando. O e2e agora falha se aparecer "null" ou "undefined" solto nessa tela.
+- Conferido abrindo pelo endereço de rede num navegador de teste: aviso na tela de importar e menu só com "Todas as cartas" e "Raridades". O teste de segurança confere `local` falso pela rede e verdadeiro no próprio computador. 182 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 12 (títulos de perfil pelo nível), 16/12/2026
 - **Títulos de perfil** (`titles` em `progression.json`). São só aparência: não dão vantagem no jogo.
   - Futebol, nos níveis 10, 25, 50, 75 e 100: Promessa, Titular absoluto, Craque da rodada, Camisa 10, Lenda do gramado.
@@ -909,7 +918,7 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **Fotos:** só jogadores com foto livre no Commons e já baixada têm foto. Na base de teste desta verificação, 5 fotos baixadas (CC BY-SA 2.0/4.0) e todas exibidas com crédito. O restante usa a silhueta própria. Baixar todas: `npm run import -- images <esporte>`.
 - **Rotas de Evolução do usuário** continuam sem tela, pois dependem do login (Fase 5).
 - **Sem tela de administração das promoções.** Elas continuam pela API/CLI; a tela entra junto com a loja (Fase 5).
-- As telas "Importar / cadastrar" e "Revisão" abrem em qualquer computador da rede, mas as rotas de administração só aceitam pedidos do próprio computador (já testado na Fase 2). Ainda **não verifiquei** como a tela se comporta quando a ação é recusada em outro computador. Esconder essas telas fora do computador local fica para a Fase 5.
+- As telas "Importar / cadastrar" e "Revisão" abrem em qualquer computador da rede, mas as rotas de administração só aceitam pedidos do próprio computador (já testado na Fase 2). ~~Ainda não verifiquei como a tela se comporta quando a ação é recusada em outro computador.~~ Desde a Etapa 6, parte 13, essas telas ficam escondidas para quem vem pela rede.
 
 ## O que ficou de fora da expansão da galeria (para revisar)
 - **Comum/rara ainda não é propriedade da carta.** As variantes "comum" existem só na galeria.

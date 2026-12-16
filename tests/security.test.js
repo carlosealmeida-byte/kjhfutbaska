@@ -164,6 +164,9 @@ test('administração só no computador que hospeda (pedido vindo da rede é rec
   try {
     const fromLan = await w.raw('GET', '/api/admin/sync/runs', undefined, null, { base: `http://${lan}:${w.port}` });
     assert.equal(fromLan.status, 403);
+    // a tela usa isso para esconder Importar/Revisão de quem vem pela rede
+    assert.equal((await w.raw('GET', '/api/network', undefined, null, { base: `http://${lan}:${w.port}` })).body.local, false);
+    assert.equal((await w.raw('GET', '/api/network')).body.local, true);
     const local = await w.raw('GET', '/api/admin/sync/runs');
     assert.equal(local.status, 200);
     // a interface e a API normal funcionam pela rede

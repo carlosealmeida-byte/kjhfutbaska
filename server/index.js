@@ -716,7 +716,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const port = req.socket.localPort;
       const bound = server.address()?.address;
       const hosting = bound !== '127.0.0.1' && bound !== '::1';
-      return send(res, 200, { port, hosting, lan: hosting ? lanAddresses(port) : [] });
+      // local: este pedido veio do próprio computador (as telas de importação e revisão só valem aqui)
+      return send(res, 200, { port, hosting, local: isLocalRequest(req), lan: hosting ? lanAddresses(port) : [] });
     }
     if (url.pathname === '/api/health') {
       const schema = db.get('SELECT MAX(version) AS v FROM schema_migrations')?.v ?? 0;

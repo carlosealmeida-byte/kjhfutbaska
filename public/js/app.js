@@ -106,6 +106,9 @@ const session = {
   },
 };
 let walletSport = null;
+// O pedido vem do computador que hospeda? (true até a resposta, para não piscar no próprio PC)
+let hostLocal = true;
+fetch('/api/network').then((r) => r.json()).then((n) => { if (n.local === false) { hostLocal = false; route(); } }).catch(() => {});
 const chevron = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /** Fecha os menus (details) ao clicar fora ou escolher um item. */
 document.addEventListener('click', (e) => {
@@ -194,7 +197,9 @@ function frame(sport, tab) {
   const tabsBox = document.getElementById('tabs');
   if (shared) { tabsBox.replaceChildren(); return; }
   // Ferramentas (consulta e cadastro) ficam no menu Mais; as abas são só o jogo.
-  const tools = [['cartas', 'Todas as cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []), ['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']];
+  // importar e revisar mudam o banco: só no computador que hospeda (o servidor recusa o resto)
+  const tools = [['cartas', 'Todas as cartas'], ['raridades', 'Raridades'], ...(sport === 'basketball' ? [['piloto', 'Comparar visual']] : []),
+    ...(hostLocal ? [['importar', 'Importar / cadastrar'], ['revisao', 'Revisão']] : [])];
   const count = el('span', { class: 'count', hidden: true });
   const artItem = el('label', { hidden: true });
   const more = el('details', { class: `more-menu ${tools.some(([t]) => t === tab) ? 'on' : ''}` },
@@ -808,6 +813,7 @@ async function route() {
       else if (tab === 'progresso') await progressView(deps);
       else if (tab === 'raridades') await raritiesView(sport, params);
       else if (tab === 'piloto') await pilotView(sport);
+      else if ((tab === 'importar' || tab === 'revisao') && !hostLocal) { frame(sport, tab); $view.replaceChildren(el('section', { class: 'empty' }, el('h2', {}, 'Só no computador que hospeda'), el('p', { class: 'muted' }, 'Importar cartas e revisar dados mexe no banco do jogo, então só funciona no computador onde o Draft Rivals está rodando.'))); }
       else if (tab === 'importar') await importView(sport);
       else if (tab === 'revisao') await reviewView(sport, params);
       else await cardsView(sport, params);
