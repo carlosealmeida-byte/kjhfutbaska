@@ -121,9 +121,9 @@ async function collectPage(prevKey, firstPage) {
   const read = () => {
     for (const [id, a] of links()) {
       const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', tier: '', href: a.href });
-      if (!p.tier || !p.ovr) {
+      if (!p.ovr) {
         const ct = cardText(a) || cardText(rowOf(a));
-        if (ct) { if (!p.ovr) p.ovr = ct.ovr; if (!p.tier) p.tier = ct.tier; }
+        if (ct && !p.ovr) p.ovr = ct.ovr;
       }
       const l = lines(a);
       if (!p.name && l[0]) { p.name = l[0]; p.sub = l[1] || ''; }
@@ -237,8 +237,10 @@ async function findCardInPage(id) {
       card = imgs.filter(ratioOk).sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
     }
     if (card) {
+      // o site troca o título da aba depois de carregar ("Nome 99 OVR Tipo (Coleção)")
+      for (let w = 0; w < 16 && !/OVR/i.test(document.title); w++) await new Promise((r) => setTimeout(r, 500));
       const label = [document.title, ...['alt', 'title', 'aria-label'].map((k) => card.getAttribute(k) || '')].find((v) => /OVR/i.test(v || '')) || '';
-      return { src: card.currentSrc || card.src, data: await asData(card), label };
+      return { src: card.currentSrc || card.src, data: await asData(card), label, title: document.title };
     }
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -440,7 +442,9 @@ function cardBase(id, p, game, folder) {
 // "Kelsey Plum 99 OVR Invincible (MyTEAM Premium Pack Drop 7) - 2KDB": overall, tipo e coleção
 function parseCardTitle(text) {
   const m = (text || '').match(/\b(\d{2,3})\s*OVR\b\s*([^()|]*?)\s*(?:\(([^)]*)\))?\s*(?:[-|–].*)?$/i);
-  return m ? { ovr: m[1], tier: (m[2] || '').trim(), set: (m[3] || '').trim() } : null;
+  if (!m) return null;
+  const tier = (m[2] || '').replace(/^[\s()\[\]\-–|:,.]+|[\s()\[\]\-–|:,.]+$/g, '');
+  return { ovr: m[1], tier: /[a-z]/i.test(tier) ? tier : '', set: (m[3] || '').trim() };
 }
 
 function decodeEntities(s) {
@@ -455,7 +459,9 @@ async function cardInfoFromTitle(href) {
     if (!r.ok) return null;
     const html = await r.text();
     const t = html.match(/<title[^>]*>([^<]*)<\/title>/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']*)/i);
-    return t ? parseCardTitle(decodeEntities(t[1])) : null;
+    if (!t) return { raw: '(página sem título)' };
+    const raw = decodeEntities(t[1]).trim();
+    return { raw, ...(parseCardTitle(raw) || {}) };
   } catch (e) {
     return null;
   }
@@ -463,11 +469,20 @@ async function cardInfoFromTitle(href) {
 
 function fillFromTitle(p, info) {
   if (!info) return false;
+  if (info.tier && !/[a-z]/i.test(info.tier)) info.tier = '';
   let changed = false;
   if (!p.ovr && info.ovr) { p.ovr = info.ovr; changed = true; }
   if (!p.tier && info.tier) { p.tier = info.tier; changed = true; }
   if (info.set && (!p.sub || /^season \d+$/i.test(p.sub))) { p.sub = info.set; changed = true; }
   return changed;
+}
+
+// Avisa (até 3 vezes por rodada) quando o tipo da carta não foi achado, com o título lido.
+let missingTierNotes = 0;
+async function noteMissingTier(id, name, title) {
+  if (missingTierNotes >= 3) return;
+  missingTierNotes++;
+  await logError(id, name, '', `tipo da carta não encontrado. Título da página: "${(title || 'vazio').slice(0, 160)}"`);
 }
 
 // Downloads one card. Returns {file} when saved, {dup: file} when an identical image
@@ -480,9 +495,16 @@ async function downloadCard(id, p, game, origin, folder) {
     return res;
   }
   let res = { error: 'sem imagem' }, lastUrl = '';
-  // o tipo da carta (Galaxy Opal, Invincible…) só aparece na página do jogador
-  if (!p.tier && p.href && fillFromTitle(p, await cardInfoFromTitle(p.href))) fileBase = cardBase(id, p, game, folder);
-  if (template) {
+  // o tipo da carta (Galaxy Opal, Invincible…) só aparece na página do jogador: primeiro pelo
+  // título da página baixada; se não vier, abrindo a página (o título final é montado no navegador)
+  let titleSeen = '';
+  if (!p.tier && p.href) {
+    const info = await cardInfoFromTitle(p.href);
+    titleSeen = info?.raw || '';
+    if (fillFromTitle(p, info)) fileBase = cardBase(id, p, game, folder);
+  }
+  const needPage = !p.tier;
+  if (template && !needPage) {
     lastUrl = template.pre + id + template.post;
     res = await saveFromUrl(lastUrl, fileBase);
     if (!res.error) return res;
@@ -493,6 +515,7 @@ async function downloadCard(id, p, game, origin, folder) {
   } else {
     lastUrl = found.src;
     if (fillFromTitle(p, parseCardTitle(found.label))) fileBase = cardBase(id, p, game, folder);
+    if (!p.tier) await noteMissingTier(id, p.name, found.title || titleSeen);
     res = found.data ? await saveFromDataUrl(found.data, fileBase) : { error: 'sem imagem' };
     if (res.error) res = await saveFromUrl(found.src, fileBase);
     const i = found.src.indexOf(id);
@@ -761,6 +784,7 @@ async function startJob(job) {
   stopRequested = false;
   template = null;
   stats = { ok: 0, failed: 0, dup: 0 };
+  missingTierNotes = 0;
   reloads = 0;
   endNote = '';
   await chrome.storage.local.set({ errors: [] });
