@@ -899,8 +899,9 @@ async function waitWithCountdown(seconds, textFor) {
 async function processList(tabId, folder, limits = {}) {
   workTabId = tabId;
   const maxPages = parseInt(limits.maxPages, 10) || 0;
-  const wantImages = limits.wantImages !== false;
-  const wantStats = !!limits.wantStats;
+  // lidas a cada carta: mudar a opção no popup vale na hora, mesmo com a busca já rodando
+  const wantImages = () => liveWant.images;
+  const wantStats = () => liveWant.stats;
   const startPage = parseInt(limits.startPage, 10) || 0;
   if (startPage > 1) {
     try {
@@ -974,13 +975,13 @@ async function processList(tabId, folder, limits = {}) {
           catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, tier: p.tier, sub: p.sub });
         }
         await chrome.storage.local.set({ catalog });
-        const todo = fresh.filter((id) => (wantImages && !downloaded[id]) || (wantStats && !catalog[id].stats));
+        const todo = fresh.filter((id) => (wantImages() && !downloaded[id]) || (wantStats() && !catalog[id].stats));
         for (let i = 0; i < todo.length && !stopRequested; i++) {
           const id = todo[i];
           const pl = res.players[id];
           await setStatus(`${game} · página ${pageNo} · carta ${i + 1} de ${todo.length} · total: ` + progressText());
           clearPageCaches();
-          if (wantImages && !downloaded[id]) {
+          if (wantImages() && !downloaded[id]) {
             const r = await downloadCard(id, pl, game, res.origin, folder);
             if (r.file || r.dup) {
               if (r.file) stats.ok++; else stats.dup++;
@@ -991,7 +992,7 @@ async function processList(tabId, folder, limits = {}) {
               stats.failed++;
             }
           }
-          if (wantStats && !catalog[id].stats) {
+          if (wantStats() && !catalog[id].stats) {
             const st = await getStats(id, pl, res.origin);
             if (st) { catalog[id].stats = st; stats.withStats++; }
             else { stats.noStats++; await noteMissingStats(id, pl.name, res.origin); }
@@ -1064,6 +1065,13 @@ async function runYears(site, years, folder, limits) {
   }
 }
 
+// O que baixar (popup: "Imagens das cartas" / "Stats de cada jogador"), sempre o valor atual
+let liveWant = { images: true, stats: true };
+chrome.storage.onChanged.addListener((ch) => {
+  if (ch.wantImages) liveWant.images = ch.wantImages.newValue !== false;
+  if (ch.wantStats) liveWant.stats = ch.wantStats.newValue !== false;
+});
+
 async function startJob(job) {
   if (running) return false;
   running = true;
@@ -1080,7 +1088,8 @@ async function startJob(job) {
   try {
     const { folder, startPage, maxPages, wantImages = true, wantStats = true } =
       await chrome.storage.local.get(['folder', 'startPage', 'maxPages', 'wantImages', 'wantStats']);
-    await job(safeFolder(folder), { startPage, maxPages, wantImages, wantStats });
+    liveWant = { images: wantImages !== false, stats: wantStats !== false };
+    await job(safeFolder(folder), { startPage, maxPages });
     clean = !endNote && !stopRequested;
     final = `${stopRequested ? 'Parado.' : endNote ? '' : 'Pronto!'} ${progressText()}` +
       (stats.failed || stats.noStats ? ' (rode de novo para tentar só essas).' : '.') +
@@ -1146,7 +1155,7 @@ async function runAutoQueue() {
     try {
       clean = await startJob((folder, limits) => {
         workWindowId = win.id;
-        return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages, wantImages: limits.wantImages, wantStats: limits.wantStats });
+        return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages });
       });
     } finally {
       chrome.windows.remove(win.id).catch(() => {});
