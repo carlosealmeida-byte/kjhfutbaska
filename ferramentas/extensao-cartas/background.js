@@ -1,6 +1,7 @@
 // Walks 2kdb.net / futbin.com / fut.gg player lists page by page and downloads each player's card,
 // one at a time, into <Downloads>/<folder>/<NBA 2Kxx>/<Name> - <id>.<ext>.
 const DEFAULT_ORIGIN = 'https://2kdb.net';
+importScripts('pairs.js'); // statPairsFrom(): pares atributo → número pela estrutura da página
 let running = false;
 let stopRequested = false;
 let template = null;        // learned card URL pattern: pre + playerId + post
@@ -390,7 +391,13 @@ async function findCardViaTab(origin, id, href, wantImage = true) {
   try {
     await waitTabComplete(tab.id);
     const found = await inTab(tab.id, findCardInPage, [id, wantImage]);
-    if (found && found.text) pageTextCache.set(id, found.text);
+    if (found) {
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pairs.js'] });
+        found.pairs = await inTab(tab.id, () => statPairsFrom(document.body), [], 30000);
+      } catch (e) { found.pairs = []; }
+      if (found.text) pageTextCache.set(id, { text: found.text, pairs: found.pairs, title: found.title });
+    }
     return found;
   } catch (e) {
     return null;
@@ -529,6 +536,14 @@ function fillFromTitle(p, info) {
   return changed;
 }
 
+// Versão do leitor de stats. Os stats do NBA lidos antes da versão 2 vinham com os números trocados
+// entre atributos; essas cartas são lidas de novo sozinhas.
+const STATS_VERSION = 2;
+function needStats(c) {
+  if (!c || !c.stats) return true;
+  return /^NBA/i.test(c.game || '') && c.statsV !== STATS_VERSION;
+}
+
 function progressText() {
   const parts = [];
   if (stats.ok || !stats.withStats) parts.push(`${stats.ok} cartas baixadas`);
@@ -594,6 +609,71 @@ const NBA_ALIASES = { 'mid range shot': 'Mid-Range Shot', 'midrange shot': 'Mid-
   'offensive rebounding': 'Offensive Rebound', 'defensive rebounding': 'Defensive Rebound', 'post moves': 'Post Control' };
 const NBA_INFO = { position: 'posição', positions: 'posição', height: 'altura', weight: 'peso', wingspan: 'envergadura',
   team: 'time', archetype: 'arquétipo', build: 'arquétipo', jersey: 'camisa', college: 'universidade' };
+
+// Nome de atributo → nome padrão, aceitando outras escritas ("3PT Shot", "Mid Range", "Lateral Quick."...)
+const NBA_KEY = (() => {
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const m = new Map(NBA_ATTRS.map((a) => [norm(a), a]));
+  for (const [k, v] of Object.entries(NBA_ALIASES)) m.set(norm(k), v);
+  const extra = {
+    'Close Shot': ['close', 'closeshooting', 'closerange', 'closerangeshot'],
+    'Mid-Range Shot': ['midrange', 'midrangeshot', 'midrangeshooting', 'mid', 'midshot'],
+    'Three-Point Shot': ['3pt', '3ptshot', '3pointshot', '3point', 'threepoint', 'threept', 'threepointshot', '3pointer', 'threepointer', '3ptshooting'],
+    'Free Throw': ['ft', 'freethrows'],
+    'Layup': ['layups', 'driving layup', 'drivinglayup'],
+    'Pass Accuracy': ['passacc', 'passingaccuracy', 'passaccuracy'],
+    'Pass IQ': ['passingiq'],
+    'Pass Vision': ['passingvision', 'vision'],
+    'Ball Handle': ['ballhandling', 'handle', 'balhandle'],
+    'Lateral Quickness': ['lateralquick', 'lateral', 'lateralquickness'],
+    'Overall Durability': ['durability', 'overalldurability'],
+    'Speed with Ball': ['speedwball', 'speedwithball', 'speedwiththeball'],
+    'Help Defense IQ': ['helpdefiq', 'helpdefenseiq', 'helpdefensiveiq', 'helpd'],
+    'Interior Defense': ['interiordef', 'interiord'],
+    'Perimeter Defense': ['perimeterdef', 'perimeterd'],
+    'Defensive Consistency': ['defconsistency', 'defensiveconsist'],
+    'Offensive Consistency': ['offconsistency', 'offensiveconsist'],
+    'Offensive Rebound': ['offrebound', 'offensivereb', 'oreb'],
+    'Defensive Rebound': ['defrebound', 'defensivereb', 'dreb'],
+  };
+  for (const [v, ks] of Object.entries(extra)) for (const k of ks) m.set(norm(k), v);
+  return (label) => m.get(norm(label || ''));
+})();
+
+// Atributos a partir dos pares achados pela estrutura da página (pairs.js)
+function statsFromPairs(pairs) {
+  const out = {};
+  for (const [label, val] of pairs || []) {
+    const key = NBA_KEY(label);
+    if (key && out[key] == null && val >= 0 && val <= 120) out[key] = val;
+  }
+  return Object.keys(out).length >= 5 ? out : null;
+}
+
+// Posição, altura, peso... do texto (isso o leitor por texto acerta); atributos pela estrutura
+function stats2kFrom(text, pairs) {
+  const byText = statsFrom2k(text) || {};
+  const info = {};
+  for (const k of Object.values(NBA_INFO)) if (byText[k] != null) info[k] = byText[k];
+  const attrs = statsFromPairs(pairs);
+  if (attrs) return { ...info, ...attrs };
+  // sem pares (página montada de outro jeito): fica com o texto, que pode errar a ordem
+  return Object.keys(byText).length ? byText : null;
+}
+
+// Na primeira carta de cada busca, salva o que a página mostrou (stats-exemplo.txt), para conferir.
+let statsSampleSaved = false;
+async function saveStatsSample(id, p, folder, game, title, pairs, text, st) {
+  if (statsSampleSaved || !folder) return;
+  statsSampleSaved = true;
+  const body = [
+    `Carta: ${p.name} (${id}) ${p.href || ''}`, `Título: ${title || ''}`, '',
+    '== Stats salvos ==', JSON.stringify(st, null, 1), '',
+    '== Pares achados na página (nome → número) ==', ...(pairs || []).map(([l, v]) => `${l} → ${v}`), '',
+    '== Texto da página ==', (text || '').slice(0, 15000),
+  ].join('\n');
+  await saveTextFile(`${folder}/${safeName(game) || 'Outros'}/stats-exemplo.txt`, body, 'text/plain');
+}
 
 // Lê "Close Shot 99" / "Close Shot\n99" / "99\nClose Shot" do texto da página do jogador do 2kdb
 function statsFrom2k(text) {
@@ -687,31 +767,40 @@ function statsFromFutgg(html, eaId) {
 
 // Stats de uma carta. 2kdb: página do jogador (baixada; se vier sem os números, aberta numa aba).
 // fut.gg: página da carta. futbin: ainda não.
-async function getStats(id, p, origin) {
+async function getStats(id, p, origin, folder, game) {
   if (/fut\.gg/i.test(origin || '') || p.img) {
     const html = p.href ? await fetchHtml(p.href) : null;
     return statsFromFutgg(html, String(id).replace(/^[a-z]+:/, ''));
   }
   if (isScreenshotSite(origin)) return null;
-  let st = null;
-  if (pageTextCache.has(id)) st = statsFrom2k(pageTextCache.get(id));
-  if (!st && p.href) {
+  let st = null, src = null;
+  const cached = pageTextCache.get(id);
+  if (cached) { src = cached; st = stats2kFrom(cached.text, cached.pairs); }
+  if ((!st || !statsFromPairs(src && src.pairs)) && p.href) {
     const html = await fetchHtml(p.href);
     if (html) {
-      st = statsFrom2k(htmlToText(html));
-      if (!p.tier) {
-        const t = html.match(/<title[^>]*>([^<]*)<\/title>/i);
-        if (t) fillFromTitle(p, parseCardTitle(decodeEntities(t[1])));
-      }
+      let pairs = [];
+      try {
+        await ensureOffscreen();
+        const r = await chrome.runtime.sendMessage({ type: 'statPairs', html });
+        pairs = (r && r.pairs) || [];
+      } catch (e) {}
+      const t = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+      const title = t ? decodeEntities(t[1]) : '';
+      const st2 = stats2kFrom(htmlToText(html), pairs);
+      if (st2 && (!st || statsFromPairs(pairs))) { st = st2; src = { text: htmlToText(html), pairs, title }; }
+      if (!p.tier && title) fillFromTitle(p, parseCardTitle(title));
     }
   }
-  if (!st || !p.tier) {
+  if (!st || !statsFromPairs(src && src.pairs) || !p.tier) {
     const found = await findCardViaTab(origin, id, p.href, false);
     if (found) {
       fillFromTitle(p, parseCardTitle(found.label || found.title));
-      st = st || statsFrom2k(found.text);
+      const st3 = stats2kFrom(found.text, found.pairs);
+      if (st3 && (!st || statsFromPairs(found.pairs))) { st = st3; src = { text: found.text, pairs: found.pairs, title: found.title }; }
     }
   }
+  if (st) await saveStatsSample(id, p, folder, game, src && src.title, src && src.pairs, src && src.text, st);
   return st;
 }
 
@@ -793,6 +882,16 @@ async function saveCatalog(game, folder) {
   await saveTextFile(`${dir}/cartas.json`, json, 'application/json');
 }
 
+async function ensureOffscreen() {
+  if (await chrome.offscreen.hasDocument()) return;
+  try {
+    await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS', 'DOM_PARSER'],
+      justification: 'montar a lista de cartas para salvar e ler os stats da página do jogador' });
+  } catch (e) {
+    if (!/single offscreen|already/i.test(e.message)) throw e;
+  }
+}
+
 // Salva um arquivo de texto em Downloads. Pequeno: direto (data:). Grande (milhares de cartas com
 // stats): o Chrome não aceita endereços data: tão longos, então uma página escondida da extensão
 // monta o arquivo (blob:) e ele é baixado de lá.
@@ -803,9 +902,7 @@ async function saveTextFile(filename, text, mime) {
     return;
   }
   try {
-    if (!(await chrome.offscreen.hasDocument())) {
-      await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS'], justification: 'montar a lista de cartas (CSV/JSON) para salvar' });
-    }
+    await ensureOffscreen();
     const url = await chrome.runtime.sendMessage({ type: 'makeBlob', text, mime: `${mime};charset=utf-8` });
     const id = await chrome.downloads.download({ ...opts, url });
     await waitDownload(id);
@@ -1043,7 +1140,7 @@ async function processList(tabId, folder, limits = {}) {
           catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, tier: p.tier, sub: p.sub });
         }
         await chrome.storage.local.set({ catalog });
-        const todo = fresh.filter((id) => (wantImages() && !downloaded[id]) || (wantStats() && !catalog[id].stats));
+        const todo = fresh.filter((id) => (wantImages() && !downloaded[id]) || (wantStats() && needStats(catalog[id])));
         for (let i = 0; i < todo.length && !stopRequested; i++) {
           const id = todo[i];
           const pl = res.players[id];
@@ -1060,9 +1157,9 @@ async function processList(tabId, folder, limits = {}) {
               stats.failed++;
             }
           }
-          if (wantStats() && !catalog[id].stats) {
-            const st = await getStats(id, pl, res.origin);
-            if (st) { catalog[id].stats = st; stats.withStats++; }
+          if (wantStats() && needStats(catalog[id])) {
+            const st = await getStats(id, pl, res.origin, folder, game);
+            if (st) { catalog[id].stats = st; catalog[id].statsV = STATS_VERSION; stats.withStats++; }
             else { stats.noStats++; await noteMissingStats(id, pl.name, res.origin); }
           }
           Object.assign(catalog[id], { name: pl.name, ovr: pl.ovr, tier: pl.tier, sub: pl.sub });
@@ -1073,7 +1170,7 @@ async function processList(tabId, folder, limits = {}) {
         }
         await saveResume({ tries: 0 });
         const all = Object.values(catalog);
-        await chrome.storage.local.set({ downloaded, catalog, counts: { cartas: all.length, stats: all.filter((c) => c.stats).length } });
+        await chrome.storage.local.set({ downloaded, catalog, counts: { cartas: all.length, stats: all.filter((c) => !needStats(c)).length } });
         // a cada 5 páginas, atualiza cartas.csv / cartas.json (dá para conferir sem esperar acabar)
         if (pagesDone % 5 === 0) await saveCatalog(game, folder);
       } else {
@@ -1157,6 +1254,7 @@ async function startJob(job, opts = {}) {
   stats = { ok: 0, failed: 0, dup: 0, withStats: 0, noStats: 0 };
   missingTierNotes = 0;
   missingStatsNotes = 0;
+  statsSampleSaved = false;
   reloads = 0;
   endNote = '';
   await chrome.storage.local.set({ errors: [] });

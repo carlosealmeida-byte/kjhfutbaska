@@ -60,5 +60,9 @@ No popup, em **"O que baixar"**:
   - futbin: stats ainda não.
 
 Tudo vai para **cartas.csv** (abre no Excel) e **cartas.json** (para o jogo), na pasta de cada jogo.
-Cartas que já têm stats não são lidas de novo; para ler tudo de novo, use "Esquecer o que já foi baixado".
+No 2kdb, a primeira carta de cada busca também gera **stats-exemplo.txt** (o que a página mostrou e o que
+foi salvo), para conferir se os números estão nos atributos certos.
+
+Cartas que já têm stats não são lidas de novo (as do NBA lidas antes da versão 5.9 são lidas de novo sozinhas,
+porque vinham com números trocados entre atributos); para ler tudo de novo, use "Esquecer o que já foi baixado".
 
