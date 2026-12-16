@@ -1020,6 +1020,8 @@
       "max_bench_on": 3,
       "common_foul_chance": 0.13,
       "foul_limit": 6,
+      "fatigue": { "drain": 0.012, "recover": 0.03, "break": 0.1, "halftime": 0.25, "max_penalty": 0.15 },
+      "_fatigue": "Cansaço: energia de 0 a 1 por jogador. Cada posse em quadra gasta drain, no banco recupera recover; nos intervalos entre quartos todos recuperam break (halftime no intervalo). Sem energia o jogador rende max_penalty a menos em todos os atributos.",
       "_fouls": "Faltas pessoais: as no arremesso (foul_chance) e as comuns (common_foul_chance por posse) contam para quem marcou; com foul_limit o jogador é excluído e o melhor reserva livre entra."
     },
     "quick_draft": {

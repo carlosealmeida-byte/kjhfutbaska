@@ -158,6 +158,36 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     }
   };
 
+  // Cansaço: cada jogador tem energia (0 a 1). Em quadra gasta por posse, no banco recupera; nos
+  // intervalos todos recuperam. Sem energia o jogador rende até fatigue.max_penalty a menos.
+  const fat = m.fatigue ?? null;
+  const energy = { home: new Map(), away: new Map() };
+  const en = (side, p) => energy[side].get(p.card.id) ?? 1;
+  const tire = (side, on) => {
+    if (!fat) return on;
+    return on.map((p) => {
+      const k = 1 - fat.max_penalty * (1 - en(side, p));
+      if (k >= 1) return p;
+      const s = {};
+      for (const key of Object.keys(p.s)) s[key] = p.s[key] * k;
+      return { ...p, s, eff: p.eff * k };
+    });
+  };
+  const spend = (idx) => {
+    if (!fat) return;
+    for (const side of ['home', 'away']) {
+      const on = new Set(lineup(side, idx).map((p) => p.card.id));
+      for (const p of [...T[side].starters, ...T[side].bench]) {
+        const e = en(side, p);
+        energy[side].set(p.card.id, on.has(p.card.id) ? Math.max(0, e - fat.drain) : Math.min(1, e + fat.recover));
+      }
+    }
+  };
+  const rest = (amount) => {
+    if (!fat) return;
+    for (const side of ['home', 'away']) for (const [id, e] of energy[side]) energy[side].set(id, Math.min(1, e + amount));
+  };
+
   const score = { home: 0, away: 0 };
   const quarters = [];
   const events = [];
@@ -166,7 +196,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
 
   const possession = (side, idx, t) => {
     const opp = side === 'home' ? 'away' : 'home';
-    const off = lineup(side, idx), def = lineup(opp, idx);
+    const off = tire(side, lineup(side, idx)), def = tire(opp, lineup(opp, idx));
     for (const p of off) line(side, p).poss++;
     // falta fora do arremesso (marcação, bloqueio): só conta para o jogador
     if (rng() < (m.common_foul_chance ?? 0)) foul(opp, fouler(opp, def, null), t);
@@ -248,10 +278,12 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
         clock += secs / (n * 2);
         possession(side, i, Math.round(clock));
       }
+      spend(i);
     }
     return { home: score.home - before.home, away: score.away - before.away };
   };
   for (let q = 1; q <= 4; q++) {
+    if (q > 1) rest(q === 3 ? fat?.halftime ?? 0 : fat?.break ?? 0);
     quarters.push(period(m.possessions_per_quarter, 720));
     events.push({ t: Math.round(clock), type: 'quarter', q, text: q === 2 ? 'Intervalo' : q === 4 ? 'Fim do tempo normal' : `Fim do ${q}º quarto`, score: { ...score }, hl: true });
   }

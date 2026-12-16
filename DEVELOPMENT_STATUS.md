@@ -141,6 +141,17 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 16 (cansaço no basquete), 16/12/2026
+- **Cansaço** na simulação do basquete, com a configuração em `squad.json` (`fatigue`):
+  - cada jogador tem energia de 0 a 1. Em quadra gasta a cada posse, no banco recupera, e entre os quartos todo mundo recupera um pouco (mais no intervalo);
+  - sem energia o jogador rende até 15% a menos em todos os atributos.
+- **Efeito:** o banco agora vale. Antes, um quinteto 85 com reservas 78 perdia 62% dos jogos para o mesmo quinteto sem reservas, porque os reservas só tiravam minutos dos titulares. Agora vence 55%. A pontuação não mudou (~217 por jogo).
+- A IA do Draft e dos amistosos já escala 3 reservas, então ninguém leva vantagem de graça.
+- **Não implementado (de propósito):**
+  - "clutch": os dados dos jogadores não têm um atributo para isso, e inventar um seria criar estatística;
+  - mando de quadra: o usuário é sempre o mandante na tela da partida, então seria só um bônus fixo para ele.
+- Teste: time com banco mais fraco vence um igual sem banco e a pontuação continua realista. 185 testes.
+
 ### Plano de evolução — Etapa 6, parte 15 (faltas pessoais no basquete), 16/12/2026
 - **Faltas pessoais** na simulação do basquete, com a configuração em `squad.json` (`common_foul_chance`, `foul_limit`):
   - falta comum na posse (sem arremesso) e falta no arremesso (lances livres e "and-one") contam para quem defendeu;
@@ -747,7 +758,7 @@ Pedido: "vai seguindo as fases".
 - **Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.
 - **Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos: o banco aceita qualquer posição, e o rodízio prefere quem joga na posição.
 - O jogo não tem quadra animada nem jogada a jogada completa na tela; mostra os destaques e o box score.
-- ~~Sem faltas pessoais~~ (Etapa 6, parte 15). Ainda sem cansaço ou "clutch". O mando de quadra não dá vantagem.
+- ~~Sem faltas pessoais~~ (Etapa 6, parte 15) ~~e cansaço~~ (parte 16). Sem "clutch" (não há atributo nos dados). O mando de quadra não dá vantagem (o usuário é sempre o mandante).
 - Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.
 
 ### Fase 6 — Draft de futebol, Meu time e partidas simuladas, 11/12/2026

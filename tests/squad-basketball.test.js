@@ -106,6 +106,25 @@ test('basquete: faltas pessoais com média realista; com 6 o jogador é excluíd
   assert.ok(outs / N < 0.3, `exclusões por jogo ${outs / N}`);
 });
 
+test('basquete: cansaço — sem reservas o quinteto cansa e perde para um time igual com banco mais fraco', () => {
+  const withBench = (name, n) => {
+    const t = side(85, name);
+    t.bench = POS.slice(0, n).map((p, i) => ({ ...fake(p), id: `${name}b${i}`, player_name: `${name}B${i}`, overall: 79, attributes: basketballAttrs(79) }));
+    return t;
+  };
+  let wins = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) {
+    const h = i % 2 === 0; // o time com banco alterna entre mandante e visitante
+    const m = simulateMatch({ home: withBench('A', h ? 5 : 0), away: withBench('B', h ? 0 : 5), rng: rngFrom(`cansaco${i}`) });
+    if ((m.winner === 'home') === h) wins++;
+  }
+  assert.ok(wins / N > 0.5, `time com banco venceu ${wins / N}`);
+  // a pontuação continua realista
+  const m = simulateMatch({ home: side(85, 'A', 3), away: side(85, 'B', 3), rng: rngFrom('pts') });
+  assert.ok(m.score.home + m.score.away > 170 && m.score.home + m.score.away < 270);
+});
+
 test('basquete: reservas jogam minutos e o total de minutos é 5 × duração', () => {
   const m = simulateMatch({ home: side(80, 'A', 3), away: side(80, 'B'), rng: rngFrom('banco') });
   const mins = Object.entries(m.box.home);
