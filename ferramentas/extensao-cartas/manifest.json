@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Baixar Cartas 2KDB, FUTBIN e FUT.GG",
-  "version": "5.4",
+  "version": "5.5",
   "description": "Percorre as listas de jogadores do 2kdb.net, futbin.com e fut.gg, página por página, e baixa a carta de cada um separada por jogo.",
   "permissions": [
     "activeTab",
     "scripting",
     "downloads",
     "storage",
-    "alarms"
+    "alarms",
+    "offscreen",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://2kdb.net/*",

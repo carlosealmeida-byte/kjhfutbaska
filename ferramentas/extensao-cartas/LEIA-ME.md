@@ -46,3 +46,19 @@ A pasta `2kdb-cartas` tem que ficar dentro de Downloads, porque o Chrome só dei
 Se mudar o nome dela na extensão, avise o jogo com a variável `KJH_DOWNLOADS_CARDS_DIR`.
 
 As imagens são de terceiros: uso só no seu computador. Elas ficam fora do repositório.
+
+## Só os dados, com stats
+
+No popup, em **"O que baixar"**:
+
+- **Imagens das cartas**: desmarque para baixar só os dados (bem mais rápido, nada de imagem).
+- **Stats de cada jogador**: lê a página de cada carta e guarda posição, atributos etc.
+  - fut.gg: posição, outras posições, pé, dribles, perna ruim, altura, peso, clube, liga, nação, os 6 stats da
+    carta (RIT, FIN, PAS, DRI, DEF, FIS; goleiro: ELA, MAN, CHU, REF, VEL, POS) e os 35 atributos.
+  - 2kdb: os atributos do NBA 2K (Close Shot, Three-Point Shot, Speed, Block...) e, quando a página mostra,
+    posição e altura.
+  - futbin: stats ainda não.
+
+Tudo vai para **cartas.csv** (abre no Excel) e **cartas.json** (para o jogo), na pasta de cada jogo.
+Cartas que já têm stats não são lidas de novo; para ler tudo de novo, use "Esquecer o que já foi baixado".
+

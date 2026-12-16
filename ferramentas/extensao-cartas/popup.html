@@ -35,6 +35,11 @@
     <label>Começar na página:<input id="startPage" type="number" min="1" placeholder="atual"></label>
     <label>Máximo de páginas:<input id="maxPages" type="number" min="0" placeholder="todas"></label>
   </div>
+  <div><b>O que baixar:</b></div>
+  <label class="auto"><input id="wantImages" type="checkbox" checked> Imagens das cartas</label>
+  <label class="auto"><input id="wantStats" type="checkbox" checked> Stats de cada jogador (posição, atributos...)</label>
+  <small>Os dados (nome, overall, tipo e stats) vão para <b>cartas.csv</b> e <b>cartas.json</b> na pasta do jogo.
+  Desmarque as imagens para baixar só os dados. Os stats vêm da página de cada jogador: 2kdb e fut.gg.</small>
   <label class="auto"><input id="autoMode" type="checkbox" checked> <b>Modo automático</b></label>
   <small>Ligado: é só deixar aberta uma lista do 2kdb.net, futbin.com ou fut.gg. A extensão baixa sozinha, numa
   janela à parte, e verifica de novo a cada 12 horas, pegando só as cartas novas.</small>

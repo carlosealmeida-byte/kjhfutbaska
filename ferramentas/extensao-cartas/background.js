@@ -6,7 +6,7 @@ let stopRequested = false;
 let template = null;        // learned card URL pattern: pre + playerId + post
 let workWindowId = null;    // window where helper tabs are opened
 let workTabId = null;       // the list tab, brought back to front after each screenshot
-let stats = { ok: 0, failed: 0, dup: 0 };
+let stats = { ok: 0, failed: 0, dup: 0, withStats: 0, noStats: 0 };
 let reloads = 0;
 let quietEmpty = false;
 let endNote = '';
@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function setStatus(text) {
   await chrome.storage.local.set({ status: { running, text } });
   try {
-    const n = stats.ok + stats.dup;
+    const n = Math.max(stats.ok + stats.dup, stats.withStats);
     await chrome.action.setBadgeBackgroundColor({ color: endNote ? '#d1242f' : '#1f6feb' });
     await chrome.action.setBadgeText({ text: running ? (n > 999 ? `${Math.floor(n / 1000)}k` : String(n || '…')) : '' });
   } catch (e) {}
@@ -250,7 +250,7 @@ function clickNext() {
 }
 
 // Player page: waits for the card image and returns {src, data}; data is a data: URL when readable.
-async function findCardInPage(id) {
+async function findCardInPage(id, wantImage = true) {
   const ratioOk = (i) => i.naturalHeight / i.naturalWidth >= 1.15 && i.naturalHeight / i.naturalWidth <= 1.8;
   const asData = async (img) => {
     const src = img.currentSrc || img.src;
@@ -279,11 +279,15 @@ async function findCardInPage(id) {
       // o site troca o título da aba depois de carregar ("Nome 99 OVR Tipo (Coleção)")
       for (let w = 0; w < 16 && !/OVR/i.test(document.title); w++) await new Promise((r) => setTimeout(r, 500));
       const label = [document.title, ...['alt', 'title', 'aria-label'].map((k) => card.getAttribute(k) || '')].find((v) => /OVR/i.test(v || '')) || '';
-      return { src: card.currentSrc || card.src, data: await asData(card), label, title: document.title };
+      return {
+        src: card.currentSrc || card.src, data: wantImage ? await asData(card) : null, label, title: document.title,
+        text: (document.body.innerText || '').slice(0, 300000),
+      };
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  return null;
+  // sem a imagem da carta, o texto da página ainda serve para os stats
+  return wantImage ? null : { src: '', data: null, label: /OVR/i.test(document.title) ? document.title : '', title: document.title, text: (document.body.innerText || '').slice(0, 300000) };
 }
 
 // Player page (screenshot mode): finds the card on screen, scrolls it into view and
@@ -373,13 +377,15 @@ async function waitTabComplete(tabId, ms = 30000) {
   }
 }
 
-async function findCardViaTab(origin, id, href) {
+async function findCardViaTab(origin, id, href, wantImage = true) {
   const opts = { url: href || `${origin}/player/${id}`, active: false };
   if (workWindowId != null) opts.windowId = workWindowId;
   const tab = await chrome.tabs.create(opts);
   try {
     await waitTabComplete(tab.id);
-    return await inTab(tab.id, findCardInPage, [id]);
+    const found = await inTab(tab.id, findCardInPage, [id, wantImage]);
+    if (found && found.text) pageTextCache.set(id, found.text);
+    return found;
   } catch (e) {
     return null;
   } finally {
@@ -497,6 +503,7 @@ async function cardInfoFromTitle(href) {
     const r = await fetch(href, { credentials: 'include' });
     if (!r.ok) return null;
     const html = await r.text();
+    pageHtmlCache.set(href, html);
     const t = html.match(/<title[^>]*>([^<]*)<\/title>/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']*)/i);
     if (!t) return { raw: '(página sem título)' };
     const raw = decodeEntities(t[1]).trim();
@@ -516,12 +523,190 @@ function fillFromTitle(p, info) {
   return changed;
 }
 
+function progressText() {
+  const parts = [];
+  if (stats.ok || !stats.withStats) parts.push(`${stats.ok} cartas baixadas`);
+  if (stats.withStats) parts.push(`${stats.withStats} com stats`);
+  if (stats.dup) parts.push(`${stats.dup} repetidas puladas`);
+  if (stats.failed) parts.push(`${stats.failed} imagens falharam`);
+  if (stats.noStats) parts.push(`${stats.noStats} sem stats`);
+  return parts.join(', ');
+}
+
+let missingStatsNotes = 0;
+async function noteMissingStats(id, name, origin) {
+  if (missingStatsNotes >= 3) return;
+  missingStatsNotes++;
+  await logError(id, name, '', isScreenshotSite(origin) ? 'stats do futbin ainda não são lidos (use o 2kdb ou o fut.gg)' : 'stats não encontrados na página do jogador');
+}
+
 // Avisa (até 3 vezes por rodada) quando o tipo da carta não foi achado, com o título lido.
 let missingTierNotes = 0;
 async function noteMissingTier(id, name, title) {
   if (missingTierNotes >= 3) return;
   missingTierNotes++;
   await logError(id, name, '', `tipo da carta não encontrado. Título da página: "${(title || 'vazio').slice(0, 160)}"`);
+}
+
+// ---------- stats dos jogadores ----------
+// Texto da página do jogador guardado ao abrir/baixar a página (para não abrir duas vezes)
+const pageTextCache = new Map();
+const pageHtmlCache = new Map();
+function clearPageCaches() { pageTextCache.clear(); pageHtmlCache.clear(); }
+
+async function fetchHtml(href) {
+  if (pageHtmlCache.has(href)) return pageHtmlCache.get(href);
+  try {
+    const r = await fetch(href, { credentials: 'include' });
+    if (!r.ok) return null;
+    const html = await r.text();
+    pageHtmlCache.set(href, html);
+    return html;
+  } catch (e) { return null; }
+}
+
+function htmlToText(html) {
+  return decodeEntities(html
+    .replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    // tags de texto corrido (negrito, link...) somem; qualquer outra tag vira quebra de linha
+    .replace(/<\/?(a|b|i|em|strong|small|sup|sub|abbr|u|font)\b[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, '\n')).replace(/[ \t]+/g, ' ');
+}
+
+// Atributos do NBA 2K (MyTEAM), na ordem em que o jogo mostra
+const NBA_ATTRS = [
+  'Close Shot', 'Mid-Range Shot', 'Three-Point Shot', 'Free Throw', 'Shot IQ', 'Offensive Consistency',
+  'Speed', 'Agility', 'Strength', 'Vertical', 'Stamina', 'Hustle', 'Overall Durability',
+  'Layup', 'Standing Dunk', 'Driving Dunk', 'Post Hook', 'Post Fade', 'Post Control', 'Draw Foul', 'Hands',
+  'Pass Accuracy', 'Ball Handle', 'Speed with Ball', 'Pass IQ', 'Pass Vision',
+  'Interior Defense', 'Perimeter Defense', 'Steal', 'Block', 'Lateral Quickness', 'Help Defense IQ',
+  'Pass Perception', 'Defensive Consistency', 'Offensive Rebound', 'Defensive Rebound', 'Intangibles', 'Potential',
+];
+const NBA_ALIASES = { 'mid range shot': 'Mid-Range Shot', 'midrange shot': 'Mid-Range Shot', '3pt shot': 'Three-Point Shot',
+  'three point shot': 'Three-Point Shot', '3-point shot': 'Three-Point Shot', 'durability': 'Overall Durability',
+  'speed w/ ball': 'Speed with Ball', 'speed with the ball': 'Speed with Ball', 'help defensive iq': 'Help Defense IQ',
+  'offensive rebounding': 'Offensive Rebound', 'defensive rebounding': 'Defensive Rebound', 'post moves': 'Post Control' };
+const NBA_INFO = { position: 'posição', positions: 'posição', height: 'altura', weight: 'peso', wingspan: 'envergadura',
+  team: 'time', archetype: 'arquétipo', build: 'arquétipo', jersey: 'camisa', college: 'universidade' };
+
+// Lê "Close Shot 99" / "Close Shot\n99" / "99\nClose Shot" do texto da página do jogador do 2kdb
+function statsFrom2k(text) {
+  const lines = (text || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const byName = new Map(NBA_ATTRS.map((a) => [a.toLowerCase(), a]));
+  for (const [k, v] of Object.entries(NBA_ALIASES)) byName.set(k, v);
+  const out = {};
+  const num = (x) => (/^\d{2,3}$/.test(x || '') && +x <= 120 ? +x : null);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let m = l.match(/^([A-Za-z][A-Za-z0-9 .'\/-]{1,30}?)\s*[:\-]?\s+(\d{2,3})$/) || l.match(/^(\d{2,3})\s+([A-Za-z][A-Za-z0-9 .'\/-]{1,30})$/);
+    let name, val;
+    if (m) { if (/^\d/.test(m[1])) { name = m[2]; val = +m[1]; } else { name = m[1]; val = +m[2]; } }
+    else { name = l; val = num(lines[i + 1]) ?? num(lines[i - 1]); }
+    const key = byName.get((name || '').toLowerCase().replace(/\s+/g, ' ').trim());
+    if (key && val != null && val <= 120 && out[key] == null) out[key] = val;
+    const info = NBA_INFO[(l.replace(/:$/, '')).toLowerCase()];
+    if (info && out[info] == null && lines[i + 1] && lines[i + 1].length <= 40) out[info] = lines[i + 1];
+    const im = l.match(/^(Position|Height|Weight|Wingspan|Team|Archetype)\s*:\s*(.{1,40})$/i);
+    if (im && out[NBA_INFO[im[1].toLowerCase()]] == null) out[NBA_INFO[im[1].toLowerCase()]] = im[2].trim();
+  }
+  const n = NBA_ATTRS.filter((a) => out[a] != null).length;
+  return n >= 5 ? out : null;
+}
+
+// Posições do FC pelo número que o fut.gg guarda (EA)
+const FC_POS = ['GOL', 'LIB', 'ADD', 'LD', 'ZAD', 'ZAG', 'ZAE', 'LE', 'ADE', 'VOD', 'VOL', 'VOE', 'MD', 'MCD', 'MC', 'MCE', 'ME',
+  'MAD', 'MEI', 'MAE', 'SAD', 'SA', 'SAE', 'PD', 'ATD', 'ATA', 'ATE', 'PE'];
+const FC_POS_EN = { GK: 'GOL', RWB: 'ADD', RB: 'LD', CB: 'ZAG', LB: 'LE', LWB: 'ADE', CDM: 'VOL', RM: 'MD', CM: 'MC', LM: 'ME',
+  CAM: 'MEI', RF: 'SAD', CF: 'SA', LF: 'SAE', RW: 'PD', ST: 'ATA', LW: 'PE' };
+const FC_ATTRS = [
+  ['Acceleration', 'Aceleração'], ['SprintSpeed', 'Pique'], ['Positioning', 'Posicionamento'], ['Finishing', 'Finalização'],
+  ['ShotPower', 'Força do chute'], ['LongShots', 'Chute de longe'], ['Volleys', 'Voleio'], ['Penalties', 'Pênaltis'],
+  ['Vision', 'Visão'], ['Crossing', 'Cruzamento'], ['FkAccuracy', 'Falta'], ['ShortPassing', 'Passe curto'],
+  ['LongPassing', 'Passe longo'], ['Curve', 'Curva'], ['Agility', 'Agilidade'], ['Balance', 'Equilíbrio'],
+  ['Reactions', 'Reação'], ['BallControl', 'Controle de bola'], ['Dribbling', 'Drible'], ['Composure', 'Compostura'],
+  ['Interceptions', 'Interceptação'], ['HeadingAccuracy', 'Cabeceio'], ['DefensiveAwareness', 'Noção defensiva'],
+  ['StandingTackle', 'Dividida em pé'], ['SlidingTackle', 'Carrinho'], ['Jumping', 'Impulsão'], ['Stamina', 'Fôlego'],
+  ['Strength', 'Força'], ['Aggression', 'Agressividade'], ['GkDiving', 'GOL Elasticidade'], ['GkHandling', 'GOL Manejo'],
+  ['GkKicking', 'GOL Chute'], ['GkReflexes', 'GOL Reflexos'], ['GkPositioning', 'GOL Posicionamento'],
+];
+
+const STAT_ORDER = [
+  'posição', 'outras posições', 'pé', 'dribles', 'perna ruim', 'altura', 'peso', 'envergadura', 'nascimento',
+  'clube', 'time', 'liga', 'nação', 'raridade', 'arquétipo', 'camisa', 'universidade', 'estilo de corrida',
+  'RIT', 'FIN', 'PAS', 'DRI', 'DEF', 'FIS', 'ELA', 'MAN', 'CHU', 'REF', 'VEL', 'POS',
+  ...FC_ATTRS.map((a) => a[1]), ...NBA_ATTRS,
+];
+
+// fut.gg: a página da carta traz os dados dela num objeto "eaId:<id>,evolutionId:..." dentro do HTML
+function statsFromFutgg(html, eaId) {
+  if (!html) return null;
+  let i = html.indexOf(`eaId:${eaId},evolutionId`);
+  if (i < 0) i = html.indexOf(`"eaId":${eaId},"evolutionId"`);
+  if (i < 0) return null;
+  const seg = html.slice(i, i + 20000).replace(/"(\w+)":/g, '$1:');
+  const val = (k) => {
+    const m = seg.match(new RegExp(`[,{]${k}:(-?\\d+(?:\\.\\d+)?|"[^"]*"|null|!0|!1|true|false)`));
+    if (!m || m[1] === 'null') return null;
+    if (m[1][0] === '"') return m[1].slice(1, -1);
+    if (m[1] === '!0' || m[1] === 'true') return true;
+    if (m[1] === '!1' || m[1] === 'false') return false;
+    return +m[1];
+  };
+  const named = (k) => { const m = seg.match(new RegExp(`[,{]${k}:(?:\\$R\\[\\d+\\]=)?\\{[^{}]*?name:"([^"]*)"`)); return m ? m[1] : null; };
+  const out = {};
+  const pos = val('position');
+  if (pos != null) out['posição'] = FC_POS[pos] || String(pos);
+  // (o primeiro valor de cada campo é o desta carta; os da mesma página para outras cartas vêm depois)
+  const alt = seg.match(/alternativePositions:(?:\$R\[\d+\]=)?\[([^\]]*)\]/);
+  if (alt) out['outras posições'] = alt[1].replace(/"/g, '').split(',').filter(Boolean).map((x) => FC_POS_EN[x] || x).join(' ');
+  const foot = val('foot');
+  if (foot != null) out['pé'] = foot === 1 ? 'direito' : foot === 2 ? 'esquerdo' : String(foot);
+  const put = (label, k) => { const v = val(k); if (v != null && v !== '') out[label] = v; };
+  put('dribles', 'skillMoves'); put('perna ruim', 'weakFoot'); put('altura', 'height'); put('peso', 'weight');
+  put('nascimento', 'dateOfBirth'); put('estilo de corrida', 'accelerateType');
+  const club = named('club'), league = named('league'), nation = named('nation'), rarity = named('rarity');
+  if (club) out.clube = club; else put('clube', 'uniqueClubSlug');
+  if (league) out.liga = league;
+  if (nation) out['nação'] = nation;
+  if (rarity) out.raridade = rarity;
+  const gk = (out['posição'] === 'GOL');
+  const face = gk
+    ? [['ELA', 'gkFaceDiving'], ['MAN', 'gkFaceHandling'], ['CHU', 'gkFaceKicking'], ['REF', 'gkFaceReflexes'], ['VEL', 'gkFaceSpeed'], ['POS', 'gkFacePositioning']]
+    : [['RIT', 'facePace'], ['FIN', 'faceShooting'], ['PAS', 'facePassing'], ['DRI', 'faceDribbling'], ['DEF', 'faceDefending'], ['FIS', 'facePhysicality']];
+  for (const [label, k] of face) put(label, k);
+  let n = 0;
+  for (const [k, label] of FC_ATTRS) { const v = val(`attribute${k}`); if (v != null) { out[label] = v; n++; } }
+  return n >= 5 || out.RIT != null || out.ELA != null ? out : null;
+}
+
+// Stats de uma carta. 2kdb: página do jogador (baixada; se vier sem os números, aberta numa aba).
+// fut.gg: página da carta. futbin: ainda não.
+async function getStats(id, p, origin) {
+  if (/fut\.gg/i.test(origin || '') || p.img) {
+    const html = p.href ? await fetchHtml(p.href) : null;
+    return statsFromFutgg(html, String(id).replace(/^[a-z]+:/, ''));
+  }
+  if (isScreenshotSite(origin)) return null;
+  let st = null;
+  if (pageTextCache.has(id)) st = statsFrom2k(pageTextCache.get(id));
+  if (!st && p.href) {
+    const html = await fetchHtml(p.href);
+    if (html) {
+      st = statsFrom2k(htmlToText(html));
+      if (!p.tier) {
+        const t = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+        if (t) fillFromTitle(p, parseCardTitle(decodeEntities(t[1])));
+      }
+    }
+  }
+  if (!st || !p.tier) {
+    const found = await findCardViaTab(origin, id, p.href, false);
+    if (found) {
+      fillFromTitle(p, parseCardTitle(found.label || found.title));
+      st = st || statsFrom2k(found.text);
+    }
+  }
+  return st;
 }
 
 // Downloads one card. Returns {file} when saved, {dup: file} when an identical image
@@ -578,17 +763,50 @@ async function saveCatalog(game, folder) {
   const rows = Object.entries(catalog).filter(([, c]) => c.game === game)
     .sort((a, b) => (parseInt(b[1].ovr, 10) || 0) - (parseInt(a[1].ovr, 10) || 0));
   if (!rows.length) return;
+  // colunas de stats: todas as que apareceram nas cartas deste jogo, na ordem em que vieram
+  // (na ordem do jogo: dados do jogador, os 6 principais e depois os atributos; o resto no fim)
+  const seenCols = new Set();
+  for (const [, c] of rows) for (const k of Object.keys(c.stats || {})) seenCols.add(k);
+  const statCols = STAT_ORDER.filter((k) => seenCols.has(k)).concat([...seenCols].filter((k) => !STAT_ORDER.includes(k)));
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const csv = '﻿' + ['id;nome;overall;tipo;carta;arquivo;repetida']
-    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.tier, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : ''].map(esc).join(';')))
+  const head = ['id', 'nome', 'overall', 'tipo', 'carta', 'arquivo', 'repetida', ...statCols].map((h) => (/[;"]/.test(h) ? esc(h) : h));
+  const csv = '﻿' + [head.join(';')]
+    .concat(rows.map(([id, c]) => [String(id).replace(/^[a-z]+:/, ''), c.name, c.ovr, c.tier, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : '',
+      ...statCols.map((k) => (c.stats || {})[k])].map(esc).join(';')))
     .join('\r\n');
+  const dir = `${folder}/${safeName(game) || 'Outros'}`;
+  await saveTextFile(`${dir}/cartas.csv`, csv, 'text/csv');
+  // a mesma lista em JSON (mais fácil para o jogo ler os stats)
+  const json = JSON.stringify({
+    jogo: game, atualizado: new Date().toISOString(),
+    cartas: rows.map(([id, c]) => ({
+      id: String(id).replace(/^[a-z]+:/, ''), nome: c.name, overall: parseInt(c.ovr, 10) || null, tipo: c.tier || null,
+      carta: c.sub || null, arquivo: (c.file || '').split('/').pop() || null, repetida: !!c.dup, stats: c.stats ? Object.fromEntries(statCols.filter((k) => c.stats[k] != null).map((k) => [k, c.stats[k]])) : null,
+    })),
+  }, null, 1);
+  await saveTextFile(`${dir}/cartas.json`, json, 'application/json');
+}
+
+// Salva um arquivo de texto em Downloads. Pequeno: direto (data:). Grande (milhares de cartas com
+// stats): o Chrome não aceita endereços data: tão longos, então uma página escondida da extensão
+// monta o arquivo (blob:) e ele é baixado de lá.
+async function saveTextFile(filename, text, mime) {
+  const opts = { filename, conflictAction: 'overwrite', saveAs: false };
+  if (text.length < 300000) {
+    try { await chrome.downloads.download({ ...opts, url: `data:${mime};charset=utf-8,` + encodeURIComponent(text) }); } catch (e) {}
+    return;
+  }
   try {
-    await chrome.downloads.download({
-      url: 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv),
-      filename: `${folder}/${safeName(game) || 'Outros'}/cartas.csv`,
-      conflictAction: 'overwrite', saveAs: false,
-    });
-  } catch (e) {}
+    if (!(await chrome.offscreen.hasDocument())) {
+      await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS'], justification: 'montar a lista de cartas (CSV/JSON) para salvar' });
+    }
+    const url = await chrome.runtime.sendMessage({ type: 'makeBlob', text, mime: `${mime};charset=utf-8` });
+    const id = await chrome.downloads.download({ ...opts, url });
+    await waitDownload(id);
+    chrome.runtime.sendMessage({ type: 'revokeBlob', url }).catch(() => {});
+  } catch (e) {
+    await logError('lista', filename.split('/').pop(), '', 'não consegui salvar: ' + e.message);
+  }
 }
 
 // Records what the list tab is showing, so the user can send a screenshot of the error list.
@@ -681,6 +899,8 @@ async function waitWithCountdown(seconds, textFor) {
 async function processList(tabId, folder, limits = {}) {
   workTabId = tabId;
   const maxPages = parseInt(limits.maxPages, 10) || 0;
+  const wantImages = limits.wantImages !== false;
+  const wantStats = !!limits.wantStats;
   const startPage = parseInt(limits.startPage, 10) || 0;
   if (startPage > 1) {
     try {
@@ -754,26 +974,35 @@ async function processList(tabId, folder, limits = {}) {
           catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, tier: p.tier, sub: p.sub });
         }
         await chrome.storage.local.set({ catalog });
-        const todo = fresh.filter((id) => !downloaded[id]);
+        const todo = fresh.filter((id) => (wantImages && !downloaded[id]) || (wantStats && !catalog[id].stats));
         for (let i = 0; i < todo.length && !stopRequested; i++) {
           const id = todo[i];
-          await setStatus(`${game} · página ${pageNo} · carta ${i + 1} de ${todo.length} · total: ${stats.ok} baixadas` +
-            (stats.dup ? `, ${stats.dup} repetidas puladas` : '') + (stats.failed ? `, ${stats.failed} falharam` : ''));
-          const r = await downloadCard(id, res.players[id], game, res.origin, folder);
-          if (r.file || r.dup) {
-            if (r.file) stats.ok++; else stats.dup++;
-            downloaded[id] = true;
-            catalog[id].file = r.file || r.dup;
-            const pl = res.players[id];
-            Object.assign(catalog[id], { ovr: pl.ovr, tier: pl.tier, sub: pl.sub });
-            catalog[id].dup = !!r.dup;
-            await chrome.storage.local.set({ downloaded, catalog });
-          } else {
-            stats.failed++;
+          const pl = res.players[id];
+          await setStatus(`${game} · página ${pageNo} · carta ${i + 1} de ${todo.length} · total: ` + progressText());
+          clearPageCaches();
+          if (wantImages && !downloaded[id]) {
+            const r = await downloadCard(id, pl, game, res.origin, folder);
+            if (r.file || r.dup) {
+              if (r.file) stats.ok++; else stats.dup++;
+              downloaded[id] = true;
+              catalog[id].file = r.file || r.dup;
+              catalog[id].dup = !!r.dup;
+            } else {
+              stats.failed++;
+            }
           }
+          if (wantStats && !catalog[id].stats) {
+            const st = await getStats(id, pl, res.origin);
+            if (st) { catalog[id].stats = st; stats.withStats++; }
+            else { stats.noStats++; await noteMissingStats(id, pl.name, res.origin); }
+          }
+          Object.assign(catalog[id], { name: pl.name, ovr: pl.ovr, tier: pl.tier, sub: pl.sub });
+          // grava de 10 em 10 (gravar a lista inteira a cada carta fica lento com milhares de cartas)
+          if (i % 10 === 9 || i === todo.length - 1) await chrome.storage.local.set({ downloaded, catalog });
           // uma carta por vez, com folga para o site (no fut.gg a imagem vem do servidor de imagens: pausa menor)
           await sleep(res.players[id].img ? 150 : 500);
         }
+        await chrome.storage.local.set({ downloaded, catalog });
       } else {
         // Same players as before: either the list ended, or we are catching up after a reload.
         if (skips <= 0) {
@@ -840,20 +1069,21 @@ async function startJob(job) {
   running = true;
   stopRequested = false;
   template = null;
-  stats = { ok: 0, failed: 0, dup: 0 };
+  stats = { ok: 0, failed: 0, dup: 0, withStats: 0, noStats: 0 };
   missingTierNotes = 0;
+  missingStatsNotes = 0;
   reloads = 0;
   endNote = '';
   await chrome.storage.local.set({ errors: [] });
   let final = '';
   let clean = false;
   try {
-    const { folder, startPage, maxPages } = await chrome.storage.local.get(['folder', 'startPage', 'maxPages']);
-    await job(safeFolder(folder), { startPage, maxPages });
+    const { folder, startPage, maxPages, wantImages = true, wantStats = true } =
+      await chrome.storage.local.get(['folder', 'startPage', 'maxPages', 'wantImages', 'wantStats']);
+    await job(safeFolder(folder), { startPage, maxPages, wantImages, wantStats });
     clean = !endNote && !stopRequested;
-    final = `${stopRequested ? 'Parado.' : endNote ? '' : 'Pronto!'} ${stats.ok} cartas baixadas` +
-      (stats.dup ? `, ${stats.dup} repetidas puladas` : '') +
-      (stats.failed ? `, ${stats.failed} falharam (rode de novo para tentar só essas).` : '.') +
+    final = `${stopRequested ? 'Parado.' : endNote ? '' : 'Pronto!'} ${progressText()}` +
+      (stats.failed || stats.noStats ? ' (rode de novo para tentar só essas).' : '.') +
       (endNote && !stopRequested ? ' ' + endNote : '');
   } catch (e) {
     final = `Erro: ${e.message}. ${stats.ok} cartas baixadas até aqui; rode de novo para continuar.`;
@@ -916,7 +1146,7 @@ async function runAutoQueue() {
     try {
       clean = await startJob((folder, limits) => {
         workWindowId = win.id;
-        return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages });
+        return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages, wantImages: limits.wantImages, wantStats: limits.wantStats });
       });
     } finally {
       chrome.windows.remove(win.id).catch(() => {});

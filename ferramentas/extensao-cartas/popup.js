@@ -32,6 +32,17 @@ $('autoMode').addEventListener('change', async () => {
   render();
 });
 
+for (const id of ['wantImages', 'wantStats']) {
+  $(id).addEventListener('change', () => {
+    if (!$('wantImages').checked && !$('wantStats').checked) $(id === 'wantImages' ? 'wantStats' : 'wantImages').checked = true;
+    chrome.storage.local.set({ wantImages: $('wantImages').checked, wantStats: $('wantStats').checked });
+  });
+}
+chrome.storage.local.get(['wantImages', 'wantStats']).then((s) => {
+  $('wantImages').checked = s.wantImages !== false;
+  $('wantStats').checked = s.wantStats !== false;
+});
+
 chrome.storage.local.get(['site', 'startPage', 'maxPages']).then((s) => {
   if (s.site) $('site').value = s.site;
   if (s.startPage) $('startPage').value = s.startPage;
