@@ -382,3 +382,24 @@
 /* brilho de calor seguindo o contorno da carta (drop-shadow fixo; só o halo de trás pulsa) */
 .pk-stage[data-mat="ember"]:is([data-phase="impact"], [data-phase="show"]) .kcard.pk-hero { filter: drop-shadow(0 0 1.1em rgba(255, 110, 20, .7)) drop-shadow(0 1em 1.6em rgba(255, 60, 0, .45)) !important; }
 .pk-stage[data-mat="bolt"][data-phase="impact"] .pk-cardtilt { animation: pk-quake .3s steps(6) 2; }
+
+/* Celular: a carteira cabe na largura (só número + moeda; o ponto verde/laranja da moeda diz o esporte). */
+@media (max-width: 600px) {
+  .topbar { padding: .45rem .75rem 0; gap: .6rem; }
+  .brand { font-size: 1.15rem; }
+  .wallet { gap: .7rem; }
+  .wallet .pk-coins { column-gap: .3rem; }
+  .wallet .pk-coins small { display: none; }
+  .wallet .pk-coins b { font-size: 1rem; grid-row: span 2; }
+  .wallet .pk-coins .coin-ico { width: 20px; height: 20px; }
+}
+@media (max-width: 380px) { .brand span { display: none; } }
+/* Telas estreitas: a barra de abas rola para o lado e cortaria o menu "Mais"; ele abre fixo na tela. */
+@media (max-width: 1180px) {
+  .subbar { backdrop-filter: none; background: var(--bg2); }
+  .subbar .more-menu .menu-pop { position: fixed; left: auto; right: .5rem; top: auto; max-width: calc(100vw - 1rem); }
+}
+@media (max-width: 600px) {
+  .sq-rewards th, .sq-rewards td { padding: .4rem .45rem; font-size: .82rem; }
+  .sq-rewards { display: block; max-width: 100%; overflow-x: auto; }
+}

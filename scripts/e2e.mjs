@@ -545,6 +545,28 @@ async function main() {
       await A.click('.showcase >> text=Fechar');
     });
 
+    await step('celular (390 px): nada passa da largura da tela e o menu "Mais" abre inteiro', async () => {
+      const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      const M = await ctxM.newPage();
+      M.on('pageerror', (e) => consoleErrors.push(`celular: ${e.message}`));
+      const token = await A.evaluate(() => localStorage.getItem('kjh.session'));
+      await M.goto(`${base}/`);
+      await M.evaluate((t) => localStorage.setItem('kjh.session', t), token);
+      for (const hash of ['#/', '#/futebol/pacotes', '#/futebol/draft', '#/basquete/liga', '#/futebol/amigos', '#/futebol/progresso']) {
+        await go(M, hash);
+        await M.waitForTimeout(400);
+        const sw = await M.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(sw <= 2, `${hash}: a página passa ${sw}px da largura do celular`);
+      }
+      await go(M, '#/futebol/pacotes');
+      await M.evaluate(() => document.querySelector('.subbar .more-menu')?.scrollIntoView({ inline: 'end' }));
+      await M.click('.subbar .more-menu > summary');
+      const vis = await M.evaluate(() => { const m = document.querySelector('.subbar .more-menu .menu-pop'); const b = m.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + 20, b.top + 15); return b.right <= innerWidth + 1 && m.contains(hit); });
+      expect(vis, 'o menu "Mais" abre cortado no celular');
+      await shot(M, '13-celular-menu');
+      await ctxM.close();
+    });
+
     await step('sem erros no console da página', async () => {
       expect(!consoleErrors.length, consoleErrors.slice(0, 5).join(' | '));
     });

@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 24 (celular), 16/12/2026
+- **A página não rola mais para o lado no celular.** Antes, a carteira com os rótulos "MOEDAS · FUTEBOL/BASQUETE" deixava o topo com 449 px numa tela de 390, e o menu do perfil ficava fora da tela.
+  - No celular a carteira mostra só o número e a moeda. O ponto verde (futebol) ou laranja (basquete) diz de qual esporte é, e o rótulo completo continua no `title`.
+  - A marca e os espaços do topo ficam menores.
+- **Menu "Mais" no celular:** abria cortado, porque fica dentro da barra de abas que rola para o lado. Agora abre fixo na tela, inteiro.
+- A tabela de prêmios do Draft e da Liga não estoura mais a largura.
+- e2e novo (23/23): no tamanho de um iPhone (390 px), 6 telas sem passar da largura e o menu "Mais" visível (captura `13-celular-menu`). 186 testes.
+- Também marcados como superados os itens da Fase 7 sobre química das lendas e conferências do basquete: o basquete não tem mais química desde 15/12/2026.
+
 ### Plano de evolução — Etapa 6, parte 23 (revanche do Fatal com o mesmo baralho), 16/12/2026
 - A sala do Fatal guarda as cópias que cada um escolheu ao ficar pronto. Na revanche, o lobby já vem com **o mesmo baralho da partida anterior**, com a marca "o mesmo da partida anterior".
 - Se alguma carta foi vendida ou trocada nesse meio tempo, volta para a sugestão normal: o último baralho contra a IA ou os 7 melhores.
@@ -414,7 +423,7 @@ Pedido: "continua as fases por enquanto mantém o nome Draft Rivals". O nome fic
 
 ## O que ficou de fora da Etapa 3, parte 1 (para revisar)
 - Coleção, telas dos esportes e abertura de pacotes ainda com o visual anterior (próximas partes).
-- Layout de celular só ajustado no básico (a barra quebra em duas linhas).
+- ~~Layout de celular só ajustado no básico (a barra quebra em duas linhas).~~ Etapa 6, parte 24: nada passa da largura, menu "Mais" inteiro e checagem no e2e.
 
 ### Logo "Duelo", 15/12/2026
 - Duas setas frente a frente (verde × laranja), formas próprias. Aplicado no ícone do app/instalador (`build/icon.svg`/`icon.png`), favicon, barra do jogo e banner do README (agora `docs/img/banner.png`). Escolha "por enquanto": trocar é só refazer esses quatro arquivos.
@@ -803,11 +812,11 @@ Pedido: "vai seguindo as fases".
 - **Conferido no navegador** com o banco real, sem erros no console: capitão, opções, quadra com o quinteto e as barras de equilíbrio, jogo no meio e no fim (box score), Meu time.
 
 ## O que ficou de fora da Fase 7 (para revisar)
-- **Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.
+- ~~**Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.~~ Superado em 15/12/2026: o basquete não tem mais química (estilo MyTEAM), e o time conta só pelo overall.
 - **Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos: o banco aceita qualquer posição, e o rodízio prefere quem joga na posição.
 - O jogo não tem quadra animada nem jogada a jogada completa na tela; mostra os destaques e o box score.
 - ~~Sem faltas pessoais~~ (Etapa 6, parte 15) ~~e cansaço~~ (parte 16). Sem "clutch" (não há atributo nos dados). O mando de quadra não dá vantagem (o usuário é sempre o mandante).
-- Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.
+- ~~Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.~~ Superado: sem química no basquete.
 
 ### Fase 6 — Draft de futebol, Meu time e partidas simuladas, 11/12/2026
 Pedido: "vai seguindo com as fases que estavam paradas".
