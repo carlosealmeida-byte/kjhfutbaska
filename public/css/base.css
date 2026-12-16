@@ -156,7 +156,7 @@ main:has(> .hm), main:has(> .pf-page) { max-width: none; padding: 0; }
 .hm-quick a:nth-child(even) { padding-left: .9rem; }
 .hm-quick small { color: var(--muted); font-weight: 500; }
 @media (max-width: 1100px) {
-  .hm { grid-template-columns: 1fr; }
+  .hm { grid-template-columns: minmax(0, 1fr); }
   .hm-stage { min-height: 760px; }
   .hm-floor, .hm-stage::before { left: 50%; }
   .hm-hero { right: auto; left: 50%; transform: translateX(-50%); top: 12rem; }

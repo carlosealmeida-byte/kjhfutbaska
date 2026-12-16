@@ -294,8 +294,8 @@
 .mp-conn[data-s="on"] i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .mp-conn[data-s="off"] i { background: var(--danger); }
 .mp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
-@media (max-width: 900px) { .mp-cols { grid-template-columns: 1fr; } }
-.mp-box { display: flex; flex-direction: column; gap: .55rem; padding: 1rem 1.1rem; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); }
+@media (max-width: 900px) { .mp-cols { grid-template-columns: minmax(0, 1fr); } }
+.mp-box { min-width: 0; display: flex; flex-direction: column; gap: .55rem; padding: 1rem 1.1rem; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); }
 .mp-box h3 { margin: .3rem 0 0; }
 .mp-new { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 @media (max-width: 560px) { .mp-new { grid-template-columns: 1fr; } }

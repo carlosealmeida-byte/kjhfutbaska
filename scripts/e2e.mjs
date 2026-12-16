@@ -555,8 +555,13 @@ async function main() {
       for (const hash of ['#/', '#/futebol/pacotes', '#/futebol/draft', '#/basquete/liga', '#/futebol/amigos', '#/futebol/progresso']) {
         await go(M, hash);
         await M.waitForTimeout(400);
-        const sw = await M.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(sw <= 2, `${hash}: a página passa ${sw}px da largura do celular`);
+        const { sw, who } = await M.evaluate(() => {
+          const w = document.documentElement.clientWidth;
+          const free = (e) => { for (let x = e.parentElement; x; x = x.parentElement) if (getComputedStyle(x).overflowX !== 'visible') return false; return true; };
+          const bad = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1 && free(e));
+          return { sw: document.documentElement.scrollWidth - w, who: bad.slice(-3).map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`).join(', ') };
+        });
+        expect(sw <= 2, `${hash}: a página passa ${sw}px da largura do celular (${who})`);
       }
       await go(M, '#/futebol/pacotes');
       await M.evaluate(() => document.querySelector('.subbar .more-menu')?.scrollIntoView({ inline: 'end' }));

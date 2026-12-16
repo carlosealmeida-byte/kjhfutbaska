@@ -1,5 +1,5 @@
 {
-  "_comment": "Pacotes da loja (Fase 5). Cada pacote tem 'slots': cada slot sorteia 'count' cartas, escolhendo antes uma opção pelo peso (%), e depois uma carta ao acaso dentro do grupo da opção. As chances mostradas na loja saem direto daqui. Uma garantia é só um slot cujas opções estão todas acima do mínimo. Grupo: rarities (ids), min/max (overall), kind (base|legend). Preços em moedas do jogo (sem dinheiro real). Editar este arquivo e reiniciar o servidor atualiza a loja; pacotes já abertos guardam o resultado no histórico.",
+  "_comment": "Pacotes da loja (Fase 5). Cada pacote tem 'slots': cada slot sorteia 'count' cartas, escolhendo antes uma opção pelo peso (%), e depois uma carta ao acaso dentro do grupo da opção. As chances mostradas na loja saem direto daqui. Uma garantia é só um slot cujas opções estão todas acima do mínimo. Grupo: rarities (ids), min/max (overall), kind (base|legend). Preços em moedas do jogo (sem dinheiro real). Editar este arquivo e reiniciar o servidor atualiza a loja; pacotes já abertos guardam o resultado no histórico. Com 'min_level', o pacote só é vendido a partir desse nível do esporte (o prêmio que dá o pacote abre sempre).",
   "economy": {
     "starting_coins": 15000,
     "daily_coins": 3000,
@@ -38,6 +38,12 @@
         { "count": 3, "guarantee": "3 cartas 82+", "options": [ { "label": "Ouro 82–84", "rarities": ["fb_ouro"], "min": 82, "max": 84, "weight": 70 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 25 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 5 } ] },
         { "count": 17, "options": [ { "label": "Ouro 75–79", "rarities": ["fb_ouro"], "max": 79, "weight": 66 }, { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 27 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 6 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 1 } ] }
       ] },
+    { "id": "fb_veterano", "name": "Veterano", "price": 15000, "min_level": 15, "hue": "goldblack",
+      "motif": "star", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 carta 87+", "options": [ { "label": "Ouro 87–89", "rarities": ["fb_ouro"], "min": 87, "max": 89, "weight": 70 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 20 }, { "label": "Herói", "rarities": ["fb_heroi"], "weight": 10 } ] },
+        { "count": 4, "options": [ { "label": "Ouro 82–84", "rarities": ["fb_ouro"], "min": 82, "max": 84, "weight": 70 }, { "label": "Ouro 85–89", "rarities": ["fb_ouro"], "min": 85, "max": 89, "weight": 30 } ] }
+      ] },
     { "id": "fb_craque", "name": "Craque 85+", "price": 12000, "hue": "violet",
       "motif": "star", "duplicate_rule": "avoid_in_pack",
       "slots": [
@@ -53,6 +59,12 @@
       "slots": [
         { "count": 1, "guarantee": "1 Herói", "options": [ { "label": "Herói", "rarities": ["fb_heroi"], "weight": 100 } ] },
         { "count": 2, "options": [ { "label": "Ouro 80–84", "rarities": ["fb_ouro"], "min": 80, "max": 84, "weight": 85 }, { "label": "Ouro 85+", "rarities": ["fb_ouro"], "min": 85, "weight": 15 } ] }
+      ] },
+    { "id": "fb_lenda_nivel", "name": "Hall do nível 40", "price": 40000, "min_level": 40, "hue": "crimson",
+      "motif": "star", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Herói ou Ídolo", "options": [ { "label": "Herói", "rarities": ["fb_heroi"], "weight": 85 }, { "label": "Ídolo", "rarities": ["fb_idolo"], "weight": 15 } ] },
+        { "count": 2, "options": [ { "label": "Ouro 86–89", "rarities": ["fb_ouro"], "min": 86, "max": 89, "weight": 80 }, { "label": "Ouro 90+", "rarities": ["fb_ouro"], "min": 90, "weight": 20 } ] }
       ] },
     { "id": "fb_idolo", "name": "Ídolo", "price": 75000, "hue": "icon",
       "motif": "burst", "duplicate_rule": "avoid_in_pack",
@@ -90,6 +102,12 @@
         { "count": 1, "guarantee": "1 Ametista ou melhor", "options": [ { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 75 }, { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 20 }, { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 5 } ] },
         { "count": 2, "options": [ { "label": "Esmeralda", "rarities": ["bk_t02_esmeralda"], "weight": 60 }, { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 30 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 10 } ] }
       ] },
+    { "id": "bk_veterano", "name": "Veterano", "price": 16000, "min_level": 15, "hue": "violet",
+      "motif": "star", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Ametista ou melhor", "options": [ { "label": "Ametista", "rarities": ["bk_t05_ametista"], "weight": 60 }, { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 30 }, { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 10 } ] },
+        { "count": 3, "options": [ { "label": "Safira", "rarities": ["bk_t03_safira"], "weight": 60 }, { "label": "Rubi", "rarities": ["bk_t04_rubi"], "weight": 40 } ] }
+      ] },
     { "id": "bk_escolha", "name": "Escolha Rubi+", "price": 10000, "hue": "teal",
       "motif": "choice", "duplicate_rule": "avoid_in_pack", "pick": 1,
       "slots": [
@@ -109,6 +127,12 @@
       "motif": "star", "duplicate_rule": "avoid_in_pack",
       "slots": [
         { "count": 1, "guarantee": "1 Nebulosa ou melhor", "options": [ { "label": "Nebulosa", "rarities": ["bk_t08_nebulosa"], "weight": 70 }, { "label": "Antimatéria", "rarities": ["bk_t09_antimateria"], "weight": 22 }, { "label": "Pixel", "rarities": ["bk_t10_pixel"], "weight": 8 } ] }
+      ] },
+    { "id": "bk_elite_nivel", "name": "Elite do nível 40", "price": 50000, "min_level": 40, "hue": "nebula",
+      "motif": "burst", "duplicate_rule": "avoid_in_pack",
+      "slots": [
+        { "count": 1, "guarantee": "1 Nebulosa ou melhor", "options": [ { "label": "Nebulosa", "rarities": ["bk_t08_nebulosa"], "weight": 60 }, { "label": "Antimatéria", "rarities": ["bk_t09_antimateria"], "weight": 28 }, { "label": "Pixel", "rarities": ["bk_t10_pixel"], "weight": 10 }, { "label": "Magma", "rarities": ["bk_t11_magma"], "weight": 2 } ] },
+        { "count": 2, "options": [ { "label": "Diamante", "rarities": ["bk_t06_diamante"], "weight": 70 }, { "label": "Diamante Rosa", "rarities": ["bk_t07_diamante_rosa"], "weight": 30 } ] }
       ] },
     { "id": "bk_antimateria", "name": "Antimatéria", "price": 65000, "hue": "dark",
       "motif": "star", "duplicate_rule": "avoid_in_pack",

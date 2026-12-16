@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { readCatalogFile } from '../db/catalog.js';
 import { newId, nowIso } from '../lib/ids.js';
 import { artOnlyClause } from '../images/cardart.js';
+import { levelCurve } from '../game/progress.js';
 
 export class PackError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -37,6 +38,7 @@ export function validatePack(p) {
     const sum = s.options.reduce((a, o) => a + o.weight, 0);
     if (Math.abs(sum - 100) > 1e-6) throw new Error(`Chances do pacote ${p.id} somam ${sum}%, não 100%`);
   }
+  if (p.min_level != null && (!Number.isInteger(p.min_level) || p.min_level < 2)) throw new Error(`Nível mínimo inválido: ${p.id}`);
   if (p.pick && p.pick >= cardCount(p)) throw new Error(`Pacote de escolha ${p.id}: pick precisa ser menor que o total`);
 }
 
@@ -176,11 +178,15 @@ export function packService(db, repos) {
             ON CONFLICT(user_id, sport, key) DO UPDATE SET value = excluded.value`, [userId, sport, key, value]);
   }
 
+  const levelFor = (userId, sport) => levelCurve().levelOf(repos.users.progress(userId, sport)?.xp ?? 0).level;
+
   return {
-    /** Loja do esporte: pacotes com preço e chances públicas. */
-    shop(sport) {
+    /** Loja do esporte: pacotes com preço e chances públicas (com o jogador, diz o que o nível ainda não liberou). */
+    shop(sport, userId = null) {
+      const lvl = userId ? levelFor(userId, sport) : null;
       return packCatalog()[sport].map((p) => ({
         id: p.id, name: p.name, price: p.price, hue: p.hue ?? 'gold', motif: p.motif ?? 'plain', cards: cardCount(p), pick: p.pick ?? 0,
+        min_level: p.min_level ?? null, locked: !!(p.min_level && lvl != null && lvl < p.min_level),
         duplicate_rule: p.duplicate_rule ?? 'avoid_in_pack', slots: publicOdds(db, sport, p),
       }));
     },
@@ -197,6 +203,10 @@ export function packService(db, repos) {
       db.transaction(() => {
         const prog = repos.users.progress(userId, sport);
         if (!prog) throw new PackError(404, 'Jogador não encontrado');
+        // pacote liberado por nível: comprar exige o nível; ganho de prêmio (free) abre sempre
+        if (!free && pack.min_level && levelCurve().levelOf(prog.xp ?? 0).level < pack.min_level) {
+          throw new PackError(403, `Este pacote é liberado no nível ${pack.min_level} do ${sport === 'football' ? 'futebol' : 'basquete'}`);
+        }
         if (!free && prog.coins < pack.price) throw new PackError(402, `Moedas insuficientes: o pacote custa ${pack.price} e você tem ${prog.coins}`);
         if (!free && pack.price) repos.users.addCoins(userId, sport, -pack.price);
         const drawn = drawPack(pack, poolsOf(db, sport, pack), rngFrom(seed));

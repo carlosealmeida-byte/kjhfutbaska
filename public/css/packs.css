@@ -43,6 +43,9 @@
   background: radial-gradient(90% 55% at 50% 22%, rgba(255,255,255,.06), transparent 70%), var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
 .pk-item > .pk-pack { justify-self: center; font-size: 12px; transition: transform .35s var(--ease-out); }
 @media (hover: hover) { .pk-item:hover > .pk-pack { transform: translateY(-6px) rotate(-2deg); } }
+.pk-item.locked > .pk-pack { filter: grayscale(.85) brightness(.6); }
+.pk-level { margin: .2rem 0 0; color: var(--accent); font-weight: 700; }
+.pk-level.locked { color: var(--muted); }
 .pk-info { min-width: 0; text-align: center; }
 .pk-info h3 { margin: 0; font-size: 1.45rem; }
 .pk-info p { margin: .15rem 0 0; }

@@ -534,7 +534,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     }
     if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport) };
     const sub = parts.slice(2).join('/');
-    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport) };
+    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport, repos.users.userBySession(auth)?.id ?? null) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
       const u = me();
       const out = game(() => packs.open(u.id, sport, parts[3]));

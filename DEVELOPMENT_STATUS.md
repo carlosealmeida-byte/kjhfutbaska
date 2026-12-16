@@ -141,6 +141,24 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 26 (pacotes liberados por nível), 16/12/2026
+
+**Feito**
+- Pacotes da loja podem ter `min_level` (inteiro ≥ 2, validado ao carregar `server/catalog/packs.json`). O nível considerado é o do esporte do pacote, calculado pelo XP do jogador com a mesma curva da tela Progresso.
+- Novos pacotes (sorteio com as mesmas regras dos demais, sem jogador inventado):
+  - futebol: **Veterano** (15.000, nível 15) e **Hall do nível 40** (40.000, nível 40);
+  - basquete: **Veterano** (16.000, nível 15) e **Elite do nível 40** (50.000, nível 40).
+- O servidor recusa com 403 a abertura antes do nível, com a mensagem "Este pacote é liberado no nível N do futebol/basquete". Pacotes recebidos de prêmio (gratuitos) abrem sempre, mesmo que o modelo tenha nível mínimo.
+- A loja mostra o pacote em cinza com "🔒 Liberado no nível N", e o botão vira "Nível N", desativado. Depois do nível aparece "Exclusivo do nível N+".
+- Celular: a home e a tela Amigos passavam alguns pixels da largura quando havia cartas ou salas. A causa era uma coluna de grade `1fr`, que não encolhe abaixo do conteúdo. Agora é `minmax(0, 1fr)`. O passo de celular do e2e passou a dizer qual elemento estoura.
+
+**Verificado**
+- `npm test`: 187 passam (teste novo: 403 antes do nível, abre depois de ganhar XP, prêmio gratuito abre sempre, loja informa `locked`).
+- e2e: 23/23 em 4 execuções seguidas. Captura da loja com os pacotes bloqueados conferida.
+
+**O que ficou de fora**
+- Não há aviso quando o jogador atinge o nível de um pacote; ele só aparece liberado na loja.
+
 ### Plano de evolução — Etapa 6, parte 25 (capturas automáticas das revelações por raridade), 16/12/2026
 - `npm run revelacoes` (script `scripts/revelacoes.mjs`) captura a revelação de **cada raridade jogável** pela mesma animação da abertura de pacotes (`playOpening`):
   - sobe um servidor próprio com dados temporários;
@@ -676,7 +694,7 @@ Pedido: "e pq vc n continuou as fases".
 ## O que ficou de fora da Fase 10 (para revisar)
 - ~~**Coleções temáticas:** só por time/franquia.~~ Nação e liga na Etapa 6, parte 8; raridade na parte 11.
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
-- **Níveis:** ~~não liberam nada além do prêmio~~ liberam títulos de perfil desde a Etapa 6, parte 12. Pacotes exclusivos por nível ainda não.
+- **Níveis:** ~~não liberam nada além do prêmio~~ liberam títulos de perfil desde a Etapa 6, parte 12. ~~Pacotes exclusivos por nível ainda não.~~ (Etapa 6, parte 26: 4 pacotes liberados nos níveis 15 e 40.)
 - ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.
 - **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). ~~Não existe central de notificações.~~ Sino com a central de avisos na Etapa 6, parte 9.
 - **Datas:** a hora local é a do computador que hospeda. Amigos em outro fuso veem a virada do dia no horário de quem hospeda.

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { memoryDb, demoPlayer, demoCard } from './helpers.js';
 import { packCatalog, drawPack, rngFrom, packService, syncPackDefinitions, cardCount, sellValue, poolsOf } from '../server/packs/engine.js';
 import { createServer } from '../server/index.js';
+import { levelCurve } from '../server/game/progress.js';
 
 const TIERS = [['bk_t01_ouro', 75], ['bk_t02_esmeralda', 81], ['bk_t03_safira', 85], ['bk_t04_rubi', 88], ['bk_t05_ametista', 90], ['bk_t06_diamante', 91],
   ['bk_t07_diamante_rosa', 92], ['bk_t08_nebulosa', 93], ['bk_t09_antimateria', 94], ['bk_t10_pixel', 95], ['bk_t11_magma', 96]];
@@ -25,10 +26,10 @@ async function bkWorld(perTier = 8) {
 /** Grupos sintéticos grandes: pools[slot][opção] = 60 ids próprios. */
 const synthPools = (pack) => pack.slots.map((s, si) => s.options.map((o, oi) => Array.from({ length: 60 }, (_, k) => `s${si}o${oi}c${k}`)));
 
-test('catálogo: 9 pacotes de futebol, 11 de basquete, chances somando 100% em cada slot', () => {
+test('catálogo: 11 pacotes de futebol, 13 de basquete, chances somando 100% em cada slot', () => {
   const cat = packCatalog();
-  assert.equal(cat.football.length, 9);
-  assert.equal(cat.basketball.length, 11);
+  assert.equal(cat.football.length, 11);
+  assert.equal(cat.basketball.length, 13);
   for (const p of [...cat.football, ...cat.basketball]) {
     for (const s of p.slots) assert.ok(Math.abs(s.options.reduce((a, o) => a + o.weight, 0) - 100) < 1e-9, p.id);
     assert.ok(Number.isInteger(p.price) && p.price >= 0, p.id);
@@ -36,6 +37,30 @@ test('catálogo: 9 pacotes de futebol, 11 de basquete, chances somando 100% em c
   // um pacote grátis por esporte, e é o mais fraco da loja (Bronze / Básico)
   assert.deepEqual(cat.football.filter((p) => !p.price).map((p) => p.id), ['fb_bronze']);
   assert.deepEqual(cat.basketball.filter((p) => !p.price).map((p) => p.id), ['bk_basico']);
+});
+
+test('pacote liberado por nível: loja mostra o cadeado, comprar exige o nível, prêmio abre sempre', async () => {
+  const { db, repos, packs } = await bkWorld(6);
+  const u = repos.users.create({ username: 'niv', pin: '1234', startingCoins: 100000 });
+  const lockedNow = () => packs.shop('basketball', u.id).find((p) => p.id === 'bk_veterano');
+  assert.deepEqual([lockedNow().min_level, lockedNow().locked], [15, true]);
+  assert.equal(packs.shop('basketball').find((p) => p.id === 'bk_veterano').locked, false, 'sem jogador não diz que está travado');
+  assert.throws(() => packs.open(u.id, 'basketball', 'bk_veterano', { seed: 'a' }), /liberado no nível 15/);
+  assert.equal(repos.users.progress(u.id, 'basketball').coins, 100000, 'recusado não cobra');
+  // pacote ganho de prêmio (free) abre mesmo antes do nível
+  assert.equal(packs.open(u.id, 'basketball', 'bk_veterano', { seed: 'b', free: true }).items.length, 4);
+  // XP suficiente para o nível 15 (pela mesma curva do Progresso) libera a compra
+  const curve = levelCurve();
+  let xp = 0; for (let L = 1; L < 15; L++) xp += curve.need(L);
+  assert.equal(curve.levelOf(xp).level, 15);
+  db.run('UPDATE user_progress SET xp = ? WHERE user_id = ? AND sport = ?', [xp, u.id, 'basketball']);
+  assert.equal(lockedNow().locked, false);
+  const o = packs.open(u.id, 'basketball', 'bk_veterano', { seed: 'c' });
+  assert.equal(o.items.length, 4);
+  assert.equal(repos.users.progress(u.id, 'basketball').coins, 100000 - 16000);
+  // o nível do futebol é outro: lá continua travado
+  assert.equal(packs.shop('football', u.id).find((p) => p.id === 'fb_veterano').locked, true);
+  db.close();
 });
 
 test('pacote grátis: abre sem moedas quantas vezes quiser; só a carta repetida pode ser vendida', async () => {
@@ -183,7 +208,7 @@ test('HTTP: perfil → loja → abrir → coleção → histórico → vender', 
   try {
     const shop = await j('/api/basketball/packs');
     assert.equal(shop.status, 200);
-    assert.equal(shop.body.length, 11);
+    assert.equal(shop.body.length, 13);
     assert.ok(shop.body[0].slots[0].options[0].percent > 0);
     assert.equal((await j('/api/basketball/packs/bk_basico/open', { method: 'POST' })).status, 401);
 
