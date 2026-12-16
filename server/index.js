@@ -505,7 +505,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (method === 'GET') return { body: trades.list(u.id, sport).map(withCards) };
       if (method === 'POST') {
         const b = await readJson(req);
-        const out = game(() => trades.offer(u.id, { sport, to: b.to, offer: b.offer, request: b.request }));
+        const out = game(() => trades.offer(u.id, { sport, to: b.to, offer: b.offer, request: b.request, hours: b.hours ?? null }));
         db.flush();
         return { status: 201, body: withCards(out) };
       }

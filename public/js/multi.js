@@ -246,6 +246,8 @@ async function newTrade(ctx, done, preset = null) {
     people.map((p) => el('option', { value: p.username }, p.display_name && p.display_name !== p.username ? `${p.display_name} (${p.username})` : p.username)));
   const coinsGive = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsGive ?? 0, 'aria-label': 'Moedas que você dá' });
   const coinsWant = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsWant ?? 0, 'aria-label': 'Moedas que você pede' });
+  // prazo para responder (o servidor aceita 12, 24, 48 ou 72 h); a contraproposta herda o da original
+  const hours = el('select', { 'aria-label': 'Prazo para responder', class: 'mp-hours' }, [12, 24, 48, 72].map((h) => el('option', { value: h, selected: h === 48 }, `${h} h`)));
   const giveBox = el('div', { class: 'mp-tside' }), wantBox = el('div', { class: 'mp-tside' });
   const draw = () => {
     put(giveBox, give.size ? [...give.values()].map((c) => chip(el, profiles, c)) : el('span', { class: 'muted small' }, 'nenhuma carta'));
@@ -265,7 +267,7 @@ async function newTrade(ctx, done, preset = null) {
       const offer = { user_card_ids: [...give.keys()], coins: Number(coinsGive.value) || 0 };
       const request = { user_card_ids: [...want.keys()], coins: Number(coinsWant.value) || 0 };
       if (preset?.counterOf) await api(`/api/trades/${preset.counterOf}/counter`, { method: 'POST', body: { offer, request } });
-      else await api(`/api/${sport}/trades`, { method: 'POST', body: { to: who.value, offer, request } });
+      else await api(`/api/${sport}/trades`, { method: 'POST', body: { to: who.value, offer, request, hours: Number(hours.value) } });
       toast(preset?.counterOf ? 'Contraproposta enviada. A proposta original foi recusada.' : 'Proposta enviada.');
       close();
       done();
@@ -280,6 +282,7 @@ async function newTrade(ctx, done, preset = null) {
         el('button', { class: 'btn ghost', onclick: () => collectionPicker(ctx, { title: 'Suas cartas para a troca', max: 20, chosen: give, onChange: (_, fin) => { if (fin) draw(); } }) }, 'Escolher minhas cartas'),
         el('label', { class: 'small' }, 'moedas ', coinsGive))),
       el('small', {}, 'Você pede'), el('div', {}, wantBox, el('div', { class: 'row' }, wantBtn, el('label', { class: 'small' }, 'moedas ', coinsWant)))),
+    preset?.counterOf ? null : el('label', { class: 'small', title: 'Sem resposta (ou sem confirmação) nesse prazo, a proposta expira e as cartas voltam a ficar livres' }, 'Prazo para responder ', hours),
     el('div', { class: 'row' }, el('button', { class: 'btn', onclick: send }, preset?.counterOf ? 'Enviar contraproposta' : 'Enviar proposta'), el('button', { class: 'btn ghost', onclick: close }, 'Fechar'))));
   draw();
   if (preset?.to) {

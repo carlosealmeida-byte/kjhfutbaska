@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 19 (prazo da troca escolhido por quem propõe), 16/12/2026
+- Ao propor uma troca, dá para escolher o **prazo para responder: 12, 24, 48 (padrão) ou 72 horas**. A contraproposta herda o prazo da proposta original.
+- O prazo fica guardado no histórico da própria troca (sem mudar o banco). A lista mostra `expire_hours` e o horário em que a troca expira.
+- A varredura de trocas vencidas usa o prazo de cada uma.
+- Teste: prazo fora da lista é recusado, a de 12 h vence e a de 72 h continua aberta depois de 49 h. 185 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 18 (trocar missão da semana), 16/12/2026
 - **Missões da semana também trocam**, uma vez por semana e por esporte (`swaps_per_week` em `progression.json`). A troca do dia continua à parte.
 - A mesma rota `POST /api/:sport/missions/:id/swap` descobre se a missão é do dia ou da semana e responde com `period`.
@@ -162,7 +168,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Não implementado (de propósito):**
   - "clutch": os dados dos jogadores não têm um atributo para isso, e inventar um seria criar estatística;
   - mando de quadra: o usuário é sempre o mandante na tela da partida, então seria só um bônus fixo para ele.
-- Teste: time com banco mais fraco vence um igual sem banco e a pontuação continua realista. 185 testes.
+- Teste: time com banco mais fraco vence um igual sem banco e a pontuação continua realista. 185 testes, e2e 21/21.
 
 ### Plano de evolução — Etapa 6, parte 15 (faltas pessoais no basquete), 16/12/2026
 - **Faltas pessoais** na simulação do basquete, com a configuração em `squad.json` (`common_foul_chance`, `foul_limit`):
@@ -430,7 +436,7 @@ Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências 
 
 ## O que ficou de fora da Fase 13 (para revisar)
 - **Fotos de jogadores:** a pedido do usuário, não são mais buscadas na internet. Ele mesmo vai exportar as fotos (como as do NBA) e colocar pela pasta `minhas-cartas` (ver [Como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md)).
-- **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). O prazo de 48 h não é configurável na tela.
+- **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). ~~O prazo de 48 h não é configurável na tela~~ (Etapa 6, parte 19: 12, 24, 48 ou 72 h).
 - **Chat:** ~~sem moderação, sem bloquear pessoa e sem apagar mensagem~~ (Etapa 6, parte 17: apagar e silenciar). O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
 - **Revanche:** não guarda o baralho do Fatal da sala anterior (cada um escolhe de novo, com a sugestão do último baralho).
 - **Missões:** ~~a troca vale só para as diárias; as semanais não trocam~~ (Etapa 6, parte 18).

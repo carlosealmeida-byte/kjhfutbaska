@@ -409,6 +409,19 @@ test('trocas: proposta parada expira em 48 h e libera as cartas; contraproposta 
     assert.equal(gone.expires_at, null);
     assert.equal(locked(ca[0]), 0, 'carta liberada');
     assert.equal((await w.call('POST', `/trades/${t.id}/accept`, {}, b.token)).status, 409, 'vencida não aceita');
+    // prazo escolhido por quem propõe: 12 h vence antes, 72 h segura mais; valor fora da lista é recusado
+    const cx = w.give(a.id, 80, 84);
+    assert.equal((await w.call('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [cx[0]] }, hours: 5 }, a.token)).status, 400);
+    const short = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [cx[0]] }, hours: 12 }, a.token);
+    const long = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [cx[1]] }, hours: 72 }, a.token);
+    assert.equal(short.expire_hours, 12);
+    assert.ok(Math.abs(Date.parse(long.expires_at) - Date.now() - 72 * 3600e3) < 60e3, 'expira em 72 h');
+    const aged = new Date(Date.now() - 49 * 3600e3).toISOString();
+    w.db.run('UPDATE trades SET updated_at = ? WHERE id IN (?, ?)', [aged, short.id, long.id]);
+    const after = await w.ok('GET', '/football/trades', null, a.token);
+    assert.equal(after.find((x) => x.id === short.id).expired, true, '12 h: vencida');
+    assert.equal(after.find((x) => x.id === long.id).status, 'pending', '72 h: ainda aberta depois de 49 h');
+    await w.ok('POST', `/trades/${long.id}/cancel`, {}, a.token);
     // contraproposta: só quem recebeu, só aberta
     const t2 = await w.ok('POST', '/football/trades', { to: 'bia', offer: { user_card_ids: [ca[1]] }, request: { user_card_ids: [cb[0]] } }, a.token);
     assert.equal((await w.call('POST', `/trades/${t2.id}/counter`, { offer: { user_card_ids: [ca[2]] } }, a.token)).status, 403, 'quem ofereceu não contrapropõe');

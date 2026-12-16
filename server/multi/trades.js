@@ -14,6 +14,8 @@ import { newId, nowIso } from '../lib/ids.js';
 import { PackError } from '../packs/engine.js';
 
 export const EXPIRE_HOURS = 48;
+/** Prazos que quem propõe pode escolher (em horas). */
+export const EXPIRE_CHOICES = [12, 24, 48, 72];
 
 export function tradeService(db, repos, { squads, clock = () => new Date(), expireHours = EXPIRE_HOURS }) {
   const load = squads.load;
@@ -62,6 +64,9 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
     return { user_card_ids: list.map(String), coins: Number(o?.coins ?? 0) };
   };
 
+  /** Prazo desta troca: o escolhido na proposta (guardado no histórico) ou o padrão. */
+  const hoursOf = (t) => t.history.find((h) => h.action === 'offer')?.hours ?? expireHours;
+
   function tradeOut(t, viewerId) {
     const u = (id) => { const x = repos.users.get(id); return { id, username: x?.username, display_name: x?.display_name }; };
     // A carta de cada cópia, guardada na oferta (a cópia pode ter sido vendida depois).
@@ -76,14 +81,17 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
       expired: t.history.some((h) => h.action === 'expire'),
       counter_of: t.history.find((h) => h.action === 'offer')?.counter_of ?? null,
       countered_by: t.history.find((h) => h.action === 'counter')?.note ?? null,
-      expires_at: ['pending', 'accepted'].includes(t.status) ? new Date(Date.parse(t.updated_at) + expireHours * 3600e3).toISOString() : null,
+      expire_hours: hoursOf(t),
+      expires_at: ['pending', 'accepted'].includes(t.status) ? new Date(Date.parse(t.updated_at) + hoursOf(t) * 3600e3).toISOString() : null,
       card_ids: [...new Set([...offer, ...request].map((x) => x.card_id).filter(Boolean))],
     };
   }
-  /** Expira as trocas paradas há mais de expireHours (desde a última ação). Devolve quantas. */
+  /** Expira as trocas paradas há mais que o prazo de cada uma (desde a última ação). Devolve quantas. */
   function sweep() {
-    const cutoff = new Date(clock().getTime() - expireHours * 3600e3).toISOString();
-    const old = db.all("SELECT id FROM trades WHERE status IN ('pending','accepted') AND updated_at < ?", [cutoff]);
+    const t0 = clock().getTime();
+    const cutoff = new Date(t0 - Math.min(...EXPIRE_CHOICES, expireHours) * 3600e3).toISOString();
+    const old = db.all("SELECT id FROM trades WHERE status IN ('pending','accepted') AND updated_at < ?", [cutoff])
+      .filter(({ id }) => { const t = getTrade(id); return Date.parse(t.updated_at) + hoursOf(t) * 3600e3 < t0; });
     const users = new Set();
     for (const { id } of old) {
       db.transaction(() => {
@@ -91,7 +99,7 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
         if (!['pending', 'accepted'].includes(t.status)) return;
         release(t);
         t.status = 'cancelled';
-        log(t, null, 'expire', `sem resposta em ${expireHours} h`);
+        log(t, null, 'expire', `sem resposta em ${hoursOf(t)} h`);
         saveTrade(t);
         users.add(t.from_user_id); users.add(t.to_user_id);
       });
@@ -110,6 +118,7 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     sweep,
     expireHours,
+    expireChoices: EXPIRE_CHOICES,
 
     list(userId, sport) {
       sweep();
@@ -128,7 +137,8 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
         .filter((r) => !squad.has(r.id)).map((r) => ({ user_card_id: r.id, card_id: r.card_id }));
     },
 
-    offer(fromId, { sport, to, offer, request, counterOf = null }) {
+    offer(fromId, { sport, to, offer, request, counterOf = null, hours = null }) {
+      if (hours != null && !EXPIRE_CHOICES.includes(Number(hours))) throw new PackError(400, `Prazo inválido (escolha ${EXPIRE_CHOICES.join(', ')} horas)`);
       const target = repos.users.getByUsername(String(to ?? ''));
       if (!target) throw new PackError(404, 'Jogador não encontrado');
       if (target.id === fromId) throw new PackError(400, 'Não dá para trocar com você mesmo');
@@ -144,6 +154,7 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
         const t = { id, history: [] };
         log(t, fromId, 'offer');
         if (counterOf) t.history[0].counter_of = counterOf;
+        if (hours != null) t.history[0].hours = Number(hours);
         // guarda quais cartas eram (para o histórico continuar legível depois da troca)
         t.history[0].cards = Object.fromEntries([...mine, ...q.user_card_ids.map((u) => db.get('SELECT id, card_id FROM user_cards WHERE id = ?', [u]))].map((r) => [r.id, r.card_id]));
         db.run('INSERT INTO trades (id, sport, from_user_id, to_user_id, offer_json, request_json, history_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -168,7 +179,7 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
         t.status = 'rejected';
         saveTrade(t);
         const from = repos.users.get(t.from_user_id);
-        nt = this.offer(userId, { sport: t.sport, to: from.username, offer, request, counterOf: t.id });
+        nt = this.offer(userId, { sport: t.sport, to: from.username, offer, request, counterOf: t.id, hours: t.history.find((h) => h.action === 'offer')?.hours ?? null });
         log(t, userId, 'counter', nt.id);
         saveTrade(t);
       });
