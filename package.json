@@ -19,6 +19,7 @@
     "test:load": "node scripts/load-rooms.mjs 20",
     "test:e2e": "node scripts/e2e.mjs",
     "capturas": "node scripts/capturas.mjs",
+    "revelacoes": "node scripts/revelacoes.mjs",
     "app": "electron .",
     "dist:win": "electron-builder --win nsis portable --publish never",
     "prototipo": "node scripts/prototipo-fase2.mjs"

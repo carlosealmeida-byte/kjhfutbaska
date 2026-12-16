@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 25 (capturas automáticas das revelações por raridade), 16/12/2026
+- `npm run revelacoes` (script `scripts/revelacoes.mjs`) captura a revelação de **cada raridade jogável** pela mesma animação da abertura de pacotes (`playOpening`):
+  - sobe um servidor próprio com dados temporários;
+  - para cada raridade, abre um "pacote" com a melhor carta dela, espera a carta aparecer e tira a captura;
+  - no fim monta uma folha por esporte (`folha-futebol.png` e `folha-basquete.png`) e um `relatorio.json` com nível do efeito, tempo até a carta e erros;
+  - termina com erro se alguma revelação não chegar à carta ou der erro no console.
+- Raridade sem carta no banco (as promoções do futebol e os tiers 12 a 16 do basquete, que vêm da importação): usa a melhor carta real só com o visual da raridade, marcada **"(amostra)"** na folha, como na galeria. Os dados do jogador não mudam.
+- **Primeira rodada:** 59 revelações (16 com carta da raridade e 43 de amostra), nenhuma com problema. Do nível 1 (Bronze, Ouro do basquete: ~4,5 s) ao nível 5 (Gama, Kintsugi, Invicto, GOAT: ~9,6 s).
+- As capturas não entram no git (ficam em `artifacts/`).
+
 ### Plano de evolução — Etapa 6, parte 24 (celular), 16/12/2026
 - **A página não rola mais para o lado no celular.** Antes, a carteira com os rótulos "MOEDAS · FUTEBOL/BASQUETE" deixava o topo com 449 px numa tela de 390, e o menu do perfil ficava fora da tela.
   - No celular a carteira mostra só o número e a moeda. O ponto verde (futebol) ou laranja (basquete) diz de qual esporte é, e o rótulo completo continua no `title`.
@@ -892,7 +902,7 @@ Pedido: "as animação tá muito travada e continuam muito feias, tá muito bás
 
 ## O que ficou de fora da Fase 5 (para revisar)
 - **60 fps com GPU não medido** (esta máquina não tem placa de vídeo). Falta medir no Windows do usuário, principalmente na revelação GOAT (o banco atual não tem cartas acima de Magma 96).
-- **Capturas automáticas de cada revelação por raridade** (critério da spec §7) não foram feitas; conferi por capturas manuais: Ametista (nível 4), Escolha 83+ e Bronze (nível 1).
+- ~~**Capturas automáticas de cada revelação por raridade** (critério da spec §7) não foram feitas~~ (Etapa 6, parte 25: `npm run revelacoes`, 59 raridades).
 - **Sem foto nas cartas no PC do usuário:** as fotos livres do Commons não vão no `.zip`. Falta deixar a lista de fotos aprovadas no repositório para o jogo baixar sozinho na primeira vez.
 - Pacotes de recompensa (`user_packs`, vindos de desafios) só entram com os modos de jogo (Fases 6–8).
 - O preço e as chances são uma primeira proposta; ajuste em `server/catalog/packs.json`.
