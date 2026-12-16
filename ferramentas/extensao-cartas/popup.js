@@ -61,8 +61,8 @@ async function allowScreenshots() {
 }
 
 async function render() {
-  const { status = null, errors = [], downloaded = {}, folder, autoMode = true, lastRun = {} } =
-    await chrome.storage.local.get(['status', 'errors', 'downloaded', 'folder', 'autoMode', 'lastRun']);
+  const { status = null, errors = [], downloaded = {}, folder, autoMode = true, lastRun = {}, counts = null } =
+    await chrome.storage.local.get(['status', 'errors', 'downloaded', 'folder', 'autoMode', 'lastRun', 'counts']);
   $('autoMode').checked = autoMode;
   const runs = Object.entries(lastRun).sort((a, b) => b[1] - a[1]);
   $('autoInfo').textContent = autoMode && runs.length
@@ -73,7 +73,9 @@ async function render() {
   $('status').textContent = status ? status.text : '';
   $('thisList').disabled = busy;
   $('allYears').disabled = busy;
-  $('count').textContent = `Cartas já baixadas: ${Object.keys(downloaded).length}`;
+  const img = Object.keys(downloaded).length;
+  $('count').textContent = `Imagens baixadas: ${img}` +
+    (counts && counts.cartas ? ` · Cartas na lista (cartas.csv): ${counts.cartas} · com stats: ${counts.stats}` : '');
   $('errors').hidden = errors.length === 0;
   if (errors.length && !busy) $('errors').open = true;
   $('errlist').textContent = errors.slice(-6).map((e) => `${e.name || e.id}: ${e.reason}\n${e.url}`).join('\n\n');
@@ -102,7 +104,7 @@ $('allYears').addEventListener('click', async () => {
 
 $('stop').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'stop' }));
 $('reset').addEventListener('click', async () => {
-  await chrome.storage.local.remove(['downloaded', 'errors', 'catalog', 'hashes']);
+  await chrome.storage.local.remove(['downloaded', 'errors', 'catalog', 'hashes', 'counts']);
   $('status').textContent = 'Pronto: na próxima vez ele baixa tudo de novo.';
 });
 

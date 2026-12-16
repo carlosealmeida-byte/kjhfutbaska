@@ -1003,7 +1003,10 @@ async function processList(tabId, folder, limits = {}) {
           // uma carta por vez, com folga para o site (no fut.gg a imagem vem do servidor de imagens: pausa menor)
           await sleep(res.players[id].img ? 150 : 500);
         }
-        await chrome.storage.local.set({ downloaded, catalog });
+        const all = Object.values(catalog);
+        await chrome.storage.local.set({ downloaded, catalog, counts: { cartas: all.length, stats: all.filter((c) => c.stats).length } });
+        // a cada 5 páginas, atualiza cartas.csv / cartas.json (dá para conferir sem esperar acabar)
+        if (pagesDone % 5 === 0) await saveCatalog(game, folder);
       } else {
         // Same players as before: either the list ended, or we are catching up after a reload.
         if (skips <= 0) {
