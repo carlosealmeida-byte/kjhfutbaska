@@ -455,6 +455,20 @@ test('draft de sala vencido encerra sozinho; chat curto sem HTML; revanche com o
     // o chat continua depois do início
     r = await w.ok('POST', `/rooms/${room.id}/chat`, { text: 'boa sorte' }, ps[1].token);
     assert.deepEqual(r.chat.map((m) => m.text), ['bora <b>jogar</b>', 'boa sorte']);
+    // moderação: silenciar vale só para quem silenciou; apagar só o autor ou quem criou a sala
+    const [m0, m1] = r.chat;
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat-delete`, { id: m0.id }, ps[1].token)).status, 403, 'não apaga a mensagem dos outros');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/mute`, { user_id: ps[1].id }, ps[1].token)).status, 400, 'não se silencia');
+    r = await w.ok('POST', `/rooms/${room.id}/mute`, { user_id: ps[0].id }, ps[1].token);
+    assert.deepEqual(r.chat.map((m) => m.text), ['boa sorte'], 'mensagens da pessoa silenciada somem');
+    assert.deepEqual(r.muted.map((m) => m.username), ['jog1']);
+    assert.equal((await w.ok('GET', `/rooms/${room.id}`, null, ps[0].token)).chat.length, 2, 'os outros continuam vendo');
+    r = await w.ok('POST', `/rooms/${room.id}/mute`, { user_id: ps[0].id, muted: false }, ps[1].token);
+    assert.equal(r.chat.length, 2);
+    assert.deepEqual(r.muted, []);
+    r = await w.ok('POST', `/rooms/${room.id}/chat-delete`, { id: m1.id }, ps[0].token);
+    assert.deepEqual(r.chat.map((m) => m.text), ['bora <b>jogar</b>'], 'quem criou a sala apaga qualquer mensagem');
+    assert.equal((await w.call('POST', `/rooms/${room.id}/chat-delete`, { id: m1.id }, ps[0].token)).status, 404);
     const ids = await Promise.all(ps.map(async (p) => (await w.ok('GET', `/rooms/${room.id}`, null, p.token)).draft.my_draft_id));
     await buildDraft(w.ok, ps[0].token, ids[0]); // só a jog1 termina
     // o prazo passa: o relógio do servidor encerra sem ninguém clicar

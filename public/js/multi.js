@@ -308,7 +308,8 @@ async function roomView(ctx, roomId) {
     if (!text) return;
     if (await post('chat', { text })) chatIn.value = '';
   };
-  const chatBox = el('details', { class: 'mp-chat', open: true }, el('summary', {}, 'Chat da sala'), chatLog,
+  const mutedEl = el('div', { class: 'row mp-muted' });
+  const chatBox = el('details', { class: 'mp-chat', open: true }, el('summary', {}, 'Chat da sala'), chatLog, mutedEl,
     el('form', { class: 'row', onsubmit: sendChat }, chatIn, el('button', { class: 'btn ghost', type: 'submit' }, 'Enviar')));
   put(view, el('section', { class: 'mp' },
     el('div', { class: 'row' }, el('a', { href: `#/${slug(sport)}/amigos`, class: 'btn ghost' }, '← Salas e trocas'), el('span', { style: 'flex:1' }), conn.node),
@@ -316,13 +317,23 @@ async function roomView(ctx, roomId) {
   let chatSeen = null;
   function drawChat() {
     const msgs = room.chat ?? [];
-    const key = msgs.at(-1)?.id ?? '';
+    const muted = room.muted ?? [];
+    const key = `${msgs.length}:${msgs.at(-1)?.id ?? ''}:${muted.map((m) => m.user_id).join(',')}`;
     if (key === chatSeen) return;
     chatSeen = key;
+    const host = room.host_user_id === room.me;
     // texto puro (textContent pelo el()): nada do que alguém digita vira HTML
-    put(chatLog, msgs.length ? msgs.map((m) => el('li', { class: m.user_id === room.me ? 'me' : null },
-      el('b', {}, m.user_id === room.me ? 'você' : name(m.user_id)), ' ', el('span', {}, m.text),
-      el('small', { class: 'muted' }, new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })))) : el('li', { class: 'muted small' }, 'Nenhuma mensagem ainda.'));
+    put(chatLog, msgs.length ? msgs.map((m) => {
+      const mine = m.user_id === room.me;
+      const acts = el('span', { class: 'mp-chatacts' },
+        mine || host ? el('button', { type: 'button', class: 'linkish', title: 'Apagar mensagem', 'aria-label': 'Apagar mensagem', onclick: () => post('chat-delete', { id: m.id }) }, 'apagar') : null,
+        !mine ? el('button', { type: 'button', class: 'linkish', title: `Silenciar ${name(m.user_id)}: as mensagens dessa pessoa somem para você, em todas as salas`, onclick: () => post('mute', { user_id: m.user_id }) }, 'silenciar') : null);
+      return el('li', { class: mine ? 'me' : null },
+        el('b', {}, mine ? 'você' : name(m.user_id)), ' ', el('span', {}, m.text),
+        el('small', { class: 'muted' }, new Date(m.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), acts);
+    }) : el('li', { class: 'muted small' }, muted.length ? 'Nenhuma mensagem para mostrar (há pessoas silenciadas).' : 'Nenhuma mensagem ainda.'));
+    put(mutedEl, muted.length ? [el('small', { class: 'muted' }, 'Silenciados:'), ...muted.map((m) =>
+      el('button', { type: 'button', class: 'btn ghost mp-unmute', title: 'Voltar a mostrar as mensagens', onclick: () => post('mute', { user_id: m.user_id, muted: false }) }, `${m.username} ✕`))] : []);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
   /** Revanche: abre (ou entra na) sala nova com o mesmo modo; os outros veem o botão aqui. */

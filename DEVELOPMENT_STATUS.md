@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 17 (moderação do chat das salas), 16/12/2026
+- **Apagar mensagem:** cada mensagem tem "apagar" para quem escreveu. Quem criou a sala pode apagar qualquer uma. A mensagem some para todos, ao vivo.
+- **Silenciar pessoa:** "silenciar" numa mensagem de outra pessoa esconde tudo o que ela escreve, só para quem silenciou. Vale em todas as salas e aparelhos, porque fica guardado no perfil. Os silenciados aparecem embaixo do chat, com um botão para voltar a mostrar.
+- Rotas: `POST /api/rooms/:id/chat-delete` e `POST /api/rooms/:id/mute`. Só quem enxerga a sala (membro ou espectador) pode usar.
+- Teste HTTP (não apaga a mensagem dos outros, não se silencia, silenciar só para quem pediu, desfazer, dono apaga). O e2e silencia, desfaz e apaga entre as duas telas (captura `09a-chat-silenciado`). 185 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 16 (cansaço no basquete), 16/12/2026
 - **Cansaço** na simulação do basquete, com a configuração em `squad.json` (`fatigue`):
   - cada jogador tem energia de 0 a 1. Em quadra gasta a cada posse, no banco recupera, e entre os quartos todo mundo recupera um pouco (mais no intervalo);
@@ -419,7 +425,7 @@ Itens que estavam em "O que ficou de fora" das Fases 8, 9, 10 e das pendências 
 ## O que ficou de fora da Fase 13 (para revisar)
 - **Fotos de jogadores:** a pedido do usuário, não são mais buscadas na internet. Ele mesmo vai exportar as fotos (como as do NBA) e colocar pela pasta `minhas-cartas` (ver [Como adicionar cartas](docs/COMO_ADICIONAR_CARTAS.md)).
 - **Trocas:** a expiração usa a hora de quem hospeda e roda a cada 30 s (ou ao abrir a lista). O prazo de 48 h não é configurável na tela.
-- **Chat:** sem moderação, sem bloquear pessoa e sem apagar mensagem. O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
+- **Chat:** ~~sem moderação, sem bloquear pessoa e sem apagar mensagem~~ (Etapa 6, parte 17: apagar e silenciar). O limite de frequência fica na memória (reiniciar zera). Mensagens ficam na sala para sempre (40 últimas).
 - **Revanche:** não guarda o baralho do Fatal da sala anterior (cada um escolhe de novo, com a sugestão do último baralho).
 - **Missões:** a troca vale só para as diárias; as semanais não trocam.
 - **Ainda abertos de antes:** convite direto e espectadores nas salas; limite de tempo por jogada no Fatal entre amigos; HTTPS; 60 fps com GPU; teste no Windows de verdade. ~~Nome novo do jogo~~: Draft Rivals (15/12/2026).

@@ -364,6 +364,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           walkover: () => rooms.claimWalkover(u.id, id),
           close: () => rooms.closeDraft(u.id, id),
           chat: () => rooms.chat(u.id, id, b.text),
+          'chat-delete': () => rooms.chatDelete(u.id, id, String(b.id ?? '')),
+          mute: () => { if (!rooms.canView(id, u.id)) throw new HttpError(404, 'Sala não encontrada'); rooms.mute(u.id, String(b.user_id ?? ''), b.muted !== false); return rooms.out(id, u.id); },
           rematch: () => rooms.rematch(u.id, id),
           invite: () => rooms.invite(u.id, id, b.username),
         }[parts[3]];

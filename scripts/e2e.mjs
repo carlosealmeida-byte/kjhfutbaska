@@ -444,6 +444,20 @@ async function main() {
       await A.click('.mp-chat >> text=Enviar');
       await B.waitForSelector('.mp-chatlog li:has-text("boa <b>partida</b>")');
       expect(!(await B.$('.mp-chatlog b:has-text("partida")')), 'o HTML digitado não pode virar marcação');
+      // silenciar some com as mensagens só para quem silenciou; desfazer traz de volta
+      await B.click('.mp-chatlog li:has-text("partida") >> text=silenciar');
+      await B.waitForSelector('.mp-unmute');
+      expect(!(await B.$('.mp-chatlog li:has-text("partida")')), 'mensagem de quem foi silenciado continua aparecendo');
+      await shot(B, '09a-chat-silenciado');
+      await B.click('.mp-unmute');
+      await B.waitForSelector('.mp-chatlog li:has-text("partida")');
+      // o autor apaga a própria mensagem (o chat aceita ~1 mensagem por segundo)
+      await A.waitForTimeout(900);
+      await A.fill('.mp-chat input', 'mensagem errada');
+      await A.click('.mp-chat >> text=Enviar');
+      await B.waitForSelector('.mp-chatlog li:has-text("mensagem errada")');
+      await A.click('.mp-chatlog li:has-text("mensagem errada") >> text=apagar');
+      await B.waitForSelector('.mp-chatlog li:has-text("mensagem errada")', { state: 'detached' });
       await A.click('.ft-end >> text=Revanche');
       await A.waitForSelector('.mp-code.big');
       const code = (await A.textContent('.mp-code.big')).trim();

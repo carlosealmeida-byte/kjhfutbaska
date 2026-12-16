@@ -90,6 +90,14 @@ export function roomService(db, repos, { squads, fatal }) {
     return t;
   }
 
+  /** Quem o usuário silenciou (guardado no perfil: vale em todas as salas e aparelhos). */
+  function mutedBy(userId) {
+    if (!userId) return [];
+    const row = db.get('SELECT avatar_json FROM users WHERE id = ?', [userId]);
+    const list = JSON.parse(row?.avatar_json || '{}').muted;
+    return Array.isArray(list) ? list : [];
+  }
+
   // ------------------------------------------------------------------ visão para o cliente
   /** O que cada participante vê. No Fatal, a carta escondida de quem escolheu não aparece para o outro. */
   function roomOut(room, viewerId) {
@@ -120,7 +128,9 @@ export function roomService(db, repos, { squads, fatal }) {
     const specs = room.settings.spectators ?? [];
     out.spectating = specs.includes(viewerId) && !ms.some((m) => m.user_id === viewerId);
     out.spectators = specs.length ? db.all(`SELECT id AS user_id, username FROM users WHERE id IN (${specs.map(() => '?').join(',')})`, specs) : [];
-    out.chat = (room.settings.chat ?? []).slice(-CHAT_KEEP);
+    const muted = new Set(mutedBy(viewerId));
+    out.chat = (room.settings.chat ?? []).slice(-CHAT_KEEP).filter((c) => !muted.has(c.user_id));
+    out.muted = muted.size ? db.all(`SELECT id AS user_id, username FROM users WHERE id IN (${[...muted].map(() => '?').join(',')})`, [...muted]) : [];
     out.rematch = room.settings.rematch ?? null;
     if (room.mode === 'fatal' && st.seats) {
       const mine = st.seats.indexOf(viewerId);
@@ -559,6 +569,32 @@ export function roomService(db, repos, { squads, fatal }) {
       lastChat.set(k, now);
       changed(roomId);
       return roomOut(getRoom(roomId), userId);
+    },
+
+    /** Apaga uma mensagem do chat: quem escreveu ou quem criou a sala. */
+    chatDelete(userId, roomId, msgId) {
+      db.transaction(() => {
+        const room = getRoom(roomId);
+        mustView(room, userId);
+        const chat = room.settings.chat ?? [];
+        const msg = chat.find((c) => c.id === msgId);
+        if (!msg) throw new PackError(404, 'Mensagem não encontrada');
+        if (msg.user_id !== userId && room.host_user_id !== userId) throw new PackError(403, 'Só quem escreveu ou quem criou a sala pode apagar');
+        room.settings.chat = chat.filter((c) => c.id !== msgId);
+        bump(room);
+      });
+      changed(roomId);
+      return roomOut(getRoom(roomId), userId);
+    },
+
+    /** Silencia (ou volta a mostrar) as mensagens de alguém para este usuário, em todas as salas. */
+    mute(userId, targetId, on = true) {
+      if (!targetId || targetId === userId) throw new PackError(400, 'Escolha outra pessoa');
+      if (!db.get('SELECT id FROM users WHERE id = ?', [targetId])) throw new PackError(404, 'Pessoa não encontrada');
+      const set = new Set(mutedBy(userId));
+      if (on) set.add(targetId); else set.delete(targetId);
+      repos.users.setAvatar(userId, { muted: set.size ? [...set] : null });
+      return { muted: [...set] };
     },
 
     /**

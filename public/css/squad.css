@@ -430,6 +430,13 @@
 .mp-chatlog li.me b { color: var(--teal); }
 .mp-chatlog small { margin-left: auto; flex: none; }
 .mp-chat form input { flex: 1; min-width: 0; }
+.mp-chatacts { display: inline-flex; gap: .35rem; flex: none; opacity: .55; }
+.mp-chatlog li:hover .mp-chatacts, .mp-chatacts:focus-within { opacity: 1; }
+.mp-chatacts .linkish { background: none; border: 0; padding: 0; color: var(--muted, #8a93a6); font: inherit; font-size: .75rem; cursor: pointer; text-decoration: underline; }
+.mp-chatacts .linkish:hover { color: var(--text, #fff); }
+.mp-muted { gap: .35rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.mp-muted:empty { display: none; }
+.mp-unmute { padding: .1rem .5rem; font-size: .75rem; }
 
 /* Carta com arte importada no campo/quadra: a imagem inteira da carta, sem moldura gerada. */
 .sq-chip.art { display: block; width: 76px; height: 106px; background: none; border-radius: 6px; box-shadow: 0 8px 18px -8px rgba(0,0,0,.8); }
