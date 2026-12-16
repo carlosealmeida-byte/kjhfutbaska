@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 20 (cansaço e lesões no futebol), 16/12/2026
+- **Cansaço** na simulação do futebol (`fatigue` em `squad.json`): a partir dos 55 minutos cada titular rende 0,3% a menos por minuto, até 10%. Quem entra do banco está descansado.
+- **Substituições de verdade:** antes, o reserva só entrava se tivesse overall maior que o titular, então o banco quase nunca jogava. Agora entra quando rende mais que o titular cansado até o fim do jogo (máximo de 3 por time).
+- **Lesões** (`injury_per_team`, 0,12 por time e por jogo): o jogador sai. Entra o melhor reserva da posição (ou outro, fora de posição, com química 0), e isso gasta uma substituição. Sem reserva ou sem substituição sobrando, o time fica com um a menos. A linha do tempo mostra "✚ sai lesionado".
+- **Medido** em 3.000 jogos entre titulares 84:
+  - gols continuam em ~2,7 por jogo e lesões ficam em 0,24 por jogo;
+  - com reservas 82 entram ~2,9 substituições por jogo;
+  - com reservas 85, o time vence 44% dos jogos e o adversário sem banco 31% (antes: 36%).
+- Teste: reserva um pouco pior entra por causa do cansaço, lesionado não volta, no máximo 3 substituições, time sem banco fica com um a menos. 186 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 19 (prazo da troca escolhido por quem propõe), 16/12/2026
 - Ao propor uma troca, dá para escolher o **prazo para responder: 12, 24, 48 (padrão) ou 72 horas**. A contraproposta herda o prazo da proposta original.
 - O prazo fica guardado no histórico da própria troca (sem mudar o banco). A lista mostra `expire_hours` e o horário em que a troca expira.
@@ -822,7 +832,7 @@ Pedido: "vai seguindo com as fases que estavam paradas".
 - **Lendas com clube e liga:** as cartas de lenda do banco só têm nação, então Herói não ganha a bônus de liga (só a de nação, se houver).
 - **Lista de lendas com técnicos:** as lendas vêm do Wikidata por popularidade entre quem jogou futebol, então técnicos famosos que também jogaram entram com overall alto. Exemplo visto no draft: Jürgen Klopp, Ídolo 92, zagueiro. Precisa de curadoria (lista de exclusão ou de aprovação), na importação da Fase 2. *(Feito em 14/12/2026: `legends-review.json`.)*
 - **Partida sem campo animado:** não há jogadores se mexendo. A tela mostra placar, relógio, linha do tempo e eventos, como no vídeo de referência.
-- ~~Sem cartão amarelo ou vermelho~~ (Etapa 6, parte 14). Ainda sem lesões e cansaço.
+- ~~Sem cartão amarelo ou vermelho~~ (Etapa 6, parte 14). ~~Ainda sem lesões e cansaço~~ (parte 20).
 - **Draft multiplayer** (mesma semente para todos e ranking): feito na Fase 9.
 - Pontos do draft = overall + química. Ranking entre amigos: Draft de sala (Fase 9).
 - Valores de entrada, prêmios e níveis são uma primeira proposta; ajuste em `server/catalog/squad.json`.

@@ -719,7 +719,10 @@
       "_cards": "Cartões: chance por minuto vinda da média por time e por jogo. Dois amarelos = vermelho. Expulso sai e não é substituído; cada jogador a menos tira red_card_penalty pontos do ataque e da defesa do time.",
       "yellow_per_team": 1.7,
       "red_per_team": 0.04,
-      "red_card_penalty": 3
+      "red_card_penalty": 3,
+      "fatigue": { "start": 55, "per_min": 0.003, "max": 0.1 },
+      "injury_per_team": 0.12,
+      "_fatigue": "Cansaço: a partir do minuto start cada titular rende per_min a menos por minuto (até max). Reserva entra descansado: a substituição acontece quando o reserva rende mais que o titular cansado até o fim. Lesão: injury_per_team por time e por jogo; entra um reserva (gasta uma substituição) ou o time fica com um a menos."
     },
     "quick_draft": {
       "entry_cost": 0,

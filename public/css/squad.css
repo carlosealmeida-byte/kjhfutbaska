@@ -467,5 +467,6 @@
 .mt-card { display: inline-block; width: 10px; height: 14px; border-radius: 2px; vertical-align: -2px; }
 .mt-card.y { background: #f5c518; }
 .mt-card.r { background: #e5383b; }
+.ev.injury .i { color: #e5383b; font-weight: 700; }
 .mt-mark.red { background: #e5383b; }
 td.foulout { color: #e5383b; font-weight: 800; }

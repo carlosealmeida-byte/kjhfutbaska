@@ -89,7 +89,7 @@ export function teamRating(cards) {
  */
 function effective(p) {
   const f = squadCatalog().rating.chem_factor_min;
-  return p.card.overall * (f + (1 - f) * ((p.chem ?? 3) / 3));
+  return p.card.overall * (f + (1 - f) * ((p.chem ?? 3) / 3)) * (1 - (p.tired ?? 0));
 }
 function lineStrength(players) {
   const g = { gk: [], def: [], mid: [], att: [] };
@@ -134,21 +134,52 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   const events = [];
   const subMinute = { home: m.sub_minute[0] + Math.floor(rng() * (m.sub_minute[1] - m.sub_minute[0] + 1)), away: m.sub_minute[0] + Math.floor(rng() * (m.sub_minute[1] - m.sub_minute[0] + 1)) };
 
+  // Cansaço: a partir de fatigue.start cada titular rende fatigue.per_min a menos por minuto (até
+  // fatigue.max). Quem entrou do banco está descansado. Isso faz a substituição valer a pena.
+  const fat = m.fatigue ?? null;
+  const tiredAt = (minute) => (fat ? Math.min(fat.max, Math.max(0, minute - fat.start) * fat.per_min) : 0);
+  const tire = (minute) => {
+    if (!fat || minute < fat.start) return;
+    for (const side of ['home', 'away']) for (const p of sides[side].players) if (!p.subbed_in) p.tired = tiredAt(minute);
+  };
+  const used = { home: 0, away: 0 }; // substituições feitas (lesão também gasta uma)
+  const enter = (side, b, out, idx, minute, why = null) => {
+    const s = sides[side];
+    s.players[idx] = { card: b, pos: out.pos, chem: fitsSlot(b, out.pos) ? Math.max(1, (out.chem ?? 3) - 1) : 0, subbed_in: true };
+    s.bench = s.bench.filter((x) => x !== b);
+    used[side]++;
+    events.push({ minute, type: 'sub', team: side, card_id: b.id, out_id: out.card.id, text: `${b.player_name} entra no lugar de ${out.card.player_name}${why ? ` (${why})` : ''}` });
+  };
   const doSubs = (side, minute) => {
     const s = sides[side];
-    let made = 0;
+    // o titular rende, em média, o cansaço de agora até o fim; o reserva entra descansado
+    const rest = 1 - (tiredAt(minute) + tiredAt(90)) / 2;
+    const f = squadCatalog().rating.chem_factor_min;
     for (const b of [...s.bench].sort((x, y) => y.overall - x.overall)) {
-      if (made >= m.max_subs) break;
-      // Entra no lugar do titular mais fraco de uma posição onde o reserva joga sem perder química.
-      const cands = s.players.map((p, i) => [p, i]).filter(([p]) => !p.subbed_in && p.pos !== 'GOL' && fitsSlot(b, p.pos) && b.overall > p.card.overall);
+      if (used[side] >= m.max_subs) break;
+      // Entra no lugar do titular mais fraco (já contando o cansaço) de uma posição onde o reserva joga.
+      const fresh = (p) => b.overall * (f + (1 - f) * Math.max(1, (p.chem ?? 3) - 1) / 3);
+      const now = (p) => effective({ ...p, tired: 0 }) * rest;
+      const cands = s.players.map((p, i) => [p, i]).filter(([p]) => !p.subbed_in && p.pos !== 'GOL' && fitsSlot(b, p.pos) && fresh(p) > now(p));
       if (!cands.length) continue;
-      const [out, idx] = cands.sort((x, y) => x[0].card.overall - y[0].card.overall)[0];
-      s.players[idx] = { card: b, pos: out.pos, chem: Math.max(1, (out.chem ?? 3) - 1), subbed_in: true };
-      s.bench = s.bench.filter((x) => x !== b);
-      events.push({ minute, type: 'sub', team: side, card_id: b.id, out_id: out.card.id, text: `${b.player_name} entra no lugar de ${out.card.player_name}` });
-      made++;
+      const [out, idx] = cands.sort((x, y) => now(x[0]) - now(y[0]))[0];
+      enter(side, b, out, idx, minute);
     }
-    if (made) lam = lambdas();
+    lam = lambdas();
+  };
+  // Lesão: o jogador sai. Entra o melhor reserva da posição (ou o melhor que houver, fora de posição);
+  // sem reserva ou sem substituição sobrando, o time fica com um a menos.
+  const injuryMinute = (side, minute) => {
+    const s = sides[side];
+    if (s.players.length <= 7 || rng() >= (m.injury_per_team ?? 0) / 90) return;
+    const p = s.players[Math.floor(rng() * s.players.length)];
+    const idx = s.players.indexOf(p);
+    events.push({ minute, type: 'injury', team: side, card_id: p.card.id, text: `${p.card.player_name} sai lesionado` });
+    const pool = used[side] < m.max_subs ? [...s.bench].sort((x, y) => y.overall - x.overall) : [];
+    const b = pool.find((x) => fitsSlot(x, p.pos)) ?? pool[0];
+    if (b) enter(side, b, p, idx, minute, 'lesão');
+    else { s.players = s.players.filter((x) => x !== p); down[side]++; }
+    lam = lambdas();
   };
 
   const booked = new Set(); // quem já tem amarelo
@@ -177,8 +208,10 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   };
 
   for (let minute = 1; minute <= 90; minute++) {
+    if (fat && minute >= fat.start && minute % 5 === 0) { tire(minute); lam = lambdas(); }
     for (const side of ['home', 'away']) {
       if (minute === subMinute[side] && sides[side].bench.length) doSubs(side, minute);
+      injuryMinute(side, minute);
       cardsMinute(side, minute);
       if (rng() >= lam[side] / 90) continue;
       const s = sides[side];

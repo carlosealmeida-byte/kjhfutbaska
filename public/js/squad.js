@@ -163,7 +163,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   document.body.append(back);
   const fill = bar.querySelector('.mt-fill');
 
-  const icon = { goal: '⚽', sub: '⇄', half: '⏸', end: '⏹', pens: '◎', yellow: el('i', { class: 'mt-card y', 'aria-label': 'cartão amarelo' }), red: el('i', { class: 'mt-card r', 'aria-label': 'cartão vermelho' }) };
+  const icon = { goal: '⚽', sub: '⇄', half: '⏸', end: '⏹', pens: '◎', injury: '✚', yellow: el('i', { class: 'mt-card y', 'aria-label': 'cartão amarelo' }), red: el('i', { class: 'mt-card r', 'aria-label': 'cartão vermelho' }) };
   const addEvent = (e) => {
     const side = e.team ?? null;
     if (e.type === 'goal') {

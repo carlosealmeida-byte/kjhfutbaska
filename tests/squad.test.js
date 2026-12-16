@@ -135,6 +135,27 @@ test('partida: cartões amarelo e vermelho com média realista; expulso sai e o 
   assert.ok(downGames > 10 && downWins / downGames > 0.4, `quem tem um a mais venceu ${downWins}/${downGames}`);
 });
 
+test('partida: cansaço faz o reserva um pouco pior entrar; lesionado sai (reserva entra ou o time fica com um a menos)', () => {
+  const benchOf = (n, ovr) => ['ZAG', 'MC', 'ATA'].map((p, i) => ({ ...fake(p), id: `${n}b${i}`, player_name: `${n}B${i}`, overall: ovr, attributes: {} }));
+  let subs = 0, inj = 0, injShort = 0;
+  const N = 600;
+  for (let i = 0; i < N; i++) {
+    const home = sideOf(84, 'A'); home.bench = benchOf('A', 82); // 2 abaixo do titular: só entra por causa do cansaço
+    const m = simulateMatch({ home, away: sideOf(84, 'B'), rng: rngFrom(`fad${i}`) });
+    subs += m.events.filter((e) => e.type === 'sub' && e.team === 'home' && !/lesão/.test(e.text)).length;
+    for (const e of m.events.filter((x) => x.type === 'injury')) {
+      inj++;
+      // o lesionado não aparece mais em gol, assistência ou cartão
+      assert.ok(!m.events.some((x) => x.minute > e.minute && (x.card_id === e.card_id || x.assist_id === e.card_id)), 'lesionado voltou');
+      if (e.team === 'away') injShort++; // o visitante não tem banco: fica com um a menos
+    }
+    assert.ok(m.events.filter((e) => e.type === 'sub' && e.team === 'home').length <= 3, 'no máximo 3 substituições');
+  }
+  assert.ok(subs / N > 1.5, `reservas cansaço ${subs / N}`);
+  assert.ok(inj / N > 0.1 && inj / N < 0.5, `lesões por jogo ${inj / N}`);
+  assert.ok(injShort > 0);
+});
+
 /** Monta o draft inteiro pegando sempre a primeira opção. */
 function buildDraft(sq, uid, { bench = true, quick = false, kind = null, seed = 'draft-teste' } = {}) {
   let d = sq.draft.start(uid, 'football', { seed, quick, kind });
