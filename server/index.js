@@ -30,7 +30,7 @@ import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
-import { progressService, syncProgression } from './game/progress.js';
+import { progressService, syncProgression, titleName } from './game/progress.js';
 import { applyLegendReview } from './cards/legends.js';
 
 const SPORTS = new Set(['football', 'basketball']);
@@ -231,6 +231,14 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
       return { body: { total: out.reduce((t, x) => t + x.count, 0), notices: out } };
     }
+    if (route === 'GET /titles') return { body: progress.titles(me().id) };
+    if (route === 'POST /titles') {
+      const u = me();
+      const b = await readJson(req);
+      const out = game(() => progress.setTitle(u.id, b.title == null ? null : String(b.title)));
+      db.flush();
+      return { body: out };
+    }
     if (route === 'GET /profiles') return { body: repos.users.list().map((u) => ({ id: u.id, username: u.username, display_name: u.display_name })) };
     if (route === 'POST /profiles') {
       limited('profiles', req);
@@ -265,7 +273,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
     }
     if (route === 'POST /logout') { if (auth) repos.users.logout(auth); return { body: { ok: true } }; }
-    if (route === 'GET /me') { const u = me(); return { body: { user: u, progress: progressOf(u.id) } }; }
+    if (route === 'GET /me') { const u = me(); return { body: { user: { ...u, title_name: titleName(u.avatar?.title) }, progress: progressOf(u.id) } }; }
 
     if (route === 'POST /collection/sell') {
       const u = me();

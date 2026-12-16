@@ -13,6 +13,7 @@
 
 import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
+import { titleName } from '../game/progress.js';
 import { PackError, rngFrom } from '../packs/engine.js';
 import { modesCatalog, categoriesOf, categoryValue, cardValues, fatalConfig, aiMove } from '../game/fatal.js';
 
@@ -37,7 +38,7 @@ export function roomService(db, repos, { squads, fatal }) {
     return { ...r, settings: JSON.parse(r.settings_json), state: JSON.parse(r.state_json) };
   }
   const members = (roomId) => db.all(
-    `SELECT m.user_id, m.seat, m.is_ready, m.is_connected, m.last_seen_at, u.username, u.display_name
+    `SELECT m.user_id, m.seat, m.is_ready, m.is_connected, m.last_seen_at, u.username, u.display_name, u.avatar_json
      FROM room_members m JOIN users u ON u.id = m.user_id WHERE m.room_id = ? ORDER BY m.seat`, [roomId]);
   const memberOf = (roomId, userId) => db.get('SELECT * FROM room_members WHERE room_id = ? AND user_id = ?', [roomId, userId]);
   function mustBeMember(room, userId) {
@@ -97,6 +98,7 @@ export function roomService(db, repos, { squads, fatal }) {
       id: room.id, code: room.code, sport: room.sport, mode: room.mode, status: room.status, version: room.state_version,
       max_players: room.max_players, host_user_id: room.host_user_id, me: viewerId, created_at: room.created_at,
       members: ms.map((m) => ({ user_id: m.user_id, username: m.username, display_name: m.display_name, seat: m.seat,
+        title: titleName(JSON.parse(m.avatar_json || '{}').title),
         ready: !!m.is_ready, connected: !!m.is_connected, host: m.user_id === room.host_user_id, deck_ready: !!room.settings.decks?.[m.user_id] })),
       card_ids: [],
     };

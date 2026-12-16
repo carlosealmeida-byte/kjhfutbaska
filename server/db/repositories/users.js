@@ -38,6 +38,14 @@ export function usersRepository(db) {
       return publicUser(db.get('SELECT * FROM users WHERE id = ?', [id]));
     },
 
+    /** Junta campos no avatar_json (título de perfil etc.). `null` apaga o campo. */
+    setAvatar(id, patch) {
+      const cur = JSON.parse(db.get('SELECT avatar_json FROM users WHERE id = ?', [id])?.avatar_json ?? '{}');
+      for (const [k, v] of Object.entries(patch)) { if (v == null) delete cur[k]; else cur[k] = v; }
+      db.run('UPDATE users SET avatar_json = ? WHERE id = ?', [JSON.stringify(cur), id]);
+      return cur;
+    },
+
     getByUsername(username) {
       return publicUser(db.get('SELECT * FROM users WHERE username = ?', [username]));
     },

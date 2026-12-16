@@ -704,5 +704,70 @@
     "room_fatal_wins": "Fatal com amigos: vitórias",
     "room_fatal_draws": "Fatal com amigos: empates",
     "room_fatal_losses": "Fatal com amigos: derrotas"
+  },
+  "titles": {
+    "_comment": "Títulos de perfil liberados por nível (Etapa 6). Só aparência: aparecem ao lado do nome no Perfil, no menu e nas salas.",
+    "list": [
+      {
+        "id": "fb_l10",
+        "sport": "football",
+        "level": 10,
+        "name": "Promessa"
+      },
+      {
+        "id": "fb_l25",
+        "sport": "football",
+        "level": 25,
+        "name": "Titular absoluto"
+      },
+      {
+        "id": "fb_l50",
+        "sport": "football",
+        "level": 50,
+        "name": "Craque da rodada"
+      },
+      {
+        "id": "fb_l75",
+        "sport": "football",
+        "level": 75,
+        "name": "Camisa 10"
+      },
+      {
+        "id": "fb_l100",
+        "sport": "football",
+        "level": 100,
+        "name": "Lenda do gramado"
+      },
+      {
+        "id": "bk_l10",
+        "sport": "basketball",
+        "level": 10,
+        "name": "Calouro"
+      },
+      {
+        "id": "bk_l25",
+        "sport": "basketball",
+        "level": 25,
+        "name": "Sexto homem"
+      },
+      {
+        "id": "bk_l50",
+        "sport": "basketball",
+        "level": 50,
+        "name": "Dono do garrafão"
+      },
+      {
+        "id": "bk_l75",
+        "sport": "basketball",
+        "level": 75,
+        "name": "Cestinha"
+      },
+      {
+        "id": "bk_l100",
+        "sport": "basketball",
+        "level": 100,
+        "name": "Lenda da quadra"
+      }
+    ]
   }
 }

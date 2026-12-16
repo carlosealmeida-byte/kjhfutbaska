@@ -43,7 +43,9 @@ async function step(name, fn) {
     console.log(`OK    ${name} (${Date.now() - t0} ms)`);
   } catch (e) {
     results.push({ name, ok: false, error: String(e?.message ?? e).split('\n')[0] });
-    console.log(`FALHA ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
+    // a 1ª linha diz o que deu errado; a do "waiting for" diz em qual seletor (para achar instabilidade)
+    const lines = String(e?.message ?? e).split('\n');
+    console.log(`FALHA ${name}: ${lines[0]}${lines.find((l) => /waiting for/.test(l)) ? `\n      ${lines.find((l) => /waiting for/.test(l)).trim()}` : ''}`);
     throw e;
   }
 }
@@ -496,8 +498,11 @@ async function main() {
       await shot(A, '10b-counter');
     });
 
-    await step('perfil → tela Artes abre com estado da regra, busca e histórico', async () => {
+    await step('perfil: títulos e tela Artes com estado da regra, busca e histórico', async () => {
       await go(A, '#/perfil');
+      // títulos de perfil: a lista aparece; os ainda bloqueados ficam desligados
+      await A.waitForSelector('.pf-titles button[data-title=fb_l100][disabled]');
+      await shot(A, '12-perfil-titulos');
       await A.click('a[href="#/artes"]');
       await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');
       await A.waitForSelector('.arts-page :text("Só com sua arte")');

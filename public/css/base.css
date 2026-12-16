@@ -349,3 +349,9 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 .hm-league a:hover { border-color: var(--muted); }
 .hm-league small { color: var(--muted); }
 .arts-running { margin: 0; padding: .6rem .9rem; border: 1px solid var(--hair); border-left: 3px solid var(--pitch, #22c58b); border-radius: 8px; }
+
+/* Título de perfil (Etapa 6) */
+.pf-titles { margin: 1rem 0; }
+.pf-title-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pf-title-list .btn small { font-weight: 500; opacity: .75; }
+.pf-title { color: var(--accent); font-weight: 700; }

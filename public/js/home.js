@@ -150,11 +150,27 @@ export async function profileView({ el, api, frame, view, session, route, SLUG, 
     el('span', {}, el('b', {}, `Usar minhas artes de carta (${fmt(nArts)})`), el('small', {}, 'Imagens baixadas pela extensão ou colocadas em minhas-cartas. Ficam só neste computador.'))) : null;
   view.replaceChildren(el('section', { class: 'pf-page' },
     el('header', { class: 'pf-head' }, el('span', { class: 'avatar big', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()),
-      el('div', {}, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`))),
+      el('div', {}, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`, session.user.title_name ? [' · ', el('b', { class: 'pf-title' }, session.user.title_name)] : null))),
+    await titleBox({ el, api, session, route }),
     el('div', { class: 'pf-sports' }, data.map(block)),
     el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma arte de carta importada ainda. Use a extensão "Baixar Cartas" (veja Como adicionar cartas).'),
       el('a', { class: 'btn ghost', href: '#/artes' }, 'Gerenciar artes e importações'),
       el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil'))));
+}
+
+/** Título de perfil (Etapa 6): liberado pelo nível; aparece ao lado do nome no Perfil, no menu e nas salas. */
+async function titleBox({ el, api, session, route }) {
+  const d = await api('/api/titles').catch(() => null);
+  if (!d?.titles?.length) return null;
+  const SP = { football: 'futebol', basketball: 'basquete' };
+  const pick = async (id) => { await api('/api/titles', { method: 'POST', body: { title: id } }); await session.refresh(); route(); };
+  return el('section', { class: 'pf-titles' }, el('h3', {}, 'Título'),
+    el('p', { class: 'muted small' }, 'Suba de nível em cada esporte para liberar. O escolhido aparece ao lado do seu nome nas salas.'),
+    el('div', { class: 'pf-title-list' },
+      el('button', { class: `btn ${d.current ? 'ghost' : ''}`, onclick: () => pick(null) }, 'Sem título'),
+      d.titles.map((t) => el('button', { class: `btn ${t.selected ? '' : 'ghost'}`, disabled: t.unlocked ? null : true, 'data-title': t.id,
+        title: t.unlocked ? `Nível ${t.level} no ${SP[t.sport]}` : `Libera no nível ${t.level} do ${SP[t.sport]}`, onclick: () => pick(t.id) },
+      t.name, el('small', {}, t.unlocked ? ` · ${SP[t.sport]}` : ` · nível ${t.level}`)))));
 }
 
 /**

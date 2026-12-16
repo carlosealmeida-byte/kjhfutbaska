@@ -349,7 +349,7 @@ async function roomView(ctx, roomId) {
       el('div', { class: 'row' }, el('b', { class: 'mp-code big' }, room.code), copy, el('span', { class: 'mp-tag' }, STATUS_NAME[room.status])));
     put(membersEl, room.members.map((m) => el('div', { class: `mp-member${m.connected ? ' on' : ''}${m.ready ? ' ready' : ''}` },
       el('i', { class: 'mp-dot', title: m.connected ? 'conectado' : 'desconectado' }),
-      el('b', {}, m.username), m.host ? el('small', { class: 'mp-tag' }, 'dono') : null,
+      el('b', {}, m.username), m.title ? el('small', { class: 'muted mp-title' }, m.title) : null, m.host ? el('small', { class: 'mp-tag' }, 'dono') : null,
       room.status === 'lobby' ? el('small', {}, m.ready ? 'pronto' : 'esperando') : null,
       room.mode === 'draft' && room.draft ? el('small', { class: 'muted' }, entryText(room.draft.entries.find((x) => x.user_id === m.user_id))) : null)),
     room.status === 'lobby' ? Array.from({ length: Math.max(0, room.max_players - room.members.length) }, () => el('div', { class: 'mp-member empty' }, el('i', { class: 'mp-dot' }), el('span', { class: 'muted' }, 'vaga livre'))) : null,

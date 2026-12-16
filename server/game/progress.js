@@ -20,6 +20,9 @@ export const progressionCatalog = () => (cache ??= readCatalogFile('progression.
 
 // ------------------------------------------------------------------ nível
 /** Curva: do nível L para L+1 são first_step + step_growth × (L−1) XP. */
+/** Nome do título de perfil (ou null). */
+export const titleName = (id) => (id ? progressionCatalog().titles?.list?.find((t) => t.id === id)?.name ?? null : null);
+
 export function levelCurve(cfg = progressionCatalog().levels) {
   const need = (L) => cfg.first_step + cfg.step_growth * (L - 1);
   return {
@@ -237,6 +240,21 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
   const svc = {
     clock,
     catalog: () => cat,
+
+    /** Títulos de perfil (Etapa 6): liberados pelo nível de cada esporte; um escolhido por vez. */
+    titles(userId) {
+      const lv = Object.fromEntries(['football', 'basketball'].map((sp) => [sp, repos.users.progress(userId, sp).level]));
+      const cur = repos.users.get(userId)?.avatar?.title ?? null;
+      return { current: cur, titles: (cat.titles?.list ?? []).map((t) => ({ ...t, unlocked: lv[t.sport] >= t.level, selected: t.id === cur })) };
+    },
+    setTitle(userId, titleId) {
+      if (titleId == null || titleId === '') { repos.users.setAvatar(userId, { title: null }); return svc.titles(userId); }
+      const t = svc.titles(userId).titles.find((x) => x.id === titleId);
+      if (!t) throw new PackError(404, 'Título não encontrado');
+      if (!t.unlocked) throw new PackError(409, `Chegue ao nível ${t.level} no ${t.sport === 'basketball' ? 'basquete' : 'futebol'} para usar esse título`);
+      repos.users.setAvatar(userId, { title: t.id });
+      return svc.titles(userId);
+    },
 
     /** Nível, missões, conquistas e estatísticas de um esporte. */
     overview(userId, sport) {

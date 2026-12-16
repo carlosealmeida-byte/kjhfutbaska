@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 12 (títulos de perfil pelo nível), 16/12/2026
+- **Títulos de perfil** (`titles` em `progression.json`). São só aparência: não dão vantagem no jogo.
+  - Futebol, nos níveis 10, 25, 50, 75 e 100: Promessa, Titular absoluto, Craque da rodada, Camisa 10, Lenda do gramado.
+  - Basquete, nos mesmos níveis: Calouro, Sexto homem, Dono do garrafão, Cestinha, Lenda da quadra.
+- No Perfil, a seção "Título" mostra todos: os bloqueados aparecem com o nível que falta, e dá para ficar sem título. O escolhido aparece ao lado do nome no Perfil, no menu do perfil e na lista de jogadores das salas.
+- Guardado em `users.avatar_json` (campo `title`), sem migration nova. O servidor confere o nível antes de aceitar.
+- Rotas: `GET /api/titles` e `POST /api/titles {title}` (`null` tira o título). `/api/me` traz `title_name`.
+- Teste e2e: em 1 de 10 execuções, o passo "chat e revanche" esperou além do limite. Não se repetiu nas outras 9. O relatório do e2e agora mostra em qual seletor ele travou, para achar a causa se voltar.
+- Testes: 182 (títulos bloqueados/liberados por esporte, escolha, nome). O e2e confere a seção e tira a captura `12-perfil-titulos`, 21/21.
+
 ### Plano de evolução — Etapa 6, parte 11 (coleções por raridade), 16/12/2026
 - Novo botão **Raridades** na aba Coleções, nos dois esportes. Para completar, é preciso uma carta daquela raridade de cada jogador que já teve uma (por exemplo, todos os que têm carta Ouro). O prêmio é de 40 moedas por jogador, com resgate uma vez.
 - A migration `015_rarity_sets.sql` refaz `user_theme_sets` para aceitar o tipo `rarity` (o SQLite não muda CHECK), sem perder os resgates de antes.
@@ -560,7 +570,7 @@ Pedido: "e pq vc n continuou as fases".
 ## O que ficou de fora da Fase 10 (para revisar)
 - ~~**Coleções temáticas:** só por time/franquia.~~ Nação e liga na Etapa 6, parte 8; raridade na parte 11.
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
-- **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
+- **Níveis:** ~~não liberam nada além do prêmio~~ liberam títulos de perfil desde a Etapa 6, parte 12. Pacotes exclusivos por nível ainda não.
 - ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.
 - **Avisos:** a mensagem de nível novo aparece só na próxima atualização da tela (até 0,4 s depois de uma ação com moedas). ~~Não existe central de notificações.~~ Sino com a central de avisos na Etapa 6, parte 9.
 - **Datas:** a hora local é a do computador que hospeda. Amigos em outro fuso veem a virada do dia no horário de quem hospeda.

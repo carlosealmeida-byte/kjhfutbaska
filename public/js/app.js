@@ -134,7 +134,7 @@ function paintWallet() {
     el('details', { class: 'more-menu who-menu' },
       el('summary', { 'aria-label': `Perfil ${session.user.display_name}` }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()), el('span', { html: chevron })),
       el('div', { class: 'menu-pop right' },
-        el('div', { class: 'hint' }, session.user.display_name),
+        el('div', { class: 'hint' }, session.user.display_name, session.user.title_name ? ` · ${session.user.title_name}` : ''),
         el('a', { href: '#/perfil' }, 'Perfil'),
         el('a', { href: `#/${SLUG[first]}/progresso` }, 'Progresso e conquistas'),
         el('hr'),

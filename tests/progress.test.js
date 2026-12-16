@@ -5,7 +5,7 @@ import { memoryDb, demoPlayer, demoCard, footballAttrs } from './helpers.js';
 import { squadServices } from '../server/squad/service.js';
 import { packService, syncPackDefinitions } from '../server/packs/engine.js';
 import { fatalService } from '../server/game/fatal.js';
-import { progressService, syncProgression, levelCurve, weekKey, dayKey, activeMissions } from '../server/game/progress.js';
+import { progressService, syncProgression, levelCurve, weekKey, dayKey, activeMissions, titleName } from '../server/game/progress.js';
 import { createServer } from '../server/index.js';
 
 import fs from 'node:fs';
@@ -301,4 +301,21 @@ test('coleções por nação e por liga: mesma regra, resgate separado das de ti
   assert.deepEqual([rs.name, rs.total, rs.got, rs.status], ['Ouro', total, 5, 'open']);
   assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'rarity:fb_ouro'), /Faltam/);
   assert.equal(w.progress.setDetail(w.user.id, 'football', 'rarity:fb_ouro').players.length, total);
+});
+
+test('títulos de perfil: liberados pelo nível de cada esporte, escolha validada e nome nas salas', async () => {
+  const w = await world();
+  let t = w.progress.titles(w.user.id);
+  assert.equal(t.current, null);
+  assert.ok(t.titles.every((x) => !x.unlocked), 'nível 1 não libera nada');
+  assert.throws(() => w.progress.setTitle(w.user.id, 'fb_l10'), /nível 10/);
+  assert.throws(() => w.progress.setTitle(w.user.id, 'nada'), /não encontrado/);
+  w.db.run("UPDATE user_progress SET level = 25 WHERE user_id = ? AND sport = 'football'", [w.user.id]);
+  t = w.progress.titles(w.user.id);
+  assert.deepEqual(t.titles.filter((x) => x.unlocked).map((x) => x.id), ['fb_l10', 'fb_l25'], 'só o futebol subiu');
+  t = w.progress.setTitle(w.user.id, 'fb_l25');
+  assert.equal(t.current, 'fb_l25');
+  assert.equal(w.repos.users.get(w.user.id).avatar.title, 'fb_l25');
+  assert.equal(titleName('fb_l25'), 'Titular absoluto');
+  assert.equal(w.progress.setTitle(w.user.id, null).current, null);
 });
