@@ -295,4 +295,10 @@ test('coleções por nação e por liga: mesma regra, resgate separado das de ti
   n = w.progress.sets(w.user.id, 'football', { kind: 'nation' });
   assert.equal(n.sets[0].status, 'claimed');
   assert.equal(w.progress.stats(w.user.id, 'football').collection.sets_completed, 1, 'a conquista "coleções de time" conta só time');
+  // raridade: as cartas de demonstração são todas Ouro; a coleção é de quem já teve carta Ouro
+  const total = w.db.get("SELECT COUNT(DISTINCT player_id) AS n FROM cards WHERE sport = 'football' AND rarity_id = 'fb_ouro'").n;
+  const rs = w.progress.sets(w.user.id, 'football', { kind: 'rarity' }).sets.find((x) => x.team_id === 'rarity:fb_ouro');
+  assert.deepEqual([rs.name, rs.total, rs.got, rs.status], ['Ouro', total, 5, 'open']);
+  assert.throws(() => w.progress.claimSet(w.user.id, 'football', 'rarity:fb_ouro'), /Faltam/);
+  assert.equal(w.progress.setDetail(w.user.id, 'football', 'rarity:fb_ouro').players.length, total);
 });

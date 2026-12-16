@@ -141,6 +141,12 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 11 (coleções por raridade), 16/12/2026
+- Novo botão **Raridades** na aba Coleções, nos dois esportes. Para completar, é preciso uma carta daquela raridade de cada jogador que já teve uma (por exemplo, todos os que têm carta Ouro). O prêmio é de 40 moedas por jogador, com resgate uma vez.
+- A migration `015_rarity_sets.sql` refaz `user_theme_sets` para aceitar o tipo `rarity` (o SQLite não muda CHECK), sem perder os resgates de antes.
+- A central de avisos também conta as coleções de raridade completas.
+- Testes: coleção Ouro com total, progresso, recusa de resgate incompleto e detalhe. O e2e abre a aba. 181 testes, e2e 21/21.
+
 ### Plano de evolução — Etapa 6, parte 10 (carga das salas de Draft), 15/12/2026
 - `node scripts/load-rooms.mjs draft 10`: 10 salas de Draft com 4 jogadores cada (40 pessoas montando o time ao mesmo tempo pela API, com formação, capitão, 11 posições e partidas).
 - No fim confere: todas as salas terminaram, o ranking tem todos e está em ordem, o prêmio pago bate com a colocação e a coleção de ninguém mudou.
@@ -552,7 +558,7 @@ Pedido: "e pq vc n continuou as fases".
   - histórico com um Fatal jogado.
 
 ## O que ficou de fora da Fase 10 (para revisar)
-- **Coleções temáticas:** ~~só por time/franquia~~ nação e liga feitas na Etapa 6, parte 8. Por raridade ainda não.
+- ~~**Coleções temáticas:** só por time/franquia.~~ Nação e liga na Etapa 6, parte 8; raridade na parte 11.
 - **Times com muitas cartas históricas:** por exemplo, o Barcelona com lendas é difícil de completar. O prêmio cresce com o tamanho, mas não há um "nível de dificuldade" separado.
 - **Níveis:** não liberam nada além do prêmio (sem pacotes exclusivos nem itens de perfil).
 - ~~**Missões:** sem reroll e sem missões específicas de basquete.~~ Fase 13: 1 troca por dia e missões de gols/pontos por esporte.

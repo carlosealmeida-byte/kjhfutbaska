@@ -195,9 +195,11 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
   const THEME = {
     nation: { col: 'c.nation_id', join: 'JOIN nations t ON t.id = c.nation_id', extra: '' },
     league: { col: 'c.league_id', join: 'JOIN leagues t ON t.id = c.league_id', extra: 'AND t.sport = c.sport' },
+    // raridade: um jogador de cada que já teve carta daquela raridade (Ouro, Esmeralda…)
+    rarity: { col: 'c.rarity_id', join: 'JOIN card_rarities t ON t.id = c.rarity_id', extra: 'AND t.sport = c.sport' },
   };
   const parseSetId = (id) => {
-    const m = /^(nation|league):(.+)$/.exec(String(id));
+    const m = /^(nation|league|rarity):(.+)$/.exec(String(id));
     return m ? { kind: m[1], ref: m[2] } : { kind: 'team', ref: String(id) };
   };
   function themeRows(userId, sport, kind, refId = null) {
@@ -349,7 +351,7 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     /** Coleções de time. `q` filtra pelo nome; por padrão, as mais adiantadas primeiro. */
     sets(userId, sport, { q = '', limit = 60, kind = 'team' } = {}) {
       mustSport(sport);
-      if (!['team', 'nation', 'league'].includes(kind)) throw new PackError(400, 'Tipo de coleção inválido: team, nation ou league');
+      if (!['team', 'nation', 'league', 'rarity'].includes(kind)) throw new PackError(400, 'Tipo de coleção inválido: team, nation, league ou rarity');
       const claimed = claimedOf(userId, sport, kind);
       const all = rowsOf(userId, sport, kind).map((r) => setOut(r, claimed.get(r.team_id)));
       const needle = String(q).trim().toLowerCase();

@@ -104,11 +104,11 @@ async function achievementsSection(ctx) {
 }
 
 // ------------------------------------------------------------------ coleções de time
-const SET_KINDS = (sport) => [['team', sport === 'basketball' ? 'Times' : 'Clubes'], ['nation', 'Nações'], ...(sport === 'basketball' ? [] : [['league', 'Ligas']])];
+const SET_KINDS = (sport) => [['team', sport === 'basketball' ? 'Times' : 'Clubes'], ['nation', 'Nações'], ...(sport === 'basketball' ? [] : [['league', 'Ligas']]), ['rarity', 'Raridades']];
 async function setsSection(ctx, q = '', kind = 'team') {
   const { el, api, sport, body } = ctx;
   const data = await api(`/api/${sport}/sets?limit=120&kind=${kind}&q=${encodeURIComponent(q)}`);
-  const ph = { team: sport === 'basketball' ? 'Buscar franquia' : 'Buscar clube ou seleção', nation: 'Buscar nação', league: 'Buscar liga' }[kind];
+  const ph = { team: sport === 'basketball' ? 'Buscar franquia' : 'Buscar clube ou seleção', nation: 'Buscar nação', league: 'Buscar liga', rarity: 'Buscar raridade' }[kind];
   const search = el('input', { type: 'search', value: q, placeholder: ph, 'aria-label': 'Buscar coleção' });
   const kinds = el('div', { class: 'arts-tabs pg-kinds', role: 'tablist' }, SET_KINDS(sport).map(([k, label]) =>
     el('button', { class: `btn ${k === kind ? '' : 'ghost'}`, role: 'tab', 'aria-selected': k === kind ? 'true' : 'false', 'data-kind': k, onclick: () => setsSection(ctx, '', k) }, label)));
@@ -118,7 +118,7 @@ async function setsSection(ctx, q = '', kind = 'team') {
     el('b', {}, s.name), el('small', { class: 'muted' }, `${s.got}/${s.total} jogadores`), bar(el, s.got, s.total),
     el('small', { class: s.status === 'claimed' ? 'pg-ok' : 'pg-reward' }, s.status === 'claimed' ? 'Resgatada' : s.status === 'claimable' ? 'Completa! Resgatar' : `${fmt(s.reward)} moedas`));
   put(body,
-    el('p', { class: 'muted' }, `Descubra uma carta de cada jogador que já teve carta ${{ team: sport === 'basketball' ? 'pelo time' : 'pelo clube', nation: 'dessa nacionalidade', league: 'nessa liga' }[kind]} (qualquer versão vale) para completar a coleção. ${data.completed} de ${data.total} completas${data.claimable ? `, ${data.claimable} esperando resgate` : ''}.`),
+    el('p', { class: 'muted' }, `Descubra uma carta de cada jogador que já teve carta ${{ team: sport === 'basketball' ? 'pelo time' : 'pelo clube', nation: 'dessa nacionalidade', league: 'nessa liga', rarity: 'dessa raridade' }[kind]} (qualquer versão vale) para completar a coleção. ${data.completed} de ${data.total} completas${data.claimable ? `, ${data.claimable} esperando resgate` : ''}.`),
     el('div', { class: 'filters' }, kinds, search),
     data.sets.length ? el('div', { class: 'pg-sets' }, data.sets.map(row)) : el('p', { class: 'muted' }, 'Nenhuma coleção com esse nome.'));
 }

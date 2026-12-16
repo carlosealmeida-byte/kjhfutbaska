@@ -220,7 +220,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         push('missions', mc, `${mc} ${mc === 1 ? 'missão pronta' : 'missões prontas'} para resgatar`, `#/${SL[s]}/progresso`);
         const ac = progress.achievements(u.id, s).filter((a) => a.status === 'claimable').length;
         push('achievements', ac, `${ac} ${ac === 1 ? 'conquista' : 'conquistas'} para resgatar`, `#/${SL[s]}/progresso/conquistas`);
-        const sc = ['team', 'nation', ...(s === 'football' ? ['league'] : [])].reduce((t, kind) => t + progress.sets(u.id, s, { kind, limit: 1 }).claimable, 0);
+        const sc = ['team', 'nation', 'rarity', ...(s === 'football' ? ['league'] : [])].reduce((t, kind) => t + progress.sets(u.id, s, { kind, limit: 1 }).claimable, 0);
         push('sets', sc, `${sc} ${sc === 1 ? 'coleção completa' : 'coleções completas'} para resgatar`, `#/${SL[s]}/progresso/colecoes`);
         const pk = packs.ownedPacks(u.id, s).length;
         push('packs', pk, `${pk} ${pk === 1 ? 'pacote guardado' : 'pacotes guardados'} para abrir`, `#/${SL[s]}/pacotes`);
