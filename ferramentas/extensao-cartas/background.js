@@ -80,9 +80,51 @@ async function collectPage(prevKey, firstPage) {
     }
     return '';
   };
+  // "Jonquel Jones 93 OVR Galaxy Opal" (texto/dica da carta): overall e tipo da carta
+  const cardText = (root) => {
+    if (!root) return null;
+    const els = [root, ...root.querySelectorAll('*')];
+    for (const el of els) {
+      for (const attr of ['alt', 'title', 'aria-label', 'data-tip', 'data-tooltip', 'data-title', 'data-original-title']) {
+        const v = el.getAttribute && el.getAttribute(attr);
+        const m = v && v.match(/\b(\d{2,3})\s*OVR\b\s*(.*)$/i);
+        if (m) return { ovr: m[1], tier: m[2].trim() };
+      }
+    }
+    const m = (root.innerText || '').match(/\b(\d{2,3})\s*OVR\b[ \t]*([^\n]*)/i);
+    return m ? { ovr: m[1], tier: m[2].trim() } : null;
+  };
+  // linha da tabela, mesmo quando o site não usa <tr>: o ancestral largo e baixo
+  const rowOf = (a) => {
+    const r = a.closest('tr, [role="row"]');
+    if (r) return r;
+    let el = a;
+    for (let i = 0; i < 8 && el.parentElement; i++) {
+      el = el.parentElement;
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= 500 && rect.height > 0 && rect.height < 160) return el;
+    }
+    return null;
+  };
+  // primeiro número sozinho depois do nome, na linha (a coluna OVR vem logo depois de NAME)
+  const firstNumberAfter = (row, a) => {
+    if (!row) return '';
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    let after = false;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!after) { if (a.contains(n) || (a.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) after = !a.contains(n); continue; }
+      const t = n.textContent.trim();
+      if (/^\d{2,3}$/.test(t) && +t >= 40 && +t <= 150) return t;
+    }
+    return '';
+  };
   const read = () => {
     for (const [id, a] of links()) {
-      const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', href: a.href });
+      const p = players[id] || (players[id] = { name: '', ovr: '', sub: '', tier: '', href: a.href });
+      if (!p.tier || !p.ovr) {
+        const ct = cardText(a) || cardText(rowOf(a));
+        if (ct) { if (!p.ovr) p.ovr = ct.ovr; if (!p.tier) p.tier = ct.tier; }
+      }
       const l = lines(a);
       if (!p.name && l[0]) { p.name = l[0]; p.sub = l[1] || ''; }
       if (!p.name) {
@@ -95,6 +137,7 @@ async function collectPage(prevKey, firstPage) {
         if (cl[0] === p.name && cl[1]) p.sub = cl[1];
       }
       if (!p.ovr) p.ovr = ovrOf(a);
+      if (!p.ovr) p.ovr = firstNumberAfter(rowOf(a), a);
     }
   };
   const tries = firstPage ? 80 : 60; // até 30 s para a lista aparecer
@@ -193,7 +236,10 @@ async function findCardInPage(id) {
     if (!card && t >= 12) {
       card = imgs.filter(ratioOk).sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)[0];
     }
-    if (card) return { src: card.currentSrc || card.src, data: await asData(card) };
+    if (card) {
+      const label = [document.title, ...['alt', 'title', 'aria-label'].map((k) => card.getAttribute(k) || '')].find((v) => /OVR/i.test(v || '')) || '';
+      return { src: card.currentSrc || card.src, data: await asData(card), label };
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
   return null;
@@ -387,20 +433,55 @@ async function logError(id, name, url, reason) {
 }
 
 function cardBase(id, p, game, folder) {
-  const parts = [safeName(p.name), p.ovr, id].filter(Boolean);
+  const parts = [safeName(p.name), p.ovr, safeName(p.tier), id].filter(Boolean);
   return `${folder}/${safeName(game) || 'Outros'}/${parts.join(' - ')}`;
+}
+
+// "Kelsey Plum 99 OVR Invincible (MyTEAM Premium Pack Drop 7) - 2KDB": overall, tipo e coleção
+function parseCardTitle(text) {
+  const m = (text || '').match(/\b(\d{2,3})\s*OVR\b\s*([^()|]*?)\s*(?:\(([^)]*)\))?\s*(?:[-|–].*)?$/i);
+  return m ? { ovr: m[1], tier: (m[2] || '').trim(), set: (m[3] || '').trim() } : null;
+}
+
+function decodeEntities(s) {
+  return s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+}
+
+// Lê só o título da página do jogador (sem abrir aba) para saber o tipo da carta.
+async function cardInfoFromTitle(href) {
+  try {
+    const r = await fetch(href, { credentials: 'include' });
+    if (!r.ok) return null;
+    const html = await r.text();
+    const t = html.match(/<title[^>]*>([^<]*)<\/title>/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']*)/i);
+    return t ? parseCardTitle(decodeEntities(t[1])) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function fillFromTitle(p, info) {
+  if (!info) return false;
+  let changed = false;
+  if (!p.ovr && info.ovr) { p.ovr = info.ovr; changed = true; }
+  if (!p.tier && info.tier) { p.tier = info.tier; changed = true; }
+  if (info.set && (!p.sub || /^season \d+$/i.test(p.sub))) { p.sub = info.set; changed = true; }
+  return changed;
 }
 
 // Downloads one card. Returns {file} when saved, {dup: file} when an identical image
 // already exists, or {error}.
 async function downloadCard(id, p, game, origin, folder) {
-  const fileBase = cardBase(id, p, game, folder);
+  let fileBase = cardBase(id, p, game, folder);
   if (isScreenshotSite(origin)) {
     const res = await captureCard(p.href || `${origin}/player/${id}`, fileBase);
     if (res.error) await logError(id, p.name, p.href, res.error);
     return res;
   }
   let res = { error: 'sem imagem' }, lastUrl = '';
+  // o tipo da carta (Galaxy Opal, Invincible…) só aparece na página do jogador
+  if (!p.tier && p.href && fillFromTitle(p, await cardInfoFromTitle(p.href))) fileBase = cardBase(id, p, game, folder);
   if (template) {
     lastUrl = template.pre + id + template.post;
     res = await saveFromUrl(lastUrl, fileBase);
@@ -411,6 +492,7 @@ async function downloadCard(id, p, game, origin, folder) {
     res = { error: 'carta não encontrada na página do jogador' };
   } else {
     lastUrl = found.src;
+    if (fillFromTitle(p, parseCardTitle(found.label))) fileBase = cardBase(id, p, game, folder);
     res = found.data ? await saveFromDataUrl(found.data, fileBase) : { error: 'sem imagem' };
     if (res.error) res = await saveFromUrl(found.src, fileBase);
     const i = found.src.indexOf(id);
@@ -428,8 +510,8 @@ async function saveCatalog(game, folder) {
     .sort((a, b) => (parseInt(b[1].ovr, 10) || 0) - (parseInt(a[1].ovr, 10) || 0));
   if (!rows.length) return;
   const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const csv = '﻿' + ['id;nome;overall;carta;arquivo']
-    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : ''].map(esc).join(';')))
+  const csv = '﻿' + ['id;nome;overall;tipo;carta;arquivo;repetida']
+    .concat(rows.map(([id, c]) => [id, c.name, c.ovr, c.tier, c.sub, (c.file || '').split('/').pop(), c.dup ? 'sim' : ''].map(esc).join(';')))
     .join('\r\n');
   try {
     await chrome.downloads.download({
@@ -594,7 +676,7 @@ async function processList(tabId, folder, limits = {}) {
         const { downloaded = {}, catalog = {} } = await chrome.storage.local.get(['downloaded', 'catalog']);
         for (const id of fresh) {
           const p = res.players[id];
-          catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, sub: p.sub });
+          catalog[id] = Object.assign(catalog[id] || {}, { game, name: p.name, ovr: p.ovr, tier: p.tier, sub: p.sub });
         }
         await chrome.storage.local.set({ catalog });
         const todo = fresh.filter((id) => !downloaded[id]);
@@ -607,12 +689,14 @@ async function processList(tabId, folder, limits = {}) {
             if (r.file) stats.ok++; else stats.dup++;
             downloaded[id] = true;
             catalog[id].file = r.file || r.dup;
+            const pl = res.players[id];
+            Object.assign(catalog[id], { ovr: pl.ovr, tier: pl.tier, sub: pl.sub });
             catalog[id].dup = !!r.dup;
             await chrome.storage.local.set({ downloaded, catalog });
           } else {
             stats.failed++;
           }
-          await sleep(200);
+          await sleep(500); // uma carta por vez, com folga para o site
         }
       } else {
         // Same players as before: either the list ended, or we are catching up after a reload.

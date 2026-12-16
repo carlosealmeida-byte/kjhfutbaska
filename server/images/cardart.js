@@ -34,6 +34,12 @@ export function normalizeText(s, { camel = true } = {}) {
     .trim();
 }
 
+/**
+ * Nome de arquivo da extensão "Baixar Cartas": "Nome - 93 - 123" ou, com o tipo da carta,
+ * "Nome - 93 - Galaxy Opal - 123". Grupos: 1 nome, 2 overall, 3 tipo (opcional), 4 número.
+ */
+export const FILE_PATTERN = /^(.+?) - (\d{2,3})(?: - (.+?))? - (\d+)$/;
+
 /** Lê o nome do arquivo: texto para busca, overall sugerido (2 dígitos 40–99) e nome-base. */
 export function parseArtName(relPath) {
   const parts = relPath.split(/[\\/]/);
@@ -150,6 +156,7 @@ export function readCardList(text) {
   const iFile = col('arquivo', 'file', 'filename'), iName = col('nome', 'name', 'jogador', 'player');
   const iOvr = col('overall', 'ovr'), iCard = col('carta', 'card', 'versao', 'serie');
   const iDup = col('repetida', 'duplicate');
+  const iTier = col('tipo', 'tier', 'tipo da carta');
   const out = new Map();
   if (iFile < 0) return out;
   for (const l of lines.slice(1)) {
@@ -158,7 +165,12 @@ export function readCardList(text) {
     // linha de carta repetida (imagem igual à de outra carta): aponta para o arquivo da outra; não muda nada
     if (iDup >= 0 && /^(sim|s|yes|y|1|true)$/i.test(c[iDup] || '')) continue;
     const ovr = iOvr >= 0 ? Number(c[iOvr]) : NaN;
-    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null });
+    out.set(fileKey(c[iFile]), {
+      nome: iName >= 0 ? c[iName] || null : null,
+      overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null,
+      tipo: iTier >= 0 ? c[iTier] || null : null, // ex.: "Galaxy Opal" (raridade no 2K)
+      carta: iCard >= 0 ? c[iCard] || null : null,
+    });
   }
   return out;
 }
@@ -205,7 +217,7 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
       m = byId.has(mapped) ? { status: 'ok', player_id: mapped, name: byId.get(mapped) } : matchPlayer(index, normalizeText(mapped));
     } else {
       // nome do jogador: o da lista (cartas.csv) ou o do arquivo no padrão "Nome - 95 - 123"
-      const name = meta?.nome ?? (/^(.+?) - \d{2} - \d+$/.exec(info.base)?.[1] ?? null);
+      const name = meta?.nome ?? (FILE_PATTERN.exec(info.base)?.[1] ?? null);
       const target = name ? alias.get(normalizeText(name)) : null;
       if (target) { method = 'mapa'; m = matchPlayer(index, normalizeText(target, { camel: false })); }
       else if (name) {
@@ -223,7 +235,7 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
     const ext = path.extname(rel).toLowerCase().replace('.jpeg', '.jpg');
     const local = path.posix.join(sport, `${sha.slice(0, 16)}${ext}`);
     // rótulo = nome da carta na lista; senão, o que sobra do nome do arquivo (ex.: "galaxy opal")
-    const label = meta?.carta ?? ([...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
+    const label = meta?.tipo ?? FILE_PATTERN.exec(info.base)?.[3] ?? meta?.carta ?? ([...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
       .filter((w) => w && !/^\d+$/.test(w) && !IGNORE_WORDS.has(w) && !m.words?.has(w)))].join(' ') || null);
     if (!dryRun) {
       fs.writeFileSync(path.join(artDir, local), buf);

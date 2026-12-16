@@ -152,7 +152,7 @@ function makeZip(files) {
 
 test('lista cartas.csv: nome, overall e nome da carta pelo arquivo (extensão diferente)', () => {
   const m = readCardList('\uFEFFid;nome;overall;carta;arquivo\n"1";"LeBron James";"98";"Season 2 / Fright";"LeBron James - 98 - 1.png"\n');
-  assert.deepEqual(m.get('lebron james - 98 - 1'), { nome: 'LeBron James', overall: 98, carta: 'Season 2 / Fright' });
+  assert.deepEqual(m.get('lebron james - 98 - 1'), { nome: 'LeBron James', overall: 98, tipo: null, carta: 'Season 2 / Fright' });
   assert.equal(readCardList('a;b\n1;2').size, 0, 'sem coluna arquivo: ignora');
 });
 
@@ -202,7 +202,7 @@ test('cartas.csv: linha de carta repetida não muda a carta original', () => {
   const csv = 'id;nome;overall;carta;arquivo;repetida\n'
     + '"1";"Kawhi Leonard";"96";"Season 3";"Kawhi Leonard - 96 - 1.webp";""\n'
     + '"2";"Kawhi Leonard";"95";"Season 2";"Kawhi Leonard - 96 - 1.webp";"sim"\n';
-  assert.deepEqual(readCardList(csv).get('kawhi leonard - 96 - 1'), { nome: 'Kawhi Leonard', overall: 96, carta: 'Season 3' });
+  assert.deepEqual(readCardList(csv).get('kawhi leonard - 96 - 1'), { nome: 'Kawhi Leonard', overall: 96, tipo: null, carta: 'Season 3' });
 });
 
 test('lê direto a pasta da extensão (Downloads/2kdb-cartas) e só importa o que é novo', async () => {
@@ -234,5 +234,22 @@ test('lê direto a pasta da extensão (Downloads/2kdb-cartas) e só importa o qu
     assert.equal(artsOf(db, curry.id).length, 1);
     assert.deepEqual(await autoImportDownloads(db, { downloadsDir: path.join(t.root, 'nao-existe'), artDir: t.artDir }), []);
     assert.deepEqual(await autoImportDownloads(db, { downloadsDir: '', artDir: t.artDir }), [], 'vazio = desligado');
+  } finally { t.cleanup(); }
+});
+
+test('nome com o tipo da carta ("Nome - 93 - Galaxy Opal - 123") e coluna tipo do cartas.csv', async () => {
+  const t = tmp();
+  try {
+    const { db, lebron, curry } = await setup();
+    fs.writeFileSync(path.join(t.src, 'LeBron James - 97 - Galaxy Opal - 7.webp'), PNG(31));
+    fs.writeFileSync(path.join(t.src, 'Stephen Curry - 96 - 8.webp'), PNG(32));
+    fs.writeFileSync(path.join(t.src, 'cartas.csv'), 'id;nome;overall;tipo;carta;arquivo;repetida\n'
+      + '"8";"Stephen Curry";"96";"Pink Diamond";"Season 3";"Stephen Curry - 96 - 8.webp";""\n');
+    const r = await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste' });
+    assert.equal(r.importadas, 2);
+    const lb = artsOf(db, lebron.id)[0];
+    assert.equal(lb.ovr_hint, 97);
+    assert.equal(lb.label, 'Galaxy Opal', 'tipo pelo nome do arquivo');
+    assert.equal(artsOf(db, curry.id)[0].label, 'Pink Diamond', 'tipo pela coluna do cartas.csv');
   } finally { t.cleanup(); }
 });
