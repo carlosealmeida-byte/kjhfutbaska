@@ -228,8 +228,61 @@ async function cardRectInPage() {
   }
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   await wait(600);
+  // Algo na frente da carta (anúncio flutuante, aviso de cookies, janela)? Confere uma grade de
+  // pontos: o que está por cima em cada ponto tem de ser a própria carta. Não esconde nada da
+  // página: só muda a posição da carta na tela e espera; se continuar coberta, não salva.
+  card.setAttribute('data-baixar-cartas', 'carta'); // só marca, para a conferência depois do print
+  // Por cima da carta: iframe/vídeo (é como os anúncios entram) ou camada fixa/grudada que não é
+  // a da própria carta (anúncio flutuante, cabeçalho, aviso de cookies).
+  const overlay = (top) => {
+    if (!top) return true;
+    if (card.contains(top)) return false;
+    if (top.tagName === 'IFRAME' || top.tagName === 'VIDEO') return true;
+    for (let e = top; e && e !== document.body; e = e.parentElement) {
+      const pos = getComputedStyle(e).position;
+      if ((pos === 'fixed' || pos === 'sticky') && !e.contains(card)) return true;
+    }
+    return false;
+  };
+  const covered = () => {
+    const r = card.getBoundingClientRect();
+    let bad = 0;
+    for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) {
+      const x = r.left + (r.width * i) / 6, y = r.top + (r.height * j) / 6;
+      if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) { bad++; continue; }
+      if (overlay(document.elementFromPoint(x, y))) bad++;
+    }
+    return bad;
+  };
+  const spots = ['center', 'start', 'end', 'center'];
+  let bad = covered();
+  for (let k = 0; bad > 0 && k < 8; k++) {
+    card.scrollIntoView({ block: spots[k % spots.length], inline: 'center' });
+    await wait(1200);
+    bad = covered();
+  }
   const r = card.getBoundingClientRect();
-  return { x: r.left, y: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight };
+  return { x: r.left, y: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight, covered: bad };
+}
+
+/** Logo depois do print: confere de novo se nada apareceu na frente da carta (página do jogador). */
+function cardStillClear(rect) {
+  const card = document.querySelector('[data-baixar-cartas="carta"]');
+  const overlay = (top) => {
+    if (!top) return true;
+    if (card && card.contains(top)) return false;
+    if (top.tagName === 'IFRAME' || top.tagName === 'VIDEO') return true;
+    for (let e = top; e && e !== document.body; e = e.parentElement) {
+      const pos = getComputedStyle(e).position;
+      if ((pos === 'fixed' || pos === 'sticky') && !(card && e.contains(card))) return true;
+    }
+    return false;
+  };
+  let bad = 0;
+  for (let i = 1; i <= 5; i++) for (let j = 1; j <= 5; j++) {
+    if (overlay(document.elementFromPoint(rect.x + (rect.w * i) / 6, rect.y + (rect.h * j) / 6))) bad++;
+  }
+  return bad === 0;
 }
 
 // Opens the player page as the visible tab, zooms so the card is big, and saves a cropped screenshot.
@@ -244,7 +297,9 @@ async function captureCard(href, fileBase) {
     if (zoom > 1) {
       try { await chrome.tabs.setZoom(tab.id, zoom); await sleep(800); rect = (await inTab(tab.id, cardRectInPage)) || rect; } catch (e) {}
     }
+    if (rect.covered) return { error: 'tinha um anúncio ou janela na frente da carta; não salvei para não sair imagem errada (tenta de novo na próxima vez)' };
     const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    if (!(await inTab(tab.id, cardStillClear, [rect]))) return { error: 'apareceu um anúncio na frente da carta na hora do print; não salvei (tenta de novo na próxima vez)' };
     const bmp = await createImageBitmap(await (await fetch(shot)).blob());
     const s = bmp.width / rect.vw;
     const sx = Math.max(0, Math.round(rect.x * s)), sy = Math.max(0, Math.round(rect.y * s));

@@ -32,6 +32,12 @@ O número no ícone mostra quantas cartas já foram. Para desligar, desmarque **
 No futbin, o Chrome pede uma vez a permissão de **"ler e alterar dados em todos os sites"**. É a única forma de uma
 extensão tirar print de uma aba.
 
+**Anúncio na frente da carta (versão 5.1):** antes do print, a extensão confere se tem algo na frente da carta
+(anúncio flutuante, cabeçalho, aviso). Se tiver, ela muda a posição da carta na tela e espera alguns segundos.
+Se continuar coberta, **não salva** e põe o jogador em **Ver erros**. Ele é tentado de novo na próxima vez.
+A extensão não esconde nem bloqueia nada da página. Se uma imagem errada já foi salva antes, apague o arquivo na
+pasta `Downloads/2kdb-cartas/FC …` e, no jogo, em **Perfil → Artes**, clique em **Apagar** na arte.
+
 ## Manual
 - **Baixar esta lista inteira:** a lista aberta agora, todas as páginas.
 - **Baixar os jogos marcados:** escolha o site e os jogos (2K20…2K27, FC 22…FC 27).
