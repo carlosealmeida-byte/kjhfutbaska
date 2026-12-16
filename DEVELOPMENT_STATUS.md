@@ -141,6 +141,21 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 30 (banco de reservas cobrindo as posições), 16/12/2026
+
+**Feito**
+- O banco continua aceitando qualquer posição, como no MyTEAM. Obrigar posição fixa tiraria liberdade do jogador.
+- **"Preencher com as melhores"** agora põe primeiro o melhor reserva de cada grupo, e depois completa com os melhores pelo overall:
+  - futebol (7 reservas): Goleiro, Defesa, Meio e Ataque;
+  - basquete (5 reservas): Armador, Ala e Pivô.
+  - Uma posição secundária da carta também conta para o grupo.
+- **Aviso na tela Meu time:** "Banco sem reserva para: Goleiro…", com o efeito no jogo. No futebol, lesionado ou cansado é trocado por um reserva fora de posição. No basquete, o rodízio e a exclusão por 6 faltas põem gente fora de posição. Banco vazio não mostra o aviso.
+- Os grupos ficam em `squad.json` → `bench_cover`, com os nomes. A API do time traz `bench_missing`.
+
+**Verificado**
+- `npm test`: 189 passam (futebol: o banco automático tem goleiro e nada falta; banco só com atacantes avisa Goleiro e não Ataque; banco vazio não avisa. Basquete: armador, ala e pivô no banco).
+- e2e 23/23.
+
 ### Plano de evolução — Etapa 6, parte 29 (escolher a arte da carta quando há várias), 16/12/2026
 
 **Feito**
@@ -881,7 +896,7 @@ Pedido: "vai seguindo as fases".
 
 ## O que ficou de fora da Fase 7 (para revisar)
 - ~~**Lendas do basquete sem franquia:** as cartas de lenda só têm nação, então não somam química de franquia nem de conferência.~~ Superado em 15/12/2026: o basquete não tem mais química (estilo MyTEAM), e o time conta só pelo overall.
-- **Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos: o banco aceita qualquer posição, e o rodízio prefere quem joga na posição.
+- ~~**Reservas por posição fixa** (por exemplo, 2 armadores, 2 alas e 1 pivô no banco) não foram exigidos~~ (Etapa 6, parte 30: o banco continua livre, como no MyTEAM, mas o preenchimento automático cobre cada grupo e a tela avisa o que falta).
 - O jogo não tem quadra animada nem jogada a jogada completa na tela; mostra os destaques e o box score.
 - ~~Sem faltas pessoais~~ (Etapa 6, parte 15) ~~e cansaço~~ (parte 16). Sem "clutch" (não há atributo nos dados). O mando de quadra não dá vantagem (o usuário é sempre o mandante).
 - ~~Os 20 times sem conferência no banco (seleções e times antigos de lendas) não contam para a química de conferência.~~ Superado: sem química no basquete.

@@ -173,6 +173,7 @@ test('basquete: meu time com a coleção e amistoso', async () => {
   assert.equal(t.summary.filled, 5);
   assert.ok(t.summary.in_position.every(Boolean));
   assert.equal(t.bench.filter(Boolean).length, 5);
+  assert.deepEqual(t.bench_missing, [], 'banco com armador, ala e pivô');
   assert.throws(() => sq.squad.save(user.id, 'basketball', { formation: 'quinteto', slots: t.slots.slice(0, 4) }), /5 posições/);
   const r = sq.squad.friendly(user.id, 'basketball', 'medio', { seed: 'am1' });
   assert.equal(r.match.sport, 'basketball');

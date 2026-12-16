@@ -476,3 +476,4 @@
 .ev.injury .i { color: #e5383b; font-weight: 700; }
 .mt-mark.red { background: #e5383b; }
 td.foulout { color: #e5383b; font-weight: 800; }
+.sq-bench-warn { margin: .5rem 0 0; padding: .45rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--warn, #f5b041) 12%, transparent); color: var(--text); }

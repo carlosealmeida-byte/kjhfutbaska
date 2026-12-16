@@ -479,6 +479,8 @@ export function squadServices(db, repos, packs) {
 
   // ================================================================ SQUAD BUILDER
   const benchSize = (sport) => cat(sport).bench_size + (sport === 'football' ? 2 : 0); // time de futebol da coleção: 7 reservas
+  /** A carta joga em algum lugar do grupo (pela posição principal ou por uma secundária). */
+  const coversGroup = (R, card, g) => [card.position, ...(card.alt_positions ?? [])].some((p) => R.groupOf(p) === g && R.squadCatalog().groups[p]);
 
   function ownedCard(userId, sport, ucId) {
     const r = db.get(`SELECT uc.id, uc.card_id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.id = ? AND uc.user_id = ? AND c.sport = ?`, [ucId, userId, sport]);
@@ -507,7 +509,14 @@ export function squadServices(db, repos, packs) {
       slots, bench, card_of: Object.fromEntries([...slots, ...bench].filter(Boolean).map((u) => [u, ownedCard(userId, sport, u).id])),
       summary: teamSummary(sport, formation, cards),
       friendly: { difficulties: fcfg.difficulties, rewarded_left: Math.max(0, fcfg.rewarded_per_day - rewardedToday) },
+      bench_missing: benchMissing(R, bench.filter(Boolean).map((u) => ownedCard(userId, sport, u))),
     };
+  }
+
+  /** Grupos (Goleiro, Defesa… / Armador, Ala, Pivô) sem nenhum reserva que jogue ali; banco vazio não avisa. */
+  function benchMissing(R, benchCards) {
+    if (!benchCards.length) return [];
+    return (R.squadCatalog().bench_cover?.groups ?? []).filter(([g]) => !benchCards.some((c) => coversGroup(R, c, g))).map(([, name]) => name);
   }
 
   const squad = {
@@ -556,6 +565,12 @@ export function squadServices(db, repos, packs) {
         if (o) { slots[i] = o.uc; usedPlayers.add(o.card.player_id); }
       }
       const bench = [];
+      // primeiro um reserva de cada grupo (goleiro, defesa… / armador, ala, pivô), depois os melhores
+      for (const [g] of R.squadCatalog().bench_cover?.groups ?? []) {
+        if (bench.length >= benchSize(sport)) break;
+        const o = owned.find((x) => !usedPlayers.has(x.card.player_id) && coversGroup(R, x.card, g));
+        if (o) { bench.push(o.uc); usedPlayers.add(o.card.player_id); }
+      }
       for (const o of owned) {
         if (bench.length >= benchSize(sport)) break;
         if (usedPlayers.has(o.card.player_id)) continue;

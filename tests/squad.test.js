@@ -315,6 +315,14 @@ test('squad builder: só cartas da coleção, sem jogador repetido; preencher au
   assert.equal(auto.summary.filled, 11);
   assert.ok(auto.summary.in_position.every(Boolean), 'preenchimento automático respeita as posições');
   assert.ok(auto.bench.filter(Boolean).length > 0);
+  // banco cobre goleiro, defesa, meio e ataque (Etapa 6, parte 30)
+  assert.deepEqual(auto.bench_missing, []);
+  const benchPos = auto.bench.filter(Boolean).map((u) => sq.load(auto.card_of[u]).position);
+  assert.ok(benchPos.includes('GOL'), `reserva de goleiro: ${benchPos}`);
+  const atk = ucs.filter((u) => !auto.slots.includes(u) && ['ATA', 'PD', 'PE'].includes(sq.load(db.get('SELECT card_id FROM user_cards WHERE id = ?', [u]).card_id).position)).slice(0, 2);
+  const onlyAtk = sq.squad.save(user.id, 'football', { formation: '4-3-3', slots: auto.slots, bench: atk });
+  assert.ok(onlyAtk.bench_missing.includes('Goleiro') && !onlyAtk.bench_missing.includes('Ataque'), onlyAtk.bench_missing.join(','));
+  assert.deepEqual(sq.squad.save(user.id, 'football', { formation: '4-3-3', slots: auto.slots, bench: [] }).bench_missing, [], 'banco vazio não avisa');
   const f = formationById('4-3-3');
   auto.slots.forEach((u, i) => assert.ok(fitsSlot(sq.load(auto.card_of[u]), f.slots[i][0])));
   // Carta vendida sai do time.

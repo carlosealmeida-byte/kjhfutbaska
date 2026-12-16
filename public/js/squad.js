@@ -622,7 +622,9 @@ export async function squadView(deps) {
       el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar, ou de novo no mesmo jogador para substituí-lo.' : 'Toque numa posição para escolher uma carta da sua coleção. Salvo automaticamente.'),
       el('div', { class: 'sq-field' },
         pitch(el, profiles, { formation: sq.formation, slots: sq.slots.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, chemPer: s.chem_per, inPos: s.in_position, selected, onSlot }),
-        benchRow(el, profiles, { bench: sq.bench.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, selected, onSlot })));
+        benchRow(el, profiles, { bench: sq.bench.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, selected, onSlot })),
+      sq.bench_missing?.length ? el('p', { class: 'small sq-bench-warn', role: 'note' }, `Banco sem reserva para: ${sq.bench_missing.join(', ')}. `
+        + (sport === 'basketball' ? 'No rodízio e nas exclusões por falta, quem entrar ali joga fora de posição.' : 'Se alguém se lesionar ou cansar ali, entra um reserva fora de posição.')) : null);
   }
   render();
 }

@@ -565,6 +565,7 @@
       }
     ],
     "bench_size": 5,
+    "bench_cover": { "_comment": "Preencher com as melhores: o banco tenta ter pelo menos um reserva de cada grupo (pelo campo groups), e a tela avisa o que falta.", "groups": [["gk", "Goleiro"], ["def", "Defesa"], ["mid", "Meio"], ["att", "Ataque"]] },
     "chemistry": {
       "_comment": "Química por jogador de 0 a 3 (time: até 33). Clube/liga/nação dão pontos ao atingir o número de titulares em posição. Fora de posição: 0 e não conta para os outros. Regras extras por raridade vêm de football.rarities.json (rules.chem): league_bonus/nation_bonus contam em dobro; always_full dá 3 em posição.",
       "club": [
@@ -873,6 +874,7 @@
       }
     ],
     "bench_size": 5,
+    "bench_cover": { "_comment": "Preencher com as melhores: o banco tenta ter pelo menos um reserva de cada grupo (pelo campo groups), e a tela avisa o que falta.", "groups": [["guard", "Armador"], ["wing", "Ala"], ["big", "Pivô"]] },
     "chemistry": {
       "_comment": "Química por jogador de 0 a 3 (quinteto: até 15), por franquia, conferência e nação dos titulares em posição. Regras de raridade (rules.chem) também valem.",
       "club": [
