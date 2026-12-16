@@ -2,7 +2,7 @@
 // detalhe da carta, importação/cadastro e revisão. Roteamento por hash, sem bundler.
 
 import { ProfileBook } from './profiles.js';
-import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt } from './card.js';
+import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt, savedTemplate, setSavedTemplate } from './card.js';
 import { ParticleField } from './fx.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
@@ -452,7 +452,7 @@ async function raritiesView(sport, params = new URLSearchParams()) {
         const prof = styleProfile(st);
         const card = renderCard(sampleOf(sport, st, pool), prof, { size: 170 });
         const eds = st.editions.map((e) => ed[e]?.game.replace(/^EA SPORTS /, '') ?? e).join(', ');
-        grid.append(el('button', { class: 'rarity-cell', 'data-rarity': st.id, 'data-style': st.id, onclick: () => showcase(sport, st, cat) }, card,
+        grid.append(el('button', { class: 'rarity-cell', 'data-rarity': st.id, 'data-style': st.id, onclick: () => showcase(sport, st, cat, draw) }, card,
           el('span', { class: 'cap small muted' }, el('b', {}, st.name),
             `${KIND_LABEL[st.kind] ?? st.kind}${st.reference?.concept ? ` · ref. ${st.reference.concept}` : ''}`,
             el('span', { class: 'cap-line' }, eds || 'edição não registrada'),
@@ -465,12 +465,14 @@ async function raritiesView(sport, params = new URLSearchParams()) {
   draw();
 }
 
-function showcase(sport, st, cat) {
+function showcase(sport, st, cat, onClose = null) {
   const prof = styleProfile(st);
   const sample = sampleOf(sport, st, cache.photoCards?.[sport] ?? []);
   const ed = Object.fromEntries(cat.editions.map((e) => [e.id, e]));
   const tplName = Object.fromEntries(cat.templates.map((t) => [t.id, t.name]));
-  let tpl = prof.template ?? st.template ?? st.options[0];
+  const original = prof.template ?? st.template ?? st.options[0];
+  const opened = savedTemplate(prof.id);
+  let tpl = (st.options.includes(opened) && opened) || original;
   let still = false;
   let other = null;
   const stage = el('div', { class: 'stage' });
@@ -488,7 +490,7 @@ function showcase(sport, st, cat) {
     cards.replaceChildren(...list.map((c, i) => el('figure', {}, c, el('figcaption', { class: 'small muted' }, i ? other.name : `${st.name} · ${tplName[tpl] ?? tpl}`))));
     return main;
   };
-  const close = () => { fx.stop(); ov.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => { fx.stop(); ov.remove(); document.removeEventListener('keydown', onKey); if (savedTemplate(prof.id) !== opened) onClose?.(); };
   const reveal = () => {
     still = false; stillBtn.textContent = 'Ver estática';
     const card = draw();
@@ -502,8 +504,22 @@ function showcase(sport, st, cat) {
   const stillBtn = el('button', { class: 'btn ghost', onclick: () => { still = !still; stillBtn.textContent = still ? 'Ver animada' : 'Ver estática'; if (still) fx.stop(); draw(); } }, 'Ver estática');
   const optBtns = el('div', { class: 'row opts' }, ...st.options.map((t) => el('button', {
     class: `btn ghost${t === tpl ? ' on' : ''}`, 'data-tpl': t,
-    onclick: (e) => { tpl = t; for (const b of optBtns.children) b.classList.toggle('on', b === e.currentTarget); draw(); },
+    onclick: (e) => { tpl = t; for (const b of optBtns.children) b.classList.toggle('on', b === e.currentTarget); draw(); drawDefault(); },
   }, tplName[t] ?? t)));
+  // "Definir como padrão": as cartas desta raridade passam a usar o desenho escolhido em todo o jogo (neste aparelho)
+  const defRow = el('div', { class: 'row tpl-default' });
+  const tplCell = el('td', {});
+  const drawDefault = () => {
+    const saved = savedTemplate(prof.id);
+    const cur = saved ?? original;
+    tplCell.textContent = tplName[tpl] ?? tpl;
+    defRow.replaceChildren(...[
+      cur === tpl ? el('small', { class: 'muted' }, saved ? `Padrão escolhido por você: ${tplName[tpl] ?? tpl}` : 'Este é o desenho padrão.')
+        : el('button', { class: 'btn ghost', title: 'As cartas desta raridade passam a usar este desenho na coleção, nos pacotes e nos times (neste aparelho)',
+          onclick: () => { setSavedTemplate(prof.id, tpl === original ? null : tpl); drawDefault(); toast('Desenho padrão salvo.'); } }, 'Definir como padrão'),
+      saved && saved !== original ? el('button', { class: 'btn ghost', onclick: () => { setSavedTemplate(prof.id, null); drawDefault(); } }, 'Voltar ao original') : null].filter(Boolean));
+  };
+  drawDefault();
   const cmp = el('select', { onchange: (e) => { other = cat.styles.find((x) => x.id === e.target.value) ?? null; draw(); } },
     el('option', { value: '' }, 'Comparar com…'), ...cat.styles.filter((x) => x.id !== st.id).map((x) => el('option', { value: x.id }, x.name)));
   const r = st.reference;
@@ -514,13 +530,13 @@ function showcase(sport, st, cat) {
       st.tier != null ? el('tr', {}, el('th', {}, 'Tier'), el('td', {}, `${st.tier}${st.rarity ? ` — ${st.rarity.name}` : ''}`)) : null,
       st.rarity_id ? el('tr', {}, el('th', {}, 'Raridade jogável'), el('td', {}, st.rarity?.name ?? st.rarity_id)) : el('tr', {}, el('th', {}, 'Raridade jogável'), el('td', {}, 'não (só galeria)')),
       el('tr', {}, el('th', {}, 'Edições'), el('td', {}, st.editions.map((e) => `${ed[e]?.game ?? e} (${ed[e]?.season ?? '?'})`).join(', ') || 'não registrada')),
-      el('tr', {}, el('th', {}, 'Template'), el('td', {}, tplName[tpl] ?? tpl)),
+      el('tr', {}, el('th', {}, 'Template'), tplCell),
       el('tr', {}, el('th', {}, 'Efeitos'), el('td', {}, `${effectText(st, prof)} · entrada ${prof.enterAnimation} · partículas ${prof.particles?.shape ?? '—'} · intensidade ${prof.intensity}/5`))),
     r ? el('div', { class: 'small' }, el('p', {}, el('b', {}, 'Referência: '), `${r.concept} (${r.game}). `, r.evidence),
       r.note ? el('p', { class: 'muted' }, r.note) : null,
       r.sources.length ? el('ul', { class: 'src' }, r.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title) : s.title, ` — ${s.type}`))) : null,
       el('p', { class: 'muted' }, 'Desenho próprio do Draft Rivals: nenhuma arte, logotipo ou imagem da referência é usada.')) : el('p', { class: 'small muted' }, 'Raridade criada por você, sem referência externa.'),
-    el('p', { class: 'small' }, el('b', {}, 'Opções de desenho')), optBtns,
+    el('p', { class: 'small' }, el('b', {}, 'Opções de desenho')), optBtns, defRow,
     el('div', { class: 'row' }, el('button', { class: 'btn', onclick: reveal }, 'Testar revelação'), stillBtn, cmp),
     el('div', { class: 'row' },
       st.rarity_id ? el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas?rarity=${encodeURIComponent(st.rarity_id)}`, onclick: close }, 'Ver cartas desta raridade') : null,

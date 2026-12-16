@@ -526,6 +526,25 @@ async function main() {
       await shot(A, '11-artes');
     });
 
+    await step('galeria: definir o desenho padrão de uma raridade (vale na grade e depois de recarregar)', async () => {
+      await go(A, '#/basquete/raridades');
+      await A.waitForSelector('.rarity-cell[data-style="bk_t01_ouro"] .kcard');
+      expect(await A.$eval('.rarity-cell[data-style="bk_t01_ouro"] .kcard', (c) => c.classList.contains('pro')), 'Ouro começa na composição em camadas');
+      await A.click('.rarity-cell[data-style="bk_t01_ouro"]');
+      await A.click('.showcase .opts button[data-tpl="myteam"]');
+      await A.click('.tpl-default >> text=Definir como padrão');
+      await A.waitForSelector('.tpl-default >> text=Voltar ao original');
+      await shot(A, '06c-galeria-padrao');
+      await A.click('.showcase >> text=Fechar');
+      await A.waitForFunction(() => !document.querySelector('.rarity-cell[data-style="bk_t01_ouro"] .kcard')?.classList.contains('pro'));
+      await A.reload();
+      await A.waitForSelector('.rarity-cell[data-style="bk_t01_ouro"] .kcard');
+      expect(!(await A.$eval('.rarity-cell[data-style="bk_t01_ouro"] .kcard', (c) => c.classList.contains('pro'))), 'o padrão escolhido não ficou gravado');
+      await A.click('.rarity-cell[data-style="bk_t01_ouro"]');
+      await A.click('.tpl-default >> text=Voltar ao original');
+      await A.click('.showcase >> text=Fechar');
+    });
+
     await step('sem erros no console da página', async () => {
       expect(!consoleErrors.length, consoleErrors.slice(0, 5).join(' | '));
     });

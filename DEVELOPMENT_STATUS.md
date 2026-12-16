@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 21 (desenho padrão escolhido na galeria), 16/12/2026
+- Na vitrine da galeria (Basquete/Futebol → Mais → Raridades → clicar num modelo), escolher outra "opção de desenho" mostra **"Definir como padrão"**:
+  - as cartas daquela raridade passam a usar esse desenho em todo o jogo: coleção, pacotes, times e a própria grade da galeria;
+  - "Voltar ao original" desfaz.
+- A escolha fica **neste aparelho** (no navegador, chave `kjh.cardTemplates`). Cada amigo escolhe o seu, e um não muda o do outro.
+- A tabela da vitrine agora mostra o desenho que está na tela.
+- **Bug corrigido antes de publicar:** a linha do padrão escrevia "null" na tela, pelo mesmo motivo do bug da tela Artes.
+- e2e novo (22/22): define, confere a grade, recarrega, confere de novo e volta ao original (captura `06c-galeria-padrao`). 186 testes.
+
 ### Plano de evolução — Etapa 6, parte 20 (cansaço e lesões no futebol), 16/12/2026
 - **Cansaço** na simulação do futebol (`fatigue` em `squad.json`): a partir dos 55 minutos cada titular rende 0,3% a menos por minuto, até 10%. Quem entra do banco está descansado.
 - **Substituições de verdade:** antes, o reserva só entrava se tivesse overall maior que o titular, então o banco quase nunca jogava. Agora entra quando rende mais que o titular cansado até o fim do jogo (máximo de 3 por time).
@@ -983,7 +992,7 @@ Pedido: usar as cartas da pasta `C:\Users\...\Downloads\2kdb-cartas\NBA 2K27` no
 - **Promoções "só galeria"** (16 do futebol e as séries do basquete) não entram em pacotes. Para virarem jogáveis, precisam de uma promoção criada (API/CLI) ou da Fase 5.
 - **Pixel, Magma, Pérola, Gama e Kintsugi:** não encontrei fonte que os confirme como tiers do MyTEAM; ficam como estilos "não verificados".
 - **Edições:** muitos modelos mostram "edição não registrada", porque a fonte não deixou claro em qual edição apareceram. Nada foi chutado.
-- **"Definir opção padrão"** da vitrine não é gravado: a opção escolhida vale só na tela.
+- ~~**"Definir opção padrão"** da vitrine não é gravado: a opção escolhida vale só na tela~~ (Etapa 6, parte 21: grava neste aparelho e vale em todo o jogo).
 - **Abertura de pacotes com o template:** o campo `template` do perfil já existe; o uso na abertura é Fase 5.
 - **Nação e clube** continuam como siglas em texto (sem bandeiras ou escudos).
 - Fps da galeria nova medido só com SwiftShader (ver Fase 4).

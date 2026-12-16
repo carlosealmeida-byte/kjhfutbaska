@@ -86,9 +86,21 @@ const DEFAULT_TPL = { football: 'fut', basketball: 'myteam' };
 /** Especificação da composição em camadas do estilo (perfil `pro`; `pilot` = formato antigo do piloto). */
 const proSpec = (profile) => profile?.pilot ?? profile?.pro ?? {};
 
-/** Template efetivo: pedido explícito > perfil da raridade > padrão da modalidade. */
+// Desenho padrão escolhido pelo jogador na vitrine da galeria, por raridade/estilo (fica neste aparelho).
+const TPL_KEY = 'kjh.cardTemplates';
+const readSaved = () => { try { return JSON.parse(localStorage.getItem(TPL_KEY) || '{}') ?? {}; } catch { return {}; } };
+/** Desenho que o jogador definiu como padrão para este perfil (ou null). */
+export function savedTemplate(profileId) { return (profileId && readSaved()[profileId]) || null; }
+/** Grava (ou, com null, apaga) o desenho padrão deste perfil. */
+export function setSavedTemplate(profileId, tpl) {
+  const all = readSaved();
+  if (tpl) all[profileId] = tpl; else delete all[profileId];
+  try { localStorage.setItem(TPL_KEY, JSON.stringify(all)); } catch { /* sem armazenamento: vale só na tela */ }
+}
+
+/** Template efetivo: pedido explícito > escolhido pelo jogador > perfil da raridade > padrão da modalidade. */
 export function templateFor(sport, profile, wanted) {
-  for (const t of [wanted, profile?.template]) if (t && TEMPLATES[t]?.sport === sport) return t;
+  for (const t of [wanted, savedTemplate(profile?.id), profile?.template]) if (t && TEMPLATES[t]?.sport === sport) return t;
   return DEFAULT_TPL[sport];
 }
 
