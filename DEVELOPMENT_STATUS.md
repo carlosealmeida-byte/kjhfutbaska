@@ -141,6 +141,37 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — carteira única (Rivals Credits) e "Zerar moedas e cartas", 17/12/2026
+Pedido: "carteira única / a paleta vai ter que ser essa / já reseta o dinheiro e as cartas ganhadas, menos o usuário".
+
+**Feito**
+- **Carteira única:** um saldo de Rivals Credits por perfil, o mesmo no futebol e no basquete (migration `020_wallet.sql`).
+  - Tabelas `wallets` (saldo, CHECK ≥ 0) e `wallet_tx` (histórico: valor, saldo depois, esporte, tipo, data).
+  - **Migração não destrutiva:** o saldo novo é a soma dos dois antigos, com um lançamento "migração" no histórico. Os saldos antigos continuam guardados em `user_progress.coins`, que o jogo não usa mais.
+  - Todas as entradas e saídas já passavam por `repos.users.addCoins`; agora ele grava na carteira e no histórico, dentro de uma transação. Nada mudou nos 20 lugares que pagam e cobram.
+  - Perfil novo: 15.000 RC uma vez só (antes eram 15.000 em cada esporte).
+- **Topo:** um saldo só ("Rivals Credits"), com link para a carteira no Perfil.
+- **Perfil → Carteira:** saldo e últimas 30 transações (recebido/gasto e em qual esporte). Rota `GET /api/wallet`.
+- **Perfil → Recomeçar do zero → "Zerar moedas e cartas":** só no computador que hospeda (403 pela rede), com a janela de confirmação do jogo e a palavra `ZERAR` no pedido.
+  - **Cópia do banco antes:** `<dados>/backups/kjh-antes-de-zerar-<data>.sqlite`.
+  - **Esvazia:** cartas e descobertas, pacotes guardados, trocas, coleções resgatadas (e etapas), escalações, e fecha salas abertas.
+  - **Carteiras:** todas voltam a 15.000 RC, com o registro "reset" no histórico.
+  - **Mantém:** perfis, PIN, nível e XP, estatísticas, missões, conquistas, títulos e histórico de partidas.
+  - **Por que um botão:** um reset automático na atualização também zeraria o jogo de quem roda em outro PC.
+- **Paleta:** continuam as cores atuais do jogo, conforme pedido.
+
+**Verificado**
+- `npm test`: 195 passam. Testes novos:
+  - carteira compartilhada, com histórico em ordem e saldo nunca negativo;
+  - migração de um banco no estado da 019 (7.000 + 2.500 = 9.500, saldos antigos guardados);
+  - zerar com cópia do banco e o perfil mantido;
+  - zerar pela rota HTTP (400 sem a palavra, 200 com ela).
+- e2e 23/23.
+- **No navegador, com um jogo temporário:** abrir pacote, entrar no Perfil, zerar e confirmar na janela levou de 5 cartas a 0, o saldo voltou a 15.000, a cópia apareceu em `backups/` e o perfil continuou entrando.
+- **Defeito achado nesse teste e corrigido:** o primeiro endereço (`/api/admin/...`) era capturado por outro roteador; o teste da função não pegava isso. Agora é `/api/economy/reset`, com teste pela rota.
+
+**Skills:** a partir deste pedido, todo trabalho de design e UI/UX passa pelas skills de design. A `frontend-design` foi usada aqui: textos dizem o que acontece ("Zerar moedas e cartas" → "Moedas e cartas zeradas"), sem rótulo decorativo nem ponto médio no texto novo. As 6 propostas de identidade serão refeitas com elas.
+
 ### Rebranding — Fase 1: logo C e moeda RC 1 aplicados, 17/12/2026
 Pedido: "gostei do logo da C / Moeda: RC 1 tbm".
 

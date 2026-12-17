@@ -20,14 +20,20 @@ test('usuário: criação, login por PIN e sessão', async () => {
   db.close();
 });
 
-test('progressão independente por esporte e moedas nunca negativas', async () => {
+test('carteira única (RC) para os dois esportes, com histórico, e saldo nunca negativo', async () => {
   const { db, repos } = await memoryDb();
   const u = repos.users.create({ username: 'ana', pin: '1234', startingCoins: 100 });
   repos.users.addCoins(u.id, 'football', 50);
   assert.equal(repos.users.progress(u.id, 'football').coins, 150);
-  assert.equal(repos.users.progress(u.id, 'basketball').coins, 100);
-  assert.throws(() => repos.users.addCoins(u.id, 'basketball', -101), /insuficientes/);
-  assert.throws(() => db.run("UPDATE user_progress SET coins = -1 WHERE user_id = ? AND sport = 'basketball'", [u.id]), /CHECK/);
+  assert.equal(repos.users.progress(u.id, 'basketball').coins, 150, 'o mesmo saldo nos dois esportes');
+  repos.users.addCoins(u.id, 'basketball', -30, 'pacote');
+  assert.equal(repos.users.progress(u.id, 'football').coins, 120);
+  assert.throws(() => repos.users.addCoins(u.id, 'basketball', -121), /insuficientes/);
+  assert.throws(() => db.run('UPDATE wallets SET balance = -1 WHERE user_id = ?', [u.id]), /CHECK/);
+  const w = repos.users.wallet(u.id);
+  assert.equal(w.balance, 120);
+  assert.deepEqual(w.history.map((t) => [t.amount, t.balance_after, t.sport, t.kind]),
+    [[-30, 120, 'basketball', 'pacote'], [50, 150, 'football', 'jogo'], [100, 100, null, 'inicio']]);
   repos.users.incrementStat(u.id, 'football', 'packs_opened');
   repos.users.incrementStat(u.id, 'football', 'packs_opened', 2);
   assert.deepEqual(repos.users.stats(u.id, 'football'), { packs_opened: 3 });
@@ -87,4 +93,25 @@ test('tudo persiste em disco entre execuções', async () => {
   } finally {
     cleanup();
   }
+});
+
+test('migração da carteira (020): soma os saldos antigos de futebol e basquete, sem apagar nada', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { Database } = await import('../server/db/adapter.js');
+  const { migrate } = await import('../server/db/migrate.js');
+  const all = path.join(process.cwd(), 'server', 'db', 'migrations');
+  const old = fs.mkdtempSync(path.join(os.tmpdir(), 'kjh-mig-'));
+  for (const f of fs.readdirSync(all).filter((f) => f < '020')) fs.copyFileSync(path.join(all, f), path.join(old, f));
+  const db = await Database.open();
+  migrate(db, { dir: old });
+  db.run("INSERT INTO users (id, username, display_name, pin_hash) VALUES ('u1', 'velho', 'velho', 'x')");
+  db.run("INSERT INTO user_progress (user_id, sport, coins) VALUES ('u1', 'football', 7000), ('u1', 'basketball', 2500)");
+  migrate(db, { dir: all });
+  assert.equal(db.get("SELECT balance FROM wallets WHERE user_id = 'u1'").balance, 9500);
+  assert.deepEqual(db.get("SELECT amount, kind FROM wallet_tx WHERE user_id = 'u1'"), { amount: 9500, kind: 'migracao: futebol + basquete' });
+  assert.equal(db.get("SELECT SUM(coins) AS s FROM user_progress WHERE user_id = 'u1'").s, 9500, 'saldos antigos guardados');
+  db.close();
+  fs.rmSync(old, { recursive: true, force: true });
 });

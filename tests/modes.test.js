@@ -167,14 +167,14 @@ test('fatal: a tela sugere o último baralho usado enquanto todas as cartas cont
   assert.equal(w.fatal.lastDeck(w.user.id, 'football'), null);
 });
 
-test('fatal: basquete usa as categorias próprias e não mexe nas moedas do futebol', async () => {
+test('fatal: basquete usa as categorias próprias; a carteira é a mesma nos dois esportes', async () => {
   const w = await world('basketball');
   give(w, 'basketball', 80, 98);
   let g = w.fatal.start(w.user.id, 'basketball', { difficulty: 'dificil', seed: 'bk' });
   assert.deepEqual(g.categories.map((c) => c.key), ['overall', 'points', 'rebounds', 'assists', 'steals', 'blocks', 'three']);
   while (g.status === 'playing') g = w.fatal.play(w.user.id, g.id, { card_id: g.hand[0], category: 'blocks' }).game;
   assert.equal(g.rounds.length, 7);
-  assert.equal(coins(w, 'football'), 5000);
+  assert.equal(coins(w, 'football'), coins(w, 'basketball'), 'carteira única (RC)');
 });
 
 // ------------------------------------------------------------------ Desafios

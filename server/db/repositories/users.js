@@ -27,9 +27,10 @@ export function usersRepository(db) {
           'INSERT INTO users (id, username, display_name, pin_hash, avatar_json) VALUES (?, ?, ?, ?, ?)',
           [id, name, String(displayName || name).trim().slice(0, 32), hashPin(String(pin)), avatar],
         );
-        for (const sport of SPORTS) {
-          db.run('INSERT INTO user_progress (user_id, sport, coins) VALUES (?, ?, ?)', [id, sport, startingCoins]);
-        }
+        for (const sport of SPORTS) db.run('INSERT INTO user_progress (user_id, sport, coins) VALUES (?, ?, 0)', [id, sport]);
+        // carteira única (Rivals Credits): um saldo por perfil, para os dois esportes
+        db.run('INSERT INTO wallets (user_id, balance) VALUES (?, ?)', [id, startingCoins]);
+        if (startingCoins) db.run("INSERT INTO wallet_tx (user_id, amount, balance_after, sport, kind) VALUES (?, ?, ?, NULL, 'inicio')", [id, startingCoins, startingCoins]);
       });
       return this.get(id);
     },
@@ -80,20 +81,33 @@ export function usersRepository(db) {
       return db.run('DELETE FROM sessions WHERE token_hash = ?', [hashToken(token)]).changes > 0;
     },
 
+    /** Nível e XP do esporte; coins = saldo da carteira única (o mesmo nos dois esportes). */
     progress(userId, sport) {
-      return db.get('SELECT * FROM user_progress WHERE user_id = ? AND sport = ?', [userId, sport]);
+      return db.get(`SELECT p.user_id, p.sport, p.xp, p.level, p.updated_at, COALESCE(w.balance, 0) AS coins
+                     FROM user_progress p LEFT JOIN wallets w ON w.user_id = p.user_id WHERE p.user_id = ? AND p.sport = ?`, [userId, sport]);
+    },
+
+    /** Saldo e últimas transações da carteira. */
+    wallet(userId, { limit = 30 } = {}) {
+      return { balance: db.get('SELECT balance FROM wallets WHERE user_id = ?', [userId])?.balance ?? 0,
+        history: db.all('SELECT amount, balance_after, sport, kind, created_at FROM wallet_tx WHERE user_id = ? ORDER BY id DESC LIMIT ?', [userId, limit]) };
     },
 
     /**
      * Soma (ou subtrai) moedas. Saldo negativo é impedido pelo banco (CHECK),
      * então gastar mais do que tem lança erro e nada é alterado.
      */
-    addCoins(userId, sport, delta) {
+    addCoins(userId, sport, delta, kind = 'jogo') {
       if (!Number.isInteger(delta)) throw new Error('delta deve ser inteiro');
       const p = this.progress(userId, sport);
       if (!p) throw new Error('Progressão não encontrada');
       if (p.coins + delta < 0) throw new Error('Moedas insuficientes');
-      db.run('UPDATE user_progress SET coins = coins + ?, updated_at = ? WHERE user_id = ? AND sport = ?', [delta, nowIso(), userId, sport]);
+      if (!delta) return p;
+      db.transaction(() => {
+        db.run('INSERT INTO wallets (user_id, balance) VALUES (?, 0) ON CONFLICT(user_id) DO NOTHING', [userId]);
+        db.run('UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?', [delta, nowIso(), userId]);
+        db.run('INSERT INTO wallet_tx (user_id, amount, balance_after, sport, kind) VALUES (?, ?, (SELECT balance FROM wallets WHERE user_id = ?), ?, ?)', [userId, delta, userId, sport, kind]);
+      });
       return this.progress(userId, sport);
     },
 

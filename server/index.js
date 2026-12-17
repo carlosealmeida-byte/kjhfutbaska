@@ -31,6 +31,7 @@ import { roomService } from './multi/rooms.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
 import { progressService, syncProgression, titleName } from './game/progress.js';
+import { resetEconomy } from './game/reset.js';
 import { applyLegendReview } from './cards/legends.js';
 
 const SPORTS = new Set(['football', 'basketball']);
@@ -222,6 +223,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     }));
 
     // Central de avisos (Etapa 6): o que está esperando o jogador nos dois esportes, com o link.
+    // Carteira única (Rivals Credits): saldo e últimas transações
+    if (route === 'GET /wallet') return { body: repos.users.wallet(me().id) };
     if (route === 'GET /notices') {
       const u = me();
       const SL = { football: 'futebol', basketball: 'basquete' };
@@ -722,6 +725,14 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         db.flush();
         return send(res, 200, out);
       } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
+    }
+    // Zerar moedas e cartas de todos os perfis (mantém os perfis). Só neste computador, com a palavra de confirmação.
+    if (url.pathname === '/api/economy/reset' && req.method === 'POST') {
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para zerar no computador onde o jogo está instalado');
+      const b = await readJson(req).catch(() => ({}));
+      if (b.confirm !== 'ZERAR') throw new HttpError(400, 'Digite ZERAR para confirmar');
+      const out = resetEconomy(db, { startingCoins: packs.startingCoins() });
+      return send(res, 200, { ...out, backup: out.backup ? path.basename(out.backup) : null });
     }
     // Tela Artes (Etapa 6, parte 34): regra "só cartas com foto", abrir a pasta das fotos e procurar agora.
     if (['/api/card-art/mode', '/api/card-art/open-folder', '/api/card-art/rescan'].includes(url.pathname) && req.method === 'POST') {

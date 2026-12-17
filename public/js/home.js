@@ -116,7 +116,7 @@ export async function homeView({ el, api, profiles, frame, view, cleanup, sessio
 }
 
 /** Perfil: quem está jogando, nível e moedas por esporte, ajustes e sair. */
-export async function profileView({ el, api, frame, view, session, route, SLUG, SPORT_NAME }) {
+export async function profileView({ el, api, frame, view, session, route, toast, SLUG, SPORT_NAME }) {
   frame(null, 'perfil');
   if (!session.user) {
     view.replaceChildren(el('section', { class: 'pf-page' }, await loginPanel({ el, api, session, onDone: () => route() })));
@@ -154,9 +154,49 @@ export async function profileView({ el, api, frame, view, session, route, SLUG, 
       el('div', {}, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`, session.user.title_name ? [' · ', el('b', { class: 'pf-title' }, session.user.title_name)] : null))),
     await titleBox({ el, api, session, route }),
     el('div', { class: 'pf-sports' }, data.map(block)),
+    await walletBox({ el, api }),
     el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma arte de carta importada ainda. Use a extensão "Baixar Cartas" (veja Como adicionar cartas).'),
       el('a', { class: 'btn ghost', href: '#/artes' }, 'Gerenciar artes e importações'),
-      el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil'))));
+      el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil')),
+    await resetBox({ el, api, session, route, toast })));
+}
+
+/** Carteira única (Rivals Credits): saldo e o que entrou e saiu, do mais novo para o mais velho. */
+const TX_NAME = { inicio: 'Saldo inicial', reset: 'Moedas zeradas: saldo inicial de novo', 'migracao: futebol + basquete': 'Saldos do futebol e do basquete juntos na carteira única' };
+async function walletBox({ el, api }) {
+  const w = await api('/api/wallet').catch(() => null);
+  if (!w) return null;
+  const SP = { football: 'futebol', basketball: 'basquete' };
+  const what = (t) => TX_NAME[t.kind] ?? `${t.amount > 0 ? 'Recebido' : 'Gasto'}${t.sport ? ` no ${SP[t.sport]}` : ''}`;
+  return el('section', { class: 'pf-settings pf-wallet', id: 'carteira' },
+    el('h3', {}, 'Carteira'),
+    el('p', { class: 'pf-balance' }, el('i', { class: 'coin', 'aria-hidden': 'true' }), el('b', {}, fmt(w.balance)),
+      el('span', { class: 'muted' }, ' Rivals Credits, o mesmo saldo nos dois esportes')),
+    w.history.length ? el('ol', { class: 'pf-tx' }, w.history.map((t) => el('li', {},
+      el('span', {}, what(t)), el('time', { class: 'muted', datetime: t.created_at }, new Date(t.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })),
+      el('b', { class: t.amount < 0 ? 'neg' : 'pos' }, `${t.amount > 0 ? '+' : ''}${fmt(t.amount)}`))))
+      : el('p', { class: 'muted' }, 'Nada entrou nem saiu ainda.'));
+}
+
+/** Zerar moedas e cartas de todos os perfis (os perfis ficam). Só no computador que hospeda. */
+async function resetBox({ el, api, session, route, toast }) {
+  const local = (await api('/api/network').catch(() => ({ local: true }))).local !== false;
+  if (!local) return null;
+  const go = async () => {
+    if (!await ask('Todos os perfis deste computador voltam a 15.000 RC e perdem as cartas, os pacotes guardados, as trocas e as coleções resgatadas. Perfis, nível e histórico de partidas ficam. Antes de zerar, o jogo guarda uma cópia do banco na pasta backups.',
+      { title: 'Zerar moedas e cartas?', ok: 'Zerar moedas e cartas', cancel: 'Manter tudo', danger: true })) return;
+    try {
+      const r = await api('/api/economy/reset', { body: { confirm: 'ZERAR' } });
+      await session.refresh();
+      await route();
+      toast?.(`Moedas e cartas zeradas em ${r.profiles} perfil(s). Cópia do banco: ${r.backup ?? 'nenhuma (banco só na memória)'}`);
+    } catch (e) { alertBox(e.message); }
+  };
+  const alertBox = (m) => box.append(el('p', { class: 'msg err' }, m));
+  const box = el('section', { class: 'pf-settings pf-danger' }, el('h3', {}, 'Recomeçar do zero'),
+    el('p', {}, 'Zera as moedas e as cartas de todos os perfis deste computador. Os perfis continuam.'),
+    el('button', { class: 'btn danger', onclick: go }, 'Zerar moedas e cartas'));
+  return box;
 }
 
 /** Título de perfil (Etapa 6): liberado pelo nível; aparece ao lado do nome no Perfil, no menu e nas salas. */

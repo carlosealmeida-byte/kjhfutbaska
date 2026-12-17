@@ -222,3 +222,43 @@ test('limite por aparelho da rede: perfis por hora, ações por 10 s e conexões
     for (const s of [...socks, local]) s.ws.terminate();
   } finally { await w.close(); }
 });
+
+test('zerar moedas e cartas: só no computador do jogo, com confirmação; mantém perfis e faz cópia do banco', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { openDatabase } = await import('../server/db/index.js');
+  const { resetEconomy } = await import('../server/game/reset.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjh-reset-'));
+  const { db, repos } = await openDatabase({ file: path.join(dir, 'kjh.sqlite') });
+  try {
+    const u = repos.users.create({ username: 'mantem', pin: '1234', startingCoins: 15000 });
+    repos.users.addCoins(u.id, 'football', 5000);
+    const out = resetEconomy(db, { startingCoins: 15000 });
+    assert.ok(out.backup && fs.existsSync(out.backup), 'cópia do banco antes de zerar');
+    assert.equal(out.profiles, 1);
+    assert.equal(repos.users.progress(u.id, 'football').coins, 15000);
+    assert.equal(repos.users.get(u.id).username, 'mantem', 'perfil mantido');
+    assert.equal(db.get('SELECT COUNT(*) AS n FROM user_cards').n, 0);
+    assert.equal(repos.users.wallet(u.id).history[0].kind, 'reset');
+  } finally { db.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('zerar pela rota HTTP: sem a palavra de confirmação dá 400; com ela, zera e mantém o perfil', async () => {
+  const { memoryDb } = await import('./helpers.js');
+  const { createServer } = await import('../server/index.js');
+  const ctx = await memoryDb();
+  const server = createServer({ db: ctx.db, repos: ctx.repos });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  const call = async (m, u, b, t) => { const r = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: b ? JSON.stringify(b) : undefined }); return { status: r.status, body: await r.json() }; };
+  try {
+    const t = (await call('POST', '/profiles', { username: 'rota', pin: '1234' })).body.token;
+    assert.equal((await call('POST', '/economy/reset', {})).status, 400);
+    const r = await call('POST', '/economy/reset', { confirm: 'ZERAR' });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.profiles, 1);
+    const w = (await call('GET', '/wallet', null, t)).body;
+    assert.equal(w.history[0].kind, 'reset');
+  } finally { server.close(); }
+});

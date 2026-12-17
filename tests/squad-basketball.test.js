@@ -166,8 +166,8 @@ test('basquete: draft vai direto ao capitão, 5 titulares + 5 reservas, joga at�
   while (d.status === 'playing') { r = sq.draft.play(user.id, d.id); d = r.draft; assert.ok(r.match.box); }
   const wins = d.rounds.filter((x) => x.won).length;
   assert.equal(repos.users.progress(user.id, 'basketball').coins, coins0 + cfg.rewards_by_wins[wins]);
-  // O futebol não foi tocado.
-  assert.equal(repos.users.progress(user.id, 'football').coins, 20000);
+  // carteira única (RC): o futebol vê o mesmo saldo
+  assert.equal(repos.users.progress(user.id, 'football').coins, repos.users.progress(user.id, 'basketball').coins);
   assert.equal(sq.draft.current(user.id, 'basketball'), null);
 });
 
