@@ -480,3 +480,47 @@
 .cmp-table td.win { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .cmp-table td.cmp-diff { width: 5.5rem; font-size: .8rem; font-weight: 600; color: var(--muted); }
 .cmp-table .cmp-group th { padding-top: 1rem; font: 700 .82rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+/* Álbum (Fase 6, parte 2): páginas por coleção, vagas numeradas */
+.al { display: grid; gap: 1rem; }
+.al-bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; }
+.al-kinds { display: flex; gap: .3rem; }
+.al-kind { border: 0; background: none; color: var(--muted); font: 700 .9rem/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; padding: .55rem .8rem; border-radius: 8px; cursor: pointer; }
+.al-kind:hover, .al-kind:focus-visible { color: var(--text); }
+.al-kind.on { color: var(--on-accent); background: var(--accent); }
+.al-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+@media (max-width: 860px) { .al-body { grid-template-columns: 1fr; } .al-index ol { max-height: 11rem; } }
+.al-index { position: sticky; top: 5rem; display: grid; gap: .5rem; }
+.al-index-head { margin: 0; font-size: .82rem; color: var(--muted); }
+.al-index ol { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; display: grid; gap: 2px; }
+.al-tab { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .45rem .6rem; border: 0; border-radius: 6px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.al-tab:hover, .al-tab:focus-visible { background: var(--bg2); }
+.al-tab.on { background: var(--bg3); box-shadow: inset 3px 0 0 var(--accent); }
+.al-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .9rem; }
+.al-tab small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.al-tab i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p), var(--hair) var(--p)); }
+.al-tab.claimable span::after { content: ' • resgatar'; color: var(--gold); font-weight: 700; font-size: .78rem; }
+.al-tab.claimed i { background: var(--gold); }
+.al-page { padding: 1.4rem 1.6rem 1.8rem; background: var(--bg2); clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%); display: grid; gap: 1rem; min-width: 0; }
+.al-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
+.al-head h2 { margin: .15rem 0 .2rem; font: italic 900 2.2rem/.95 var(--cond); text-transform: uppercase; }
+.al-head p { margin: 0; }
+.al-head-act { display: flex; gap: .4rem; align-items: center; }
+.al-meter { height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+.al-meter i { display: block; height: 100%; width: var(--p); background: var(--accent); transition: width var(--dur-slow) var(--ease-out); }
+.al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1.1rem .8rem; }
+.al-slot { position: relative; display: grid; justify-items: center; gap: .3rem; text-decoration: none; color: var(--text); }
+.al-num { position: absolute; z-index: 2; top: -.45rem; left: .1rem; font: 800 .82rem/1 var(--cond); letter-spacing: .04em; padding: .2rem .35rem; border-radius: 4px; background: var(--bg); color: var(--muted); font-variant-numeric: tabular-nums; }
+.al-slot.got .al-num { color: var(--accent); }
+.al-cap { font-size: .8rem; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-hole { width: 128px; aspect-ratio: 5 / 7; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; gap: .15rem; padding: .6rem .4rem .7rem;
+  border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--muted) 45%, transparent); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--muted); text-decoration: none; text-align: center; }
+.al-hole:hover, .al-hole:focus-visible { border-color: var(--accent); color: var(--text); }
+.al-sil { align-self: center; width: 54%; aspect-ratio: 1; background: radial-gradient(circle at 50% 30%, var(--hair) 0 22%, transparent 23%), radial-gradient(ellipse 48% 34% at 50% 100%, var(--hair) 0 98%, transparent 100%); }
+.al-hole b { font: 800 1.3rem/1 var(--cond); font-variant-numeric: tabular-nums; }
+.al-hole span { font-size: .78rem; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.al-wish { position: absolute; top: .2rem; right: .35rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 0; cursor: pointer; background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair); }
+.al-wish:hover, .al-wish:focus-visible { color: var(--text); }
+.al-wish.on { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.al-more { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: center; }
+.col-layout.album { grid-template-columns: 1fr; }

@@ -512,7 +512,19 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (parts[2] === 'sets' && method === 'GET') {
       const u = me();
       if (parts.length === 3) return { body: game(() => progress.sets(u.id, sport, { q: url.searchParams.get('q') ?? '', limit: url.searchParams.get('limit'), kind: url.searchParams.get('kind') ?? 'team' })) };
-      if (parts.length === 4) return { body: game(() => progress.setDetail(u.id, sport, decodeURIComponent(parts[3]))) };
+      if (parts.length === 4) {
+        const d = game(() => progress.setDetail(u.id, sport, decodeURIComponent(parts[3])));
+        if (url.searchParams.get('views') !== '1') return { body: d };
+        // álbum: numeração estável (overall, depois nome) e vagas em páginas, cada uma com a carta pronta para desenhar
+        const sorted = [...d.players].sort((a, b) => b.overall - a.overall || a.name.localeCompare(b.name, 'pt') || a.player_id.localeCompare(b.player_id));
+        const offset = intParam(url.searchParams.get('offset'), 0, 0, 1e6), limit = intParam(url.searchParams.get('limit'), 40, 1, 60);
+        const page = sorted.slice(offset, offset + limit);
+        const ids = page.map((p) => p.card_id).filter(Boolean);
+        const views = viewCards(ids);
+        const byId = new Map(ids.map((id, i) => [id, views[i]]));
+        return { body: { ...d, players_total: sorted.length, offset, limit,
+          players: page.map((p, i) => ({ ...p, number: offset + i + 1, card: p.card_id ? byId.get(p.card_id) ?? null : null })) } };
+      }
     }
     if (method === 'POST' && parts.length === 5 && parts[4] === 'swap' && parts[2] === 'missions') {
       const out = game(() => progress.swapMission(me().id, sport, decodeURIComponent(parts[3])));

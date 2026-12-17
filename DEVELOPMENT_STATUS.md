@@ -141,6 +141,25 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 6 do briefing — parte 2: álbum, 17/12/2026
+- **O que é:** o modo "Álbum" na Coleção (`public/js/album.js`, novo). Ele mostra as coleções que já existiam no Progresso (clubes ou times, nações, ligas e raridades) como páginas de álbum. Não tem regra nova: o prêmio, as etapas e o resgate são os mesmos.
+- **Página do álbum:**
+  - **Vagas:** cada jogador é uma vaga numerada. O número é fixo, pela ordem de overall e depois nome, então não muda quando você pega uma carta.
+  - **Vaga preenchida:** mostra a melhor carta que você descobriu daquele jogador na coleção.
+  - **Vaga vazia:** contorno tracejado, silhueta, overall e nome, mais o coração da lista de desejos. Leva à página da carta.
+  - **Cabeçalho:** quantos jogadores você tem, o prêmio e o botão "Resgatar" quando a coleção ou uma etapa fecha.
+  - **Navegação:** índice lateral com barra de progresso por página e setas ‹ › ou ← → do teclado. Coleções grandes (ex.: Bronze com 1.758 jogadores) vêm em blocos de 40 vagas.
+- **Servidor:** `GET /api/:sport/sets/:id?views=1&offset&limit` devolve as vagas numeradas, cada uma com a carta pronta para desenhar. A carta da vaga é a melhor descoberta; se falta, a melhor que ainda sai em pacote.
+- **Correção nas coleções:**
+  - **Problema:** com "só cartas com foto" ligado (o padrão), os pacotes só soltam jogadores com foto, mas as coleções contavam todos os jogadores do clube. Uma coleção com jogador sem foto nunca fechava.
+  - **Agora:** com o modo ativo, as coleções contam só jogadores com foto (por jogador: qualquer carta dele vale). Lista, detalhe, resgate e o aviso de "coleção completa" usam a mesma regra.
+  - **Sem o modo:** nada muda. Resgates já feitos ficam como estão.
+- **Verificação:**
+  - `npm test`: 209 passam (novo teste: carta de cada vaga e coleção com e sem foto de todos os jogadores);
+  - e2e: 24/24 (o passo da Coleção agora abre o álbum, troca de página pela seta e abre Raridades);
+  - capturas com Playwright.
+- **Próximo:** Fase 7 (multiplayer e torneios).
+
 ### Fase 6 do briefing — parte 1: Coleção 2.0 (favoritos, lista de desejos e comparador), 17/12/2026
 - **Banco:** migration `022_card_marks.sql`, tabela `user_card_marks(user_id, card_id, kind 'fav'|'wish')`. É só preferência do jogador: não mexe em cartas, sorteio nem economia. "Zerar créditos e cartas" mantém as marcas.
 - **Servidor** (`server/db/repositories/collection.js`, `server/index.js`):
@@ -166,7 +185,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - `npm test`: 208 passam (novo teste HTTP: regras do favorito, do desejo e do aviso na abertura);
   - e2e: 24/24 (passo novo: favoritar, filtro de favoritas, desejo em "Faltando", lista de desejos, comparar e trocar);
   - capturas com Playwright.
-- **Próximo:** Fase 6, parte 2, o álbum. Depois, as Fases 7 e 8. Em seguida, a fase guardada no [Prompt Master](docs/rebranding/PROXIMA_FASE_PROMPT_MASTER.md) (packs, abertura, Live Arena, placar ao vivo e pós-jogo).
+- **Próximo:** Fase 6, parte 2, o álbum (feita, acima). Depois, as Fases 7 e 8. Em seguida, a fase guardada no [Prompt Master](docs/rebranding/PROXIMA_FASE_PROMPT_MASTER.md) (packs, abertura, Live Arena, placar ao vivo e pós-jogo).
 
 ### Fase 5 do briefing (o que faltava) + sons da Kenney, 17/12/2026
 - **Fatal do basquete, desempate (proposta aprovada, Entrega 1 §8):**

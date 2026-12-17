@@ -13,6 +13,7 @@ import { readCatalogFile } from '../db/catalog.js';
 import { nowIso } from '../lib/ids.js';
 import { PackError, getPack, rngFrom } from '../packs/engine.js';
 import { modesCatalog } from './fatal.js';
+import { artOnlyClause } from '../images/cardart.js';
 
 const SPORTS = ['football', 'basketball'];
 let cache = null;
@@ -207,6 +208,9 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
     const m = /^(nation|league|rarity):(.+)$/.exec(String(id));
     return m ? { kind: m[1], ref: m[2] } : { kind: 'team', ref: String(id) };
   };
+  // "Só cartas com foto" ativo: os pacotes só soltam jogadores com foto, então as coleções contam só esses
+  // (senão pediriam jogadores impossíveis de tirar). Por jogador, não por versão: qualquer carta dele vale.
+  const artPlayers = (sport) => (artOnlyClause(db, sport) ? ` AND c.player_id IN (SELECT player_id FROM card_art WHERE sport = '${sport === 'basketball' ? 'basketball' : 'football'}')` : '');
   function themeRows(userId, sport, kind, refId = null) {
     const k = THEME[kind];
     return db.all(`SELECT ${k.col} AS ref_id, t.name,
@@ -214,7 +218,7 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
                           COUNT(DISTINCT CASE WHEN d.card_id IS NOT NULL THEN c.player_id END) AS got
                    FROM cards c ${k.join} ${k.extra}
                    LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
-                   WHERE c.sport = ? ${refId ? `AND ${k.col} = ?` : ''}
+                   WHERE c.sport = ? ${refId ? `AND ${k.col} = ?` : ''}${artPlayers(sport)}
                    GROUP BY ${k.col} HAVING total >= ?`,
     refId ? [userId, sport, refId, cat.sets.min_players] : [userId, sport, cat.sets.min_players])
       .map((r) => ({ ...r, team_id: `${kind}:${r.ref_id}`, short_name: null, is_national: 0 }));
@@ -230,7 +234,7 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
                           COUNT(DISTINCT CASE WHEN d.card_id IS NOT NULL THEN c.player_id END) AS got
                    FROM cards c JOIN teams t ON t.id = c.team_id
                    LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
-                   WHERE c.sport = ? ${teamId ? 'AND c.team_id = ?' : ''}
+                   WHERE c.sport = ? ${teamId ? 'AND c.team_id = ?' : ''}${artPlayers(sport)}
                    GROUP BY c.team_id HAVING total >= ?`,
     teamId ? [userId, sport, teamId, cat.sets.min_players] : [userId, sport, cat.sets.min_players]);
   }
@@ -427,8 +431,17 @@ export function progressService(db, repos, packs, { clock = () => new Date() } =
                                      MAX(CASE WHEN d.card_id IS NOT NULL THEN 1 ELSE 0 END) AS got
                               FROM cards c JOIN players p ON p.id = c.player_id
                               LEFT JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
-                              WHERE c.sport = ? AND ${col} = ? GROUP BY p.id ORDER BY got, overall DESC, name`, [userId, sport, ref])
+                              WHERE c.sport = ? AND ${col} = ?${artPlayers(sport)} GROUP BY p.id ORDER BY got, overall DESC, name`, [userId, sport, ref])
         .map((x) => ({ ...x, got: !!x.got }));
+      // Álbum (Fase 6): a carta de cada vaga. Descoberto: a melhor versão que você descobriu nesta coleção.
+      // Faltando: a melhor que ainda sai em pacote (respeitando "só cartas com foto"); senão, qualquer uma dele aqui.
+      const firstBy = (rows) => { const m = new Map(); for (const x of rows) if (!m.has(x.player_id)) m.set(x.player_id, x.id); return m; };
+      const mine = firstBy(db.all(`SELECT c.player_id, c.id FROM cards c JOIN user_card_discoveries d ON d.card_id = c.id AND d.user_id = ?
+                                  WHERE c.sport = ? AND ${col} = ? ORDER BY c.overall DESC, c.id`, [userId, sport, ref]));
+      const open = firstBy(db.all(`SELECT c.player_id, c.id FROM cards c WHERE c.sport = ? AND ${col} = ? AND c.is_obtainable = 1 AND c.superseded_by IS NULL
+                                  ${artOnlyClause(db, sport, 'c.player_id', 'c.overall')} ORDER BY c.overall DESC, c.id`, [sport, ref]));
+      const any = firstBy(db.all(`SELECT c.player_id, c.id FROM cards c WHERE c.sport = ? AND ${col} = ? ORDER BY c.overall DESC, c.id`, [sport, ref]));
+      for (const p of players) p.card_id = (p.got ? mine.get(p.player_id) : open.get(p.player_id)) ?? any.get(p.player_id) ?? null;
       return { ...setOut(r, claimedOf(userId, sport, kind).get(r.team_id), stagesPaid(userId, sport).get(r.team_id)), kind, players };
     },
 

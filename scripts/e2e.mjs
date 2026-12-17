@@ -183,7 +183,7 @@ async function main() {
       await shot(A, '03-collection');
     });
 
-    await step('coleção 2.0: favoritar, lista de desejos e comparar duas cartas', async () => {
+    await step('coleção 2.0: favoritar, lista de desejos, álbum e comparar duas cartas', async () => {
       await go(A, '#/futebol/colecao');
       await A.waitForSelector('.col-grid .card-cell');
       await A.click('.col-grid .card-cell >> nth=0');
@@ -199,6 +199,15 @@ async function main() {
       await A.waitForSelector('.col-wish.on');
       await A.selectOption('.col-tools select >> nth=0', 'wish');
       await A.waitForFunction(() => document.querySelectorAll('.col-grid .col-cell').length === 1);
+      // álbum: páginas por clube com vagas numeradas; seta → vai para a próxima página
+      await A.selectOption('.col-tools select >> nth=0', 'album');
+      await A.waitForSelector('.al-grid .al-slot.got');
+      const firstPage = await A.textContent('.al-head h2');
+      await A.keyboard.press('ArrowRight');
+      await A.waitForFunction((t) => document.querySelector('.al-head h2')?.textContent !== t, firstPage);
+      await A.click('.al-kind:has-text("Raridades")');
+      await A.waitForSelector('.al-tab.on');
+      await shot(A, '03d-album');
       await A.click('.cmp-tray a:has-text("Comparar")');
       await A.waitForSelector('.cmp-table td.win');
       expect((await A.$$('.cmp-card')).length === 2, 'comparação sem as duas cartas');

@@ -7,6 +7,7 @@ import { packService, syncPackDefinitions } from '../server/packs/engine.js';
 import { fatalService } from '../server/game/fatal.js';
 import { progressService, syncProgression, levelCurve, weekKey, dayKey, activeMissions, titleName } from '../server/game/progress.js';
 import { createServer } from '../server/index.js';
+import { setArtOnlyMode } from '../server/images/cardart.js';
 
 import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -240,6 +241,28 @@ test('coleções de time: completar todos os jogadores do clube, resgate único,
   assert.equal(w.progress.sets(w.user.id, 'football', { q: 'zzz' }).sets.length, 0);
   assert.equal(w.progress.achievements(w.user.id, 'football').find((a) => a.id === 'a_colecao_1').status, 'claimable');
   assert.equal(w.progress.stats(w.user.id, 'football').collection.sets_completed, 1);
+});
+
+test('álbum: cada vaga traz a carta (a descoberta, ou a que ainda sai); com "só cartas com foto", a coleção conta só jogadores com foto', async () => {
+  const w = await world();
+  w.repos.collection.grant(w.user.id, w.full[0].id, { via: 'admin' });
+  let det = w.progress.setDetail(w.user.id, 'football', 'tm_full');
+  const got = det.players.find((p) => p.got);
+  assert.equal(got.card_id, w.full[0].id, 'vaga preenchida com a carta descoberta');
+  assert.ok(det.players.filter((p) => !p.got).every((p) => p.card_id), 'vaga vazia mostra a carta que falta');
+  // fotos de só 4 jogadores do clube: com o modo ligado a coleção cai para 4 (abaixo do mínimo de 5) e some
+  const players = [...new Set(w.full.map((c) => c.player_id))];
+  const art = (ids) => ids.forEach((pid, i) => w.db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, source_label, match_method)
+    VALUES ('football', ?, 'x', 'x.png', ?, 't', 'nome')`, [pid, `h${pid}${i}`]));
+  art(players.slice(0, 4));
+  setArtOnlyMode(w.db, 'sempre');
+  assert.equal(w.progress.sets(w.user.id, 'football').sets.length, 0, 'coleção com jogador sem foto não aparece');
+  art(players.slice(4));
+  const s = w.progress.sets(w.user.id, 'football');
+  assert.deepEqual([s.sets[0].team_id, s.sets[0].total], ['tm_full', 5], 'com foto de todos, volta inteira');
+  det = w.progress.setDetail(w.user.id, 'football', 'tm_full');
+  assert.equal(det.players.length, 5);
+  setArtOnlyMode(w.db, 'auto');
 });
 
 test('histórico e estatísticas: Fatal contra a IA entra no histórico e dá XP; rotas HTTP', async () => {

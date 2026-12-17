@@ -8,6 +8,7 @@ import { renderCard, ORIGIN_TAG } from './card.js';
 import { playOpening, packEl, cardBack, effectLevel, timingFor, Sfx } from './packfx.js';
 import { ask } from './ui-dialog.js';
 import { loadMarks, toggleMark, addToCompare } from './marks.js';
+import { renderAlbum } from './album.js';
 
 export { effectLevel, timingFor };
 
@@ -269,13 +270,14 @@ export async function collectionView(deps) {
   const qIn = el('input', { type: 'search', placeholder: 'Buscar jogador', oninput: () => { clearTimeout(qIn.t); qIn.t = setTimeout(() => { state.q = qIn.value.trim(); load(); }, 250); } });
   const modeSel = el('select', { onchange: () => { state.mode = modeSel.value; load(); } },
     el('option', { value: 'owned' }, 'Minhas cartas'), el('option', { value: 'fav' }, 'Favoritas'), el('option', { value: 'dup' }, 'Só repetidas'),
-    el('option', { value: 'missing' }, 'Faltando'), el('option', { value: 'wish' }, 'Lista de desejos'));
+    el('option', { value: 'missing' }, 'Faltando'), el('option', { value: 'wish' }, 'Lista de desejos'), el('option', { value: 'album' }, 'Álbum'));
   const bars = el('div', { class: 'col-bars' });
   const head = el('div', { class: 'col-head' });
   const side = el('aside', { class: 'col-side', 'aria-label': 'Carta selecionada' });
   const sellSlot = el('div', { class: 'col-sell' });
+  const layout = el('div', { class: 'col-layout' }, body, side);
   view.replaceChildren(el('section', { class: 'col-page' }, head, bars, el('div', { class: 'filters col-tools' }, modeSel, rarSel, qIn, sellSlot),
-    el('div', { class: 'col-layout' }, body, side)));
+    layout));
 
   let first = true;
   let marks = { fav: new Set(), wish: new Set() };
@@ -296,7 +298,17 @@ export async function collectionView(deps) {
   const missingCell = (card, extra = null) => el('div', { class: 'col-cell' },
     el('a', { class: 'card-cell missing', href: `#/carta/${card.id}`, style: '--cw:150px' },
       renderCard(card, profiles.for(card.rarity), { size: 150, still: true }), el('span', { class: 'cap' }, card.player_name), extra), wishBtn(card));
+  let albumOff = null;
   async function load() {
+    albumOff?.(); albumOff = null;
+    // álbum: tela própria (páginas por clube, nação, liga ou raridade), com filtros próprios
+    rarSel.hidden = qIn.hidden = side.hidden = state.mode === 'album';
+    layout.classList.toggle('album', state.mode === 'album');
+    if (state.mode === 'album' && !first) {
+      sellSlot.replaceChildren(); side.replaceChildren();
+      albumOff = await renderAlbum({ el, api, profiles, sport, toast, session, cleanup: deps.cleanup }, body);
+      return;
+    }
     marks = await loadMarks(api, sport, { fresh: first });
     const qs = new URLSearchParams({ limit: state.mode === 'fav' ? '500' : '200' });
     if (state.rarity) qs.set('rarity', state.rarity);
