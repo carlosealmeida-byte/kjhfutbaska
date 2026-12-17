@@ -65,7 +65,41 @@ export function syncPackDefinitions(db) {
 
 /** Pacote do catálogo por id (e esporte). */
 export function getPack(sport, id) {
-  return packCatalog()[sport]?.find((p) => p.id === id) ?? null;
+  return packCatalog()[sport]?.find((p) => p.id === id) ?? seriesCache[sport]?.get(id) ?? null;
+}
+
+// ------------------------------------------------------------------ pacotes por série (fase 2a, 17/12/2026)
+// Pedido: "já tem que criar também com base no nome das cartas". Cada categoria das cartas criadas a partir
+// das artes importadas (card_series, ex.: "Destino à Glória", "Galaxy Opal") com jogadores suficientes vira
+// um pacote só dela. O preço sobe com o overall médio da série. A lista se refaz sozinha a cada consulta.
+export const SERIES_MIN_PLAYERS = 5;
+const seriesCache = { football: new Map(), basketball: new Map() };
+const SERIES_PRICE = [[80, 3000, 3], [85, 8000, 3], [88, 15000, 3], [90, 25000, 1], [101, 40000, 1]]; // [abaixo de, preço, cartas]
+const slugOf = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+
+/** Recalcula os pacotes de série do esporte e registra em pack_definitions (as aberturas apontam para lá). */
+export function refreshSeriesPacks(db, sport) {
+  const has = db.get("SELECT 1 AS ok FROM pragma_table_info('cards') WHERE name = 'card_series'");
+  const rows = has ? db.all(`SELECT card_series AS name, COUNT(DISTINCT player_id) AS players, AVG(overall) AS avg
+                             FROM cards WHERE sport = ? AND kind = 'imported' AND card_series IS NOT NULL AND card_series <> ''
+                               AND is_obtainable = 1 AND superseded_by IS NULL
+                             GROUP BY card_series HAVING players >= ? ORDER BY avg, card_series`, [sport, SERIES_MIN_PLAYERS]) : [];
+  const map = new Map();
+  const prefix = sport === 'football' ? 'serie_fb_' : 'serie_bk_';
+  for (const r of rows) {
+    const [, price, count] = SERIES_PRICE.find(([below]) => r.avg < below);
+    const p = { id: prefix + slugOf(r.name), name: r.name, price, hue: 'gold', motif: 'plain', series: r.name, players: r.players,
+      avg_overall: Math.round(r.avg), duplicate_rule: 'avoid_in_pack', slots: [{ count, options: [{ weight: 1, series: r.name }] }] };
+    if (!p.id.endsWith('_') && !map.has(p.id)) map.set(p.id, p);
+  }
+  seriesCache[sport] = map;
+  for (const [i, p] of [...map.values()].entries()) {
+    db.run(`INSERT INTO pack_definitions (id, sport, name, price_coins, card_count, slots_json, duplicate_rule, visual_json, enabled, sort_order)
+            VALUES (?, ?, ?, ?, ?, ?, 'avoid_in_pack', ?, 1, ?)
+            ON CONFLICT(id) DO UPDATE SET name = excluded.name, price_coins = excluded.price_coins, card_count = excluded.card_count, slots_json = excluded.slots_json`,
+    [p.id, sport, p.name, p.price, p.slots[0].count, JSON.stringify(p.slots), JSON.stringify({ hue: p.hue, motif: p.motif, series: true }), 1000 + i]);
+  }
+  return [...map.values()];
 }
 
 // ------------------------------------------------------------------ grupos de cartas
@@ -80,6 +114,7 @@ export function poolFor(db, sport, opt) {
   if (opt.min != null) { where.push('overall >= :min'); params.min = opt.min; }
   if (opt.max != null) { where.push('overall <= :max'); params.max = opt.max; }
   if (opt.kind) { where.push('kind = :kind'); params.kind = opt.kind; }
+  if (opt.series) { where.push('card_series = :series'); params.series = opt.series; }
   return db.all(`SELECT id FROM cards WHERE ${where.join(' AND ')}${artOnlyClause(db, sport, 'cards.player_id', 'cards.overall')} ORDER BY id`, params).map((r) => r.id);
 }
 
@@ -198,9 +233,11 @@ export function packService(db, repos) {
     shop(sport, userId = null, { markSeen = false } = {}) {
       const lvl = userId ? levelFor(userId, sport) : null;
       if (markSeen && userId) this.markLevelPacksSeen(userId, sport, lvl);
-      return packCatalog()[sport].map((p) => ({
+      const series = refreshSeriesPacks(db, sport);
+      return [...packCatalog()[sport], ...series].map((p) => ({
         id: p.id, name: p.name, price: p.price, hue: p.hue ?? 'gold', motif: p.motif ?? 'plain', cards: cardCount(p), pick: p.pick ?? 0,
         min_level: p.min_level ?? null, locked: !!(p.min_level && lvl != null && lvl < p.min_level),
+        series: p.series ?? null, series_players: p.players ?? null, avg_overall: p.avg_overall ?? null,
         duplicate_rule: p.duplicate_rule ?? 'avoid_in_pack', slots: publicOdds(db, sport, p),
       }));
     },
@@ -210,6 +247,7 @@ export function packService(db, repos) {
      * histórico, tudo numa transação. Pacote de escolha: as cartas ficam como opções até o pick.
      */
     open(userId, sport, packId, { seed = crypto.randomBytes(16).toString('hex'), free = false } = {}) {
+      if (String(packId).startsWith('serie_') && !getPack(sport, packId)) refreshSeriesPacks(db, sport);
       const pack = getPack(sport, packId);
       if (!pack) throw new PackError(404, 'Pacote não encontrado');
       const openingId = newId('po');

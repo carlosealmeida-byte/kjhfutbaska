@@ -106,6 +106,8 @@ export async function packsView(deps) {
       packEl(el, p, sport, 'small'),
       el('div', { class: 'pk-info' },
         el('h3', {}, p.name),
+        p.series ? el('p', { class: 'pk-series small', title: 'Pacote montado a partir das cartas que você importou desta categoria' },
+          `Só cartas desta série: ${p.series_players} jogadores, média ${p.avg_overall}`) : null,
         p.min_level ? el('p', { class: `pk-level small${p.locked ? ' locked' : ''}`, title: 'Pacote liberado por nível: o nível sobe jogando (Progresso)' },
           p.locked ? `🔒 Liberado no nível ${p.min_level}` : `Exclusivo do nível ${p.min_level}+`) : null,
         el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),

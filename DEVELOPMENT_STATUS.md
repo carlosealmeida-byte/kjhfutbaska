@@ -141,6 +141,23 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — fase 2a, segunda metade: pacotes pelas categorias das cartas, 17/12/2026
+Pedido: "já tem que criar também com base no nome das cartas".
+- **Pacote por série:** cada categoria das cartas criadas a partir das artes (`card_series`, ex.: "Galaxy Opal Season 3", "Destino à Glória") com pelo menos 5 jogadores vira um pacote na loja do esporte, com o nome da categoria. A lista se refaz sozinha a cada abertura da loja, então série nova aparece sem mexer no catálogo.
+- **Preço e tamanho pelo overall médio da série:**
+
+  | Média da série | Preço | Cartas |
+  |---|---|---|
+  | abaixo de 80 | 3.000 RC | 3 |
+  | 80 a 84 | 8.000 RC | 3 |
+  | 85 a 87 | 15.000 RC | 3 |
+  | 88 a 89 | 25.000 RC | 1 |
+  | 90 ou mais | 40.000 RC | 1 |
+
+- **Sorteio** só entre as cartas da série, sem repetir no mesmo pacote. As aberturas ficam no histórico como qualquer pacote: as definições vão para `pack_definitions` com ids `serie_fb_…`/`serie_bk_…`.
+- Na loja aparece "Só cartas desta série: N jogadores, média X". A arte das embalagens continua a atual; o redesenho está nas pendências do final.
+- **Verificado:** `npm test` 198 (teste novo: 6 cartas "Galaxy Opal Season 3" com 93 viram pacote de 40.000 RC e 1 carta, a abertura só traz cartas da série e é cobrada, e a série com 4 jogadores não vira pacote). e2e 23/23.
+
 ### Rebranding — fase 2a: carta própria a partir da arte importada, 17/12/2026
 Pedido: "não é só ouro: com base no nome das cartas já cria a separação pelas categorias (NBA: nebulosa; futebol: ícone/herói)". Era o problema P0 nº 1 da auditoria: o Renato Veiga aparecia como "Ouro · Base 83" com a arte de "Destino à Glória 84".
 

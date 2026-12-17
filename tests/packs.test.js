@@ -312,3 +312,21 @@ test('venda: cópia de pacote pago vale o preço cheio e é a que sai primeiro; 
   assert.equal(packs.quickSell(u.id, row.user_card_ids.slice(1)).coins_earned, expected);
   db.close();
 });
+
+test('pacotes por série: categoria das cartas importadas com 5+ jogadores vira pacote; sorteio só dela', async () => {
+  const { db, repos, packs } = await bkWorld(2);
+  const players = db.all("SELECT DISTINCT player_id AS p FROM cards WHERE sport = 'basketball' ORDER BY player_id").map((r) => r.p);
+  const mk = (pid, series, ovr) => demoCard(repos, 'basketball', repos.players.get(pid), { overall: ovr, kind: 'imported', origin: 'community', card_series: series });
+  const galaxy = players.slice(0, 6).map((p) => mk(p, 'Galaxy Opal Season 3', 93).id);
+  players.slice(6, 10).forEach((p) => mk(p, 'Poucos Jogadores', 80)); // só 4: não vira pacote
+  const u = repos.users.create({ username: 'serie', pin: '1234', startingCoins: 100000 });
+  const shop = packs.shop('basketball', u.id);
+  const sp = shop.filter((p) => p.series);
+  assert.deepEqual(sp.map((p) => [p.id, p.name, p.price, p.cards, p.series_players]), [['serie_bk_galaxy_opal_season_3', 'Galaxy Opal Season 3', 40000, 1, 6]]);
+  const o = packs.open(u.id, 'basketball', 'serie_bk_galaxy_opal_season_3', { seed: 'gx' });
+  assert.equal(o.items.length, 1);
+  assert.ok(galaxy.includes(o.items[0].card_id), 'só cartas da série');
+  assert.equal(repos.users.progress(u.id, 'basketball').coins, 100000 - 40000);
+  assert.equal(db.get("SELECT pack_id FROM pack_openings WHERE id = ?", [o.id]).pack_id, 'serie_bk_galaxy_opal_season_3');
+  assert.throws(() => packs.open(u.id, 'basketball', 'serie_bk_poucos_jogadores'), /não encontrado/);
+});

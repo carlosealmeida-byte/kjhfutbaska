@@ -407,3 +407,4 @@
   .sq-rewards th, .sq-rewards td { padding: .4rem .45rem; font-size: .82rem; }
   .sq-rewards { display: block; max-width: 100%; overflow-x: auto; }
 }
+.pk-series { margin: .1rem 0 0; color: var(--muted); }
