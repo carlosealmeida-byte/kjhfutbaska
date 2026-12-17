@@ -17,7 +17,8 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 ## Interface
 - [x] ~~Arte nova das embalagens~~: famílias por silhueta, sem borda laranja e sem nome repetido (Fase 2, partes 1 e 2). Ainda dá para refinar texturas por família.
 - [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Falta navegar por controle (gamepad).
-- [ ] Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo ("desligado (0 de 30)").
+- [x] ~~Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo~~ (Fase 2, parte 6).
+- [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". Não aplicar nada até ele explicar o conceito de novo.
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 

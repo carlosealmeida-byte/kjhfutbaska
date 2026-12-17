@@ -138,39 +138,41 @@ export async function profileView({ el, api, frame, view, session, route, toast,
     const p = prog[d.sport] ?? {};
     const c = d.completion;
     const pct = c?.percent ?? (c?.total ? Math.round(((c.owned ?? c.discovered ?? 0) / c.total) * 1000) / 10 : null);
+    // regra "só cartas com foto": uma frase curta, que leva à tela Artes
+    const a = arts?.art_only?.[d.sport];
+    const photos = !a ? null
+      : a.closed ? `Fechado: faltam fotos de ${fmt(a.min - a.players_with_art)} jogadores`
+      : a.active ? `Só cartas com foto: ${fmt(a.players_with_art)} jogadores`
+      : `Fotos de ${fmt(a.players_with_art)} de ${a.min} jogadores para usar só cartas com foto`;
     return el('section', { class: `pf-sport ${d.sport === 'basketball' ? 'bk' : 'fb'}` },
       el('h3', {}, SPORT_NAME[d.sport]),
       el('dl', {},
         el('div', {}, el('dt', {}, 'Nível'), el('dd', {}, fmt(p.level ?? 1))),
-        el('div', {}, el('dt', {}, 'Moedas'), el('dd', {}, fmt(p.coins))),
         el('div', {}, el('dt', {}, 'Cartas'), el('dd', {}, fmt(d.total))),
-        Number.isFinite(pct) ? el('div', {}, el('dt', {}, 'Coleção'), el('dd', {}, `${String(pct).replace('.', ',')}%`)) : null,
-        (() => {
-          // regra "só jogadores com a sua arte": liga sozinha com artes suficientes
-          const a = arts?.art_only?.[d.sport];
-          if (!a) return null;
-          return el('div', { title: 'Com artes suficientes, pacotes, Draft, IA e Fatal usam só jogadores que têm a sua arte.' },
-            el('dt', {}, 'Só com sua arte'),
-            el('dd', {}, a.active ? `ligado (${fmt(a.players_with_art)} jogadores)` : `desligado (${fmt(a.players_with_art)} de ${a.min})`));
-        })()),
+        Number.isFinite(pct) ? el('div', {}, el('dt', {}, 'Coleção'), el('dd', {}, `${String(pct).replace('.', ',')}%`)) : null),
+      photos ? el('a', { class: `pf-photos${a.closed ? ' closed' : ''}`, href: '#/artes' }, photos) : null,
       el('div', { class: 'pf-links' }, el('a', { href: `#/${SLUG[d.sport]}/progresso` }, 'Progresso e conquistas'), el('a', { href: `#/${SLUG[d.sport]}/colecao` }, 'Coleção')));
   };
+  const coins = prog.football?.coins ?? prog.basketball?.coins;
   const artBox = nArts ? el('label', { class: 'pf-opt' }, el('input', { type: 'checkbox', checked: importedArtOn() ? true : null, onchange: (e) => { setImportedArt(e.target.checked); } }),
     el('span', {}, el('b', {}, `Usar minhas artes de carta (${fmt(nArts)})`), el('small', {}, 'Imagens baixadas pela extensão ou colocadas em minhas-cartas. Ficam só neste computador.'))) : null;
   view.replaceChildren(el('section', { class: 'pf-page' },
     el('header', { class: 'pf-head' }, el('span', { class: 'avatar big', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()),
-      el('div', {}, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`, session.user.title_name ? [' · ', el('b', { class: 'pf-title' }, session.user.title_name)] : null))),
-    await titleBox({ el, api, session, route }),
+      el('div', { class: 'pf-who' }, el('h1', {}, session.user.display_name), el('p', { class: 'muted' }, `@${session.user.username}`, session.user.title_name ? el('b', { class: 'pf-title' }, session.user.title_name) : null)),
+      Number.isFinite(coins) ? el('a', { class: 'pf-head-balance', href: '#/perfil#carteira', title: 'Ver o histórico da carteira' },
+        el('i', { class: 'coin', 'aria-hidden': 'true' }), el('b', {}, fmt(coins)), el('small', {}, 'Rivals Credits')) : null),
     el('div', { class: 'pf-sports' }, data.map(block)),
+    await titleBox({ el, api, session, route }),
     await walletBox({ el, api }),
-    el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma arte de carta importada ainda. Use a extensão "Baixar Cartas" (veja Como adicionar cartas).'),
-      el('a', { class: 'btn ghost', href: '#/artes' }, 'Gerenciar artes e importações'),
-      el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil')),
+    el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma foto de carta importada ainda. Veja em Artes onde colocar as fotos.'),
+      el('div', { class: 'pf-actions' },
+        el('a', { class: 'btn ghost', href: '#/artes' }, 'Artes e importações'),
+        el('button', { class: 'btn ghost', onclick: async () => { await session.logout(); route(); } }, 'Sair deste perfil'))),
     await resetBox({ el, api, session, route, toast })));
 }
 
 /** Carteira única (Rivals Credits): saldo e o que entrou e saiu, do mais novo para o mais velho. */
-const TX_NAME = { inicio: 'Saldo inicial', reset: 'Moedas zeradas: saldo inicial de novo', 'migracao: futebol + basquete': 'Saldos do futebol e do basquete juntos na carteira única' };
+const TX_NAME = { inicio: 'Saldo inicial', reset: 'Créditos zerados: saldo inicial de novo', 'migracao: futebol + basquete': 'Saldos do futebol e do basquete juntos na carteira única' };
 async function walletBox({ el, api }) {
   const w = await api('/api/wallet').catch(() => null);
   if (!w) return null;
@@ -178,32 +180,31 @@ async function walletBox({ el, api }) {
   const what = (t) => TX_NAME[t.kind] ?? `${t.amount > 0 ? 'Recebido' : 'Gasto'}${t.sport ? ` no ${SP[t.sport]}` : ''}`;
   return el('section', { class: 'pf-settings pf-wallet', id: 'carteira' },
     el('h3', {}, 'Carteira'),
-    el('p', { class: 'pf-balance' }, el('i', { class: 'coin', 'aria-hidden': 'true' }), el('b', {}, fmt(w.balance)),
-      el('span', { class: 'muted' }, ' Rivals Credits, o mesmo saldo nos dois esportes')),
+    el('p', { class: 'muted small' }, 'Um saldo só para o futebol e o basquete. O que entrou e saiu, do mais novo para o mais velho:'),
     w.history.length ? el('ol', { class: 'pf-tx' }, w.history.map((t) => el('li', {},
       el('span', {}, what(t)), el('time', { class: 'muted', datetime: t.created_at }, new Date(t.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })),
       el('b', { class: t.amount < 0 ? 'neg' : 'pos' }, `${t.amount > 0 ? '+' : ''}${fmt(t.amount)}`))))
       : el('p', { class: 'muted' }, 'Nada entrou nem saiu ainda.'));
 }
 
-/** Zerar moedas e cartas de todos os perfis (os perfis ficam). Só no computador que hospeda. */
+/** Zerar créditos e cartas de todos os perfis (os perfis ficam). Só no computador que hospeda. */
 async function resetBox({ el, api, session, route, toast }) {
   const local = (await api('/api/network').catch(() => ({ local: true }))).local !== false;
   if (!local) return null;
   const go = async () => {
     if (!await ask('Todos os perfis deste computador voltam a 15.000 RC e perdem as cartas, os pacotes guardados, as trocas e as coleções resgatadas. Perfis, nível e histórico de partidas ficam. Antes de zerar, o jogo guarda uma cópia do banco na pasta backups.',
-      { title: 'Zerar moedas e cartas?', ok: 'Zerar moedas e cartas', cancel: 'Manter tudo', danger: true })) return;
+      { title: 'Zerar créditos e cartas?', ok: 'Zerar créditos e cartas', cancel: 'Manter tudo', danger: true })) return;
     try {
       const r = await api('/api/economy/reset', { body: { confirm: 'ZERAR' } });
       await session.refresh();
       await route();
-      toast?.(`Moedas e cartas zeradas em ${r.profiles} perfil(s). Cópia do banco: ${r.backup ?? 'nenhuma (banco só na memória)'}`);
+      toast?.(`Créditos e cartas zerados em ${r.profiles} perfil(s). Cópia do banco: ${r.backup ?? 'nenhuma (banco só na memória)'}`);
     } catch (e) { alertBox(e.message); }
   };
   const alertBox = (m) => box.append(el('p', { class: 'msg err' }, m));
   const box = el('section', { class: 'pf-settings pf-danger' }, el('h3', {}, 'Recomeçar do zero'),
-    el('p', {}, 'Zera as moedas e as cartas de todos os perfis deste computador. Os perfis continuam.'),
-    el('button', { class: 'btn danger', onclick: go }, 'Zerar moedas e cartas'));
+    el('p', {}, 'Zera os Rivals Credits e as cartas de todos os perfis deste computador. Os perfis continuam.'),
+    el('button', { class: 'btn danger', onclick: go }, 'Zerar créditos e cartas'));
   return box;
 }
 
@@ -213,13 +214,22 @@ async function titleBox({ el, api, session, route }) {
   if (!d?.titles?.length) return null;
   const SP = { football: 'futebol', basketball: 'basquete' };
   const pick = async (id) => { await api('/api/titles', { method: 'POST', body: { title: id } }); await session.refresh(); route(); };
+  const btn = (t) => el('button', { class: `btn ${t.selected ? '' : 'ghost'}`, disabled: t.unlocked ? null : true, 'data-title': t.id,
+    title: t.unlocked ? `Nível ${t.level} no ${SP[t.sport]}` : `Libera no nível ${t.level} do ${SP[t.sport]}`, onclick: () => pick(t.id) },
+  t.name, el('small', {}, t.unlocked ? ` ${SP[t.sport]}` : ` nível ${t.level}`));
+  const open = d.titles.filter((t) => t.unlocked);
+  const locked = d.titles.filter((t) => !t.unlocked);
   return el('section', { class: 'pf-titles' }, el('h3', {}, 'Título'),
-    el('p', { class: 'muted small' }, 'Suba de nível em cada esporte para liberar. O escolhido aparece ao lado do seu nome nas salas.'),
+    el('p', { class: 'muted small' }, 'O escolhido aparece ao lado do seu nome nas salas. Suba de nível em cada esporte para liberar mais.'),
     el('div', { class: 'pf-title-list' },
       el('button', { class: `btn ${d.current ? 'ghost' : ''}`, onclick: () => pick(null) }, 'Sem título'),
-      d.titles.map((t) => el('button', { class: `btn ${t.selected ? '' : 'ghost'}`, disabled: t.unlocked ? null : true, 'data-title': t.id,
-        title: t.unlocked ? `Nível ${t.level} no ${SP[t.sport]}` : `Libera no nível ${t.level} do ${SP[t.sport]}`, onclick: () => pick(t.id) },
-      t.name, el('small', {}, t.unlocked ? ` · ${SP[t.sport]}` : ` · nível ${t.level}`)))));
+      open.map(btn)),
+    // os bloqueados ficam guardados: abrem ao clicar, um esporte por linha
+    locked.length ? el('details', { class: 'pf-locked' }, el('summary', {}, `Próximos títulos (${locked.length})`),
+      ['football', 'basketball'].map((sp) => {
+        const ts = locked.filter((t) => t.sport === sp);
+        return ts.length ? el('div', { class: 'pf-title-list' }, el('span', { class: 'pf-locked-sport' }, sp === 'football' ? 'Futebol' : 'Basquete'), ts.map(btn)) : null;
+      })) : null);
 }
 
 /**

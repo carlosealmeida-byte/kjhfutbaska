@@ -832,13 +832,15 @@ async function route() {
   for (const fn of cleanup.splice(0)) { try { fn(); } catch { /* já removido */ } }
   fx.stop();
   document.querySelectorAll('.showcase').forEach((n) => n.remove());
-  const [path, query = ''] = location.hash.replace(/^#/, '').split('?');
+  // âncora dentro da tela (ex.: #/perfil#carteira): rola até ela depois de montar a tela
+  const [route0, anchor] = location.hash.replace(/^#/, '').split('#');
+  const [path, query = ''] = route0.split('?');
   const parts = path.split('/').filter(Boolean);
   const params = new URLSearchParams(query);
   try {
     const shell = { el, api, profiles, frame, view: $view, cleanup, session, toast, route, SLUG, SPORT_NAME };
     if (!parts.length) await homeView(shell);
-    else if (parts[0] === 'perfil') await profileView(shell);
+    else if (parts[0] === 'perfil') { await profileView(shell); if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' }); }
     else if (parts[0] === 'artes') await artsView(shell);
     else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
     else if (SPORTS[parts[0]]) {

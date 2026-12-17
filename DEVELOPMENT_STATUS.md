@@ -141,6 +141,23 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 6: Perfil mais limpo, 17/12/2026
+- **Pedido:** "esqueça essa reformulação das imagens dos packs por enquanto e siga para as demais partes". A proposta das embalagens (parte 5) fica parada, sem aplicar, para o usuário rever o conceito (anotado em `docs/rebranding/PENDENCIAS.md`).
+- **Feito no Perfil (`public/js/home.js`, `public/css/base.css`), com a skill frontend-design:**
+  - **Saldo:** fica no cabeçalho, ao lado do nome, e leva ao histórico. Saiu o "Moedas" repetido em cada esporte, porque a carteira é única.
+  - **Quadros dos esportes:** futebol e basquete agora têm o mesmo quadro (antes, um tinha canto cortado e o outro borda laranja). O canto é cortado na diagonal, como o D R da marca, e tem uma linha da cor do esporte no topo. Cada um mostra 3 números (Nível, Cartas, Coleção).
+  - **"Só com sua arte: desligado (0 de 30)":** virou uma frase curta que leva à tela Artes. Exemplos: "Fotos de 0 de 30 jogadores para usar só cartas com foto", "Fechado: faltam fotos de N jogadores", "Só cartas com foto: N jogadores".
+  - **Títulos:** só os liberados aparecem como botões. Os bloqueados ficam em "Próximos títulos (N)", que abre ao clicar, com uma linha por esporte.
+  - **Carteira:** mostra só o histórico (o saldo já está no cabeçalho).
+  - **Ajustes:** os botões ficam numa linha.
+  - **Recomeçar do zero:** "moedas" virou "créditos" ou "Rivals Credits".
+- **Bug corrigido (`public/js/app.js`):** o saldo da barra de cima leva a `#/perfil#carteira`, mas o roteador lia "perfil#carteira" como um caminho só e não abria o Perfil. Agora separa a âncora e rola até a carteira.
+- **Verificação:**
+  - `npm test`: 202 passam.
+  - e2e: 23/23. O passo do perfil agora abre "Próximos títulos", confere que o quadro de esporte não mostra "Moedas" e que o saldo está no cabeçalho.
+  - Capturas antes e depois com Playwright.
+- **Próximo:** Fase 3 (movimento e áudio).
+
 ### Fase 2 do briefing — parte 5: direção de arte das embalagens (proposta, não aplicada), 17/12/2026
 Pedido: "Pack art direction overhaul… para adicionar nas fases que faz sentido". Entrou na Fase 2 (embalagens).
 - **4 direções** (Signature, Material Series, Street, Elite) × **16 categorias** = 64 artes SVG próprias, com silhueta de embalagem selada, material por categoria, o D R do logo B e a marca da modalidade.

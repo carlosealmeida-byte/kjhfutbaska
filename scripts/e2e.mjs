@@ -549,8 +549,12 @@ async function main() {
 
     await step('perfil: títulos e tela Artes com estado da regra, busca e histórico', async () => {
       await go(A, '#/perfil');
-      // títulos de perfil: a lista aparece; os ainda bloqueados ficam desligados
+      // títulos de perfil: os bloqueados ficam em "Próximos títulos", desligados
+      await A.click('.pf-locked summary');
       await A.waitForSelector('.pf-titles button[data-title=fb_l100][disabled]');
+      // um quadro por esporte, sem "Moedas" repetido (a carteira é única, no cabeçalho)
+      expect(!/Moedas/.test(await A.textContent('.pf-sports')), 'quadro de esporte ainda mostra moedas');
+      await A.waitForSelector('.pf-head-balance b');
       await shot(A, '12-perfil-titulos');
       await A.click('a[href="#/artes"]');
       await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');

@@ -157,21 +157,36 @@ main:has(> .hm), main:has(> .pf-page) { max-width: none; padding: 0; }
 /* ---------- perfil ---------- */
 .pf-page { max-width: 1100px; margin: 0 auto; padding: 2.4rem 2rem 4rem; display: grid; gap: 2rem; }
 .pf-head { display: flex; gap: 1.2rem; align-items: center; }
+.pf-who { flex: 1; min-width: 0; }
 .avatar.big { width: 72px; height: 72px; font: 800 2rem/1 var(--cond); }
-.pf-head h1 { margin: 0; font: italic 900 3rem/.9 var(--cond); text-transform: uppercase; }
-.pf-head p { margin: .3rem 0 0; }
+.pf-head h1 { margin: 0; font: italic 900 3rem/.9 var(--cond); text-transform: uppercase; overflow-wrap: anywhere; }
+.pf-head p { margin: .3rem 0 0; display: flex; gap: .6rem; flex-wrap: wrap; }
+/* saldo único no cabeçalho: leva ao histórico da carteira */
+.pf-head-balance { display: grid; grid-template-columns: auto auto; column-gap: .5rem; align-items: center; color: var(--text); text-decoration: none; }
+.pf-head-balance .coin { width: 1.8rem; height: 1.8rem; grid-row: span 2; }
+.pf-head-balance b { font: 800 2rem/1 var(--cond); font-variant-numeric: tabular-nums; }
+.pf-head-balance small { color: var(--muted); font-size: .78rem; }
+.pf-head-balance:hover b, .pf-head-balance:focus-visible b { color: var(--accent); }
 .pf-sports { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
-@media (max-width: 760px) { .pf-sports { grid-template-columns: 1fr; } }
-.pf-sport { padding: 1.4rem 1.6rem; }
-.pf-sport.fb { background: var(--pitch-deep); clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
-.pf-sport.bk { background: var(--court-deep); box-shadow: inset 4px 0 0 var(--court); }
-.pf-sport h3 { margin: 0 0 1rem; font: italic 900 2rem/.9 var(--cond); text-transform: uppercase; }
-.pf-sport.fb h3 { color: var(--pitch); } .pf-sport.bk h3 { color: var(--court); font-style: normal; }
-.pf-sport dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 0 0 1.1rem; }
-.pf-sport dt { font: 600 .72rem/1 Barlow, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.pf-sport dd { margin: .3rem 0 0; font: 800 1.7rem/1 var(--cond); }
-.pf-links { display: flex; gap: 1.2rem; }
+@media (max-width: 760px) { .pf-sports { grid-template-columns: 1fr; } .pf-head { flex-wrap: wrap; } }
+/* os dois esportes com o mesmo quadro: canto cortado na diagonal, como o D R da marca; só a cor muda */
+.pf-sport { --c: var(--pitch); padding: 1.4rem 1.6rem; display: grid; gap: 1rem; align-content: start;
+  background: var(--pitch-deep); border-top: 3px solid var(--c); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%); }
+.pf-sport.bk { --c: var(--court); background: var(--court-deep); }
+.pf-sport h3 { margin: 0; font: italic 900 2rem/.9 var(--cond); text-transform: uppercase; color: var(--c); }
+.pf-sport dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 0; }
+.pf-sport dt { font: 600 .78rem/1 Barlow, sans-serif; color: var(--muted); }
+.pf-sport dd { margin: .35rem 0 0; font: 800 1.9rem/1 var(--cond); font-variant-numeric: tabular-nums; }
+.pf-photos { justify-self: start; font-size: .88rem; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--hair); }
+.pf-photos:hover, .pf-photos:focus-visible { color: var(--text); border-color: var(--c); }
+.pf-photos.closed { color: var(--text); border-color: var(--c); }
+.pf-links { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 .pf-links a { color: var(--text); font-weight: 600; }
+.pf-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.pf-locked summary { cursor: pointer; color: var(--muted); font-weight: 600; margin-top: .4rem; }
+.pf-locked summary:hover, .pf-locked summary:focus-visible { color: var(--text); }
+.pf-locked .pf-title-list { margin-top: .6rem; align-items: center; }
+.pf-locked-sport { width: 5.5rem; font-size: .82rem; color: var(--muted); }
 .pf-settings { display: grid; gap: 1rem; justify-items: start; border-top: 1px solid var(--hair); padding-top: 1.6rem; }
 .pf-settings h3 { margin: 0; font: 700 .82rem/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .pf-opt { display: flex; gap: .7rem; align-items: flex-start; cursor: pointer; }
