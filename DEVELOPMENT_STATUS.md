@@ -141,6 +141,22 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding e evolução do produto — Entrega 1 (diagnóstico e propostas), 17/12/2026
+Pedido: briefing "Draft Rivals — complete rebranding, game design & quality overhaul". A primeira entrega é diagnóstico e propostas, **sem aplicar nada no jogo antes da aprovação**.
+- Documento: [docs/rebranding/ENTREGA_1.md](docs/rebranding/ENTREGA_1.md). Contém:
+  - auditoria com 13 problemas P0–P3, cada um com arquivo, causa, impacto, solução, complexidade e risco;
+  - análise das imagens enviadas;
+  - direção de arte e futebol × basquete;
+  - Dynamic Duos com limites e regra de balanceamento;
+  - migração não destrutiva da moeda para Rivals Credits;
+  - roadmap, dependências, riscos e as 5 decisões que dependem do usuário.
+- Propostas visuais: [brand/propostas/index.html](brand/propostas/index.html):
+  - 6 identidades (A monograma DR, B wordmark, C rivalidade, D colecionismo, E editorial, F evolução da atual), cada uma em fundo escuro e claro, vertical, monocromática, reduzida (48–16 px), ícone, menu, embalagem e moeda;
+  - 4 símbolos de Rivals Credits;
+  - 3 paletas e a hierarquia tipográfica.
+- SVGs editáveis em `brand/propostas/`, gerados por `node scripts/brand-propostas.mjs`. Os símbolos são desenhos próprios; os nomes usam Barlow Condensed (OFL), que será convertida em contorno na versão aprovada.
+- **Não aplicado:** logo, moeda, paleta, regras novas. A próxima parte sem dependência de aprovação é a 2a do roadmap: carta própria a partir da arte importada e pacotes pelas categorias reais.
+
 ### Plano de evolução — Etapa 6, parte 34 (só cartas com foto, pasta fácil de achar, janela de confirmação nova), 17/12/2026
 Pedidos:
 - "ja remove do jogo as cartas que vc inventou que n tem fotos e deixa mais facil o lugar pra colcoca ras fotos";

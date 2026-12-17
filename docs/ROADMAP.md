@@ -1,3 +1,5 @@
+> **17/12/2026 — rebranding:** o plano atualizado está em [docs/rebranding/ENTREGA_1.md](rebranding/ENTREGA_1.md) (§10, roadmap priorizado).
+
 # Roadmap técnico
 
 Cada fase só termina quando **todos** os critérios de conclusão estiverem atendidos, os testes automatizados passarem e o `DEVELOPMENT_STATUS.md` estiver atualizado. Interface pronta não conta como funcionalidade pronta.
