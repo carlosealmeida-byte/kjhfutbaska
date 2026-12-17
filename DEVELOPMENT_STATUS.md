@@ -141,6 +141,26 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — Fase 1: logo C e moeda RC 1 aplicados, 17/12/2026
+Pedido: "gostei do logo da C / Moeda: RC 1 tbm".
+
+**Feito**
+- **Logo C (Rivalidade):** um círculo partido ao meio, com as metades deslizando (verde do futebol à esquerda, laranja do basquete à direita). Aplicado em:
+  - topo do jogo, com o nome em Barlow Condensed 700 espaçado;
+  - favicon;
+  - ícone do aplicativo (`build/icon.svg` e `build/icon.png`, 512 px, usado pelo instalador e pela janela);
+  - selo das embalagens (no lugar da antiga marca "Duelo").
+- **Rivals Credits (RC 1):** o R com duas barras substitui a bolinha dourada em todos os preços, prêmios e botões. O símbolo é uma máscara CSS na cor do texto, sem dourado. A carteira do topo mostra "RC · futebol" e "RC · basquete", com o ponto da modalidade. O botão virou "Pegar RC do dia".
+- Arquivos finais e regras de uso em [brand/final/](brand/final/BRAND_GUIDELINES.md).
+
+**Verificado**
+- `npm test`: 192 passam. e2e 23/23 (o passo da loja usa o texto novo do botão). Captura da loja do basquete conferida: logo no topo e nos pacotes, RC nos preços e na carteira.
+
+**Ainda em aberto (depende do usuário)**
+- Paleta do briefing ou uma das alternativas: as cores atuais continuam.
+- **Carteira única:** as moedas continuam separadas por esporte. A unificação espera a escolha entre somar os saldos mantendo os preços ou reajustar.
+- Arte nova das embalagens e menu principal (fase 2b) e carta a partir da arte importada (fase 2a).
+
 ### Rebranding e evolução do produto — Entrega 1 (diagnóstico e propostas), 17/12/2026
 Pedido: briefing "Draft Rivals — complete rebranding, game design & quality overhaul". A primeira entrega é diagnóstico e propostas, **sem aplicar nada no jogo antes da aprovação**.
 - Documento: [docs/rebranding/ENTREGA_1.md](docs/rebranding/ENTREGA_1.md). Contém:

@@ -4,9 +4,10 @@
    Arte do pacote, costa da carta e luzes: desenho próprio. */
 
 /* ================================================================ moedas / perfil */
-.coin { display: inline-block; width: 1em; height: 1em; border-radius: 50%; vertical-align: -.12em; margin-right: .3em;
-  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffd34d 35%, #d18b12 70%, #8a5300); box-shadow: inset 0 0 0 .08em rgba(120, 70, 0, .6); }
-.pk-coins { display: inline-flex; align-items: center; gap: .1rem; color: #ffe6a3; font: 700 1.15rem/1 var(--cond); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+/* Rivals Credits (RC 1, aprovado em 17/12/2026): o R com duas barras, na cor do texto ao lado */
+.coin { display: inline-block; width: .95em; height: .95em; vertical-align: -.1em; margin-right: .25em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M26 10 H58 C74 10 84 20 84 35 C84 47 77 55 67 58 L86 90 H68 L51 61 H43 V90 H26 Z M43 25 H57 C63 25 67 29 67 35 C67 41 63 45 57 45 H43 Z M12 62 H50 V70 H12 Z M12 76 H50 V84 H12 Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M26 10 H58 C74 10 84 20 84 35 C84 47 77 55 67 58 L86 90 H68 L51 61 H43 V90 H26 Z M43 25 H57 C63 25 67 29 67 35 C67 41 63 45 57 45 H43 Z M12 62 H50 V70 H12 Z M12 76 H50 V84 H12 Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.pk-coins { display: inline-flex; align-items: center; gap: .1rem; color: var(--text); font: 700 1.15rem/1 var(--cond); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .wallet .pk-coins { display: grid; grid-template-columns: auto auto; column-gap: .5rem; align-items: center; text-decoration: none; color: var(--text); }
 .wallet .pk-coins > span { grid-row: span 2; display: flex; }
 .wallet .pk-coins .coin-ico { width: 24px; height: 24px; }
@@ -128,7 +129,7 @@
   background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .4) 0 .22em, rgba(255, 255, 255, .25) .22em .44em); }
 .pk-crimp.top { top: 0; } .pk-crimp.bottom { bottom: 0; }
 .pk-brand { position: absolute; top: 9%; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: .35em; }
-.pk-mark { width: 2.4em; height: auto; filter: drop-shadow(0 .08em .12em rgba(0, 0, 0, .45)); }
+.pk-mark { width: 1.9em; height: auto; filter: drop-shadow(0 .08em .12em rgba(0, 0, 0, .45)); }
 .pk-mark .l { fill: #22c58b; } .pk-mark .r { fill: #ff7a2e; }
 .pk-brand small { font-family: var(--cond); font-size: .78em; font-weight: 700; letter-spacing: .32em; padding-left: .32em; line-height: 1; opacity: .85; }
 .pk-name { position: absolute; top: 50%; left: 6%; right: 6%; translate: 0 -50%; text-align: center; font-family: var(--cond); font-weight: 800; font-style: italic;

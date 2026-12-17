@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Ícone do Draft Rivals: conceito "Duelo" (duas setas frente a frente), escolhido em 15/12/2026. Formas próprias. -->
+  <!-- Ícone do Draft Rivals: proposta C (círculo partido em face-off), aprovada em 17/12/2026. Desenho próprio. -->
   <rect width="512" height="512" rx="104" fill="#0a0d12"/>
-  <g transform="translate(76 186) scale(2.77)">
-    <path d="M0 0H32L60 50L32 100H0L28 50Z" fill="#22c58b"/>
-    <path d="M130 0H98L70 50L98 100H130L102 50Z" fill="#ff7a2e"/>
-  </g>
+  <g transform="translate(96 96) scale(3.2)"><path d="M47 16.11 A40 40 0 0 0 47 95.89 Z" fill="#22c58b"/><path d="M53 4.11 A40 40 0 0 1 53 83.89 Z" fill="#ff7a2e"/></g>
 </svg>

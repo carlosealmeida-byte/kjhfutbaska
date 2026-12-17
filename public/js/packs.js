@@ -66,7 +66,7 @@ export async function packsView(deps) {
   const soundBox = el('input', { type: 'checkbox', checked: sfx.on ? true : null, onchange: () => sfx.toggle() });
     const dailyBtn = el('button', { class: 'btn warn', onclick: async () => {
     try { const r = await api(`/api/${sport}/daily`, { method: 'POST', body: {} }); toast(`+${fmt(r.coins_earned)} moedas`); await session.refresh(); render(); } catch (e) { toast(e.message); }
-  } }, 'Pegar moedas do dia');
+  } }, 'Pegar RC do dia');
   const grid = el('div', { class: 'pk-list' });
   const mineBox = el('section', { class: 'pk-mine' });
   const historyBox = el('section', { class: 'pk-history' });

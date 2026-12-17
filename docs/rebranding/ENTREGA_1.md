@@ -1,7 +1,7 @@
 # Draft Rivals — rebranding e evolução do produto · Entrega 1 (diagnóstico e propostas)
 
 17/12/2026. Primeira entrega pedida no briefing "Complete rebranding, game design & quality overhaul".
-**Nada desta entrega foi aplicado ao jogo.** O logo, a moeda e as regras novas esperam a sua aprovação.
+**Decisões do usuário (17/12/2026):** logo **C · Rivalidade** e moeda **RC 1**, já aplicados (ver [brand/final/BRAND_GUIDELINES.md](../../brand/final/BRAND_GUIDELINES.md)). **Ainda em aberto:** paleta, unificação da carteira (somar saldos ou reajustar preços) e atributos das cartas criadas a partir da arte.
 
 - Propostas visuais (abrir no navegador): [`brand/propostas/index.html`](../../brand/propostas/index.html)
 - SVGs editáveis: `brand/propostas/*.svg` (símbolo, horizontal, vertical e ícone de cada proposta, mais as 4 moedas)

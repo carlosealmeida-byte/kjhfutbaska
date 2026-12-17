@@ -118,7 +118,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const
 /** Esporte da vez fora das telas de um esporte (Início, Perfil): o último visitado. */
 function lastSport() { try { return localStorage.getItem('kjh.sport') === 'basketball' ? 'basketball' : 'football'; } catch { return 'football'; } }
 function rememberSport(sport) { try { localStorage.setItem('kjh.sport', sport); } catch { /* sem armazenamento */ } }
-const coinSvg = (sport) => `<svg class="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f2c14e"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#a77d1c" stroke-width="1.6"/><circle cx="19" cy="19" r="4.5" fill="${sport === 'basketball' ? '#ff7a2e' : '#22c58b'}" stroke="#0a0d12" stroke-width="2"/></svg>`;
+const coinSvg = (sport) => `<svg class="coin-ico" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 10 H58 C74 10 84 20 84 35 C84 47 77 55 67 58 L86 90 H68 L51 61 H43 V90 H26 Z M43 25 H57 C63 25 67 29 67 35 C67 41 63 45 57 45 H43 Z M12 62 H50 V70 H12 Z M12 76 H50 V84 H12 Z"/><circle cx="84" cy="84" r="14" fill="${sport === 'basketball' ? 'var(--court)' : 'var(--pitch)'}" stroke="var(--bg)" stroke-width="6"/></svg>`;
 
 /** Carteira: as duas moedas (cada esporte tem a sua), a do esporte da vez primeiro, com legenda. */
 function paintWallet() {
@@ -132,7 +132,7 @@ function paintWallet() {
   const order = first === 'basketball' ? ['basketball', 'football'] : ['football', 'basketball'];
   box.replaceChildren(
     ...order.map((sp) => el('a', { class: `pk-coins ${sp === 'basketball' ? 'bk' : 'fb'}`, href: `#/${SLUG[sp]}/pacotes`, title: `${session.user.display_name}: moedas do ${SPORT_NAME[sp].toLowerCase()}` },
-      el('span', { html: coinSvg(sp) }), el('b', {}, Number(session.progress?.[sp]?.coins ?? 0).toLocaleString('pt-BR')), el('small', {}, `moedas · ${SPORT_NAME[sp].toLowerCase()}`))),
+      el('span', { html: coinSvg(sp) }), el('b', {}, Number(session.progress?.[sp]?.coins ?? 0).toLocaleString('pt-BR')), el('small', {}, `RC · ${SPORT_NAME[sp].toLowerCase()}`))),
     noticesMenu(),
     el('details', { class: 'more-menu who-menu' },
       el('summary', { 'aria-label': `Perfil ${session.user.display_name}` }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()), el('span', { html: chevron })),

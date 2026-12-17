@@ -138,9 +138,9 @@ async function main() {
       await shot(A, '02a-avisos');
       await A.click('#wallet .bell-menu summary');
       const before = await A.evaluate(coinsOf);
-      await A.click('button:has-text("Pegar moedas do dia")');
+      await A.click('button:has-text("Pegar RC do dia")');
       await A.waitForFunction(`(${coinsOf})() > ${before}`);
-      await A.waitForSelector('button:has-text("Pegar moedas do dia")', { state: 'hidden' });
+      await A.waitForSelector('button:has-text("Pegar RC do dia")', { state: 'hidden' });
     });
 
     await step('pacote: abertura completa (apresentação → revelação → grade final)', async () => {

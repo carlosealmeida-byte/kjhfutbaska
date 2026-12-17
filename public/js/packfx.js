@@ -438,14 +438,14 @@ export function cardBack(el, prof) {
   return b;
 }
 
-/** Marca Duelo (duas setas frente a frente), desenhada aqui mesmo em SVG. */
+/** Marca do Draft Rivals (proposta C aprovada em 17/12/2026: círculo partido em face-off), em SVG. */
 function duelMark(cls) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 130 100');
+  svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('class', cls);
   svg.setAttribute('aria-hidden', 'true');
-  for (const [d, c] of [['M0 0H32L60 50L32 100H0L28 50Z', 'l'], ['M130 0H98L70 50L98 100H130L102 50Z', 'r']]) {
+  for (const [d, c] of [['M47 16.11 A40 40 0 0 0 47 95.89 Z', 'l'], ['M53 4.11 A40 40 0 0 1 53 83.89 Z', 'r']]) {
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('d', d);
     path.setAttribute('class', c);
