@@ -13,6 +13,8 @@
 // Sem "walkout" de jogador (pedido do usuário). Desenho, luzes e sons próprios.
 
 import { renderCard } from './card.js';
+import { prefs, setPrefs, reducedMotion, qualityFactor } from './prefs.js';
+import { mixer } from './audio.js';
 
 /**
  * Nível do efeito (1–5): o maior entre a intensidade do perfil da raridade/tier e o overall
@@ -37,7 +39,7 @@ export function timingFor(lvl) {
 
 const NEUTRAL = '#cfd9ea';
 const CONFETTI = [[255, 90, 120], [255, 210, 80], [80, 220, 160], [90, 160, 255], [200, 120, 255], [255, 255, 255]];
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => reducedMotion();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Normaliza qualquer cor CSS para [r,g,b]. */
@@ -90,7 +92,7 @@ export class StageFX {
     // resolução limitada: luz é suave e não precisa de 4K. A qualidade (this.q) cai sozinha
     // se o computador não aguentar 60 quadros (ver tick), então PC fraco não engasga.
     const w = innerWidth, h = innerHeight;
-    this.q ??= 0.8;
+    this.q ??= 0.8 * Math.max(0.55, qualityFactor()); // qualidade gráfica escolhida (prefs.js)
     const scale = Math.min(1, devicePixelRatio || 1, 1600 / w) * this.q;
     this.w = w; this.h = h;
     this.c.width = Math.round(w * scale); this.c.height = Math.round(h * scale);
@@ -109,7 +111,7 @@ export class StageFX {
   add(o) { if (this.p.length < 900) this.p.push({ life: 0, drag: 0, g: 0, ...o }); }
   burst(x, y, color, n, power = 1) {
     const c = rgb(color);
-    n = Math.round(n * (0.5 + this.q * 0.6)); // menos faíscas quando a qualidade cai
+    n = Math.round(n * (0.5 + this.q * 0.6) * qualityFactor()); // menos faíscas quando a qualidade cai (ou na escolhida)
     const m = this.mat, mc = this.matCol ?? c;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = (160 + Math.random() * 640) * power;
@@ -145,7 +147,7 @@ export class StageFX {
   /** Erupção (magma): coluna de bombas de lava saindo de (x, y), mais o chão em brasa. */
   erupt(x, y, color, n) {
     const c = rgb(color);
-    n = Math.round(n * (0.5 + this.q * 0.6));
+    n = Math.round(n * (0.5 + this.q * 0.6) * qualityFactor());
     for (let i = 0; i < n; i++) {
       const spread = (Math.random() - 0.5) * 1.1, sp = 700 + Math.random() * 700;
       this.add({ x: x + (Math.random() - 0.5) * 30, y, vx: Math.sin(spread) * sp * 0.75, vy: -Math.cos(spread) * sp, drag: 0.5, g: 1100, size: 3 + Math.random() * 8, ttl: 1.6 + Math.random() * 1.2, c, shape: 'lava' });
@@ -355,20 +357,17 @@ export class StageFX {
 
 // ================================================================== som (WebAudio, gerado)
 export class Sfx {
-  constructor() { this.on = localStorage.getItem('kjh.packSound') !== 'off'; this.ctx = null; }
-  toggle() { this.on = !this.on; localStorage.setItem('kjh.packSound', this.on ? 'on' : 'off'); if (!this.on) this.ctx?.suspend(); else this.ctx?.resume(); }
+  // Fase 3: toca pelo canal de efeitos do mixer (volume, mudo e limite de 3 sons em audio.js).
+  // "Som: ligado/desligado" da abertura é o mudo geral das preferências.
+  get on() { return !prefs().muted; }
+  toggle() { setPrefs({ muted: !prefs().muted }); }
   get a() {
-    if (!this.on) return null;
-    try {
-      this.ctx ??= new AudioContext();
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-      if (!this.master) {
-        this.master = this.ctx.createDynamicsCompressor();
-        const g = this.ctx.createGain(); g.gain.value = 0.7;
-        this.master.connect(g).connect(this.ctx.destination);
-      }
-      return this.ctx;
-    } catch { return null; }
+    if (!mixer.audible('sfx')) return null;
+    const a = mixer.context;
+    if (!a || !mixer.claim(600)) return null;
+    this.ctx = a;
+    if (!this.master) { this.master = a.createGain(); this.master.gain.value = 0.7; this.master.connect(mixer.bus.sfx); }
+    return a;
   }
   noise(sec) {
     const a = this.ctx, b = a.createBuffer(1, Math.ceil(a.sampleRate * sec), a.sampleRate), d = b.getChannelData(0);

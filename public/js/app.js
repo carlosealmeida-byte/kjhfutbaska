@@ -4,6 +4,8 @@
 import { ProfileBook } from './profiles.js';
 import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt, savedTemplate, setSavedTemplate } from './card.js';
 import { ParticleField } from './fx.js';
+import { apply as applyPrefs } from './prefs.js';
+import { uiClick } from './audio.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
 import { leagueView } from './league.js';
@@ -880,9 +882,15 @@ async function route() {
   } catch (err) {
     $view.replaceChildren(errorBox(err), el('a', { href: '#/' }, 'Voltar ao início'));
   }
+  // entrada de tela (200 ms, só opacidade) quando muda de tela; recarregar a mesma tela não pisca
+  if (path !== lastPath) { lastPath = path; $view.classList.remove('enter'); void $view.offsetWidth; $view.classList.add('enter'); }
 }
+let lastPath = null;
 
 (async () => {
+  applyPrefs(); // som e movimento deste computador (Perfil → Som e imagem)
+  // clique da interface: só botões, abas e o menu (canal "interface", baixo e curto)
+  document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest?.('button:not([disabled]), .btn, #mainnav a, .seg a, summary')) uiClick(); });
   profiles = await ProfileBook.load();
   await session.refresh();
   window.addEventListener('hashchange', () => { document.body.dataset.ready = '0'; route(); });

@@ -1,7 +1,10 @@
 // Partículas da vitrine/revelação: um único <canvas>, pool de objetos fixo,
 // formas desenhadas em código (sem sprites de terceiros). Respeita prefers-reduced-motion.
 
-const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+import { prefs, reducedMotion, qualityFactor } from './prefs.js';
+
+// movimento reduzido do sistema ou do jogo (prefs.js)
+const reduced = () => reducedMotion();
 
 const SHAPES = {
   dot(ctx, p) { ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill(); },
@@ -73,15 +76,16 @@ export class ParticleField {
 
   /** Emissão contínua ao redor de um retângulo (a carta em destaque). */
   emit(cfg, rect) {
-    if (reduced() || !cfg?.count) return;
-    this.emitters = [{ cfg, rect, carry: 0 }];
+    // emissão contínua é decoração: some com "animações decorativas" desligadas
+    if (reduced() || !prefs().decor || !cfg?.count) return;
+    this.emitters = [{ cfg: { ...cfg, count: Math.max(1, Math.round(cfg.count * qualityFactor())) }, rect, carry: 0 }];
     this.start();
   }
 
   /** Explosão única (entrada da carta). */
   burst(cfg, rect, n = null) {
     if (reduced() || !cfg) return;
-    const count = n ?? Math.min(160, Math.round((cfg.count ?? 30) * 1.2));
+    const count = Math.round((n ?? Math.min(160, Math.round((cfg.count ?? 30) * 1.2))) * qualityFactor());
     for (let i = 0; i < count; i++) this.spawn({ ...cfg, speed: (cfg.speed ?? 1) * 2 }, rect.x + rect.w / 2, rect.y + rect.h / 2, { w: rect.w * 0.4, h: rect.h * 0.4 });
     this.start();
   }

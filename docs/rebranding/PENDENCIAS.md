@@ -22,6 +22,11 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 
+## Som (Fase 3)
+- [ ] **Sons em arquivo CC0:** o site da Kenney bloqueia acesso automático (403). Baixe pelo navegador o pacote "Interface Sounds" (CC0) em kenney.nl. Ponha os arquivos escolhidos em `public/audio/` e liste em `public/audio/sons.json` (nomes `clique`, `teste-sfx`, `teste-ui`), com o crédito. O jogo passa a usar os arquivos no lugar da síntese.
+- [ ] Ligar os sons da abertura de pacotes (`riser`, `rip`, `impact`…) a nomes de arquivo também.
+- [ ] Controle de **música**: só quando houver música licenciada no jogo.
+
 ## Técnico
 - [x] ~~e2e: o passo "Meu time do basquete" falhava de vez em quando~~: era o "Preencher com as melhores" deixando vaga vazia (corrigido na Fase 2, parte 4).
 - [ ] Futebol: categorias de cartas importadas sem raridade própria no jogo (ex.: "Destino à Glória") ficam com a raridade pela faixa de overall. Decidir se cada categoria nova ganha raridade e visual próprios.

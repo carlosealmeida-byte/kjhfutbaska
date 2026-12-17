@@ -23,7 +23,7 @@
   --shadow-surface: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -12px rgba(0,0,0,.6);
   --shadow-float: 0 24px 60px rgba(0,0,0,.55);
   /* movimento: respostas curtas; nada decorativo passa de 240 ms */
-  --dur-fast: 120ms; --dur-base: 180ms; --dur-slow: 240ms; --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur-fast: 120ms; --dur-base: 180ms; --dur-slow: 240ms; --dur-screen: 200ms; --dur-modal: 160ms; --ease-out: cubic-bezier(.22, 1, .36, 1);
 
   /* ---------- semânticos ---------- */
   --surface-0: var(--ink-950); --surface-1: var(--ink-900); --surface-2: var(--ink-850); --surface-3: var(--ink-800);

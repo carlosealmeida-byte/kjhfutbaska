@@ -5,6 +5,8 @@
 import { renderCard, attachTilt, importedArtOn, setImportedArt } from './card.js';
 import { loginPanel } from './packs.js';
 import { ask } from './ui-dialog.js';
+import { prefs, setPrefs } from './prefs.js';
+import { testSound } from './audio.js';
 
 const SPORTS = ['football', 'basketball'];
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
@@ -164,6 +166,7 @@ export async function profileView({ el, api, frame, view, session, route, toast,
     el('div', { class: 'pf-sports' }, data.map(block)),
     await titleBox({ el, api, session, route }),
     await walletBox({ el, api }),
+    prefsBox({ el }),
     el('section', { class: 'pf-settings' }, el('h3', {}, 'Ajustes'), artBox ?? el('p', { class: 'muted' }, 'Nenhuma foto de carta importada ainda. Veja em Artes onde colocar as fotos.'),
       el('div', { class: 'pf-actions' },
         el('a', { class: 'btn ghost', href: '#/artes' }, 'Artes e importações'),
@@ -185,6 +188,42 @@ async function walletBox({ el, api }) {
       el('span', {}, what(t)), el('time', { class: 'muted', datetime: t.created_at }, new Date(t.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })),
       el('b', { class: t.amount < 0 ? 'neg' : 'pos' }, `${t.amount > 0 ? '+' : ''}${fmt(t.amount)}`))))
       : el('p', { class: 'muted' }, 'Nada entrou nem saiu ainda.'));
+}
+
+/**
+ * Som e imagem (Fase 3): volumes por canal, mudo, movimento, animações decorativas e qualidade gráfica.
+ * Mudam na hora e ficam salvos neste computador (prefs.js), para todos os perfis.
+ */
+function prefsBox({ el }) {
+  const p = prefs();
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const slider = (key, label, ch) => {
+    const out = el('output', {}, pct(p[key]));
+    return el('label', { class: 'pf-range' }, el('span', {}, label),
+      el('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(p[key] * 100), 'data-pref': key,
+        oninput: (e) => { out.textContent = pct(setPrefs({ [key]: e.target.value / 100 })[key]); },
+        onchange: () => testSound(ch) }), out);
+  };
+  const choice = (key, label, opts, hint) => el('label', { class: 'pf-choice' }, el('span', {}, label),
+    el('select', { 'data-pref': key, onchange: (e) => setPrefs({ [key]: e.target.value }) },
+      opts.map(([v, name]) => el('option', { value: v, selected: p[key] === v ? true : null }, name))),
+    hint ? el('small', {}, hint) : null);
+  const check = (key, label, hint) => el('label', { class: 'pf-opt' },
+    el('input', { type: 'checkbox', 'data-pref': key, checked: p[key] ? true : null, onchange: (e) => setPrefs({ [key]: e.target.checked }) }),
+    el('span', {}, el('b', {}, label), hint ? el('small', {}, hint) : null));
+  return el('section', { class: 'pf-settings pf-prefs', id: 'som-e-imagem' }, el('h3', {}, 'Som e imagem'),
+    el('p', { class: 'muted small' }, 'Vale para todos os perfis deste computador.'),
+    el('div', { class: 'pf-prefs-grid' },
+      el('div', { class: 'pf-prefs-col' },
+        check('muted', 'Sem som', 'Silencia tudo, inclusive a abertura de pacotes.'),
+        slider('master', 'Volume geral', 'sfx'),
+        slider('sfx', 'Efeitos', 'sfx'),
+        slider('ui', 'Interface', 'ui'),
+        el('button', { type: 'button', class: 'btn ghost', onclick: () => testSound('sfx') }, 'Tocar som de teste')),
+      el('div', { class: 'pf-prefs-col' },
+        choice('motion', 'Movimento', [['sistema', 'Seguir o sistema'], ['reduzido', 'Reduzido']], 'Reduzido tira as animações e mostra a carta direto, sem a sequência de abertura.'),
+        check('decor', 'Animações decorativas', 'Brilho em repetição nas cartas e nos pacotes da loja.'),
+        choice('quality', 'Qualidade gráfica', [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']], 'Média e baixa usam menos partículas e uma luz mais leve. Bom para computador mais fraco.'))));
 }
 
 /** Zerar créditos e cartas de todos os perfis (os perfis ficam). Só no computador que hospeda. */

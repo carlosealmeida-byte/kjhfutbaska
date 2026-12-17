@@ -555,6 +555,16 @@ async function main() {
       // um quadro por esporte, sem "Moedas" repetido (a carteira é única, no cabeçalho)
       expect(!/Moedas/.test(await A.textContent('.pf-sports')), 'quadro de esporte ainda mostra moedas');
       await A.waitForSelector('.pf-head-balance b');
+      // som e imagem: movimento reduzido e decorativas valem na hora e continuam depois de recarregar
+      await A.selectOption('.pf-prefs select[data-pref=motion]', 'reduzido');
+      await A.click('.pf-prefs input[data-pref=decor]');
+      expect(await A.evaluate(() => document.documentElement.dataset.motion) === 'reduced', 'movimento reduzido não aplicado');
+      await A.reload(); await A.waitForSelector('.pf-prefs select[data-pref=motion]');
+      expect(await A.evaluate(() => [document.documentElement.dataset.motion, document.documentElement.dataset.decor].join()) === 'reduced,off', 'preferências não ficaram salvas');
+      expect(await A.$eval('.pf-prefs select[data-pref=motion]', (s) => s.value) === 'reduzido', 'seletor não mostra o valor salvo');
+      await A.selectOption('.pf-prefs select[data-pref=motion]', 'sistema');
+      await A.click('.pf-prefs input[data-pref=decor]');
+      expect(await A.evaluate(() => document.documentElement.dataset.decor) === 'on', 'decorativas não voltaram');
       await shot(A, '12-perfil-titulos');
       await A.click('a[href="#/artes"]');
       await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');

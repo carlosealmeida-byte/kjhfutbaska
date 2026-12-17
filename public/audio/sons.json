@@ -1,0 +1,5 @@
+{
+  "_leia": "Sons em arquivo (opcionais). Cada nome aponta para um arquivo nesta pasta (.ogg, .mp3 ou .wav, normalizado em -16 LUFS). Só use sons CC0 ou CC-BY e liste o crédito abaixo. Sem arquivo, o jogo toca o som sintetizado de reserva. Nomes usados: clique, teste-sfx, teste-ui.",
+  "sons": {},
+  "creditos": []
+}

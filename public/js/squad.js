@@ -7,6 +7,7 @@
 import { renderCard, importedArtOn } from './card.js';
 import { loginPanel } from './packs.js';
 import { ask } from './ui-dialog.js';
+import { reducedMotion } from './prefs.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
@@ -230,7 +231,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); if (!done) finish(); } };
   document.addEventListener('keydown', onKey);
   skip.onclick = finish;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish(); else raf = requestAnimationFrame(tick);
+  if (reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
 }
 
 /** Período e tempo restante a partir dos segundos de jogo (4 × 12 min, prorrogações de 5 min). */
@@ -339,7 +340,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
   const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); if (!done) finish(); } };
   document.addEventListener('keydown', onKey);
   skip.onclick = finish;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish(); else raf = requestAnimationFrame(tick);
+  if (reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
 }
 
 // ------------------------------------------------------------------ DRAFT

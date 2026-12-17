@@ -141,6 +141,32 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 3 do briefing — parte 1: som e movimento com ajustes no Perfil, 17/12/2026
+- **Preferências deste computador (`public/js/prefs.js`, novo):**
+  - **Opções:** volume geral, efeitos, interface, "Sem som", movimento ("Seguir o sistema" ou "Reduzido"), animações decorativas e qualidade gráfica (alta, média ou baixa).
+  - **Onde ficam:** salvas em `localStorage['kjh.prefs']` e aplicadas no `<html>` como `data-motion`, `data-decor` e `data-quality`.
+  - **Migração:** herda o antigo "Som: desligado" da abertura de pacotes.
+- **Mixer de áudio (`public/js/audio.js`, novo):**
+  - **Canais:** um AudioContext com geral → efeitos e interface, mais um limitador de picos. No máximo 3 sons ao mesmo tempo.
+  - **Pacotes:** os sons da abertura (`Sfx` em `packfx.js`) agora tocam pelo canal de efeitos. O botão "Som" da abertura e da loja é o mudo geral.
+  - **Clique da interface:** curto e grave, em botões, abas e menu.
+- **Arquivos de som opcionais:**
+  - `public/audio/sons.json` lista os arquivos (`.ogg`, `.mp3` ou `.wav`), com crédito. Hoje está vazia, então tudo continua sintetizado.
+  - O site da Kenney (CC0) respondeu 403 ao acesso automático e não foi contornado. Fica para baixar pelo navegador (ver pendências).
+  - O servidor passou a entregar `.ogg`, `.mp3` e `.wav` da pasta `public`.
+- **Movimento:**
+  - **Novos tokens:** `--dur-screen` (200 ms, entrada de tela) e `--dur-modal` (160 ms). A janela de confirmação perdeu o "pulo".
+  - **Entrada de tela:** só opacidade, e só quando muda de tela.
+  - **"Reduzido" escolhido no jogo:** vale como o do sistema, no CSS (regra global) e no JS (`reducedMotion()` em `packfx.js`, `fx.js` e `squad.js`). Com ele, a abertura de pacote vai direto ao resumo.
+  - **Correção:** a regra de movimento reduzido deixava animações infinitas piscando a 0,01 ms. Agora elas dão uma volta só.
+  - **"Animações decorativas" desligada:** param o brilho em repetição das cartas, a matéria viva, o brilho e a flutuação dos pacotes da loja, o pulso da vaga vazia e os loops depois da revelação. As emissões contínuas de partículas também param.
+  - **Qualidade gráfica:** multiplica as partículas (1; 0,6; 0,3) e baixa a resolução da luz na abertura.
+- **Perfil:** nova seção "Som e imagem" com esses controles. Todos funcionam: mudam na hora, e o som de teste toca ao soltar o controle de volume.
+- **Não feito:** controle de música, porque o jogo não tem música. Um controle sem efeito seria um botão sem funcionalidade, então fica para quando houver música.
+- **Verificação:**
+  - `npm test`: 205 passam (novo `tests/prefs.test.js`).
+  - e2e: 23/23. O passo do perfil liga o movimento reduzido e desliga as decorativas, recarrega a página, confere que ficou salvo e volta.
+
 ### Fase 2 do briefing — parte 6: Perfil mais limpo, 17/12/2026
 - **Pedido:** "esqueça essa reformulação das imagens dos packs por enquanto e siga para as demais partes". A proposta das embalagens (parte 5) fica parada, sem aplicar, para o usuário rever o conceito (anotado em `docs/rebranding/PENDENCIAS.md`).
 - **Feito no Perfil (`public/js/home.js`, `public/css/base.css`), com a skill frontend-design:**
@@ -156,7 +182,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - `npm test`: 202 passam.
   - e2e: 23/23. O passo do perfil agora abre "Próximos títulos", confere que o quadro de esporte não mostra "Moedas" e que o saldo está no cabeçalho.
   - Capturas antes e depois com Playwright.
-- **Próximo:** Fase 3 (movimento e áudio).
+- **Próximo:** Fase 3 (movimento e áudio), feita na parte 1 acima.
 
 ### Fase 2 do briefing — parte 5: direção de arte das embalagens (proposta, não aplicada), 17/12/2026
 Pedido: "Pack art direction overhaul… para adicionar nas fases que faz sentido". Entrou na Fase 2 (embalagens).
