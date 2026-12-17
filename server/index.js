@@ -51,6 +51,12 @@ function send(res, status, body) {
 }
 
 /** Interface (public/). Só arquivos dentro da pasta; SPA: caminhos sem extensão abrem o index.html. */
+// Content-Security-Policy (auditoria, P1): só scripts, fontes e imagens do próprio jogo; nada de script embutido
+// nem de outro site. style-src aceita 'unsafe-inline' porque as telas usam estilos calculados (larguras, cores).
+const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+  "font-src 'self' data:", "connect-src 'self' ws: wss:", "media-src 'self' data: blob:", "object-src 'none'", "base-uri 'self'",
+  "frame-ancestors 'none'", "form-action 'self'"].join('; ');
+
 function serveStatic(res, pathname) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch { throw new HttpError(400, 'Caminho inválido'); }
@@ -61,7 +67,8 @@ function serveStatic(res, pathname) {
   const type = STATIC_TYPES[path.extname(abs).toLowerCase()];
   if (!type) throw new HttpError(404, 'Arquivo não encontrado');
   // A interface não pode ser embutida em outro site (evita clickjacking quando exposta na internet).
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': CSP });
   return fs.createReadStream(abs).pipe(res);
 }
 

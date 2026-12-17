@@ -262,3 +262,19 @@ test('zerar pela rota HTTP: sem a palavra de confirmação dá 400; com ela, zer
     assert.equal(w.history[0].kind, 'reset');
   } finally { server.close(); }
 });
+
+test('página do jogo sai com Content-Security-Policy restrita (só scripts do próprio jogo, sem eval)', async () => {
+  const { memoryDb } = await import('./helpers.js');
+  const { createServer } = await import('../server/index.js');
+  const ctx = await memoryDb();
+  const server = createServer({ db: ctx.db, repos: ctx.repos });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/`);
+    const csp = res.headers.get('content-security-policy') ?? '';
+    assert.match(csp, /script-src 'self'(;|$)/);
+    assert.doesNotMatch(csp, /unsafe-eval/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.match(csp, /object-src 'none'/);
+  } finally { server.close(); }
+});

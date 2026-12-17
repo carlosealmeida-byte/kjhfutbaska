@@ -139,7 +139,7 @@ async function main() {
       await A.click('#wallet .bell-menu summary');
       const before = await A.evaluate(coinsOf);
       await A.click('button:has-text("Pegar RC do dia")');
-      await A.waitForFunction(`(${coinsOf})() > ${before}`);
+      await A.waitForFunction((b) => Number(document.querySelector('#wallet .pk-coins b')?.textContent.replace(/\D/g, '') || 0) > b, before); // função, não texto: a CSP do jogo bloqueia eval
       await A.waitForSelector('button:has-text("Pegar RC do dia")', { state: 'hidden' });
     });
 
@@ -158,7 +158,7 @@ async function main() {
       await shot(A, '02-pack-summary');
       await A.click('.pk-sum button:has-text("Voltar à loja")');
       await A.waitForSelector('.pk-stage', { state: 'detached' });
-      await A.waitForFunction(`(${coinsOf})() < ${before}`);
+      await A.waitForFunction((b) => Number(document.querySelector('#wallet .pk-coins b')?.textContent.replace(/\D/g, '') || 0) < b, before);
     });
 
     await step('pacote: abertura rápida, Bronze grátis e histórico de pacotes', async () => {

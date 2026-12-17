@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 8 (segurança): Content-Security-Policy, 17/12/2026
+- Item P1 nº 5 da auditoria. A página do jogo sai com uma CSP restrita: `default-src 'self'`, `script-src 'self'` (sem script embutido nem `eval`), imagens e fontes só do próprio jogo (e `data:` para os ícones SVG), `connect-src 'self' ws: wss:` (salas), `object-src 'none'`, `frame-ancestors 'none'` e `form-action 'self'`.
+- O `style-src` aceita `'unsafe-inline'`, porque as telas usam estilos calculados (larguras de barras, cores de raridade). Tirar isso exigiria mover esses valores para classes ou variáveis; fica anotado.
+- Conferido antes de ligar: a interface só carrega arquivos do próprio servidor, sem endereço externo e sem eventos embutidos no HTML.
+- O e2e usava condição em texto (`waitForFunction` com string), que o navegador executa por `eval` e a CSP bloqueou. Virou função.
+- **Verificado:** `npm test` (teste novo do cabeçalho) e e2e 23/23 sem erro no console, onde qualquer bloqueio da CSP apareceria.
+
 ### Fase 5: Dynamic Duos no basquete, 17/12/2026
 - **8 duplas do Draft Rivals** (Kobe e Shaq, Jordan e Pippen, Curry e Klay, Stockton e Malone, LeBron e Wade, Durant e Westbrook, Duncan e Parker, Magic e Kareem). Ficam em `squad.json`, marcadas como do Draft Rivals, não oficiais.
 - **Regra:** vale com os dois em quadra ao mesmo tempo (titulares ou rodízio, conferida a cada posse): +4 nas 3 notas do papel da dupla, limite 99. Cada jogador entra em no máximo 1 dupla, e o time tem no máximo 2. O overall e as cartas não mudam.
