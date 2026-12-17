@@ -438,19 +438,16 @@ export function cardBack(el, prof) {
   return b;
 }
 
-/** Marca do Draft Rivals (proposta C aprovada em 17/12/2026: círculo partido em face-off), em SVG. */
+/** Marca do Draft Rivals (proposta B aprovada em 17/12/2026: o par D R cortado por uma diagonal), em SVG. */
+let markN = 0;
 function duelMark(cls) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('viewBox', '4 16 94 68');
   svg.setAttribute('class', cls);
   svg.setAttribute('aria-hidden', 'true');
-  for (const [d, c] of [['M47 16.11 A40 40 0 0 0 47 95.89 Z', 'l'], ['M53 4.11 A40 40 0 0 1 53 83.89 Z', 'r']]) {
-    const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('class', c);
-    svg.append(path);
-  }
+  const id = `pkcut${++markN}`;
+  svg.innerHTML = `<defs><mask id="${id}"><rect width="100" height="100" fill="#fff"/><path d="M60 4 L40 96" stroke="#000" stroke-width="5"/></mask></defs><g fill="currentColor" fill-rule="evenodd" mask="url(#${id})"><path d="M8 20 H34 C46 20 52 28 52 40 V60 C52 72 46 80 34 80 H8 Z M22 33 H32 C36 33 38 35 38 40 V60 C38 65 36 67 32 67 H22 Z"/><path d="M56 20 H80 C89 20 94 26 94 35 V42 C94 49 90 53 85 55 L95 80 H80 L72 57 H70 V80 H56 Z M70 32 H78 C80 32 81 33 81 35 V43 C81 45 80 46 78 46 H70 Z"/></g>`;
   return svg;
 }
 

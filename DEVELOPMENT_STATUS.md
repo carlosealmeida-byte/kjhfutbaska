@@ -141,6 +141,14 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — logo trocado para a B; moeda e ajustes de design ficam para o final, 17/12/2026
+Pedidos: "o logo vai para o B, mas não gostei do logo da moeda" e "pode deixar isso para o final, pode continuar as fases; se precisar mudar algo, anote".
+- **Logo B aplicado:**
+  - o par D R cortado na diagonal, em uma cor, no topo do jogo, com "DRAFT" 900 e "RIVALS" no tom secundário;
+  - favicon, ícone do aplicativo (`build/icon.svg`/`.png`) e selo das embalagens (branco sobre a cor de cada pacote).
+- **Moeda:** o RC 1 continua provisório. As ideias novas estão anotadas em [docs/rebranding/PENDENCIAS.md](docs/rebranding/PENDENCIAS.md), junto com os outros ajustes de design deixados para o final.
+- Verificado: captura da loja com o logo B no topo e nos pacotes, e o e2e.
+
 ### Rebranding — seis propostas refeitas com as skills de design, 17/12/2026
 Pedido: "refaça as 6 propostas usando a skill / as skills é pra tudo envolvendo design e ui ux".
 - **Skills usadas:**

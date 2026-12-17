@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Ícone do Draft Rivals: proposta C (círculo partido em face-off), aprovada em 17/12/2026. Desenho próprio. -->
+  <!-- Ícone do Draft Rivals: proposta B (o par D R cortado por uma diagonal), aprovada em 17/12/2026. Desenho próprio. -->
   <rect width="512" height="512" rx="104" fill="#0a0d12"/>
-  <g transform="translate(96 96) scale(3.2)"><path d="M47 16.11 A40 40 0 0 0 47 95.89 Z" fill="#22c58b"/><path d="M53 4.11 A40 40 0 0 1 53 83.89 Z" fill="#ff7a2e"/></g>
+  <g transform="translate(56 96) scale(4.2)"><defs><mask id="icut"><rect width="100" height="100" fill="#fff"/><path d="M60 4 L40 96" stroke="#000" stroke-width="5"/></mask></defs><g fill="#eef1f6" fill-rule="evenodd" mask="url(#icut)"><path d="M8 20 H34 C46 20 52 28 52 40 V60 C52 72 46 80 34 80 H8 Z M22 33 H32 C36 33 38 35 38 40 V60 C38 65 36 67 32 67 H22 Z"/><path d="M56 20 H80 C89 20 94 26 94 35 V42 C94 49 90 53 85 55 L95 80 H80 L72 57 H70 V80 H56 Z M70 32 H78 C80 32 81 33 81 35 V43 C81 45 80 46 78 46 H70 Z"/></g></g>
 </svg>

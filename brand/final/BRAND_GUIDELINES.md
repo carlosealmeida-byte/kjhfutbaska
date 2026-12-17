@@ -1,25 +1,25 @@
 # Draft Rivals — marca aprovada (17/12/2026)
 
 Escolhas do usuário na entrega 1 do rebranding:
-- **Logo:** proposta **C · Rivalidade**. Um círculo partido ao meio, com as metades deslizando em sentidos opostos (face-off).
-- **Moeda:** **RC 1**, o R com duas barras. Nome: **Rivals Credits (RC)**.
+- **Logo:** proposta **B · Wordmark** (troca pedida em 17/12/2026; antes era a C). O par D R é cortado por uma diagonal, como a escolha de draft que separa dois lados. O nome vai com "DRAFT" em Barlow Condensed 900 e "RIVALS" no tom secundário (`--muted`), sem contorno nem transparência.
+- **Moeda:** nome **Rivals Credits (RC)**. O símbolo RC 1 (o R com duas barras) está no jogo provisoriamente: o usuário pediu ideias novas, que ficaram para o final (docs/rebranding/PENDENCIAS.md).
 
 ## Arquivos
 | Arquivo | Uso |
 |---|---|
-| `simbolo-cores.svg` | Símbolo a cores: metade esquerda futebol (`#22c58b`), direita basquete (`#ff7a2e`) |
-| `simbolo-mono.svg` | Uma cor (`currentColor`): preto/branco, gravações, tamanhos pequenos |
+| `../propostas/b-simbolo.svg`, `b-horizontal.svg`, `b-empilhado.svg`, `b-nome.svg`, `b-icone-app.svg` | Logo B em todas as versões (uma cor, `currentColor`) |
+| `simbolo-cores.svg`, `simbolo-mono.svg` | Logo C anterior (guardado como registro) |
 | `rc.svg` | Símbolo da moeda, uma cor (`currentColor`): segue a cor do número ao lado |
 | `../../build/icon.svg` / `icon.png` | Ícone do aplicativo (512 px) |
 
 ## Regras de uso
-- O símbolo nunca gira e as metades não trocam de lado: verde à esquerda, laranja à direita.
-- O nome por extenso é **DRAFT RIVALS** em Barlow Condensed 700, espaçamento 0,12 em. "RIVALS" pode ir em tom mais apagado no topo do jogo.
+- O símbolo D R é de uma cor só (a cor do texto); o corte diagonal nunca muda de ângulo nem some.
+- O nome por extenso é **DRAFT RIVALS** em Barlow Condensed 900, espaçamento 0,02 em, com "RIVALS" no tom secundário.
 - Área livre em volta do símbolo: 1/4 da largura dele. Tamanho mínimo: 16 px (a costura continua visível).
 - **RC** sempre na cor do texto do valor, sem dourado e sem brilho. Nos preços: símbolo + número (ex.: R 1.200, com o símbolo no lugar do R).
 - Cores de modalidade ainda são as atuais do jogo (`--pitch`, `--court`). A paleta do briefing espera decisão.
 
 ## Onde já está aplicado
-- Topo do jogo, aba do navegador (favicon), ícone do aplicativo e selo das embalagens.
+- Logo B: topo do jogo, aba do navegador (favicon), ícone do aplicativo e selo das embalagens.
 - RC 1 em todos os preços, prêmios e na carteira ("RC · futebol", "RC · basquete").
 - As carteiras ainda são duas, uma por esporte: a unificação espera a decisão sobre preços (ENTREGA_1 §6).

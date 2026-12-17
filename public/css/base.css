@@ -46,9 +46,9 @@ h3 { font-size: 1.3rem; }
 /* ---------- topo: barra principal (6 destinos) + barra do esporte ---------- */
 .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; gap: 2.2rem; padding: 0 2rem; height: 64px;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--hair); }
-.brand { display: flex; align-items: center; gap: .3em; font: 700 1.4rem/1 var(--cond); letter-spacing: .12em; text-decoration: none; color: var(--text); white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: .25em; font: 900 1.5rem/1 var(--cond); letter-spacing: .02em; text-decoration: none; color: var(--text); white-space: nowrap; }
 .brand span { color: var(--muted); }
-.brand-mark { height: 1.25em; width: auto; margin-right: .35em; flex: none; }
+.brand-mark { height: .9em; width: auto; margin-right: .3em; flex: none; color: var(--text); }
 .mainnav { display: flex; align-items: stretch; gap: .2rem; }
 .mainnav a { display: flex; align-items: center; padding: 0 .75rem; text-decoration: none; color: var(--muted); position: relative; white-space: nowrap;
   font: 700 1rem/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; transition: color .15s; }

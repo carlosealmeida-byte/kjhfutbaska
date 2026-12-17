@@ -1,0 +1,22 @@
+# Pendências para o final (pedido do usuário em 17/12/2026)
+"Pode deixar isso para o final, pode continuar as fases. Se precisar mudar algo, anote e deixe para o final."
+Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto isso.
+
+## Marca e moeda
+- [ ] **Símbolo da moeda (Rivals Credits):** o usuário não gostou do RC 1. Desenhar ideias novas que combinem com o logo B (o corte diagonal do D R), com as skills de design. Ideias iniciais:
+  - ficha com borda dentada e o corte diagonal;
+  - pilha de créditos inclinada;
+  - R da marca numa ficha;
+  - ingresso com a perfuração diagonal;
+  - losango de pick;
+  - C cortado.
+  Até a escolha, o RC 1 continua no jogo.
+- [ ] Converter o nome por extenso do logo B em contorno (hoje é texto em Barlow Condensed).
+- [ ] Trocar "moedas" por "RC" ou "créditos" nos textos que sobraram (prêmios, mensagens de erro, missões).
+
+## Interface
+- [ ] Arte nova das embalagens: família de silhuetas, sem a borda laranja repetida e sem o nome repetido embaixo (ENTREGA_1 §4).
+- [ ] Menu principal como tela de jogo (ENTREGA_1 §4).
+- [ ] Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo ("desligado (0 de 30)").
+- [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
+- [ ] Paleta: continua a atual do jogo até nova decisão.
