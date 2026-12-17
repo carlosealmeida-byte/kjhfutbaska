@@ -845,6 +845,19 @@ async function route() {
       const sport = SPORTS[parts[0]];
       const tab = parts[1] ?? 'cartas';
       const deps = { el, api, profiles, fx, frame, view: $view, cleanup, sport, session, toast, sub: parts.slice(2) };
+      // "Só cartas com foto": esporte sem fotos suficientes fica fechado, com o caminho para resolver
+      const closed = ['pacotes', 'colecao', 'draft', 'liga', 'time', 'fatal', 'desafios', 'amigos', 'cartas'].includes(tab)
+        ? (await api('/api/card-art').catch(() => null))?.art_only?.[sport] : null;
+      if (closed?.closed) {
+        frame(sport, tab);
+        $view.replaceChildren(el('section', { class: 'sport-closed' },
+          el('h1', {}, `${SPORT_NAME[sport]}: faltam fotos`),
+          el('p', {}, `O jogo usa só cartas com foto. Você tem foto de ${closed.players_with_art} jogador(es) do ${SPORT_NAME[sport].toLowerCase()}; ele abre com ${closed.min}.`),
+          el('p', { class: 'muted' }, 'Baixe as cartas com a extensão (elas entram sozinhas) ou coloque as imagens na pasta do esporte. A tela Artes mostra o caminho exato e abre a pasta para você.'),
+          el('a', { class: 'btn', href: '#/artes' }, 'Ver onde colocar as fotos')));
+        document.body.dataset.ready = '1';
+        return;
+      }
       if (tab === 'pacotes') await packsView(deps);
       else if (tab === 'colecao') await collectionView(deps);
       else if (tab === 'draft') await draftView(deps);

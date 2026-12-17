@@ -6,6 +6,7 @@
 
 import { renderCard, ORIGIN_TAG } from './card.js';
 import { playOpening, packEl, cardBack, effectLevel, timingFor, Sfx } from './packfx.js';
+import { ask } from './ui-dialog.js';
 
 export { effectLevel, timingFor };
 
@@ -231,7 +232,7 @@ export async function packsView(deps) {
       } catch (e) { toast(e.message); }
     }
     async function choose(it, cell) {
-      if (!confirm(`Ficar com ${it.card.player_name} (${it.card.overall})?`)) return;
+      if (!await ask(`Ficar com ${it.card.player_name} (${it.card.overall})? As outras opções não entram na coleção.`, { title: 'Escolher carta', ok: 'Ficar com ela', cancel: 'Ver de novo' })) return;
       try {
         await api(`/api/openings/${res.id}/pick`, { method: 'POST', body: { card_id: it.card_id } });
         res.picked = it.card_id;
@@ -297,7 +298,7 @@ export async function collectionView(deps) {
     const extra = dups.reduce((a, x) => a + (x.dup_sell_total ?? (x.copies - 1) * x.sell_value), 0);
     body.replaceChildren(...[
       dups.length ? el('div', { class: 'row' }, el('button', { class: 'btn warn', onclick: async () => {
-        if (!confirm(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} moedas? Fica 1 de cada.`)) return;
+        if (!await ask(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} moedas? Fica 1 de cada.`)) return;
         try {
           const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: dups.flatMap((x) => x.user_card_ids.slice(1)) } });
           session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();
@@ -338,7 +339,7 @@ export async function collectionView(deps) {
       el('div', { class: 'col-side-act' },
         el('a', { class: 'btn', href: `#/${slug}/time` }, 'Usar no time'),
         extra ? el('button', { class: 'btn warn', onclick: async () => {
-          if (!confirm(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} moedas? Fica 1.`)) return;
+          if (!await ask(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} moedas? Fica 1.`)) return;
           try {
             const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: x.user_card_ids.slice(1) } });
             session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();

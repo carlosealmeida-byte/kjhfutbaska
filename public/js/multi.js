@@ -8,6 +8,7 @@ import { renderCard } from './card.js';
 import { loginPanel } from './packs.js';
 import { chip, overlay, put, surname, draftView } from './squad.js';
 import { collectionPicker } from './modes.js';
+import { ask } from './ui-dialog.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const MODE_NAME = { draft: 'Draft', fatal: 'Fatal' };
@@ -161,8 +162,8 @@ async function tradesPanel(ctx, box) {
     side.cards.map((x) => (cards[x.card_id] ? chip(el, profiles, cards[x.card_id]) : el('span', { class: 'muted small' }, 'carta indisponível'))),
     side.coins ? el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, fmt(side.coins))) : null,
     !side.cards.length && !side.coins ? el('span', { class: 'muted small' }, 'nada') : null);
-  const act = async (t, action, ask = null) => {
-    if (ask && !confirm(ask)) return;
+  const act = async (t, action, question = null) => {
+    if (question && !await ask(question)) return;
     try {
       await api(`/api/trades/${t.id}/${action}`, { method: 'POST', body: {} });
       if (action === 'confirm') { await session.refresh(); toast('Troca concluída! As cartas já estão na coleção.'); }
@@ -426,7 +427,7 @@ async function roomView(ctx, roomId) {
       me.host && !(everyone && enough) ? el('span', { class: 'muted small' }, !enough ? (room.mode === 'fatal' ? 'Falta um jogador: mande o código.' : 'Precisa de pelo menos 2 jogadores.') : 'Esperando todos ficarem prontos.') : null,
       !me.host ? el('span', { class: 'muted small' }, `Esperando ${name(room.host_user_id)} começar.`) : null,
       el('span', { style: 'flex:1' }),
-      el('button', { class: 'btn danger', onclick: async () => { if (confirm('Sair da sala?') && await post('leave')) location.hash = `#/${slug(sport)}/amigos`; } }, 'Sair da sala')));
+      el('button', { class: 'btn danger', onclick: async () => { if (await ask('Sair da sala?', { title: 'Sair da sala', ok: 'Sair', danger: true }) && await post('leave')) location.hash = `#/${slug(sport)}/amigos`; } }, 'Sair da sala')));
   }
 
   // ---------------------------------------------------------------- draft
@@ -466,7 +467,7 @@ async function roomView(ctx, roomId) {
     return el('div', { class: 'mp-deadline' },
       el('p', { class: 'small' }, late ? `O prazo acabou às ${hhmm}.` : `Prazo para todos terminarem: ${hhmm}.`,
         ' No prazo a sala encerra sozinha com quem já terminou. Se quem falta tiver saído do jogo, você pode encerrar antes.'),
-      el('button', { class: 'btn ghost', onclick: async () => { if (confirm('Encerrar a sala agora? Quem não terminou fica sem colocação.')) await post('close'); } }, 'Encerrar com quem terminou'));
+      el('button', { class: 'btn ghost', onclick: async () => { if (await ask('Encerrar a sala agora? Quem não terminou fica sem colocação.')) await post('close'); } }, 'Encerrar com quem terminou'));
   }
 
   // ---------------------------------------------------------------- fatal
@@ -541,7 +542,7 @@ async function roomView(ctx, roomId) {
     const cats = myTurnChoose && selected ? el('div', { class: 'ft-cats' }, f.categories.map((c) => el('button', { class: 'ft-cat', 'data-cat': c.key, onclick: () => play(selected, c.key) },
       el('small', {}, c.short), el('b', {}, f.values[selected][c.key]), el('span', {}, c.name)))) : null;
     const opp = room.members.find((m) => m.user_id === f.seats[op]);
-    const quit = el('button', { class: 'btn danger', onclick: () => { if (confirm('Desistir? Conta como derrota e não dá moedas.')) post('forfeit'); } }, 'Desistir');
+    const quit = el('button', { class: 'btn danger', onclick: async () => { if (await ask('Desistir? Conta como derrota e não dá moedas.', { title: 'Desistir', ok: 'Desistir', danger: true })) post('forfeit'); } }, 'Desistir');
     const wo = opp && !opp.connected ? el('button', { class: 'btn ghost', onclick: () => post('walkover') }, 'Pedir W.O.') : null;
     put(body, el('section', { class: 'ft playing' },
       el('div', { class: 'row' }, score, el('span', { style: 'flex:1' }), wo, quit),

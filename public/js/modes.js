@@ -8,6 +8,7 @@
 import { renderCard } from './card.js';
 import { loginPanel } from './packs.js';
 import { chip, overlay, put, surname } from './squad.js';
+import { ask } from './ui-dialog.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const RESULT = { win: 'Vitória', draw: 'Empate', loss: 'Derrota' };
@@ -112,7 +113,7 @@ export async function fatalView(deps) {
     const catsEl = el('div', { class: 'ft-cats' });
     const logEl = el('ol', { class: 'ft-log' });
     const quitBtn = el('button', { class: 'btn danger', onclick: async () => {
-      if (g.status !== 'playing' || !confirm('Desistir? Conta como derrota e não dá moedas.')) return;
+      if (g.status !== 'playing' || !await ask('Desistir? Conta como derrota e não dá moedas.', { title: 'Desistir', ok: 'Desistir', danger: true })) return;
       try { g = await api(`/api/fatal/${g.id}/abandon`, { method: 'POST', body: {} }); draw(); } catch (e) { toast(e.message); }
     } }, 'Desistir');
     const drawScore = () => {
@@ -244,7 +245,7 @@ export async function challengesView(deps) {
       }, 150);
     }
     send.onclick = async () => {
-      if (!confirm(`Entregar ${chosen.size} carta(s)? Elas saem da sua coleção.`)) return;
+      if (!await ask(`Entregar ${chosen.size} carta(s)? Elas saem da sua coleção.`)) return;
       try {
         const r = await api(`/api/${sport}/challenges/${c.id}/submit`, { method: 'POST', body: { user_card_ids: [...chosen.keys()] } });
         session.setCoins(sport, r.coins);

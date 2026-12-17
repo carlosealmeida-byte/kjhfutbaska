@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt } from './images/cardart.js';
+import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService } from './multi/rooms.js';
@@ -116,7 +116,8 @@ const intParam = (v, def, min, max) => {
  * Cria o servidor HTTP.
  * @param {{db: object, repos: object, sync?: SyncService, imagesDir?: string}} ctx
  */
-export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null, artDir = sync?.imagesDir ? path.join(path.dirname(sync.imagesDir), 'card-art') : null }) {
+export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesDir ?? null, artDir = sync?.imagesDir ? path.join(path.dirname(sync.imagesDir), 'card-art') : null,
+  cardsDir = null, downloadsCardsDir = null, rescanArt = async () => [] }) {
   const packs = packService(db, repos);
   // Proteção contra adivinhar o PIN: a cada 5 erros seguidos o perfil trava, e cada nova trava
   // dura o dobro da anterior (30 s, 1 min, 2 min... até 1 h). Só um acerto zera a contagem.
@@ -430,6 +431,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     if (!SPORTS.has(parts[1])) return undefined;
     const sport = parts[1];
     const sub0 = parts.slice(2).join('/');
+    // "Só cartas com foto": esporte sem fotos suficientes fica fechado para jogar e abrir pacote
+    if (method === 'POST' && (/^(league|draft|fatal|rooms)(\/|$)/.test(sub0) || sub0 === 'squad/match' || (parts[2] === 'packs' && parts[4] === 'open'))) {
+      const st = artOnlyStatus(db, sport);
+      if (st.closed) throw new HttpError(409, `O ${sport === 'football' ? 'futebol' : 'basquete'} abre quando tiver fotos de ${st.min} jogadores (agora: ${st.players_with_art}). Veja Perfil → Artes para saber onde colocar.`);
+    }
     if (sub0 === 'league' || sub0 === 'league/history') {
       const u = me();
       if (method === 'GET' && sub0 === 'league') return { body: { config: squads.league.config(sport, u.id), current: squads.league.current(u.id, sport), current_draft: squads.league.current(u.id, sport, 'draft') } };
@@ -717,6 +723,26 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         return send(res, 200, out);
       } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
     }
+    // Tela Artes (Etapa 6, parte 34): regra "só cartas com foto", abrir a pasta das fotos e procurar agora.
+    if (['/api/card-art/mode', '/api/card-art/open-folder', '/api/card-art/rescan'].includes(url.pathname) && req.method === 'POST') {
+      if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para fazer isso no computador onde o jogo está instalado');
+      const b = await readJson(req).catch(() => ({}));
+      if (url.pathname === '/api/card-art/mode') {
+        try { setArtOnlyMode(db, b.mode); } catch (e) { throw new HttpError(e.status ?? 400, e.message); }
+        db.flush();
+        return send(res, 200, { mode: b.mode, art_only: Object.fromEntries(['football', 'basketball'].map((sp) => [sp, artOnlyStatus(db, sp)])) });
+      }
+      if (url.pathname === '/api/card-art/open-folder') {
+        // só as pastas conhecidas do jogo (nada vem do pedido além do nome da pasta)
+        const dir = { futebol: cardsDir && path.join(cardsDir, 'futebol'), basquete: cardsDir && path.join(cardsDir, 'basquete'), extensao: downloadsCardsDir }[b.which];
+        if (!dir) throw new HttpError(400, 'Pasta desconhecida');
+        fs.mkdirSync(dir, { recursive: true });
+        openFolder(dir);
+        return send(res, 200, { opened: dir });
+      }
+      const got = await rescanArt();
+      return send(res, 200, { imported: got.reduce((t, x) => t + (x.importadas ?? 0), 0), positions: got.reduce((t, x) => t + (x.posicoes ?? 0), 0), items: got.length });
+    }
     if (url.pathname === '/api/card-art/choose' && req.method === 'POST') {
       // a arte vale para todo mundo que joga neste computador: só quem está nesta máquina escolhe
       if (!isLocalRequest(req)) throw new HttpError(403, 'Só dá para escolher a arte no computador onde o jogo está instalado');
@@ -777,6 +803,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           teamId: str('team'), leagueId: str('league'), nationId: str('nation'), position: str('position'), q: str('q'), withPhoto: q.get('photo') === '1',
           sort: str('sort') ?? 'overall', minOverall: num('min'), maxOverall: num('max'),
           currentOnly: q.get('versions') !== 'all', limit: intParam(q.get('limit'), 50, 1, 500), offset: intParam(q.get('offset'), 0, 0, 1e7),
+          extraSql: artOnlyClause(db, sport, 'c.player_id', 'c.overall'), // só cartas com foto (quando a regra vale)
         });
         const view = cardViewer(repos, db, imagesDir);
         return send(res, 200, { total: out.total, cards: out.cards.map(view), stats: repos.cards.stats(sport) });
@@ -863,6 +890,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const rows = db.all('SELECT sport, COUNT(*) AS n, COUNT(DISTINCT player_id) AS players FROM card_art GROUP BY sport');
       return send(res, 200, { counts: Object.fromEntries(rows.map((r) => [r.sport, r.n])), players: Object.fromEntries(rows.map((r) => [r.sport, r.players])),
         art_only: Object.fromEntries(['football', 'basketball'].map((sp) => [sp, artOnlyStatus(db, sp)])),
+        // caminhos das pastas só para quem está neste computador (têm o nome do usuário do Windows)
+        folders: isLocalRequest(req) ? { futebol: cardsDir && path.join(cardsDir, 'futebol'), basquete: cardsDir && path.join(cardsDir, 'basquete'), extensao: downloadsCardsDir } : null,
         note: 'Artes importadas pelo usuário de uma pasta local; uso local, não são dados oficiais.' });
     }
     if (parts[0] === 'api' && parts[1] === 'card-art' && /^\d+$/.test(parts[2] ?? '') && parts.length === 3) {
@@ -902,6 +931,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
 export function lanAddresses(port) {
   return Object.values(os.networkInterfaces()).flat()
     .filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n.address}:${port}`);
+}
+
+/** Abre uma pasta no gerenciador de arquivos (Explorer, Finder ou o do Linux). Falha em silêncio. */
+function openFolder(dir) {
+  const [cmd, args] = process.platform === 'win32' ? ['explorer.exe', [dir]] : process.platform === 'darwin' ? ['open', [dir]] : ['xdg-open', [dir]];
+  try { const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: false }); child.on('error', () => {}); child.unref(); } catch {}
 }
 
 /** Abre o navegador padrão (Windows, macOS ou Linux). Falha em silêncio: o endereço já foi mostrado. */
@@ -961,18 +996,23 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
   if (autoSync) sync.startAuto();
   // Com o jogo aberto, confere a pasta da extensão a cada 2 minutos: as cartas que ela baixar em
   // segundo plano entram sem precisar fechar e abrir o jogo.
-  let artBusy = false;
-  const artTimer = downloadsCardsDir ? setInterval(async () => {
-    if (artBusy) return;
-    artBusy = true;
+  // Primeira abertura desta versão: "só cartas com foto" (KJH_ART_ONLY=auto mantém o modo antigo, ex.: testes).
+  if (!db.get("SELECT 1 FROM settings WHERE key = 'art_only_mode'")) { setArtOnlyMode(db, process.env.KJH_ART_ONLY === 'auto' ? 'auto' : 'sempre'); db.flush(); }
+  // Relê minhas-cartas e a pasta da extensão (só o que é novo). Usada no relógio e no botão "Procurar fotos agora".
+  let artBusy = null;
+  const rescanArt = () => artBusy ?? (artBusy = (async () => {
     try {
-      const { autoImportDownloads } = await import('./images/cardart.js');
-      const got = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir: path.join(dataDir, 'card-art') });
+      const { autoImportInbox, autoImportDownloads } = await import('./images/cardart.js');
+      const artDir = path.join(dataDir, 'card-art');
+      const got = [...(cardsDir ? await autoImportInbox(db, { inboxDir: cardsDir, artDir }) : []),
+        ...(downloadsCardsDir ? await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir }) : [])];
       if (got.length) db.flush();
-    } catch (err) { console.error('[artes] falha ao ler a pasta da extensão:', err.message); } finally { artBusy = false; }
-  }, ART_RESCAN_MS) : null;
-  artTimer?.unref?.();
-  const server = createServer({ db, repos, sync });
+      return got;
+    } catch (err) { console.error('[artes] falha ao ler as pastas de fotos:', err.message); return []; } finally { artBusy = null; }
+  })());
+  const artTimer = setInterval(rescanArt, ART_RESCAN_MS);
+  artTimer.unref?.();
+  const server = createServer({ db, repos, sync, cardsDir, downloadsCardsDir, rescanArt });
   try {
     await new Promise((resolve, reject) => {
       server.once('error', reject);

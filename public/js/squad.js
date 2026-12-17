@@ -6,6 +6,7 @@
 
 import { renderCard, importedArtOn } from './card.js';
 import { loginPanel } from './packs.js';
+import { ask } from './ui-dialog.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
@@ -452,8 +453,8 @@ export async function draftView(deps, room = null) {
   function building() {
     const s = d.summary;
     const play = el('button', { class: 'btn', disabled: s.filled < s.size ? true : null, onclick: () => call('finish') }, room ? 'Time pronto · enviar para o ranking' : 'Time pronto · jogar');
-    const quit = el('button', { class: 'btn danger', onclick: () => {
-      if (!confirm(room ? 'Desistir deste draft? Você fica fora do ranking da sala.' : 'Abandonar este draft? A entrada não é devolvida.')) return;
+    const quit = el('button', { class: 'btn danger', onclick: async () => {
+      if (!await ask(room ? 'Desistir deste draft? Você fica fora do ranking da sala.' : 'Abandonar este draft? A entrada não é devolvida.')) return;
       call('abandon').then(() => { if (!room) { d = null; render(); } });
     } }, room ? 'Desistir' : 'Abandonar');
     put(root, header([play, quit]),

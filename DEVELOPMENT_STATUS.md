@@ -141,6 +141,43 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Plano de evolução — Etapa 6, parte 34 (só cartas com foto, pasta fácil de achar, janela de confirmação nova), 17/12/2026
+Pedidos:
+- "ja remove do jogo as cartas que vc inventou que n tem fotos e deixa mais facil o lugar pra colcoca ras fotos";
+- "esse ngc de esoclhe rficou muito feio ta parecendo program antigo".
+
+**Feito**
+- **Só cartas com foto (padrão do jogo):** na primeira abertura desta versão, o jogo grava `art_only_mode = 'sempre'` (tabela `settings`).
+  - **Esporte com foto de pelo menos 30 jogadores:** só as cartas com foto aparecem nos pacotes, no Draft, na IA, no Fatal, nos desafios, na lista de cartas, na coleção e no "Preencher com as melhores".
+  - **Esporte com menos de 30:** fica **fechado**. As telas de jogo mostram "faltam fotos", com um botão para a tela Artes. O servidor recusa com 409 abrir pacote, Liga, Draft, amistoso, Fatal e criar sala.
+  - **Nada é apagado:** cartas, cópias dos perfis e histórico continuam no banco, só escondidos. Com a foto, a carta volta.
+  - Na tela Artes dá para voltar ao modo antigo ("Mostrar também as cartas sem foto"). `KJH_ART_ONLY=auto` faz o mesmo na primeira abertura; o script de capturas usa isso. O e2e e os testes ficam no modo antigo porque não gravam a escolha.
+- **Onde colocar as fotos (tela Artes):** a seção "Onde colocar as fotos" mostra o caminho exato de três pastas, com o botão **Abrir pasta**, que abre o Explorador de Arquivos:
+  - a da extensão (`Downloads\2kdb-cartas`);
+  - `minhas-cartas\futebol`;
+  - `minhas-cartas\basquete`.
+  - Explica que não é a pasta do programa (`Local\Programs\Draft Rivals`), onde o usuário procurou, e que as imagens ficam dentro de uma subpasta ou `.zip`.
+  - **Procurar fotos agora** relê as pastas na hora. A pasta `minhas-cartas` agora também é relida a cada 2 minutos, como a da extensão; antes era só ao abrir.
+  - Os caminhos só aparecem no computador que hospeda, porque contêm o nome do usuário do Windows. Abrir pasta, procurar e trocar a regra também só funcionam lá (403 pela rede). Abrir pasta só aceita as três pastas do jogo.
+- **Janela de confirmação do jogo:** os 12 `confirm()` do navegador, que no app aparecia como caixinha do Windows, viraram uma janela no visual do jogo (`public/js/ui-dialog.js`). Ela tem título, botão de perigo em vermelho, Enter confirma, Esc ou clicar fora cancela, e o foco volta para onde estava. No pacote de escolha: "Escolher carta · Ficar com ela / Ver de novo".
+
+**Verificado**
+- Testes automáticos (teste HTTP novo):
+  - modo antigo abre o pacote;
+  - com "sempre" e sem fotos, pacote e Draft dão 409 com a mensagem, a lista e a coleção ficam vazias e as cópias continuam no banco;
+  - com fotos de 30 jogadores, abre e só eles aparecem;
+  - modo inválido dá 400, e pasta fora das do jogo dá 400.
+- `npm test`: 192 passam.
+- e2e 23/23. O e2e clica de verdade em "Confirmar" na janela nova, e a tela Artes confere a regra, as três pastas e "Procurar fotos agora".
+- O e2e achou dois defeitos da troca, já corrigidos:
+  - na troca de cartas, um parâmetro chamado `ask` escondia a função nova;
+  - o clique automático do teste não rodava (o observador ligava antes de existir o `<html>`).
+- Captura da tela de esporte fechado com o servidor real (sem fotos de futebol): "Futebol: faltam fotos", com o botão para a tela Artes.
+
+**Próximo (pedido do usuário, ainda não feito)**
+- Tipo da carta pelo nome da arte (ex.: Nebulosa, Destino à Glória, Ícone, Herói), em vez de tudo "Ouro · Base".
+- Pacotes montados a partir dessas categorias, e arte dos pacotes refeita.
+
 ### Plano de evolução — Etapa 6, parte 33 (posição pela carta, não pela do jogador), 16/12/2026
 Pedido: "é pela carta e n pela posição do jgaodr oficial" (o Paul George tem carta de SF/PF e aparecia como armador).
 

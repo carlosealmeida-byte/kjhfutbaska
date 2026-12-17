@@ -317,7 +317,8 @@ export function packService(db, repos) {
 
     /** Coleção: cartas possuídas (agrupadas, com cópias). */
     collection(userId, sport, { rarity = null, q = null, onlyDuplicates = false, limit = 200, offset = 0 } = {}) {
-      const where = ['uc.user_id = :u', 'c.sport = :s'];
+      // "só cartas com foto": a carta sem foto do usuário fica escondida (não é apagada)
+      const where = ['uc.user_id = :u', 'c.sport = :s', `1 = 1${artOnlyClause(db, sport, 'c.player_id', 'c.overall')}`];
       const params = { u: userId, s: sport, limit, offset };
       if (rarity) { where.push('c.rarity_id = :r'); params.r = rarity; }
       if (q) { where.push('p.full_name LIKE :q'); params.q = `%${q}%`; }

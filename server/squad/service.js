@@ -578,7 +578,7 @@ export function squadServices(db, repos, packs) {
       const R = rulesFor(sport);
       const f = R.formationById(formationId) ?? R.squadCatalog().formations[0];
       const owned = db.all(`SELECT uc.id AS uc, c.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id
-                            WHERE uc.user_id = ? AND c.sport = ? ORDER BY c.overall DESC, c.id`, [userId, sport])
+                            WHERE uc.user_id = ? AND c.sport = ?${artOnlyClause(db, sport, 'c.player_id', 'c.overall')} ORDER BY c.overall DESC, c.id`, [userId, sport])
         .map((r) => ({ uc: r.uc, card: load(r.id) }));
       const usedPlayers = new Set();
       const slots = Array(f.slots.length).fill(null);

@@ -12,6 +12,7 @@ if (!pw) { console.error('Playwright não encontrado (mesmo requisito do npm run
 
 const OUT = path.resolve(process.argv[2] ?? 'artifacts/revelacoes'); fs.mkdirSync(OUT, { recursive: true });
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjh-rev-'));
+process.env.KJH_ART_ONLY ??= 'auto'; // cartas de amostra sem foto: modo antigo
 const app = await startServer({ port: 7792, host: '127.0.0.1', dataDir, cardsDir: path.join(dataDir, 'none'), autoSync: false });
 const api = async (m, u, b, t) => (await fetch(app.url + '/api' + u, { method: m, headers: { 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: b ? JSON.stringify(b) : undefined })).json();
 const me = await api('POST', '/profiles', { username: 'revela', pin: '1234' });

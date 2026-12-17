@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { readCatalogFile } from '../db/catalog.js';
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError, rngFrom } from '../packs/engine.js';
+import { artOnlyClause } from '../images/cardart.js';
 
 let cached = null;
 export function modesCatalog() {
@@ -120,7 +121,7 @@ export function fatalService(db, repos, squads) {
     const ok = eligible(sport);
     const used = new Set();
     const out = [];
-    for (const r of db.all(`SELECT uc.id AS uc, c.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.user_id = ? AND c.sport = ?
+    for (const r of db.all(`SELECT uc.id AS uc, c.id FROM user_cards uc JOIN cards c ON c.id = uc.card_id WHERE uc.user_id = ? AND c.sport = ?${artOnlyClause(db, sport, 'c.player_id', 'c.overall')}
                              ORDER BY c.overall DESC, c.id, uc.acquired_at`, [userId, sport])) {
       const c = load(r.id);
       if (!ok(c) || used.has(c.player_id)) continue;

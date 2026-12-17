@@ -190,8 +190,9 @@ export function cardsRepository(db) {
     /** Listagem com filtros para a API. */
     search(sport, { rarityId = null, seasonId = null, origin = null, kind = null, playerId = null, minOverall = null,
       maxOverall = null, currentOnly = true, obtainableOnly = false, q = null, teamId = null, leagueId = null, nationId = null,
-      position = null, withPhoto = false, sort = 'overall', limit = 50, offset = 0 } = {}) {
+      position = null, withPhoto = false, sort = 'overall', limit = 50, offset = 0, extraSql = '' } = {}) {
       const where = ['c.sport = :sport'];
+      if (extraSql) where.push(`1 = 1${extraSql}`); // ex.: "só cartas com foto" (artOnlyClause)
       const params = { sport, limit, offset };
       const add = (cond, key, val) => { if (val != null) { where.push(cond); params[key] = val; } };
       add('c.rarity_id = :rarityId', 'rarityId', rarityId);

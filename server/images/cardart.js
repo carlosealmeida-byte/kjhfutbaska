@@ -30,10 +30,25 @@ export function aliasesOf(sport, extra = {}) {
 export const ART_ONLY_MIN_PLAYERS = 30;
 const SPORT_RE = /^[a-z]+$/;
 export const ART_OVR_TOLERANCE = 2;
+/**
+ * "Só cartas com foto" (Etapa 6, parte 34): 'sempre' esconde as cartas sem foto do usuário e fecha o
+ * esporte que ainda não tem ART_ONLY_MIN_PLAYERS jogadores com foto; 'auto' (o de antes) só filtra a
+ * partir desse mínimo e, abaixo dele, mostra todas. Nada é apagado: com a foto, a carta volta.
+ * O jogo grava 'sempre' na primeira abertura; bancos sem a escolha (testes) ficam em 'auto'.
+ */
+export function artOnlyMode(db) {
+  const v = db.get("SELECT value_json FROM settings WHERE key = 'art_only_mode'")?.value_json;
+  try { return JSON.parse(v) === 'sempre' ? 'sempre' : 'auto'; } catch { return 'auto'; }
+}
+export function setArtOnlyMode(db, mode) {
+  if (!['sempre', 'auto'].includes(mode)) throw Object.assign(new Error('Modo inválido: sempre ou auto'), { status: 400 });
+  db.run(`INSERT INTO settings (key, value_json) VALUES ('art_only_mode', ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [JSON.stringify(mode)]);
+  return mode;
+}
 export function artOnlyClause(db, sport, player = 'player_id', overall = 'overall') {
   if (!SPORT_RE.test(sport)) return '';
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
-  if (n < ART_ONLY_MIN_PLAYERS) return '';
+  if (n < ART_ONLY_MIN_PLAYERS && artOnlyMode(db) !== 'sempre') return '';
   // só o jogador com arte e, se a arte diz o overall (nome do arquivo / cartas.csv da extensão),
   // só a versão da carta com esse overall: nada de versões inventadas em outros tiers
   return ` AND ${player} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')
@@ -42,7 +57,9 @@ export function artOnlyClause(db, sport, player = 'player_id', overall = 'overal
 }
 export function artOnlyStatus(db, sport) {
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
-  return { players_with_art: n, min: ART_ONLY_MIN_PLAYERS, active: n >= ART_ONLY_MIN_PLAYERS };
+  const mode = artOnlyMode(db);
+  return { players_with_art: n, min: ART_ONLY_MIN_PLAYERS, mode, active: n >= ART_ONLY_MIN_PLAYERS || mode === 'sempre',
+    closed: mode === 'sempre' && n < ART_ONLY_MIN_PLAYERS };
 }
 
 export const ART_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);

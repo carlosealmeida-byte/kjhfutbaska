@@ -62,6 +62,13 @@ async function newPage(browser, who) {
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${who}: ${m.text()}`); });
   page.on('pageerror', (e) => consoleErrors.push(`${who}: ${e.message}`));
   page.on('dialog', (d) => d.accept());
+  // janela de confirmação do jogo (ui-dialog.js): aceita como o dialog acima, clicando no botão de verdade
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const yes = document.querySelector('.ui-ask:not([data-e2e]) .ui-ask-row .btn:last-child');
+      if (yes) { yes.closest('.ui-ask').dataset.e2e = '1'; setTimeout(() => yes.click(), 60); }
+    }).observe(document, { childList: true, subtree: true }); // document: o <html> ainda não existe aqui
+  });
   page.setDefaultTimeout(15000);
   return page;
 }
@@ -526,7 +533,12 @@ async function main() {
       await A.click('a[href="#/artes"]');
       await A.waitForSelector('.arts-page h1:has-text("Artes de carta")');
       expect(!/\bnull\b|undefined/.test(await A.textContent('.arts-page')), 'texto "null"/"undefined" solto na tela Artes');
-      await A.waitForSelector('.arts-page :text("Só com sua arte")');
+      await A.waitForSelector('.arts-page h3:has-text("Só cartas com foto")');
+      // onde colocar as fotos: as três pastas com o caminho e o botão de procurar agora
+      await A.waitForSelector('.arts-where .arts-folders li >> nth=2');
+      expect(await A.$('.arts-where button:has-text("Procurar fotos agora")'), 'botão Procurar fotos agora');
+      await A.click('.arts-where button:has-text("Procurar fotos agora")');
+      await A.waitForSelector('.toast, [role="status"]', { timeout: 8000 }).catch(() => {});
       await A.click('.arts-tabs button:has-text("Futebol")');
       await A.waitForSelector('.arts-tabs button[aria-selected="true"]:has-text("Futebol")');
       await shot(A, '11-artes');

@@ -4,6 +4,7 @@
 
 import { renderCard, attachTilt, importedArtOn, setImportedArt } from './card.js';
 import { loginPanel } from './packs.js';
+import { ask } from './ui-dialog.js';
 
 const SPORTS = ['football', 'basketball'];
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
@@ -194,7 +195,7 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
     const search = el('input', { type: 'search', placeholder: 'Buscar jogador ou arquivo', value: st.q, 'aria-label': 'Buscar arte' });
     search.addEventListener('change', () => { st.q = search.value.trim(); st.offset = 0; load(); });
     const del = async (x, row) => {
-      if (!confirm(`Apagar a arte de ${x.player_name}? O arquivo sai do computador.`)) return;
+      if (!await ask(`Apagar a arte de ${x.player_name}? O arquivo sai do computador.`, { title: 'Apagar arte', ok: 'Apagar', danger: true })) return;
       try { await api(`/api/card-art/${x.id}`, { method: 'DELETE' }); row.remove(); toast?.('Arte apagada'); }
       catch (e) { toast?.(e.message); }
     };
@@ -234,6 +235,44 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
       return el('li', {}, el('code', {}, p.arquivo), ' — ',
         p.status === 'ambiguo' ? `ambíguo: ${(p.candidatos ?? []).join(', ')}` : 'nenhum jogador do jogo com esse nome', q, found);
     }
+    // Onde colocar as fotos (Etapa 6, parte 34): caminho exato de cada pasta, abrir e procurar agora.
+    async function whereSection() {
+      const info = await api('/api/card-art').catch(() => ({}));
+      const f = info.folders;
+      const open = (which) => api('/api/card-art/open-folder', { body: { which } }).then(() => toast?.('Pasta aberta no Explorador de Arquivos'), (e) => toast?.(e.message));
+      const row = (which, label, hint) => el('li', {},
+        el('div', {}, el('b', {}, label), el('small', { class: 'muted' }, hint), f?.[which] ? el('code', { class: 'arts-path' }, f[which]) : null),
+        local && f?.[which] ? el('button', { class: 'btn ghost', onclick: () => open(which) }, 'Abrir pasta') : null);
+      const scan = el('button', { class: 'btn', onclick: async () => {
+        scan.disabled = true; scan.textContent = 'Procurando…';
+        try {
+          const r = await api('/api/card-art/rescan', { body: {} });
+          toast?.(r.items ? `${fmt(r.imported)} foto(s) nova(s)${r.positions ? ` e ${fmt(r.positions)} posição(ões) atualizada(s)` : ''}` : 'Nada novo nas pastas');
+          load();
+        } catch (e) { toast?.(e.message); scan.disabled = false; scan.textContent = 'Procurar fotos agora'; }
+      } }, 'Procurar fotos agora');
+      return el('section', { class: 'pf-settings arts-where' },
+        el('h3', {}, 'Onde colocar as fotos'),
+        el('p', { class: 'muted' }, 'Não é na pasta do programa. Use uma destas: o jogo lê sozinho ao abrir e a cada 2 minutos. As imagens têm de estar dentro de uma subpasta ou de um .zip (ex.: futebol\\FC 27\\…).'),
+        el('ul', { class: 'arts-folders' },
+          row('extensao', 'Pasta da extensão (mais fácil)', 'A extensão Baixar Cartas já salva aqui. Não precisa mover nada.'),
+          row('futebol', 'Futebol', 'Fotos que você salvou de outro jeito.'),
+          row('basquete', 'Basquete', 'Fotos que você salvou de outro jeito.')),
+        local ? scan : el('p', { class: 'muted' }, 'Pela rede não dá para ver nem abrir as pastas: use o computador onde o jogo está rodando.'));
+    }
+    // Regra "só cartas com foto": ligada (padrão) ou automática (o modo antigo)
+    function ruleSection(a) {
+      const on = a.mode === 'sempre';
+      const toggle = local ? el('button', { class: 'btn ghost', onclick: async () => {
+        try { await api('/api/card-art/mode', { body: { mode: on ? 'auto' : 'sempre' } }); toast?.(on ? 'Agora aparecem também as cartas sem foto (até 30 jogadores com foto)' : 'Só cartas com foto'); load(); }
+        catch (e) { toast?.(e.message); }
+      } }, on ? 'Mostrar também as cartas sem foto' : 'Mostrar só cartas com foto') : null;
+      const state = a.closed ? `o ${SPORT_NAME[st.sport].toLowerCase()} está fechado: tem foto de ${fmt(a.players_with_art)} jogadores e abre com ${fmt(a.min)}.`
+        : a.active ? `ligado: ${fmt(a.players_with_art)} jogadores com foto. Pacotes, Draft, IA, Fatal, coleção e lista de cartas mostram só eles.`
+          : `desligado: aparecem todas as cartas (${fmt(a.players_with_art)} de ${fmt(a.min)} jogadores com foto).`;
+      return el('section', { class: 'pf-settings' }, el('h3', {}, 'Só cartas com foto'),
+        el('p', {}, state), el('p', { class: 'muted small' }, 'Nada é apagado: a carta sem foto fica escondida e volta quando você colocar a foto dela.'), toggle);
+    }
     // importação rodando (ao abrir o jogo ou quando a extensão baixa cartas): mostra e atualiza sozinho
     const imp = d.importing;
     clearTimeout(st.poll);
@@ -244,9 +283,9 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
     root.replaceChildren(...[remote, running].filter(Boolean),
       el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
         el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
+      await whereSection(),
       tabs,
-      el('p', {}, el('b', {}, 'Só com sua arte: '), a.active ? `ligado — ${fmt(a.players_with_art)} jogadores com arte; pacotes, Draft, IA e Fatal usam só eles.`
-        : `desligado — ${fmt(a.players_with_art)} de ${fmt(a.min)} jogadores com arte para ligar.`),
+      ruleSection(a),
       el('section', { class: 'pf-settings' }, el('h3', {}, `Artes (${fmt(d.total)})`), search, list, pager),
       el('section', { class: 'pf-settings' }, el('h3', {}, 'Importações'),
         el('p', { class: 'muted' }, 'Arquivo sem jogador: em "Revisar", busque o jogador certo e ligue. A ligação vale para as próximas exportações também.'), hist),

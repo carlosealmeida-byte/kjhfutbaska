@@ -3,6 +3,7 @@
 // Toda a regra e o sorteio ficam no servidor (server/squad/service.js → league).
 import { playMatch, put } from './squad.js';
 import { loginPanel } from './packs.js';
+import { ask } from './ui-dialog.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 
@@ -71,7 +72,7 @@ export async function leagueView(deps) {
       } catch (e) { toast(e.message); play.disabled = false; }
     } }, lg.phase === 'regular' ? 'Jogar rodada' : `Jogar ${phaseName.toLowerCase()}`);
     const abandon = el('button', { class: 'btn ghost', onclick: async () => {
-      if (!confirm('Abandonar a temporada? Você fica com as moedas dos jogos, mas sem prêmio final e sem subir de divisão.')) return;
+      if (!await ask('Abandonar a temporada? Você fica com as moedas dos jogos, mas sem prêmio final e sem subir de divisão.')) return;
       try { lg = await api(`/api/seasons/${lg.id}/abandon`, { method: 'POST', body: {} }); render(); } catch (e) { toast(e.message); }
     } }, 'Abandonar');
     const res = lg.rewards;
