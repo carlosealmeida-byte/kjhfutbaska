@@ -35,6 +35,8 @@ export function resetEconomy(db, { startingCoins, now = new Date() }) {
     db.run("UPDATE squads SET slots_json = '[]', bench_json = '[]'");
     // salas abertas tinham baralhos e cartas das cópias antigas
     db.run("UPDATE rooms SET status = 'abandoned' WHERE status IN ('lobby', 'playing')");
+    // campeonatos abertos dependiam dessas salas: ficam cancelados (os encerrados e seus campeões continuam)
+    db.run("UPDATE tournaments SET status = 'abandoned' WHERE status IN ('lobby', 'playing')");
     // carteira: todos voltam ao saldo inicial, com o registro no histórico
     const users = db.all('SELECT id FROM users');
     profiles = users.length;

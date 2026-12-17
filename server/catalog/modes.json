@@ -182,7 +182,32 @@
     "move_seconds": 45,
     "_move_seconds": "Fatal entre amigos: tempo para cada jogada. Esgotado, o jogo joga pelo atrasado a melhor carta e categoria (regra da IA gulosa).",
     "max_spectators": 8,
-    "_max_spectators": "Quantas pessoas podem assistir a uma sala (com o código, sem ocupar vaga)."
+    "_max_spectators": "Quantas pessoas podem assistir a uma sala (com o código, sem ocupar vaga).",
+    "championship": {
+      "_comment": "Fase 7: Rivals Championship (mata-mata entre amigos; partidas = Fatal entre amigos). Prêmios em RC do jogo, sem dinheiro real. Ver docs/rebranding/GDD_RIVALS_CHAMPIONSHIP.md.",
+      "sizes": [
+        4,
+        8
+      ],
+      "min_players": 3,
+      "move_seconds_options": [
+        30,
+        45,
+        60
+      ],
+      "prizes": {
+        "4": {
+          "champion": 1500,
+          "runner_up": 600
+        },
+        "8": {
+          "champion": 3000,
+          "runner_up": 1200
+        }
+      },
+      "walkover_minutes": 10,
+      "name_max": 40
+    }
   },
   "challenges": {
     "football": [

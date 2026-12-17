@@ -27,7 +27,8 @@ import { squadServices } from './squad/service.js';
 import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
-import { roomService } from './multi/rooms.js';
+import { roomService, mpConfig } from './multi/rooms.js';
+import { tournamentService } from './multi/tournaments.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
 import { progressService, syncProgression, titleName } from './game/progress.js';
@@ -196,6 +197,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
   syncProgression(db);
   const progress = progressService(db, repos, packs);
   const rooms = roomService(db, repos, { squads, fatal });
+  const championships = tournamentService(db, repos, rooms); // Fase 7: Rivals Championship
   const trades = tradeService(db, repos, { squads });
   // Fase 13: um relógio de fundo expira trocas paradas e encerra drafts de sala vencidos, mesmo
   // sem ninguém mexer na tela (as telas abertas recebem o aviso pelo WebSocket).
@@ -411,6 +413,28 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       db.flush();
       return { body: withCards(out) };
     }
+    // ---- Rivals Championship (Fase 7)
+    if (route === 'POST /championships/join') {
+      const u = me();
+      const b = await readJson(req);
+      const out = game(() => championships.join(u.id, b.code));
+      db.flush();
+      return { body: out };
+    }
+    if (parts[1] === 'championships' && parts[2] && parts[2] !== 'join') {
+      const u = me();
+      const id = parts[2];
+      if (method === 'GET' && parts.length === 3) return { body: game(() => championships.out(id, u.id)) };
+      if (method === 'POST' && parts.length === 4) {
+        const b = await readJson(req);
+        const run = {
+          start: () => championships.start(u.id, id),
+          leave: () => championships.leave(u.id, id),
+          walkover: () => championships.walkover(u.id, id, b.match_id),
+        }[parts[3]];
+        if (run) { const out = game(run); db.flush(); return { body: out }; }
+      }
+    }
     if (route === 'POST /rooms/join') {
       const u = me();
       const b = await readJson(req);
@@ -539,6 +563,18 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       db.flush();
       return { body: out };
     }
+    if (parts[2] === 'championships' && parts.length === 3) {
+      const u = me();
+      if (method === 'GET') return { body: { list: championships.mine(u.id, sport), config: mpConfig().championship } };
+      if (method === 'POST') {
+        const b = await readJson(req);
+        const out = game(() => championships.create(u.id, { sport, name: b.name, size: b.size, move_seconds: b.move_seconds ?? null }));
+        db.flush();
+        return { status: 201, body: out };
+      }
+    }
+    // retrospecto entre amigos (Multiplayer 2.0)
+    if (parts[2] === 'rivals' && parts.length === 3 && method === 'GET') return { body: rooms.rivals(me().id, sport) };
     if (parts[2] === 'rooms' && parts.length === 3) {
       const u = me();
       if (method === 'GET') return { body: { config: rooms.config(), rooms: rooms.mine(u.id, sport), invites: rooms.invites(u.id, sport) } };

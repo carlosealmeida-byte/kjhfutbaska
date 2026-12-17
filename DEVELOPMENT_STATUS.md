@@ -141,6 +141,43 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 7 do briefing — parte 1: auditoria do multiplayer, Rivals Championship e retrospecto, 17/12/2026
+- **Auditoria do Multiplayer 2.0** (briefing, seção 18):
+  - **O que já estava certo:**
+    - o servidor de quem hospeda é a autoridade, e toda jogada é validada lá;
+    - a reconexão é automática, com espera crescente, e o estado é sincronizado pela versão (`watch` com a última versão vista);
+    - conexões mortas são detectadas por ping a cada 20 s;
+    - há W.O. por desconexão, jogada automática quando o tempo estoura e prazo no draft de sala;
+    - não há corrida entre requisições: o Node processa uma por vez, em transações síncronas.
+  - **Ações repetidas:**
+    - escolher de novo dá 409 "Você já escolheu";
+    - responder de novo dá 400, porque a carta saiu da mão;
+    - desistir duas vezes dá 409;
+    - revanche em dobro entra na mesma sala.
+  - **O que faltava:** torneios e o histórico entre amigos. Os dois entraram nesta parte.
+- **Rivals Championship** (GDD em [docs/rebranding/GDD_RIVALS_CHAMPIONSHIP.md](docs/rebranding/GDD_RIVALS_CHAMPIONSHIP.md)):
+  - **Formato:** mata-mata de 4 ou 8 vagas entre amigos, por código. Começa com 3 ou mais inscritos; vaga que sobra vira folga.
+  - **Chave:** sorteada com semente guardada, no padrão 1×4, 2×3 / 1×8, 4×5, 2×7, 3×6.
+  - **Partidas:** cada uma é uma sala de Fatal entre amigos criada pelo campeonato, com os dois jogadores já dentro. Ninguém mais entra, ninguém sai no lobby e ela começa sozinha quando os dois ficam prontos.
+  - **Regra personalizada:** tempo por jogada de 30, 45 ou 60 s.
+  - **Avanço:** a chave avança na mesma transação que encerra a sala, e repetir não faz nada.
+  - **Empate no Fatal:** decide a soma das categorias reveladas; se ainda empatar, a ordem da chave.
+  - **Ausência:** o organizador decide por W.O. depois de 10 minutos, se um está pronto e o outro não.
+  - **Prêmios:** cada partida paga como Fatal entre amigos. Campeão e vice ganham 1.500/600 RC (4 vagas) ou 3.000/1.200 RC (8 vagas), configuráveis em `modes.json`. Há os contadores `championship_titles` e `championship_played`.
+  - **Telas:** na aba Amigos, a caixa "Rivals Championship" (criar, entrar pelo código, seus campeonatos, campeões). Na página do campeonato, a chave em colunas, "Jogar minha partida", "Começar" e "Decidir por W.O.". A sala da partida mostra de qual campeonato ela é.
+  - **Arquivos:** migration `023_tournaments.sql` e `server/multi/tournaments.js`. Em `rooms.js` entraram a sala fechada de campeonato, o início automático, o tempo por jogada da sala e o gancho de fim de partida. Novos: `public/js/championship.js` e o CSS em `squad.css`.
+  - **Zerar créditos e cartas:** cancela os campeonatos abertos, como faz com as salas. Os encerrados e seus campeões ficam.
+- **Retrospecto entre amigos:** a caixa "Retrospecto" na aba Amigos mostra, contra cada pessoa, o Fatal (V-E-D) e os drafts de sala (à frente ou atrás). Rota `GET /api/:sport/rivals`. Tudo vem da tabela `matches`, nada estimado.
+- **Verificação:**
+  - `npm test`: 210 passam. Teste novo de ponta a ponta pela API: folga, sala fechada, início automático com 30 s, semifinal jogada, final por desistência, prêmio pago uma vez, W.O. com prazo e permissão, retrospecto.
+  - e2e: 25/25. Passo novo: criar pela tela, amiga entra pelo código, chave com folga e retrospecto do Fatal jogado antes.
+- **Fora desta parte (no GDD):**
+  - fase de grupos;
+  - Draft como partida de campeonato;
+  - regras como teto de overall;
+  - convite por nome.
+- **Próximo:** Fase 8 (polimento).
+
 ### Fase 6 do briefing — parte 2: álbum, 17/12/2026
 - **O que é:** o modo "Álbum" na Coleção (`public/js/album.js`, novo). Ele mostra as coleções que já existiam no Progresso (clubes ou times, nações, ligas e raridades) como páginas de álbum. Não tem regra nova: o prêmio, as etapas e o resgate são os mesmos.
 - **Página do álbum:**
@@ -158,7 +195,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - `npm test`: 209 passam (novo teste: carta de cada vaga e coleção com e sem foto de todos os jogadores);
   - e2e: 24/24 (o passo da Coleção agora abre o álbum, troca de página pela seta e abre Raridades);
   - capturas com Playwright.
-- **Próximo:** Fase 7 (multiplayer e torneios).
+- **Próximo:** Fase 7 (multiplayer e torneios), parte 1 feita acima.
 
 ### Fase 6 do briefing — parte 1: Coleção 2.0 (favoritos, lista de desejos e comparador), 17/12/2026
 - **Banco:** migration `022_card_marks.sql`, tabela `user_card_marks(user_id, card_id, kind 'fav'|'wish')`. É só preferência do jogador: não mexe em cartas, sorteio nem economia. "Zerar créditos e cartas" mantém as marcas.

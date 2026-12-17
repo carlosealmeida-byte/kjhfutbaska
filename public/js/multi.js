@@ -9,6 +9,7 @@ import { loginPanel } from './packs.js';
 import { chip, overlay, put, surname, draftView } from './squad.js';
 import { collectionPicker } from './modes.js';
 import { ask } from './ui-dialog.js';
+import { championshipBox, rivalsBox, championshipView } from './championship.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const MODE_NAME = { draft: 'Draft', fatal: 'Fatal' };
@@ -80,6 +81,7 @@ export async function multiView(deps) {
   const ctx = { ...deps, live, handlers, conn };
   const [what, id] = deps.sub ?? [];
   if (what === 'sala' && id) return roomView(ctx, decodeURIComponent(id));
+  if (what === 'campeonato' && id) return championshipView(ctx, decodeURIComponent(id));
   return homeView(ctx);
 }
 
@@ -150,7 +152,9 @@ async function homeView(ctx) {
         el('details', { class: 'how' }, el('summary', {}, 'Prêmios'), el('p', {}, `Draft: ${config.draft_prizes_by_place.map((c, i) => `${i + 1}º lugar ${fmt(c)}`).join(', ')}, demais ${fmt(config.draft_participation)}. Fatal: vitória ${fmt(config.fatal.win)}, empate ${fmt(config.fatal.draw)}, derrota ${fmt(config.fatal.loss)}. Até ${config.rewarded_per_day} partidas premiadas por dia.`)),
         el('h3', {}, 'Suas salas'),
         rooms.length ? el('div', { class: 'mp-rooms' }, rooms.map(roomRow)) : el('p', { class: 'muted' }, 'Nenhuma sala ainda.')),
-      el('div', { class: 'mp-box' }, el('h3', {}, 'Trocas'), tradesBox))));
+      el('div', { class: 'mp-box' }, el('h3', {}, 'Trocas'), tradesBox)),
+    // Fase 7: campeonato entre amigos e retrospecto
+    el('div', { class: 'mp-cols' }, await championshipBox(ctx), await rivalsBox(ctx))));
   await refreshTrades();
 }
 
@@ -317,6 +321,9 @@ async function roomView(ctx, roomId) {
     el('form', { class: 'row', onsubmit: sendChat }, chatIn, el('button', { class: 'btn ghost', type: 'submit' }, 'Enviar')));
   put(view, el('section', { class: 'mp' },
     el('div', { class: 'row' }, el('a', { href: `#/${slug(sport)}/amigos`, class: 'btn ghost' }, '← Salas e trocas'), el('span', { style: 'flex:1' }), conn.node),
+    // partida de campeonato: de onde ela vem e o caminho de volta para a chave
+    room.tournament ? el('p', { class: 'ch-call' }, `Partida do campeonato ${room.tournament.name ?? ''}: com os dois prontos, começa sozinha. `,
+      el('a', { href: `#/${slug(sport)}/amigos/campeonato/${room.tournament.id}` }, 'Ver a chave')) : null,
     head, membersEl, body, chatBox));
   let chatSeen = null;
   function drawChat() {

@@ -580,6 +580,29 @@ async function main() {
       await shot(A, '10b-counter');
     });
 
+    await step('Rivals Championship: criar pela tela, amiga entra pelo código, chave com folga; retrospecto do Fatal jogado', async () => {
+      await go(A, '#/futebol/amigos');
+      await A.waitForSelector('.ch-box');
+      // retrospecto: o Fatal entre amigos jogado acima aparece contra a Bia
+      await A.waitForSelector('.ch-rivals tbody th:has-text("bia")');
+      await A.fill('.ch-new input', 'Copa e2e');
+      await A.click('.ch-new button:has-text("Criar campeonato")');
+      await A.waitForSelector('.ch-head h1:has-text("Copa e2e")');
+      const code = (await A.textContent('.ch-head .mp-code')).trim();
+      await go(B, '#/futebol/amigos');
+      await B.fill('.ch-box .mp-code-in', code);
+      await B.click('.ch-box button:has-text("Entrar no campeonato")');
+      await B.waitForSelector('.ch-head h1:has-text("Copa e2e")');
+      const caio = await api('POST', '/profiles', { username: 'copa_e2e', pin: '1234' });
+      const joined = await api('POST', '/championships/join', { code }, caio.token);
+      expect(joined.players?.length === 3, `terceiro inscrito não entrou: ${JSON.stringify(joined).slice(0, 200)} (perfil: ${JSON.stringify(caio).slice(0, 120)})`);
+      await A.reload();
+      await A.click('.ch-head button:has-text("Começar campeonato")');
+      await A.waitForSelector('.ch-bracket .ch-round >> nth=1');
+      expect((await A.textContent('.ch-bracket')).includes('avançou direto (folga)'), '3 inscritos na chave de 4: falta a folga');
+      await shot(A, '10c-campeonato');
+    });
+
     await step('perfil: títulos e tela Artes com estado da regra, busca e histórico', async () => {
       await go(A, '#/perfil');
       // títulos de perfil: os bloqueados ficam em "Próximos títulos", desligados

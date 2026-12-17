@@ -498,3 +498,41 @@ td.foulout { color: #e5383b; font-weight: 800; }
 .mt-duo-val { font-variant-numeric: tabular-nums; }
 .mt-duo-val s { color: var(--muted); }
 .mt-duo-val b { color: var(--ok); }
+
+/* Rivals Championship e retrospecto (Fase 7) */
+.ch-new { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; }
+.ch-new .btn { grid-column: 1 / -1; justify-self: start; }
+.ch-list { display: grid; gap: .35rem; }
+.ch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .6rem; padding: .5rem .7rem; border-radius: 10px; background: var(--bg); color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 1px var(--line); }
+.ch-row:hover, .ch-row:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
+.ch-row small { grid-column: 1 / -1; }
+.ch-row.finished { box-shadow: inset 3px 0 0 var(--gold), inset 0 0 0 1px var(--line); }
+.ch-champs { color: var(--muted); }
+.ch-rivals { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ch-rivals th, .ch-rivals td { padding: .35rem .4rem; border-bottom: 1px solid var(--hair); text-align: left; }
+.ch-rivals thead th { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.ch-rivals tbody th { font-weight: 600; }
+.ch-rivals td.up { color: var(--ok); } .ch-rivals td.down { color: var(--danger); }
+.ch-page { display: grid; gap: 1.2rem; }
+.ch-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
+.ch-head h1 { margin: .2rem 0 .4rem; font: italic 900 2.6rem/.95 var(--cond); text-transform: uppercase; }
+.ch-head p { margin: 0; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.ch-champion { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; padding: 1rem 1.3rem; background: color-mix(in srgb, var(--gold) 14%, var(--bg2)); box-shadow: inset 4px 0 0 var(--gold);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
+.ch-champion small { font: 700 .8rem/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.ch-champion b { font: italic 900 2rem/1 var(--cond); text-transform: uppercase; }
+.ch-call { margin: 0; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .7rem 1rem; border-radius: 10px; background: var(--bg2); box-shadow: inset 3px 0 0 var(--accent); }
+.ch-bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 1.2rem; overflow-x: auto; padding-bottom: .4rem; }
+.ch-round { display: grid; grid-template-rows: auto 1fr; gap: .6rem; }
+.ch-round h3 { margin: 0; font: 700 .85rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ch-round-in { display: flex; flex-direction: column; justify-content: space-around; gap: 1rem; }
+.ch-match { display: grid; gap: .3rem; padding: .7rem .8rem; border-radius: 10px; background: var(--bg2); box-shadow: inset 0 0 0 1px var(--line); }
+.ch-match.mine { box-shadow: inset 0 0 0 1px var(--accent); }
+.ch-side { display: flex; justify-content: space-between; gap: .6rem; padding: .25rem .1rem; color: var(--muted); }
+.ch-side { padding-left: .5rem; }
+.ch-side.won { color: var(--text); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.ch-side.me span { text-decoration: underline; text-underline-offset: 3px; }
+.ch-side b { font-variant-numeric: tabular-nums; }
+.ch-match .btn { justify-self: start; }
+.ch-players { margin: 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
+@media (max-width: 760px) { .ch-new { grid-template-columns: 1fr 1fr; } .ch-new input { grid-column: 1 / -1; } }

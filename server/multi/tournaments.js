@@ -1,0 +1,275 @@
+// Rivals Championship (Fase 7): campeonato de mata-mata entre amigos. Regras em
+// docs/rebranding/GDD_RIVALS_CHAMPIONSHIP.md.
+//
+// Cada partida é uma sala de Fatal entre amigos criada pelo campeonato (rooms.createMatchRoom),
+// já com os dois jogadores; quando a sala termina, rooms chama hooks.fatalFinished DENTRO da
+// mesma transação e a chave avança aqui. Uma partida só tem vencedor uma vez (repetir não faz nada).
+
+import crypto from 'node:crypto';
+import { newId, nowIso } from '../lib/ids.js';
+import { PackError, rngFrom } from '../packs/engine.js';
+import { categoriesOf } from '../game/fatal.js';
+import { mpConfig } from './rooms.js';
+
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// posições da chave pela ordem sorteada (índice 0 = 1º sorteado): 1×4, 2×3 | 1×8, 4×5, 2×7, 3×6
+const BRACKET = { 4: [[0, 3], [1, 2]], 8: [[0, 7], [3, 4], [1, 6], [2, 5]] };
+const ROUND_NAME = { 1: 'Final', 2: 'Semifinal', 4: 'Quartas de final' };
+
+export function tournamentService(db, repos, rooms) {
+  const cfg = () => mpConfig().championship;
+  const listeners = new Set();
+  const changed = (id) => { for (const fn of listeners) fn(id); };
+
+  function get(id) {
+    const t = db.get('SELECT * FROM tournaments WHERE id = ?', [id]);
+    if (!t) throw new PackError(404, 'Campeonato não encontrado');
+    return { ...t, settings: JSON.parse(t.settings_json), state: JSON.parse(t.state_json) };
+  }
+  const players = (id) => db.all(`SELECT tp.user_id, u.username, u.display_name FROM tournament_players tp JOIN users u ON u.id = tp.user_id
+                                  WHERE tp.tournament_id = ? ORDER BY tp.joined_at, tp.user_id`, [id]);
+  const isPlayer = (id, userId) => !!db.get('SELECT 1 AS x FROM tournament_players WHERE tournament_id = ? AND user_id = ?', [id, userId]);
+  function save(t) {
+    db.run('UPDATE tournaments SET status = ?, settings_json = ?, state_json = ?, champion_user_id = ?, host_user_id = ?, updated_at = ?, finished_at = ? WHERE id = ?',
+      [t.status, t.settings, t.state, t.champion_user_id ?? null, t.host_user_id, nowIso(), t.finished_at ?? null, t.id]);
+  }
+  function newCode() {
+    const n = mpConfig().code_length;
+    for (let i = 0; i < 50; i++) {
+      const code = Array.from(crypto.randomBytes(n), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+      if (!db.get('SELECT 1 AS x FROM tournaments WHERE code = ?', [code])) return code;
+    }
+    throw new PackError(503, 'Não foi possível gerar um código de campeonato');
+  }
+
+  // ------------------------------------------------------------------ chave
+  /** Cria a sala da partida quando os dois lados estão definidos. */
+  function openMatch(t, m) {
+    if (m.room_id || m.winner || !m.a || !m.b) return;
+    m.room_id = rooms.createMatchRoom(t.sport, [m.a, m.b], { tournament: { id: t.id, match: m.id, name: t.name }, move_seconds: t.settings.move_seconds });
+    (t.state.new_rooms ??= []).push(m.room_id);
+  }
+  /** Partida decidida: o vencedor vai para a próxima rodada (ou é campeão). */
+  function advance(t, r, i) {
+    const m = t.state.rounds[r][i];
+    const next = t.state.rounds[r + 1];
+    if (!next) return finish(t, m);
+    const nm = next[i >> 1];
+    nm[i % 2 ? 'b' : 'a'] = m.winner;
+    openMatch(t, nm);
+  }
+  function decide(t, r, i, winner, extra) {
+    const m = t.state.rounds[r][i];
+    if (m.winner) return false; // já decidida: repetir não faz nada
+    Object.assign(m, { winner, ...extra });
+    advance(t, r, i);
+    return true;
+  }
+  function finish(t, final) {
+    t.status = 'finished';
+    t.champion_user_id = final.winner;
+    t.finished_at = nowIso();
+    const runner = final.a === final.winner ? final.b : final.a;
+    const prize = cfg().prizes[String(t.size)] ?? {};
+    t.state.prizes = {};
+    for (const [uid, coins] of [[final.winner, prize.champion ?? 0], [runner, prize.runner_up ?? 0]]) {
+      if (!uid || !coins) continue;
+      repos.users.addCoins(uid, t.sport, coins, 'campeonato');
+      t.state.prizes[uid] = coins;
+    }
+    repos.users.incrementStat(final.winner, t.sport, 'championship_titles');
+  }
+  const findMatch = (t, matchId) => {
+    for (let r = 0; r < t.state.rounds.length; r++) {
+      const i = t.state.rounds[r].findIndex((m) => m.id === matchId);
+      if (i >= 0) return [r, i];
+    }
+    return null;
+  };
+
+  /** Fim de uma sala de campeonato (chamado por rooms dentro da transação do fim da partida). */
+  rooms.hooks.fatalFinished = (room) => {
+    const ref = room.settings.tournament;
+    const t = get(ref.id);
+    if (t.status !== 'playing') return;
+    const at = findMatch(t, ref.match);
+    if (!at) return;
+    const [r, i] = at;
+    const m = t.state.rounds[r][i];
+    const st = room.state;
+    const seatOf = (uid) => st.seats.indexOf(uid);
+    let winner = st.result?.winner ?? null;
+    let how = st.ended_by === 'desistencia' ? 'desistência' : st.ended_by === 'wo' ? 'W.O.' : 'partida';
+    if (!winner) {
+      // empate no Fatal: soma das categorias reveladas; persistindo, quem foi sorteado antes na chave
+      const sum = [0, 0];
+      for (const rd of st.rounds ?? []) { sum[0] += Number(rd.values?.[0]) || 0; sum[1] += Number(rd.values?.[1]) || 0; }
+      winner = sum[0] !== sum[1] ? st.seats[sum[0] > sum[1] ? 0 : 1] : t.state.order.indexOf(m.a) < t.state.order.indexOf(m.b) ? m.a : m.b;
+      how = sum[0] !== sum[1] ? 'desempate pela soma das categorias' : 'desempate pela ordem da chave';
+    }
+    decide(t, r, i, winner, { score: [st.score[seatOf(m.a)], st.score[seatOf(m.b)]], decided_by: how });
+    save(t);
+    queueMicrotask(() => { flushRooms(t.id); changed(t.id); });
+  };
+  /** Avisa o WebSocket das salas novas (depois da transação). */
+  function flushRooms(id) {
+    const t = get(id);
+    const ids = t.state.new_rooms ?? [];
+    if (!ids.length) return;
+    delete t.state.new_rooms;
+    save(t);
+    for (const rid of ids) rooms.notify(rid);
+  }
+
+  // ------------------------------------------------------------------ visão para a tela
+  function out(t, viewerId) {
+    const ps = players(t.id);
+    const name = new Map(ps.map((p) => [p.user_id, p.display_name || p.username]));
+    const total = t.state.rounds?.length ?? 0;
+    const roomInfo = (rid) => (rid ? db.get('SELECT code, status, created_at FROM rooms WHERE id = ?', [rid]) : null);
+    const ready = (rid, uid) => !!db.get('SELECT is_ready FROM room_members WHERE room_id = ? AND user_id = ?', [rid, uid])?.is_ready;
+    const woAfter = cfg().walkover_minutes * 60e3;
+    const rounds = (t.state.rounds ?? []).map((list, r) => ({
+      name: ROUND_NAME[list.length] ?? `${r + 1}ª rodada`,
+      matches: list.map((m) => {
+        const ri = roomInfo(m.room_id);
+        const mine = viewerId && (m.a === viewerId || m.b === viewerId);
+        const rdy = ri && ri.status === 'lobby' ? { a: ready(m.room_id, m.a), b: ready(m.room_id, m.b) } : null;
+        const woAt = ri && ri.status === 'lobby' && rdy.a !== rdy.b ? new Date(Date.parse(ri.created_at) + woAfter).toISOString() : null;
+        return { id: m.id, a: m.a, b: m.b, a_name: m.a ? name.get(m.a) : null, b_name: m.b ? name.get(m.b) : null,
+          winner: m.winner ?? null, score: m.score ?? null, decided_by: m.decided_by ?? null,
+          room: ri ? { id: m.room_id, status: ri.status, code: mine ? ri.code : null } : null, ready: rdy, walkover_at: woAt, mine: !!mine };
+      }),
+    }));
+    const myMatch = rounds.flatMap((r) => r.matches).find((m) => m.mine && !m.winner && m.room && ['lobby', 'playing'].includes(m.room.status)) ?? null;
+    return {
+      id: t.id, code: isPlayer(t.id, viewerId) ? t.code : null, sport: t.sport, name: t.name, size: t.size, status: t.status,
+      host_user_id: t.host_user_id, me: viewerId, settings: t.settings, created_at: t.created_at, finished_at: t.finished_at,
+      players: ps.map((p) => ({ user_id: p.user_id, name: p.display_name || p.username })),
+      rounds, my_match: myMatch, total_rounds: total,
+      champion: t.champion_user_id ? { user_id: t.champion_user_id, name: name.get(t.champion_user_id) } : null,
+      prizes: t.state.prizes ?? null, prize_table: cfg().prizes[String(t.size)] ?? null,
+      min_players: cfg().min_players,
+    };
+  }
+
+  // ------------------------------------------------------------------ API
+  return {
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    out(id, viewerId) {
+      const t = get(id);
+      if (!isPlayer(id, viewerId)) throw new PackError(404, 'Campeonato não encontrado');
+      return out(t, viewerId);
+    },
+    /** Campeonatos de que o jogador participa neste esporte (andando primeiro) e os campeões. */
+    mine(userId, sport) {
+      const rows = db.all(`SELECT t.id FROM tournaments t JOIN tournament_players p ON p.tournament_id = t.id
+                           WHERE p.user_id = ? AND t.sport = ? AND t.status != 'abandoned'
+                           ORDER BY CASE WHEN t.status IN ('lobby','playing') THEN 0 ELSE 1 END, t.updated_at DESC LIMIT 20`, [userId, sport]);
+      return rows.map((r) => out(get(r.id), userId));
+    },
+    create(userId, { sport, name, size = 4, move_seconds = null }) {
+      categoriesOf(sport);
+      const c = cfg();
+      const n = Number(size);
+      if (!c.sizes.includes(n)) throw new PackError(400, `Tamanho inválido: ${c.sizes.join(' ou ')} vagas`);
+      const nm = String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, c.name_max);
+      if (!nm) throw new PackError(400, 'Dê um nome ao campeonato');
+      const ms = move_seconds == null ? null : Number(move_seconds);
+      if (ms != null && !c.move_seconds_options.includes(ms)) throw new PackError(400, `Tempo por jogada: ${c.move_seconds_options.join(', ')} segundos`);
+      const id = newId('tn');
+      db.transaction(() => {
+        db.run('INSERT INTO tournaments (id, code, sport, name, host_user_id, size, settings_json, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, newCode(), sport, nm, userId, n, { format: 'mata-mata', ...(ms ? { move_seconds: ms } : {}) }, {}]);
+        db.run('INSERT INTO tournament_players (tournament_id, user_id) VALUES (?, ?)', [id, userId]);
+      });
+      changed(id);
+      return out(get(id), userId);
+    },
+    join(userId, code) {
+      const c = String(code ?? '').trim().toUpperCase();
+      const row = db.get("SELECT id FROM tournaments WHERE code = ? AND status IN ('lobby','playing')", [c]);
+      if (!row) throw new PackError(404, 'Nenhum campeonato aberto com esse código');
+      db.transaction(() => {
+        const t = get(row.id);
+        if (isPlayer(t.id, userId)) return;
+        if (t.status !== 'lobby') throw new PackError(409, 'Esse campeonato já começou');
+        if (players(t.id).length >= t.size) throw new PackError(409, `Campeonato cheio (${t.size} vagas)`);
+        db.run('INSERT INTO tournament_players (tournament_id, user_id) VALUES (?, ?)', [t.id, userId]);
+        save(t);
+      });
+      changed(row.id);
+      return out(get(row.id), userId);
+    },
+    /** Sair antes de começar. Sem ninguém, o campeonato é cancelado; sem o organizador, passa para o próximo. */
+    leave(userId, id) {
+      db.transaction(() => {
+        const t = get(id);
+        if (!isPlayer(id, userId)) throw new PackError(404, 'Campeonato não encontrado');
+        if (t.status !== 'lobby') throw new PackError(409, 'O campeonato já começou: jogue ou desista da sua partida');
+        db.run('DELETE FROM tournament_players WHERE tournament_id = ? AND user_id = ?', [id, userId]);
+        const rest = players(id);
+        if (!rest.length) t.status = 'abandoned';
+        else if (t.host_user_id === userId) t.host_user_id = rest[0].user_id;
+        save(t);
+      });
+      changed(id);
+      return { ok: true };
+    },
+    /** Sorteia a chave (semente guardada) e abre as partidas da 1ª rodada; vaga sem jogador é folga. */
+    start(userId, id, { seed = crypto.randomBytes(16).toString('hex') } = {}) {
+      db.transaction(() => {
+        const t = get(id);
+        if (t.host_user_id !== userId) throw new PackError(403, 'Só quem criou o campeonato pode começar');
+        if (t.status !== 'lobby') throw new PackError(409, 'O campeonato já começou');
+        const ps = players(id).map((p) => p.user_id);
+        if (ps.length < cfg().min_players) throw new PackError(409, `Precisa de pelo menos ${cfg().min_players} jogadores`);
+        const rng = rngFrom(`${seed}:chave`);
+        const order = [...ps];
+        for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+        const P = ps.length <= 4 ? 4 : 8;
+        const rounds = [];
+        for (let len = P / 2, r = 0; len >= 1; len /= 2, r++) rounds.push(Array.from({ length: len }, (_, i) => ({ id: `r${r + 1}m${i + 1}`, a: null, b: null })));
+        BRACKET[P].forEach(([x, y], i) => Object.assign(rounds[0][i], { a: order[x] ?? null, b: order[y] ?? null }));
+        t.state = { seed, order, rounds };
+        t.status = 'playing';
+        for (const p of ps) repos.users.incrementStat(p, t.sport, 'championship_played');
+        rounds[0].forEach((m, i) => {
+          if (m.a && m.b) openMatch(t, m);
+          else decide(t, 0, i, m.a ?? m.b, { decided_by: 'folga' });
+        });
+        save(t);
+      });
+      flushRooms(id);
+      changed(id);
+      return out(get(id), userId);
+    },
+    /** W.O. de uma partida parada no lobby: um pronto, o outro não, depois do prazo. Só o organizador. */
+    walkover(userId, id, matchId, { now = Date.now() } = {}) {
+      db.transaction(() => {
+        const t = get(id);
+        if (t.host_user_id !== userId) throw new PackError(403, 'Só quem criou o campeonato decide por W.O.');
+        if (t.status !== 'playing') throw new PackError(409, 'O campeonato não está em andamento');
+        const at = findMatch(t, String(matchId ?? ''));
+        if (!at) throw new PackError(404, 'Partida não encontrada');
+        const m = t.state.rounds[at[0]][at[1]];
+        if (m.winner || !m.room_id) throw new PackError(409, 'Essa partida já foi decidida');
+        const room = db.get('SELECT status, created_at FROM rooms WHERE id = ?', [m.room_id]);
+        if (room.status !== 'lobby') throw new PackError(409, 'A partida já começou: ela termina pelas regras do Fatal');
+        const rdy = (uid) => !!db.get('SELECT is_ready FROM room_members WHERE room_id = ? AND user_id = ?', [m.room_id, uid])?.is_ready;
+        const [ra, rb] = [rdy(m.a), rdy(m.b)];
+        if (ra === rb) throw new PackError(409, ra ? 'Os dois já estão prontos' : 'Ninguém está pronto ainda: W.O. só contra quem não apareceu');
+        if (now < Date.parse(room.created_at) + cfg().walkover_minutes * 60e3) throw new PackError(409, `Espere ${cfg().walkover_minutes} minutos desde a abertura da partida`);
+        const winner = ra ? m.a : m.b;
+        rooms.walkoverLobby(m.room_id, winner);
+        decide(t, at[0], at[1], winner, { decided_by: 'W.O.' });
+        save(t);
+      });
+      flushRooms(id);
+      changed(id);
+      return out(get(id), userId);
+    },
+    /** Zerar créditos e cartas: campeonatos abertos são cancelados (as salas das partidas também). */
+    abandonOpen() { db.run("UPDATE tournaments SET status = 'abandoned', updated_at = ? WHERE status IN ('lobby','playing')", [nowIso()]); },
+  };
+}
