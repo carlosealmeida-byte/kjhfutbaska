@@ -63,6 +63,29 @@ export function skills(c) {
   };
 }
 
+// ------------------------------------------------------------------ Dynamic Duos (Draft Rivals)
+const normName = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/**
+ * Duplas que valem entre estas cartas (em quadra, ou no elenco para a tela). Cada jogador entra em no máximo
+ * 1 dupla e o time tem no máximo `max_active`. Retorna [{a, b, keys, ids:[idA, idB]}] na ordem do catálogo.
+ */
+export function squadDuos(cards) {
+  const cfg = squadCatalog().duos;
+  if (!cfg?.list?.length) return [];
+  const byName = new Map();
+  for (const c of cards.filter(Boolean)) if (!byName.has(normName(c.player_name))) byName.set(normName(c.player_name), c);
+  const used = new Set();
+  const out = [];
+  for (const d of cfg.list) {
+    if (out.length >= (cfg.max_active ?? 2)) break;
+    const a = byName.get(normName(d.a)), b = byName.get(normName(d.b));
+    if (!a || !b || used.has(a.player_id) || used.has(b.player_id)) continue;
+    used.add(a.player_id); used.add(b.player_id);
+    out.push({ a: d.a, b: d.b, keys: d.keys, boost: cfg.boost ?? 3, ids: [a.id, b.id], source: 'Draft Rivals' });
+  }
+  return out;
+}
+
 /** Equilíbrio do quinteto: perímetro, garrafão e defesa (médias de 0 a 99). */
 export function balance(starters) {
   const list = starters.filter(Boolean).map(skills);
@@ -173,6 +196,25 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
       return { ...p, s, eff: p.eff * k };
     });
   };
+  // Dynamic Duos: com os dois em quadra, +boost nas notas do papel da dupla (atributo limitado a 99;
+  // o overall e a carta não mudam). Guardamos quais duplas jogaram juntas para o resultado.
+  const duosSeen = { home: new Map(), away: new Map() };
+  const duoBoost = (side, on) => {
+    const ds = squadDuos(on.map((p) => p.card));
+    if (!ds.length) return on;
+    const boost = new Map();
+    for (const d of ds) {
+      duosSeen[side].set(`${d.a}|${d.b}`, { a: d.a, b: d.b, keys: d.keys, boost: d.boost, source: d.source });
+      for (const id of d.ids) boost.set(id, d);
+    }
+    return on.map((p) => {
+      const d = boost.get(p.card.id);
+      if (!d) return p;
+      const s = { ...p.s };
+      for (const k of d.keys) if (k in s) s[k] = Math.min(99, s[k] + d.boost);
+      return { ...p, s, duo: `${d.a} + ${d.b}` };
+    });
+  };
   const spend = (idx) => {
     if (!fat) return;
     for (const side of ['home', 'away']) {
@@ -196,7 +238,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
 
   const possession = (side, idx, t) => {
     const opp = side === 'home' ? 'away' : 'home';
-    const off = tire(side, lineup(side, idx)), def = tire(opp, lineup(opp, idx));
+    const off = duoBoost(side, tire(side, lineup(side, idx))), def = duoBoost(opp, tire(opp, lineup(opp, idx)));
     for (const p of off) line(side, p).poss++;
     // falta fora do arremesso (marcação, bloqueio): só conta para o jogador
     if (rng() < (m.common_foul_chance ?? 0)) foul(opp, fouler(opp, def, null), t);
@@ -304,5 +346,6 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   }
   const bal = (side) => balance(side.players.map((p) => p.card));
   return { score, winner: score.home > score.away ? 'home' : 'away', quarters, overtime, events, box, penalties: null, duration: Math.round(clock),
-    strength: { home: bal(home), away: bal(away) } };
+    strength: { home: bal(home), away: bal(away) },
+    duos: { home: [...duosSeen.home.values()], away: [...duosSeen.away.values()] } };
 }

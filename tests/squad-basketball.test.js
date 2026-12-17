@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryDb, demoPlayer, demoCard, basketballAttrs } from './helpers.js';
-import { squadCatalog, formationById, chemistry, balance, simulateMatch, fitsSlot } from '../server/squad/basketball.js';
+import { squadCatalog, formationById, chemistry, balance, simulateMatch, fitsSlot, squadDuos } from '../server/squad/basketball.js';
 import { squadServices } from '../server/squad/service.js';
 import { packService, syncPackDefinitions, rngFrom } from '../server/packs/engine.js';
 import { createServer } from '../server/index.js';
@@ -272,4 +272,38 @@ test('só cartas com foto (modo sempre): esporte sem fotos fecha; com fotos, col
     assert.equal((await call('POST', '/card-art/open-folder', { which: 'C:/Windows' })).status, 400, 'só as pastas do jogo');
     setArtOnlyMode(ctx.db, 'auto');
   } finally { server.close(); }
+});
+
+test('Dynamic Duos: valem com os dois em quadra, cada jogador em 1 dupla, no máximo 2 por time; overall intacto', () => {
+  const named = (names) => { const s = side(85, 'D'); s.players.forEach((p, i) => { p.card.player_name = names[i]; p.card.player_id = `pl_${i}`; }); return s; };
+  const s = named(['Kobe Bryant', "Shaquille O'Neal", 'Stephen Curry', 'Klay Thompson', 'Tim Duncan']);
+  const ds = squadDuos(s.players.map((p) => p.card));
+  assert.deepEqual(ds.map((d) => [d.a, d.b, d.source]), [['Kobe Bryant', "Shaquille O'Neal", 'Draft Rivals'], ['Stephen Curry', 'Klay Thompson', 'Draft Rivals']]);
+  // terceira dupla possível (Duncan–Parker) não entra: limite de 2 por time
+  const three = named(['Kobe Bryant', "Shaquille O'Neal", 'Stephen Curry', 'Klay Thompson', 'Tim Duncan']);
+  three.players.push({ card: { ...three.players[4].card, id: 'Dx', player_name: 'Tony Parker', player_id: 'pl_x' }, pos: 'PG', chem: 3 });
+  assert.equal(squadDuos(three.players.map((p) => p.card)).length, 2);
+  // jogador numa dupla só: LeBron com Wade e com... (só uma dupla por jogador)
+  assert.equal(squadDuos([{ id: 'a', player_id: 'x', player_name: 'LeBron James' }]).length, 0);
+  const m = simulateMatch({ home: s, away: side(85, 'B'), rng: rngFrom('duo') });
+  assert.deepEqual(m.duos.home.map((d) => d.a).sort(), ['Kobe Bryant', 'Stephen Curry']);
+  assert.deepEqual(m.duos.away, []);
+  assert.ok(s.players.every((p) => p.card.overall === 85), 'o overall das cartas não muda');
+});
+
+test('Dynamic Duos: ganho medido em 1.000 jogos entre times iguais fica pequeno (não decide sozinho)', () => {
+  let withDuo = 0;
+  const N = 1000;
+  for (let i = 0; i < N; i++) {
+    const a = side(85, 'A'), b = side(85, 'B');
+    a.players[0].card.player_name = 'Kobe Bryant'; a.players[0].card.player_id = 'k';
+    a.players[4].card.player_name = "Shaquille O'Neal"; a.players[4].card.player_id = 's';
+    a.players[2].card.player_name = 'Stephen Curry'; a.players[2].card.player_id = 'c';
+    a.players[1].card.player_name = 'Klay Thompson'; a.players[1].card.player_id = 't';
+    const m = simulateMatch({ home: i % 2 ? a : b, away: i % 2 ? b : a, rng: rngFrom(`bal${i}`) });
+    if (m.winner === (i % 2 ? 'home' : 'away')) withDuo++;
+  }
+  const pct = (withDuo / N) * 100;
+  // meta da proposta: +3 a +6 pontos percentuais sobre 50%; tolerância para a variação do sorteio
+  assert.ok(pct > 50 && pct < 62, `time com 2 duplas venceu ${pct.toFixed(1)}%`);
 });

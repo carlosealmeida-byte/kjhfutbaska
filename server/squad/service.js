@@ -165,6 +165,8 @@ export function squadServices(db, repos, packs) {
       filled: filled.length, size: slots, clubs: count('team_id'), nations: count('nation_id'),
       leagues: sport === 'basketball' ? count('conference') : count('league_id'), points: rating + (hasChem ? chem.total : 0),
       balance: R.balance ? R.balance(filled) : null,
+      // Dynamic Duos do quinteto (basquete): valem em quadra; aqui é só para mostrar
+      duos: sport === 'basketball' ? basketball.squadDuos(filled).map(({ a, b, keys, boost, source }) => ({ a, b, keys, boost, source })) : [],
     };
   }
   function draftSummary(d) {

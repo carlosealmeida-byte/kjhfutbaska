@@ -97,6 +97,16 @@ function balanceBars(el, b) {
     el('div', { class: 'sq-bal-row' }, el('small', {}, name), el('div', { class: 'sq-meter' }, el('i', { style: `width:${b[k]}%` })), el('b', {}, b[k] || '—'))));
 }
 
+// Dynamic Duos do quinteto (basquete): a dupla e o que ela ganha quando os dois estão em quadra
+const DUO_KEY = { three: 'arremesso de 3', mid: 'meia distância', inside: 'garrafão', ft: 'lance livre', pass: 'passe', handle: 'drible',
+  perD: 'defesa de perímetro', intD: 'defesa interior', stl: 'roubo', blk: 'toco', oreb: 'rebote ofensivo', dreb: 'rebote defensivo', dunk: 'enterrada' };
+function duoChips(el, duos) {
+  if (!duos?.length) return null;
+  return el('div', { class: 'sq-duos', title: 'Dupla do Draft Rivals (não é a dupla oficial da carta). Vale enquanto os dois estão em quadra; o overall não muda.' },
+    duos.map((d) => el('p', { class: 'sq-duo' }, el('b', {}, `${d.a} e ${d.b}`),
+      el('span', {}, ` jogam juntos: +${d.boost} em ${d.keys.map((k) => DUO_KEY[k] ?? k).join(', ')}`))));
+}
+
 function miniFormation(el, f) {
   return el('div', { class: 'sq-mini' }, f.slots.map((s) => el('i', { style: `left:${s.x}%;top:${s.y}%` })));
 }
@@ -403,7 +413,7 @@ export async function draftView(deps, room = null) {
       el('div', { class: 'sq-stat' }, el('small', {}, sport === 'basketball' ? 'Conferências' : 'Ligas'), el('b', {}, s.leagues)),
       el('div', { class: 'sq-stat' }, el('small', {}, 'Nações'), el('b', {}, s.nations)),
       el('div', { class: 'sq-stat' }, el('small', {}, 'Pontos'), el('b', {}, s.points)),
-      balanceBars(el, s.balance),
+      balanceBars(el, s.balance), duoChips(el, s.duos),
     ]), el('div', { class: 'row' }, ...extra));
   }
 
@@ -615,7 +625,7 @@ export async function squadView(deps) {
       } catch (err) { toast(err.message); e.target.disabled = false; }
     } }, `Amistoso ${df.name}`, el('small', {}, ` (IA ~${df.target})`)));
     put(root, 
-      el('div', { class: 'sq-top' }, statBar(el, s, [el('div', { class: 'sq-stat' }, el('small', {}, 'Titulares'), el('b', {}, `${s.filled}/${s.size}`)), balanceBars(el, s.balance)]),
+      el('div', { class: 'sq-top' }, statBar(el, s, [el('div', { class: 'sq-stat' }, el('small', {}, 'Titulares'), el('b', {}, `${s.filled}/${s.size}`)), balanceBars(el, s.balance), duoChips(el, s.duos)]),
         el('div', { class: 'row' }, nameIn, sq.formations.length > 1 ? el('label', { class: 'small' }, 'Formação ', formSel) : null,
           el('button', { class: 'btn', onclick: async () => { try { sq = await api(`/api/${sport}/squad/auto`, { method: 'POST', body: { formation: sq.formation.id } }); owned = null; render(); } catch (e) { toast(e.message); } } }, 'Preencher com as melhores'))),
       el('div', { class: 'sq-friendly' }, el('span', { class: 'muted small' }, s.filled < s.size ? `Escale os ${s.size} titulares para jogar amistosos.`

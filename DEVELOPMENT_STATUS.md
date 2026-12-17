@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 5: Dynamic Duos no basquete, 17/12/2026
+- **8 duplas do Draft Rivals** (Kobe e Shaq, Jordan e Pippen, Curry e Klay, Stockton e Malone, LeBron e Wade, Durant e Westbrook, Duncan e Parker, Magic e Kareem). Ficam em `squad.json`, marcadas como do Draft Rivals, não oficiais.
+- **Regra:** vale com os dois em quadra ao mesmo tempo (titulares ou rodízio, conferida a cada posse): +4 nas 3 notas do papel da dupla, limite 99. Cada jogador entra em no máximo 1 dupla, e o time tem no máximo 2. O overall e as cartas não mudam.
+- **Tela:** Meu time e Draft do basquete mostram as duplas do quinteto e o que elas ganham. O resultado da partida traz `duos`.
+- **Balanceamento medido** em 2.000 jogos entre times iguais: sem dupla 49,6%; 1 dupla 51,2%; 2 duplas 55,4%. Detalhes e fórmulas em [docs/DYNAMIC_DUOS.md](docs/DYNAMIC_DUOS.md).
+- **Verificado:** `npm test` com 2 testes novos (limites, só com os dois em quadra, overall intacto; ganho em 1.000 jogos entre 50% e 62%).
+
 ### Rebranding — fase 2a, segunda metade: pacotes pelas categorias das cartas, 17/12/2026
 Pedido: "já tem que criar também com base no nome das cartas".
 - **Pacote por série:** cada categoria das cartas criadas a partir das artes (`card_series`, ex.: "Galaxy Opal Season 3", "Destino à Glória") com pelo menos 5 jogadores vira um pacote na loja do esporte, com o nome da categoria. A lista se refaz sozinha a cada abertura da loja, então série nova aparece sem mexer no catálogo.

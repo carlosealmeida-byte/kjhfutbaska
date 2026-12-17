@@ -875,6 +875,21 @@
     ],
     "bench_size": 5,
     "bench_cover": { "_comment": "Preencher com as melhores: o banco tenta ter pelo menos um reserva de cada grupo (pelo campo groups), e a tela avisa o que falta.", "groups": [["guard", "Armador"], ["wing", "Ala"], ["big", "Pivô"]] },
+    "duos": {
+      "_comment": "Dynamic Duos do Draft Rivals (inspirados no MyTEAM; NÃO são as duplas oficiais das cartas 2K). Ativa quando os dois estão em quadra ao mesmo tempo: +boost nas 3 notas do papel da dupla (o overall não muda). Cada jogador em no máximo 1 dupla ativa e no máximo max_active duplas por time. Notas: three, mid, inside, ft, pass, handle, perD, intD, stl, blk, oreb, dreb, dunk.",
+      "boost": 4,
+      "max_active": 2,
+      "list": [
+        { "a": "Kobe Bryant", "b": "Shaquille O'Neal", "keys": ["inside", "mid", "intD"] },
+        { "a": "Michael Jordan", "b": "Scottie Pippen", "keys": ["perD", "mid", "stl"] },
+        { "a": "Stephen Curry", "b": "Klay Thompson", "keys": ["three", "mid", "ft"] },
+        { "a": "John Stockton", "b": "Karl Malone", "keys": ["pass", "inside", "mid"] },
+        { "a": "LeBron James", "b": "Dwyane Wade", "keys": ["inside", "pass", "perD"] },
+        { "a": "Kevin Durant", "b": "Russell Westbrook", "keys": ["mid", "inside", "handle"] },
+        { "a": "Tim Duncan", "b": "Tony Parker", "keys": ["inside", "intD", "pass"] },
+        { "a": "Magic Johnson", "b": "Kareem Abdul-Jabbar", "keys": ["pass", "inside", "dreb"] }
+      ]
+    },
     "chemistry": {
       "_comment": "Química por jogador de 0 a 3 (quinteto: até 15), por franquia, conferência e nação dos titulares em posição. Regras de raridade (rules.chem) também valem.",
       "club": [

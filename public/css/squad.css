@@ -477,3 +477,6 @@
 .mt-mark.red { background: #e5383b; }
 td.foulout { color: #e5383b; font-weight: 800; }
 .sq-bench-warn { margin: .5rem 0 0; padding: .45rem .7rem; border-radius: 10px; background: color-mix(in srgb, var(--warn, #f5b041) 12%, transparent); color: var(--text); }
+.sq-duos { display: grid; gap: .2rem; margin-top: .4rem; }
+.sq-duo { margin: 0; font-size: .85rem; color: var(--muted); padding-left: .6rem; box-shadow: inset 2px 0 0 var(--court); }
+.sq-duo b { color: var(--text); font-weight: 600; }
