@@ -58,6 +58,21 @@ export function computeCardPositions(db, lists, { sport }) {
   const index = playerIndex(db, sport);
   const alias = aliasesOf(sport);
   const byPlayer = new Map(); // player_id → Map(year → { edition, cards: [{ positions, overall }] })
+  // O fut.gg mostra muitos jogadores só pelo sobrenome ("Mbappé"). Nesses casos liga pela
+  // data de nascimento da carta + o nome: só se exatamente um jogador bater nos dois.
+  const byBirth = new Map();
+  for (const r of db.all('SELECT id, display_name, full_name, birth_date FROM players WHERE sport = ? AND birth_date IS NOT NULL', [sport])) {
+    const date = String(r.birth_date).slice(0, 10);
+    const words = new Set([r.display_name, r.full_name].filter(Boolean)
+      .flatMap((n) => [normalizeText(n), normalizeText(n, { camel: false })]).flatMap((x) => x.split(' ')));
+    (byBirth.get(date) ?? byBirth.set(date, []).get(date)).push({ id: r.id, words });
+  }
+  const byBirthAndName = (date, name) => {
+    const want = normalizeText(name, { camel: false }).split(' ').filter(Boolean);
+    if (!date || !want.length) return null;
+    const hits = (byBirth.get(String(date).slice(0, 10)) ?? []).filter((p) => want.every((w) => p.words.has(w)));
+    return hits.length === 1 ? hits[0].id : null;
+  };
   const report = { cartas: 0, ligadas: 0, nao_ligadas: 0, ambiguas: 0, sem_posicao: 0 };
   for (const l of lists.filter((x) => x.sport === sport)) {
     let data;
@@ -68,12 +83,15 @@ export function computeCardPositions(db, lists, { sport }) {
       const positions = positionsOfCard(sport, c.stats);
       if (!positions.length || !c.nome) { report.sem_posicao++; continue; }
       const target = alias.get(normalizeText(c.nome));
-      const n = normalizeText(target ?? c.nome), f = normalizeText(target ?? c.nome, { camel: false });
-      const m = matchPlayer(index, n === f ? n : `${n} | ${f}`);
-      if (m.status === 'ambiguo') { report.ambiguas++; continue; }
-      if (m.status !== 'ok') { report.nao_ligadas++; continue; }
+      const texts = [target ?? c.nome, c.stats?.['nome completo'], c.stats?.apelido].filter(Boolean)
+        .flatMap((t) => [normalizeText(t), normalizeText(t, { camel: false })]);
+      const m = matchPlayer(index, [...new Set(texts)].join(' | '));
+      let playerId = m.status === 'ok' ? m.player_id : null;
+      if (!playerId) playerId = byBirthAndName(c.stats?.nascimento, c.stats?.['nome completo'] || c.nome)
+        ?? (c.stats?.['nome completo'] ? byBirthAndName(c.stats?.nascimento, c.nome) : null);
+      if (!playerId) { if (m.status === 'ambiguo') report.ambiguas++; else report.nao_ligadas++; continue; }
       report.ligadas++;
-      const years = byPlayer.get(m.player_id) ?? byPlayer.set(m.player_id, new Map()).get(m.player_id);
+      const years = byPlayer.get(playerId) ?? byPlayer.set(playerId, new Map()).get(playerId);
       const y = years.get(l.year) ?? years.set(l.year, { edition: l.edition, cards: [] }).get(l.year);
       y.cards.push({ positions, overall: Number(c.overall) || 99 });
     }
@@ -125,8 +143,8 @@ export function syncCardPositions(db, { downloadsDir, log = console.log, force =
   for (const sport of ['basketball', 'football']) {
     const mine = lists.filter((l) => l.sport === sport);
     if (!mine.length) continue;
-    const players = db.get('SELECT COUNT(*) AS n FROM players WHERE sport = ?', [sport]).n;
-    const sig = JSON.stringify([...mine.map((l) => l.sig).sort(), players]);
+    const players = db.get('SELECT COUNT(*) AS n, COUNT(birth_date) AS b FROM players WHERE sport = ?', [sport]);
+    const sig = JSON.stringify([...mine.map((l) => l.sig).sort(), players.n, players.b, 2]);
     const key = `card_positions_${sport}`;
     const row = db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
     if (!force && row && JSON.parse(row.value_json) === sig) continue;

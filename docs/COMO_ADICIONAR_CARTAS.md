@@ -105,6 +105,7 @@ download (`NBA 2K27`, `NBA 2K26`, `FC 27`…) e atualiza a posição de cada jog
 - A posição principal é a que mais aparece nas cartas dele; no empate, a da carta de menor overall (a carta "normal").
 - As outras posições entram em seguida, das mais frequentes para as menos.
 - Basquete usa PG/SG/SF/PF/C. No futebol, as posições do fut.gg viram as do jogo (MCE → MC, ADD → LD, ZAE → ZAG…).
+- O fut.gg mostra muitos jogadores só pelo sobrenome ("Mbappé"). Nesses casos o jogo liga pela data de nascimento da carta + o nome, só se exatamente um jogador bater nos dois. Desde a v5.12 a extensão também guarda o nome completo da carta.
 - Carta repetida, nome que não bate com nenhum jogador e nome que bate com mais de um ficam de fora: nada é chutado.
 - A atualização dos elencos (Wikipedia) não desfaz isso: a posição das cartas é reaplicada sempre que as cartas base são geradas.
 - Se alguma posição mudou, as cartas base daquele esporte são refeitas sozinhas. Se nada mudou nos arquivos, nada é refeito.

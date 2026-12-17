@@ -741,7 +741,7 @@ const FC_ATTRS = [
 ];
 
 const STAT_ORDER = [
-  'posição', 'outras posições', 'pé', 'dribles', 'perna ruim', 'altura', 'peso', 'envergadura', 'nascimento',
+  'nome completo', 'apelido', 'posição', 'outras posições', 'pé', 'dribles', 'perna ruim', 'altura', 'peso', 'envergadura', 'nascimento',
   'clube', 'time', 'liga', 'nação', 'raridade', 'arquétipo', 'camisa', 'universidade', 'estilo de corrida', 'True OVR',
   'RIT', 'FIN', 'PAS', 'DRI', 'DEF', 'FIS', 'ELA', 'MAN', 'CHU', 'REF', 'VEL', 'POS',
   ...FC_ATTRS.map((a) => a[1]), ...NBA_ATTRS,
@@ -764,6 +764,10 @@ function statsFromFutgg(html, eaId) {
   };
   const named = (k) => { const m = seg.match(new RegExp(`[,{]${k}:(?:\\$R\\[\\d+\\]=)?\\{[^{}]*?name:"([^"]*)"`)); return m ? m[1] : null; };
   const out = {};
+  const full = [val('firstName'), val('lastName')].filter((x) => typeof x === 'string' && x.trim()).join(' ');
+  if (full) out['nome completo'] = full;
+  const nick = val('nickname') ?? val('commonName');
+  if (typeof nick === 'string' && nick.trim() && nick !== full) out.apelido = nick;
   const pos = val('position');
   if (pos != null) out['posição'] = FC_POS[pos] || String(pos);
   // (o primeiro valor de cada campo é o desta carta; os da mesma página para outras cartas vêm depois)

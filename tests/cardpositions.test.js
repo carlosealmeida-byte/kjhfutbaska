@@ -82,3 +82,32 @@ test('futebol: posições do fut.gg viram as do jogo', async () => {
     d.cleanup();
   }
 });
+
+test('fut.gg só com sobrenome: liga pela data de nascimento, sem chutar', async () => {
+  const { db, repos } = await memoryDb();
+  const mbappe = demoPlayer(repos, 'football', 1, { full_name: 'Kylian Mbappé Lottin', display_name: 'Kylian Mbappé', birth_date: '1998-12-20' });
+  const ethan = demoPlayer(repos, 'football', 2, { full_name: 'Ethan Mbappé', display_name: 'Ethan Mbappé', birth_date: '2006-12-29' });
+  const a = demoPlayer(repos, 'football', 3, { full_name: 'João Silva', birth_date: '2000-01-01' });
+  const b = demoPlayer(repos, 'football', 4, { full_name: 'Pedro Silva', birth_date: '2000-01-01' });
+  const novo = demoPlayer(repos, 'football', 5, { full_name: 'Álvaro Fernández Carreras', display_name: 'Álvaro Carreras', birth_date: '2003-03-23' });
+  const d = downloads({ 'FC 27': [
+    card('Mbappé', 91, 'ATA', { nascimento: '1998-12-20', 'outras posições': 'PE' }),
+    card('Mbappé', 75, 'MC', { nascimento: '2006-12-29' }),
+    card('Mbappé', 70, 'ZAG', { nascimento: '1990-01-01' }), // data que não bate com ninguém
+    card('Silva', 80, 'GOL', { nascimento: '2000-01-01' }), // dois Silva no mesmo dia: fica de fora
+    card('Álvaro Carreras', 89, 'LE', { nascimento: '2003-03-23', 'nome completo': 'Álvaro Fernández Carreras' }),
+  ] });
+  try {
+    const [r] = syncCardPositions(db, { downloadsDir: d.root, log: quiet });
+    const pos = (p) => db.get('SELECT primary_position FROM players WHERE id = ?', [p.id]).primary_position;
+    assert.equal(pos(mbappe), 'ATA');
+    assert.equal(pos(ethan), 'MC');
+    assert.equal(pos(a), 'ATA');
+    assert.equal(pos(b), 'ATA');
+    assert.equal(pos(novo), 'LE');
+    assert.equal(r.ligadas, 3);
+    assert.equal(r.nao_ligadas, 2);
+  } finally {
+    d.cleanup();
+  }
+});
