@@ -1,0 +1,83 @@
+// Fase 2a do rebranding (17/12/2026): carta própria a partir da arte importada.
+// Pedido: "não é só ouro: com base no nome das cartas já cria a separação pelas categorias (NBA: nebulosa;
+// futebol: ícone/herói)". A arte com overall no cartas.csv vira uma versão de carta do jogador:
+// - overall, categoria (nome da carta) e posição: os da carta importada (2KDB/FUTBIN, uso local);
+// - raridade: basquete pelo tier do overall (como no MyTEAM); futebol pela categoria quando o nome bate
+//   com uma raridade do jogo (ex.: "Herói", "Ídolo"), senão pelo overall, guardando a categoria;
+// - atributos: os da carta estimada do jogador ajustados à diferença de overall, marcados como estimados.
+// Nada é sobrescrito: a carta estimada continua existindo; cartas são imutáveis.
+import { normalizeText } from '../images/cardart.js';
+import { loadRatingModel } from './model.js';
+
+const clamp = (v) => Math.max(1, Math.min(99, Math.round(v)));
+
+/** Raridade de futebol pelo nome da categoria (o nome mais longo que cabe no rótulo vence). */
+function footballRarityByLabel(db, label) {
+  if (!label) return null;
+  const want = ` ${normalizeText(label)} `;
+  let best = null;
+  for (const r of db.all("SELECT id, name FROM card_rarities WHERE sport = 'football'")) {
+    const n = normalizeText(r.name);
+    if (n && want.includes(` ${n} `) && (!best || n.length > best.n.length)) best = { id: r.id, n };
+  }
+  return best?.id ?? null;
+}
+
+function rarityFor(db, repos, sport, overall, label, seasonId, model) {
+  if (sport === 'basketball') return repos.catalog.basketballTierForOverall(overall, { seasonId })?.id ?? null;
+  const byName = footballRarityByLabel(db, label);
+  if (byName) return byName;
+  for (const id of model.football.base_rarities) {
+    const r = repos.catalog.getRarity(id);
+    if (r && overall >= (r.ovr_min ?? 0) && overall <= (r.ovr_max ?? 100)) return id;
+  }
+  return model.football.base_rarities.at(-1);
+}
+
+/**
+ * Cria (uma vez) a carta de cada arte com overall que ainda não tem carta. Retorna o que fez.
+ * @returns {{created: number, linked: number, skipped: {no_base: number, error: number}}}
+ */
+export function syncArtCards(db, repos, sport, { model = loadRatingModel() } = {}) {
+  const out = { created: 0, linked: 0, skipped: { no_base: 0, error: 0 } };
+  const has = db.get("SELECT 1 AS ok FROM pragma_table_info('card_art') WHERE name = 'card_id'");
+  if (!has) return out;
+  const season = repos.catalog.currentSeason(sport);
+  if (!season) return out;
+  const arts = db.all('SELECT * FROM card_art WHERE sport = ? AND card_id IS NULL AND ovr_hint IS NOT NULL ORDER BY id', [sport]);
+  for (const a of arts) {
+    const base = repos.cards.currentOf(a.player_id, season.id) ?? db.get(
+      "SELECT * FROM cards WHERE player_id = ? AND kind IN ('base','legend') ORDER BY created_at DESC LIMIT 1", [a.player_id]);
+    if (!base) { out.skipped.no_base++; continue; }
+    const baseCard = typeof base.attributes_json === 'string'
+      ? { ...base, attributes: JSON.parse(base.attributes_json), alt_positions: JSON.parse(base.alt_positions_json || '[]') } : base;
+    // mesma arte de novo (outra cópia do arquivo): reaproveita a carta já criada
+    const same = db.get(`SELECT c.id FROM cards c JOIN card_art x ON x.card_id = c.id
+                         WHERE c.player_id = ? AND c.overall = ? AND c.kind = 'imported' AND COALESCE(c.card_series, '') = COALESCE(?, '') LIMIT 1`,
+    [a.player_id, a.ovr_hint, a.label]);
+    if (same) { db.run('UPDATE card_art SET card_id = ? WHERE id = ?', [same.id, a.id]); out.linked++; continue; }
+    const delta = a.ovr_hint - baseCard.overall;
+    const attributes = Object.fromEntries(Object.entries(baseCard.attributes).map(([k, v]) => [k, clamp(v + delta)]));
+    const pos = a.positions ? JSON.parse(a.positions) : null;
+    const desired = {
+      sport, player_id: a.player_id, season_id: season.id,
+      rarity_id: rarityFor(db, repos, sport, a.ovr_hint, a.label, season.id, model) ?? baseCard.rarity_id,
+      version_label: a.label || a.edition || 'Carta importada', card_series: a.label || null,
+      overall: a.ovr_hint, position: pos?.[0] ?? baseCard.position, alt_positions: pos ? pos.slice(1) : baseCard.alt_positions,
+      attributes, badges: [], team_id: baseCard.team_id, league_id: baseCard.league_id, nation_id: baseCard.nation_id,
+      image_id: baseCard.image_id ?? null, parent_card_id: baseCard.id,
+      rating_model: 'carta importada (overall) + modelo KJH (atributos)', origin: 'community', kind: 'imported',
+      game_version: a.edition ?? null, imported_at: a.imported_at,
+      evidence: { note: `Atributos da carta base ajustados em ${delta >= 0 ? '+' : ''}${delta} (origem da imagem: ${a.source_label}).` },
+      source_note: 'Overall da carta importada (uso local); atributos estimados, não oficiais.',
+    };
+    try {
+      let card;
+      try { card = repos.cards.create(desired); }
+      catch { card = repos.cards.create({ ...desired, position: baseCard.position, alt_positions: baseCard.alt_positions }); }
+      db.run('UPDATE card_art SET card_id = ? WHERE id = ?', [card.id, a.id]);
+      out.created++;
+    } catch { out.skipped.error++; }
+  }
+  return out;
+}

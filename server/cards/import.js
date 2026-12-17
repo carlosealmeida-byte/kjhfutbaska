@@ -474,6 +474,11 @@ export function describeOrigin(card, source = null) {
   const base = { kind: card.origin, source: name, game_version: card.game_version ?? null, evidence_url: ev.url ?? null,
     source_updated_at: card.source_updated_at ?? null, imported_at: card.imported_at ?? null, note: null };
   if (card.origin === 'official') return { ...base, label: `Oficial${card.sport === 'basketball' ? ' 2K' : ''} (${name})`, evidence_url: ev.official_url };
+  // fase 2a: carta criada a partir da arte que o usuário importou (overall e categoria da carta; atributos estimados)
+  if (card.origin === 'community' && card.kind === 'imported' && !name) {
+    return { ...base, label: 'Carta importada por você', source: null,
+      note: 'Overall, categoria e posição vêm da carta que você importou. Os atributos são estimados a partir da carta base do jogador: não são os da carta original.' };
+  }
   if (card.origin === 'community') return { ...base, label: `Comunidade: ${name}` };
   if (card.origin === 'user') {
     return { ...base, label: `Digitado pelo usuário: ${name}`, note: card.requested_origin === 'official' ? ev.downgrade_reason ?? 'Pedido como oficial, sem evidência oficial.' : null };

@@ -51,9 +51,14 @@ export function artOnlyClause(db, sport, player = 'player_id', overall = 'overal
   if (n < ART_ONLY_MIN_PLAYERS && artOnlyMode(db) !== 'sempre') return '';
   // só o jogador com arte e, se a arte diz o overall (nome do arquivo / cartas.csv da extensão),
   // só a versão da carta com esse overall: nada de versões inventadas em outros tiers
-  return ` AND ${player} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')
-    AND (NOT EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ah.ovr_hint IS NOT NULL)
-      OR EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ABS(ah.ovr_hint - ${overall}) <= ${ART_OVR_TOLERANCE}))`;
+  // Fase 2a: arte ligada a uma carta própria (card_art.card_id) mostra só essa carta; o jogador que tem
+  // alguma arte ligada não aparece mais com a carta estimada.
+  const idCol = player.replace(/player_id$/, 'id');
+  return ` AND (EXISTS (SELECT 1 FROM card_art lk WHERE lk.card_id = ${idCol})
+    OR (${player} IN (SELECT player_id FROM card_art WHERE sport = '${sport}')
+      AND NOT EXISTS (SELECT 1 FROM card_art l2 WHERE l2.player_id = ${player} AND l2.card_id IS NOT NULL)
+      AND (NOT EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ah.ovr_hint IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM card_art ah WHERE ah.sport = '${sport}' AND ah.player_id = ${player} AND ABS(ah.ovr_hint - ${overall}) <= ${ART_OVR_TOLERANCE}))))`;
 }
 export function artOnlyStatus(db, sport) {
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
@@ -468,6 +473,18 @@ export function artsOf(db, playerId) {
  * Escolhe a arte para uma carta: a de overall sugerido mais perto do overall da carta
  * (empate: a maior; igual vence sempre). Sem overall sugerido em nenhuma: a mais recente.
  */
+/**
+ * Arte que uma carta mostra: a escolhida à mão (se for do jogador); senão a ligada a esta carta (fase 2a);
+ * senão a escolha automática entre as artes que não pertencem a outra carta.
+ */
+export function artForCard(arts, card, chosenId = null) {
+  if (!arts?.length || !card) return null;
+  if (chosenId != null) { const c = arts.find((a) => a.id === chosenId); if (c) return c; }
+  const own = arts.find((a) => a.card_id && a.card_id === card.id);
+  if (own) return own;
+  return pickArt(arts.filter((a) => !a.card_id), card.overall);
+}
+
 export function pickArt(arts, overall) {
   if (!arts?.length) return null;
   const withOvr = arts.filter((a) => a.ovr_hint != null);
@@ -484,7 +501,7 @@ export function artChoices(db, cardId) {
   if (!c) return null;
   const arts = artsOf(db, c.player_id);
   const chosen = db.get('SELECT art_id FROM card_art_choice WHERE card_id = ?', [cardId])?.art_id ?? null;
-  return { card_id: c.id, chosen_id: chosen, auto_id: pickArt(arts, c.overall)?.id ?? null,
+  return { card_id: c.id, chosen_id: chosen, auto_id: artForCard(arts, c)?.id ?? null,
     arts: arts.map((a) => ({ id: a.id, url: `/api/card-art/${a.id}`, original_name: a.original_name, label: a.label, edition: a.edition, ovr_hint: a.ovr_hint, source_label: a.source_label })) };
 }
 
@@ -520,7 +537,7 @@ export function cardPositionsByArt(db) {
       c.byPlayer = new Map();
       c.choice = new Map();
       if (has) {
-        for (const a of db.all(`SELECT id, player_id, ovr_hint, positions FROM card_art
+        for (const a of db.all(`SELECT id, player_id, ovr_hint, positions, card_id FROM card_art
                                 WHERE player_id IN (SELECT player_id FROM card_art WHERE positions IS NOT NULL) ORDER BY id DESC`)) {
           if (!c.byPlayer.has(a.player_id)) c.byPlayer.set(a.player_id, []);
           c.byPlayer.get(a.player_id).push(a);
@@ -533,8 +550,7 @@ export function cardPositionsByArt(db) {
   const fn = (card) => {
     const arts = card && byPlayer.get(card.player_id);
     if (!arts) return null;
-    const pick = choice.get(card.id);
-    const a = (pick != null && arts.find((x) => x.id === pick)) || pickArt(arts, card.overall);
+    const a = artForCard(arts, card, choice.get(card.id) ?? null);
     return a?.positions ? JSON.parse(a.positions) : null;
   };
   fn.players = () => [...byPlayer.keys()];

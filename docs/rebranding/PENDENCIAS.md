@@ -20,3 +20,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [ ] Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo ("desligado (0 de 30)").
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
 - [ ] Paleta: continua a atual do jogo até nova decisão.
+
+## Técnico
+- [ ] e2e: o passo "Meu time do basquete" ainda estoura o tempo de vez em quando (1 em ~6 rodadas).
+- [ ] Futebol: categorias de cartas importadas sem raridade própria no jogo (ex.: "Destino à Glória") ficam com a raridade pela faixa de overall. Decidir se cada categoria nova ganha raridade e visual próprios.

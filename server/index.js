@@ -32,6 +32,7 @@ import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
 import { progressService, syncProgression, titleName } from './game/progress.js';
 import { resetEconomy } from './game/reset.js';
+import { syncArtCards } from './cards/fromArt.js';
 import { applyLegendReview } from './cards/legends.js';
 
 const SPORTS = new Set(['football', 'basketball']);
@@ -1001,7 +1002,9 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
     const got = await autoImportInbox(db, { inboxDir: cardsDir, artDir });
     // e as que a extensão "Baixar Cartas" salvou em Downloads/2kdb-cartas/<jogo> (sem precisar mover nada)
     const fromExt = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir });
-    if (got.length || fromExt.length) db.flush();
+    // fase 2a: arte com overall vira carta própria (uma vez por arte)
+    for (const sp of ['football', 'basketball']) syncArtCards(db, repos, sp);
+    db.flush();
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
   syncPackDefinitions(db); // loja de pacotes (server/catalog/packs.json)
   if (autoSync) sync.startAuto();
@@ -1017,7 +1020,10 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
       const artDir = path.join(dataDir, 'card-art');
       const got = [...(cardsDir ? await autoImportInbox(db, { inboxDir: cardsDir, artDir }) : []),
         ...(downloadsCardsDir ? await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir }) : [])];
-      if (got.length) db.flush();
+      if (got.length) {
+        for (const sp of ['football', 'basketball']) syncArtCards(db, repos, sp);
+        db.flush();
+      }
       return got;
     } catch (err) { console.error('[artes] falha ao ler as pastas de fotos:', err.message); return []; } finally { artBusy = null; }
   })());

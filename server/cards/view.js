@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describeOrigin } from './import.js';
 import { cutoutPath } from '../images/cutout.js';
-import { artsOf, pickArt, cardPositionsByArt } from '../images/cardart.js';
+import { artsOf, artForCard, cardPositionsByArt } from '../images/cardart.js';
 
 /** O recorte (fundo removido) existe ao lado da foto original? */
 export function hasCutout(imagesDir, localPath) {
@@ -68,7 +68,7 @@ export function cardViewer(repos, db, imagesDir = null) {
   const art = (c) => {
     const list = arts(c.player_id);
     const pick = choices().get(c.id);
-    const a = (pick != null && list.find((x) => x.id === pick)) || pickArt(list, c.overall);
+    const a = artForCard(list, c, pick ?? null);
     return a && { id: a.id, url: `/api/card-art/${a.id}`, source_label: a.source_label, edition: a.edition, label: a.label, ovr_hint: a.ovr_hint,
       original_name: a.original_name, width: a.width, height: a.height, imported_by_user: true, chosen: pick === a.id, options: list.length };
   };

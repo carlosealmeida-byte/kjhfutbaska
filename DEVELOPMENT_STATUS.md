@@ -141,6 +141,29 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — fase 2a: carta própria a partir da arte importada, 17/12/2026
+Pedido: "não é só ouro: com base no nome das cartas já cria a separação pelas categorias (NBA: nebulosa; futebol: ícone/herói)". Era o problema P0 nº 1 da auditoria: o Renato Veiga aparecia como "Ouro · Base 83" com a arte de "Destino à Glória 84".
+
+**Feito** (`server/cards/fromArt.js`, migration `021_card_art_card.sql`)
+- **Cada arte importada com overall** (do `cartas.csv` ou do nome do arquivo) **vira uma versão de carta do jogador**, uma vez só:
+  - `kind 'imported'`, `origin 'community'`;
+  - overall, categoria (`card_series` e nome da versão) e posição: os da carta importada;
+  - raridade:
+    - **basquete:** pelo tier do overall, como no MyTEAM (ex.: 93 → o tier da faixa de 93);
+    - **futebol:** pela categoria quando o nome bate com uma raridade do jogo (ex.: "Herói" → Herói); senão, pela faixa de overall, guardando a categoria como série;
+  - **atributos:** os da carta estimada do jogador, ajustados pela diferença de overall (1–99) e marcados como estimados. A tela diz "Carta importada por você": overall, categoria e posição da carta; atributos estimados, não os originais.
+- **Ligação arte → carta** (`card_art.card_id`): a carta nova mostra a arte, e a estimada deixa de vesti-la. No modo "só cartas com foto", o jogador com carta ligada aparece **só com a versão da arte** em pacotes, Draft, IA, Fatal, coleção e lista.
+- **Nada é sobrescrito:** a carta estimada continua existindo (cartas são imutáveis) e a nova aponta para ela (`parent_card_id`). A mesma imagem em duas pastas reaproveita a carta.
+- **Quando roda:** ao abrir o jogo (depois da importação automática) e sempre que a leitura das pastas traz arte nova, inclusive pelo botão "Procurar fotos agora".
+- **Fonte única da escolha da arte** (`artForCard`): escolha manual > arte ligada à carta > escolha automática entre as artes livres. Usada pela tela, pela posição pela carta e pela escolha manual.
+
+**Verificado**
+- `npm test`: 197 passam. Testes novos:
+  - **basquete:** a arte de 93 com "Galaxy Opal Season 3" e "PF/C" cria a carta de 93 no tier certo, com posição PF/C, atributos da base +8 e a carta estimada intacta. A arte fica só na carta nova e, no modo "só com foto", aparece só ela. Rodar de novo não duplica;
+  - **futebol:** "Herói 88" vira raridade Herói; "Destino à Glória 84" guarda a série e fica com a raridade pela faixa de overall.
+- **No navegador, com o servidor real e uma imagem de teste:** "Renato Veiga 84 · Destino à Glória" aparece como carta própria (Ouro · Importada · Destino à Glória) ao lado da estimada de 83, que ficou sem a arte.
+- e2e 23/23. Numa rodada, o passo "Meu time do basquete" estourou o tempo e passou nas duas seguintes: é a instabilidade antiga, anotada nas pendências.
+
 ### Rebranding — logo trocado para a B; moeda e ajustes de design ficam para o final, 17/12/2026
 Pedidos: "o logo vai para o B, mas não gostei do logo da moeda" e "pode deixar isso para o final, pode continuar as fases; se precisar mudar algo, anote".
 - **Logo B aplicado:**

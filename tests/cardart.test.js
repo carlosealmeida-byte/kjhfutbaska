@@ -315,3 +315,60 @@ test('posição pela carta: coluna posicao do cartas.csv vale no draft, no time 
     assert.deepEqual(cardPositionsByArt(db)({ id: card.id, player_id: lebronId, overall: 98 }), ['SF', 'PF']);
   } finally { t.cleanup(); }
 });
+
+test('fase 2a: arte com overall vira carta própria (tier pelo overall no basquete, posição e categoria da carta)', async () => {
+  const { syncArtCards } = await import('../server/cards/fromArt.js');
+  const { artOnlyClause, setArtOnlyMode } = await import('../server/images/cardart.js');
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    const lebronId = db.get("SELECT id FROM players WHERE display_name = 'LeBron James'").id;
+    const base = demoCard(repos, 'basketball', repos.players.get(lebronId), { overall: 85, position: 'SF' });
+    fs.writeFileSync(path.join(t.src, 'LeBron James - 93 - 1.png'), PNG(31));
+    fs.writeFileSync(path.join(t.src, 'cartas.csv'), 'id;nome;overall;carta;arquivo;repetida;posicao\n1;LeBron James;93;Galaxy Opal Season 3;LeBron James - 93 - 1.png;;PF/C\n');
+    await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste', edition: 'NBA 2K27' });
+    const r = syncArtCards(db, repos, 'basketball');
+    assert.equal(r.created, 1);
+    const art = db.get('SELECT * FROM card_art WHERE player_id = ?', [lebronId]);
+    const c = repos.cards.get(art.card_id);
+    assert.deepEqual([c.overall, c.kind, c.origin, c.position, c.alt_positions, c.card_series, c.parent_card_id], [93, 'imported', 'community', 'PF', ['C'], 'Galaxy Opal Season 3', base.id]);
+    assert.equal(c.rarity_id, repos.catalog.basketballTierForOverall(93).id, 'tier pelo overall, como no MyTEAM');
+    assert.ok(Object.values(c.attributes).every((v) => v >= 1 && v <= 99));
+    assert.equal(c.attributes.three_point ?? c.attributes[Object.keys(c.attributes)[0]], Math.min(99, (base.attributes.three_point ?? base.attributes[Object.keys(base.attributes)[0]]) + 8), 'atributos da base + diferença de overall');
+    assert.equal(repos.cards.get(base.id).overall, 85, 'a carta estimada não muda');
+    // a carta nova mostra a arte; a estimada não (a arte é da outra carta)
+    const view = cardViewer(repos, db);
+    assert.equal(view(repos.cards.get(c.id)).art?.id, art.id);
+    assert.equal(view(repos.cards.get(base.id)).art, null);
+    // só com foto: aparece a versão da arte, não a estimada
+    setArtOnlyMode(db, 'sempre');
+    const shown = db.all(`SELECT c.id FROM cards c WHERE c.sport = 'basketball' AND c.player_id = ?${artOnlyClause(db, 'basketball', 'c.player_id', 'c.overall')}`, [lebronId]).map((x) => x.id);
+    assert.deepEqual(shown, [c.id]);
+    // rodar de novo não duplica
+    assert.equal(syncArtCards(db, repos, 'basketball').created, 0);
+  } finally { t.cleanup(); }
+});
+
+test('fase 2a no futebol: categoria que bate com uma raridade (Herói) usa ela; a que não bate guarda o nome da série', async () => {
+  const { syncArtCards } = await import('../server/cards/fromArt.js');
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    const veiga = demoPlayer(repos, 'football', 77, { full_name: 'Renato Veiga', display_name: 'Renato Veiga' });
+    const ze = demoPlayer(repos, 'football', 78, { full_name: 'Ze Heroi', display_name: 'Ze Heroi' });
+    demoCard(repos, 'football', veiga, { overall: 83, position: 'ZAG' });
+    demoCard(repos, 'football', ze, { overall: 80 });
+    const src = path.join(t.root, 'FC 27');
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, 'Renato Veiga - 84 - 5.webp'), PNG(41));
+    fs.writeFileSync(path.join(src, 'Ze Heroi - 88 - 6.webp'), PNG(42));
+    fs.writeFileSync(path.join(src, 'cartas.csv'), 'id;nome;overall;carta;arquivo;repetida;posicao\n5;Renato Veiga;84;Destino à Glória;Renato Veiga - 84 - 5.webp;;ZAG\n6;Ze Heroi;88;Herói;Ze Heroi - 88 - 6.webp;;ST\n');
+    await importCardArt(db, { sport: 'football', dir: src, artDir: t.artDir, sourceLabel: 'teste', edition: 'FC 27' });
+    assert.equal(syncArtCards(db, repos, 'football').created, 2);
+    const cardOf = (pid) => repos.cards.get(db.get('SELECT card_id FROM card_art WHERE player_id = ?', [pid]).card_id);
+    const v = cardOf(veiga.id), z = cardOf(ze.id);
+    assert.deepEqual([v.overall, v.card_series, v.version_label], [84, 'Destino à Glória', 'Destino à Glória']);
+    assert.notEqual(v.rarity_id, 'fb_heroi');
+    assert.deepEqual([z.overall, z.rarity_id, z.position], [88, 'fb_heroi', 'ATA']);
+  } finally { t.cleanup(); }
+});
