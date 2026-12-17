@@ -141,6 +141,19 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Rebranding — seis propostas refeitas com as skills de design, 17/12/2026
+Pedido: "refaça as 6 propostas usando a skill / as skills é pra tudo envolvendo design e ui ux".
+- **Skills usadas:**
+  - `frontend-design`: plano de cores e tipos, evitar os sinais de página gerada (rótulos em caixa alta, pontos médios, cartões iguais), um elemento de destaque só e autocrítica por captura;
+  - `ui-ux-pro-max:brand` (regras de uso de logo): variantes, área livre, tamanhos mínimos de 24 e 32 px, sem contorno, sem gradiente, sem sombra e sem transparência no logo.
+- **Mudanças:**
+  - cada proposta virou uma prancha de marca (mosaico sobre tinta, papel e a cor da modalidade) com aplicações reais: topo do jogo, barra de tarefas e aba, embalagens, preço em RC e área livre;
+  - a B não usa mais contorno; a D perdeu o rótulo em caixa alta;
+  - a C aparece marcada como aprovada;
+  - paleta da página = a atual do jogo;
+  - arquivo novo `-nome.svg` (só o nome); `-vertical.svg` virou `-empilhado.svg`.
+- Captura: `docs/rebranding/capturas/propostas-pagina-inteira.jpg`.
+
 ### Rebranding — carteira única (Rivals Credits) e "Zerar moedas e cartas", 17/12/2026
 Pedido: "carteira única / a paleta vai ter que ser essa / já reseta o dinheiro e as cartas ganhadas, menos o usuário".
 

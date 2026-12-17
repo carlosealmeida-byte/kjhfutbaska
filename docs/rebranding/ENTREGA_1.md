@@ -3,7 +3,7 @@
 17/12/2026. Primeira entrega pedida no briefing "Complete rebranding, game design & quality overhaul".
 **Decisões do usuário (17/12/2026):** logo **C · Rivalidade** e moeda **RC 1**, já aplicados (ver [brand/final/BRAND_GUIDELINES.md](../../brand/final/BRAND_GUIDELINES.md)). **Ainda em aberto:** paleta, unificação da carteira (somar saldos ou reajustar preços) e atributos das cartas criadas a partir da arte.
 
-- Propostas visuais (abrir no navegador): [`brand/propostas/index.html`](../../brand/propostas/index.html)
+- Propostas visuais (abrir no navegador): [`brand/propostas/index.html`](../../brand/propostas/index.html). **Refeitas em 17/12/2026 com as skills de design** (`frontend-design` e `ui-ux-pro-max:brand`), a pedido do usuário. Cada proposta virou uma prancha com as variantes das regras de logo (horizontal, empilhado, ícone, só o nome; a cores, invertido, monocromático escuro e claro), a área livre e os tamanhos mínimos. A B perdeu o contorno, porque logo não leva contorno nem transparência. A página saiu dos padrões genéricos (rótulos em caixa alta, pontos médios, cartões iguais).
 - SVGs editáveis: `brand/propostas/*.svg` (símbolo, horizontal, vertical e ícone de cada proposta, mais as 4 moedas)
 - Gerador das propostas: `node scripts/brand-propostas.mjs`. Os símbolos são definidos num lugar só, para ajustar depois.
 - Captura da página inteira (para ver sem abrir o projeto): [`capturas/propostas-pagina-inteira.jpg`](capturas/propostas-pagina-inteira.jpg)

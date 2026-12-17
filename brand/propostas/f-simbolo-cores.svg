@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" style="--fb:#B8EF39;--bk:#FF672D;color:#101114"><defs><mask id="gapFc"><rect width="100" height="100" fill="#fff"/><path d="M92 20 H72 L52 52 L72 84 H92 L72 52 Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="miter"/></mask></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" style="--fb:#22c58b;--bk:#ff7a2e;color:#0a0d12"><defs><mask id="gapFc"><rect width="100" height="100" fill="#fff"/><path d="M92 20 H72 L52 52 L72 84 H92 L72 52 Z" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="miter"/></mask></defs>
       <path fill="var(--fb)" mask="url(#gapFc)" d="M8 16 H28 L50 48 L28 80 H8 L30 48 Z"/>
       <path fill="var(--bk)" d="M92 20 H72 L52 52 L72 84 H92 L72 52 Z"/></svg>
