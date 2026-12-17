@@ -204,7 +204,16 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     if (!ds.length) return on;
     const boost = new Map();
     for (const d of ds) {
-      duosSeen[side].set(`${d.a}|${d.b}`, { a: d.a, b: d.b, keys: d.keys, boost: d.boost, source: d.source });
+      const k = `${d.a}|${d.b}`;
+      if (!duosSeen[side].has(k)) {
+        // nota original e com o bônus, por jogador (para a tela mostrar lado a lado; a carta não muda)
+        const players = d.ids.map((id) => {
+          const card = on.find((x) => x.card.id === id).card, base = skills(card);
+          return { card_id: id, name: card.player_name,
+            values: Object.fromEntries(d.keys.filter((key) => key in base).map((key) => [key, [Math.round(base[key]), Math.min(99, Math.round(base[key]) + d.boost)]])) };
+        });
+        duosSeen[side].set(k, { a: d.a, b: d.b, keys: d.keys, boost: d.boost, source: d.source, players });
+      }
       for (const id of d.ids) boost.set(id, d);
     }
     return on.map((p) => {

@@ -65,7 +65,7 @@ export async function packsView(deps) {
   const fastBox = el('input', { type: 'checkbox', checked: fast ? true : null, onchange: () => { fast = fastBox.checked; localStorage.setItem('kjh.packFast', fast ? '1' : '0'); } });
   const soundBox = el('input', { type: 'checkbox', checked: sfx.on ? true : null, onchange: () => sfx.toggle() });
     const dailyBtn = el('button', { class: 'btn warn', onclick: async () => {
-    try { const r = await api(`/api/${sport}/daily`, { method: 'POST', body: {} }); toast(`+${fmt(r.coins_earned)} moedas`); await session.refresh(); render(); } catch (e) { toast(e.message); }
+    try { const r = await api(`/api/${sport}/daily`, { method: 'POST', body: {} }); toast(`+${fmt(r.coins_earned)} RC`); await session.refresh(); render(); } catch (e) { toast(e.message); }
   } }, 'Pegar RC do dia');
   const grid = el('div', { class: 'pk-list' });
   const mineBox = el('section', { class: 'pk-mine' });
@@ -231,7 +231,7 @@ export async function packsView(deps) {
         session.setCoins(sport, r.coins);
         for (const it of list) { it.cellEl.classList.add('sold'); it.cellEl.querySelector('.pk-mini')?.remove(); }
         sellAll?.remove();
-        toast(`Vendidas: +${fmt(r.coins_earned)} moedas`);
+        toast(`Vendidas: +${fmt(r.coins_earned)} RC`);
       } catch (e) { toast(e.message); }
     }
     async function choose(it, cell) {
@@ -346,7 +346,7 @@ export async function collectionView(deps) {
       el('div', { class: 'col-side-act' },
         el('a', { class: 'btn', href: `#/${slug}/time` }, 'Usar no time'),
         extra ? el('button', { class: 'btn warn', onclick: async () => {
-          if (!await ask(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} moedas? Fica 1.`)) return;
+          if (!await ask(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} RC? Fica 1.`)) return;
           try {
             const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: x.user_card_ids.slice(1) } });
             session.setCoins(sport, r.coins); toast(`Repetidas vendidas: +${fmt(r.coins_earned)} RC`); load();

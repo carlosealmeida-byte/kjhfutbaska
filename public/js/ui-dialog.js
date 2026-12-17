@@ -7,6 +7,8 @@
  * @param {{title?: string, ok?: string, cancel?: string, danger?: boolean}} [o]
  * @returns {Promise<boolean>}
  */
+import { playSound } from './audio.js';
+
 export function ask(message, { title = 'Confirmar', ok = 'Confirmar', cancel = 'Cancelar', danger = false } = {}) {
   return new Promise((resolve) => {
     const before = document.activeElement;
@@ -32,6 +34,7 @@ export function ask(message, { title = 'Confirmar', ok = 'Confirmar', cancel = '
     const end = (v) => {
       if (done) return;
       done = true;
+      playSound(v ? 'confirmar' : 'fechar');
       document.removeEventListener('keydown', onKey, true);
       back.classList.add('out');
       setTimeout(() => back.remove(), 140);
@@ -48,6 +51,7 @@ export function ask(message, { title = 'Confirmar', ok = 'Confirmar', cancel = '
     back.addEventListener('click', (e) => { if (e.target === back) end(false); });
     document.addEventListener('keydown', onKey, true);
     document.body.append(back);
+    playSound('abrir');
     yes.focus();
   });
 }

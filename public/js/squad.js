@@ -302,11 +302,27 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
       el('span', {}, e.type === 'quarter' ? `${e.text}: ${e.score.home} x ${e.score.away}` : e.text)));
   };
 
+  // Dynamic Duos que jogaram juntas: selo no placar e notas original → com bônus
+  const duoOf = (side, id) => (match.duos?.[side] ?? []).find((d) => d.players?.some((p) => p.card_id === id));
+  const duoTag = (side, id) => {
+    const d = duoOf(side, id);
+    return d ? el('span', { class: 'mt-duo-tag', title: `Dupla em quadra: ${d.a} e ${d.b} (+${d.boost})` }, 'Dupla') : null;
+  };
+  const duoPanel = () => {
+    const sides = ['home', 'away'].filter((side) => match.duos?.[side]?.some((d) => d.players?.length));
+    if (!sides.length) return null;
+    return el('section', { class: 'mt-duos', 'aria-label': 'Duplas em quadra' }, el('h4', {}, 'Duplas em quadra'),
+      el('p', { class: 'muted small' }, 'Duplas do Draft Rivals: o bônus vale só com os dois em quadra. O overall e a carta não mudam.'),
+      sides.flatMap((side) => match.duos[side].filter((d) => d.players?.length).map((d) => el('div', { class: `mt-duo${side === userSide ? ' me' : ''}` },
+        el('b', {}, `${d.a} e ${d.b}`), el('small', {}, `${match[side].name}, +${d.boost}`),
+        d.players.map((p) => el('p', {}, el('span', { class: 'mt-duo-name' }, p.name),
+          Object.entries(p.values).map(([k, [from, to]]) => el('span', { class: 'mt-duo-val' }, `${DUO_KEY[k] ?? k} `, el('s', {}, from), ' → ', el('b', {}, to)))))))));
+  };
   const boxTable = (side) => {
     const rows = Object.entries(match.box[side]).filter(([, b]) => b.min > 0).sort((a, b) => b[1].pts - a[1].pts || b[1].min - a[1].min);
     return el('div', { class: 'mt-box' }, el('h4', {}, match[side].name),
       el('table', {}, el('tr', {}, ...['Jogador', 'MIN', 'PTS', 'REB', 'AST', 'ROU', 'TOC', '3PT', 'FAL'].map((h) => el('th', {}, h))),
-        ...rows.map(([id, b]) => el('tr', {}, el('td', {}, name(id)), el('td', {}, b.min), el('td', {}, el('b', {}, b.pts)), el('td', {}, b.reb), el('td', {}, b.ast), el('td', {}, b.stl), el('td', {}, b.blk), el('td', {}, b.tpm), el('td', { class: b.pf >= 6 ? 'foulout' : null, title: b.pf >= 6 ? 'excluído' : null }, b.pf ?? '–')))));
+        ...rows.map(([id, b]) => el('tr', {}, el('td', {}, el('span', { class: 'mt-pl' }, name(id)), duoTag(side, id)), el('td', {}, b.min), el('td', {}, el('b', {}, b.pts)), el('td', {}, b.reb), el('td', {}, b.ast), el('td', {}, b.stl), el('td', {}, b.blk), el('td', {}, b.tpm), el('td', { class: b.pf >= 6 ? 'foulout' : null, title: b.pf >= 6 ? 'excluído' : null }, b.pf ?? '–')))));
   };
 
   const events = match.events;
@@ -322,7 +338,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
     fill.style.transform = 'scaleX(1)';
     flash.hidden = true;
     const res = match.winner === userSide ? 'win' : 'loss';
-    list.replaceWith(el('div', { class: 'mt-boxes' }, boxTable('home'), boxTable('away')));
+    list.replaceWith(el('div', { class: 'mt-boxes' }, boxTable('home'), boxTable('away')), ...[duoPanel()].filter(Boolean));
     put(foot, el('div', { class: `mt-result ${res}` }, el('b', {}, res === 'win' ? 'VITÓRIA' : 'DERROTA'),
       match.overtime ? el('span', {}, ` na prorrogação${match.overtime > 1 ? ` (${match.overtime}×)` : ''}`) : null),
     reward != null ? el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(reward)}`)) : null,

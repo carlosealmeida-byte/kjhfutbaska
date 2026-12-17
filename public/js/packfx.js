@@ -417,6 +417,8 @@ export class Sfx {
     f.type = 'lowpass'; f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(180, t + 0.45);
     this.env(ng, t, 0.42, 0.003, 0.45);
     n.connect(f).connect(ng).connect(this.master); n.start(t); n.stop(t + 0.5);
+    // carta muito boa: o acorde em arquivo (Kenney, CC0) por cima do impacto sintetizado
+    if (lvl >= 4) mixer.play('revelacao', 'sfx', null, 600);
     if (lvl >= 3) {
       const base = [392, 523.25, 659.25, 783.99, 1046.5];
       base.slice(0, lvl).forEach((fr, i) => this.tone('triangle', fr * (lvl >= 5 ? 1.5 : 1), 0, t + 0.05 + i * 0.06, 0.05, 0.02, 1.3 + lvl * 0.25));

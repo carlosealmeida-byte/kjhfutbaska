@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { memoryDb, demoPlayer, demoCard } from './helpers.js';
 import { createServer } from '../server/index.js';
 import { teamAbbr } from '../server/cards/view.js';
@@ -80,9 +81,10 @@ test('resolveProfile herda por extends, filhos sobrescrevem e ciclos não travam
   assert.equal('extends' in cyc, false);
 });
 
-test('public/ só tem código e configuração próprios (sem imagens ou mídia de terceiros; fontes só OFL locais)', () => {
+test('public/ só tem código e configuração próprios (sem imagens de terceiros; fontes só OFL locais; sons só CC0/CC-BY com crédito)', () => {
   const allowed = new Set(['.html', '.css', '.js', '.json', '.svg']);
   const fontsDir = path.join(PUB, 'fonts');
+  const audioDir = path.join(PUB, 'audio');
   const files = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -95,13 +97,36 @@ test('public/ só tem código e configuração próprios (sem imagens ou mídia 
   for (const f of files) {
     // Exceção única: fontes com licença SIL OFL, copiadas para public/fonts junto com a licença.
     if (path.dirname(f) === fontsDir && /\.(woff2|txt)$/.test(f)) continue;
+    // Exceção do áudio (Fase 3): sons CC0/CC-BY em public/audio, cada um listado com crédito em sons.json.
+    if (path.dirname(f) === audioDir && /\.(ogg|mp3|wav|txt)$/.test(f)) continue;
     assert.ok(allowed.has(path.extname(f)), `tipo não permitido em public/: ${path.relative(ROOT, f)}`);
+  }
+  const sounds = files.filter((f) => /\.(ogg|mp3|wav)$/.test(f));
+  if (sounds.length) {
+    const man = JSON.parse(fs.readFileSync(path.join(audioDir, 'sons.json'), 'utf8'));
+    const credited = new Map(man.creditos.flatMap((c) => Object.keys(c.arquivos ?? {}).map((a) => [a, c])));
+    for (const f of sounds) {
+      const c = credited.get(path.basename(f));
+      assert.ok(c, `som sem crédito em sons.json: ${path.basename(f)}`);
+      assert.match(c.licenca, /^(CC0|CC-BY)\b/, `licença não permitida para ${path.basename(f)}: ${c.licenca}`);
+      assert.ok(Object.values(man.sons).includes(path.basename(f)), `som fora da lista: ${path.basename(f)}`);
+    }
+    assert.match(fs.readFileSync(path.join(audioDir, 'LICENSE-Kenney.txt'), 'utf8'), /Creative Commons Zero, CC0/);
   }
   const fonts = files.filter((f) => f.endsWith('.woff2'));
   if (fonts.length) assert.match(fs.readFileSync(path.join(fontsDir, 'OFL-BarlowCondensed.txt'), 'utf8'), /SIL Open Font License/);
   for (const f of files.filter((x) => x.endsWith('.css') || x.endsWith('.html'))) {
     const src = fs.readFileSync(f, 'utf8');
     assert.doesNotMatch(src, /@import\s+url|fonts\.googleapis|url\(\s*["']?https?:|https?:\/\/[^"')\s]+\.(png|jpe?g|webp|gif|woff2?)/i, `recurso externo em ${path.relative(ROOT, f)}`);
+  }
+});
+
+test('todos os JS da interface têm sintaxe válida (erro de digitação não chega ao navegador)', () => {
+  const js = fs.readdirSync(path.join(PUB, 'js')).filter((f) => f.endsWith('.js'));
+  assert.ok(js.length > 10);
+  for (const f of js) {
+    try { execFileSync(process.execPath, ['--check', path.join(PUB, 'js', f)], { stdio: 'pipe' }); }
+    catch (e) { assert.fail(`sintaxe inválida em public/js/${f}: ${String(e.stderr).split('\n').slice(0, 4).join(' ')}`); }
   }
 });
 

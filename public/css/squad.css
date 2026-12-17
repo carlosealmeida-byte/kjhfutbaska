@@ -212,6 +212,9 @@
 .mt-box th, .mt-box td { padding: .18rem .22rem; text-align: right; border-bottom: 1px solid rgba(255,255,255,.06); }
 .mt-box th { color: var(--muted); font-weight: 600; }
 .mt-box th:first-child, .mt-box td:first-child { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7.5rem; }
+/* com o selo de dupla, o nome encolhe e o selo fica inteiro */
+.mt-box td:has(.mt-duo-tag) { max-width: 10rem; }
+.mt-box .mt-pl { display: inline-block; max-width: 6.2rem; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 
 /* ---------------------------------------------------------------- Fatal e Desafios (Fase 8) */
 .ft, .ch { display: flex; flex-direction: column; gap: .8rem; }
@@ -250,6 +253,7 @@
 .ft-vs { display: flex; flex-direction: column; align-items: center; gap: .2rem; text-align: center; }
 .ft-vs small { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 .ft-vs b { font-size: 1.3rem; }
+.ft-vs .ft-tb { text-transform: none; letter-spacing: 0; max-width: 14em; color: var(--text); }
 @keyframes ft-in { from { transform: translateY(14px) scale(.94); opacity: 0; } }
 .ft-hand { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
 .ft-card { position: relative; background: none; border: 2px solid transparent; border-radius: 14px; padding: 2px; cursor: pointer; transition: transform .15s, border-color .15s; }
@@ -480,3 +484,17 @@ td.foulout { color: #e5383b; font-weight: 800; }
 .sq-duos { display: grid; gap: .2rem; margin-top: .4rem; }
 .sq-duo { margin: 0; font-size: .85rem; color: var(--muted); padding-left: .6rem; box-shadow: inset 2px 0 0 var(--court); }
 .sq-duo b { color: var(--text); font-weight: 600; }
+
+/* Dynamic Duos na partida (Fase 5): selo no placar e notas original → com bônus */
+.mt-duo-tag { margin-left: .4rem; padding: .05rem .35rem; border-radius: 4px; font: 700 .68rem/1.4 var(--cond); letter-spacing: .04em; background: color-mix(in srgb, var(--court) 22%, transparent); color: var(--court); vertical-align: middle; }
+.mt-duos { display: grid; gap: .6rem; margin-top: 1rem; }
+.mt-duos h4 { margin: 0; }
+.mt-duos > p { margin: 0; }
+.mt-duo { display: grid; gap: .3rem; padding: .7rem .9rem; border-radius: 8px; background: var(--bg2); }
+.mt-duo.me { box-shadow: inset 3px 0 0 var(--court); }
+.mt-duo small { color: var(--muted); }
+.mt-duo p { margin: 0; display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: baseline; }
+.mt-duo-name { font-weight: 700; min-width: 11rem; }
+.mt-duo-val { font-variant-numeric: tabular-nums; }
+.mt-duo-val s { color: var(--muted); }
+.mt-duo-val b { color: var(--ok); }

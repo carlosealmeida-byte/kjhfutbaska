@@ -35,8 +35,8 @@ A meta da proposta era +3 a +6 pontos percentuais para um time com duplas. Com +
 
 ## Onde aparece
 - **Meu time e Draft do basquete:** "Kobe Bryant e Shaquille O'Neal jogam juntos: +4 em garrafão, meia distância, defesa interior". Passando o mouse, aparece o aviso de que é dupla do Draft Rivals.
-- **Resultado da partida:** `duos.home`/`duos.away` listam as duplas que jogaram juntas.
+- **Resultado da partida:** `duos.home`/`duos.away` listam as duplas que jogaram juntas, com `players[].values` = `{nota: [original, com bônus]}`. A tela final mostra o selo "Dupla" no placar e o quadro "Duplas em quadra".
 
 ## Ainda não feito
 - Bônus complementares (Theme, Era, Franchise) e badges: ficam para depois, com o mesmo teto.
-- Mostrar atributo original e modificado lado a lado na carta durante a partida.
+- ~~Mostrar atributo original e modificado lado a lado~~: feito no fim da partida (quadro "Duplas em quadra" e selo "Dupla" no placar).

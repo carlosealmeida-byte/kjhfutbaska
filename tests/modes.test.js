@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { memoryDb, demoPlayer, demoCard, footballAttrs, goalkeeperAttrs, basketballAttrs } from './helpers.js';
 import { squadServices } from '../server/squad/service.js';
 import { packService, syncPackDefinitions, rngFrom } from '../server/packs/engine.js';
-import { fatalService, categoryValue, categoriesOf, aiMove, roundWinner } from '../server/game/fatal.js';
+import { fatalService, categoryValue, categoriesOf, aiMove, roundWinner, duelResult } from '../server/game/fatal.js';
 import { challengeService, syncChallenges, evaluate } from '../server/game/challenges.js';
 import { createServer } from '../server/index.js';
 
@@ -59,6 +59,20 @@ test('fatal: categorias vêm dos atributos da carta (basquete: médias), e não 
   assert.equal(roundWinner(80, 79), 'player');
   assert.equal(roundWinner(79, 80), 'ai');
   assert.equal(roundWinner(80, 80), 'draw');
+});
+
+test('fatal do basquete: empate na categoria vai para o maior overall; overall igual não conta; futebol sem desempate', () => {
+  const bk = (k) => categoriesOf('basketball').find((c) => c.key === k);
+  const a = { overall: 90, attributes: { ...basketballAttrs(70), steal: 85 } };
+  const b = { overall: 86, attributes: { ...basketballAttrs(70), steal: 85 } };
+  assert.deepEqual(duelResult('basketball', bk('steals'), [a, b]), { values: [85, 85], winner: 0, tiebreak: 'overall' });
+  assert.deepEqual(duelResult('basketball', bk('steals'), [b, a]), { values: [85, 85], winner: 1, tiebreak: 'overall' });
+  assert.deepEqual(duelResult('basketball', bk('steals'), [a, { ...a }]), { values: [85, 85], winner: null, tiebreak: 'overall' }, 'overall igual: a rodada não conta');
+  assert.equal(duelResult('basketball', bk('overall'), [a, { ...a }]).tiebreak, null, 'na categoria Overall não há desempate');
+  assert.equal(duelResult('basketball', bk('steals'), [{ ...a, attributes: { ...a.attributes, steal: 99 } }, b]).winner, 0, 'sem empate, vale a categoria');
+  const fb = categoriesOf('football').find((c) => c.from);
+  const fa = { overall: 90, attributes: footballAttrs(80) }, fbb = { overall: 70, attributes: footballAttrs(80) };
+  assert.deepEqual(duelResult('football', fb, [fa, fbb]).winner, null, 'futebol continua com empate');
 });
 
 test('fatal: IA gananciosa escolhe o maior valor; respondendo, joga a melhor carta da categoria', () => {

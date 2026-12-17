@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { titleName } from '../game/progress.js';
 import { PackError, rngFrom } from '../packs/engine.js';
-import { modesCatalog, categoriesOf, categoryValue, cardValues, fatalConfig, aiMove } from '../game/fatal.js';
+import { modesCatalog, categoriesOf, cardValues, fatalConfig, aiMove, duelResult } from '../game/fatal.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I/L
 const today = () => Math.floor(Date.now() / 86400e3);
@@ -183,9 +183,8 @@ export function roomService(db, repos, { squads, fatal }) {
       const cards = [];
       cards[st.pending.by] = st.pending.card;
       cards[seat] = card_id;
-      const values = cards.map((id) => categoryValue(load(id), catDef));
-      const winner = values[0] > values[1] ? 0 : values[1] > values[0] ? 1 : null;
-      st.rounds.push({ n: st.rounds.length + 1, chooser: st.pending.by, category: catDef.key, cards, values, winner });
+      const { values, winner, tiebreak } = duelResult(room.sport, catDef, cards.map((id) => load(id)));
+      st.rounds.push({ n: st.rounds.length + 1, chooser: st.pending.by, category: catDef.key, cards, values, winner, ...(tiebreak ? { tiebreak } : {}) });
       if (winner == null) st.draws += 1; else st.score[winner] += 1;
       st.hands = st.hands.map((h, i) => h.filter((c) => c !== cards[i]));
       st.pending = null;

@@ -78,6 +78,13 @@ class Mixer {
 
 export const mixer = new Mixer();
 
+/** Som só de arquivo (public/audio/sons.json); sem o arquivo, fica em silêncio. */
+export function playSound(name, ch = 'ui') {
+  // o AudioContext nasce no primeiro clique (uiClick); antes disso, ou sem o arquivo carregado, não toca
+  if (!mixer.ctx || !mixer.buffers.has(name)) return false;
+  return mixer.play(name, ch, null, 400);
+}
+
 /** Clique da interface: curto, grave e baixo (nada estridente). */
 export function uiClick() {
   mixer.play('clique', 'ui', (a, out) => {

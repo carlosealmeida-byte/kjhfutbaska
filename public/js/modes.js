@@ -161,7 +161,8 @@ export async function fatalView(deps) {
         const side = (id, v, who, label) => el('div', { class: `ft-rev ${r.winner === who ? 'won' : r.winner === 'draw' ? 'tie' : 'lost'}` },
           el('small', {}, label), renderCard(g.cards[id], profiles.for(g.cards[id].rarity), { size: 170, still: true }), el('b', { class: 'ft-big' }, v));
         put(stage, el('div', { class: 'ft-duel' }, side(r.player_card, r.player_value, 'player', 'Você'),
-          el('div', { class: 'ft-vs' }, el('small', {}, catName(r.category)), el('b', {}, r.winner === 'player' ? 'Rodada sua' : r.winner === 'ai' ? 'Rodada da IA' : 'Empate')),
+          el('div', { class: 'ft-vs' }, el('small', {}, catName(r.category)), el('b', {}, r.winner === 'player' ? 'Rodada sua' : r.winner === 'ai' ? 'Rodada da IA' : 'Empate'),
+            r.tiebreak ? el('small', { class: 'ft-tb' }, r.winner === 'draw' ? 'Empate também no overall: a rodada não conta' : 'Empate na categoria: vence o maior overall') : null),
           side(r.ai_card, r.ai_value, 'ai', 'IA')));
         put(handEl); put(catsEl);
         drawScore();

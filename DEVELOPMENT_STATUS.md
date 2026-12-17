@@ -141,6 +141,42 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 5 do briefing (o que faltava) + sons da Kenney, 17/12/2026
+- **Fatal do basquete, desempate (proposta aprovada, Entrega 1 §8):**
+  - **Regra:** empatou na categoria, vence o maior overall. Se o overall também empatar, a rodada não conta.
+  - **Onde vale:** contra a IA (`server/game/fatal.js`, `duelResult`) e nas salas (`server/multi/rooms.js`).
+  - **Na tela:** "Empate na categoria: vence o maior overall".
+  - **Fora:** o futebol continua sem desempate (a proposta era só do basquete), e a categoria "Overall" não tem o que desempatar.
+- **Dynamic Duos na partida:**
+  - o resultado guarda, por jogador da dupla, a nota original da carta e a nota com bônus (teto de 99);
+  - na tela final, os jogadores da dupla ganham o selo "Dupla" no placar;
+  - o quadro "Duplas em quadra" mostra, por exemplo, "garrafão ~~86~~ → 90" para cada jogador. A carta e o overall não mudam.
+- **Sons da Kenney (enviados pelo usuário, CC0):**
+  - **Digital Audio:** analisei os dois pacotes por volume (LUFS), pico e brilho (centroide). Este pacote é quase todo laser, zap e power-up de arcade e estridente (centroide de 3 a 5 kHz), então ficou de fora.
+  - **Interface Sounds, 6 sons usados**, normalizados em −16 LUFS com pico de −1 dBTP (clique e moedas ficaram abaixo, presos pelo pico):
+
+    | nome no jogo | arquivo | uso |
+    |---|---|---|
+    | clique | select_002 | botões, abas, menu |
+    | abrir / fechar | maximize_009 / minimize_009 | janela de confirmação |
+    | confirmar | confirmation_001 | "OK" da confirmação |
+    | moedas | glass_001 | quando o saldo sobe (RC do dia, vendas, prêmios) |
+    | revelacao | confirmation_002 | mesclado por cima do impacto sintetizado nas cartas de nível 4 ou mais |
+
+  - **Arquivos:** os sons ficam em `public/audio/`, com crédito em `sons.json` e a licença em `LICENSE-Kenney.txt`.
+  - **Teste de guarda:** "public/ sem mídia de terceiros" passou a aceitar só sons CC0/CC-BY listados com crédito. Um som sem crédito continua barrando o teste.
+  - **Sons sintetizados que ficam:** a abertura de pacote (subida, rasgo, impacto), porque o pacote não tem nada parecido.
+  - **Textos:** três "moedas" que sobravam viraram "RC" (RC do dia, venda de repetidas).
+- **Novo teste:** todos os JS da interface passam por `node --check`. Um parêntese faltando em `squad.js` só tinha aparecido no e2e.
+- **Verificação:**
+  - `npm test`: 207 passam;
+  - e2e: 23/23;
+  - no navegador, os 6 sons baixam com 200 e decodificam, sem erro no console;
+  - captura da tela final da partida com as duas duplas.
+- **Fase 5, o que fica de fora:**
+  - **Bônus complementares (Theme e Era):** eram opcionais. Era precisaria da década de cada jogador, que o jogo não tem com segurança.
+  - **"Revisão do draft":** a correção de posições foi feita nas partes 32 e 33. Não há outro item concreto na proposta.
+
 ### Fase 3 do briefing — parte 1: som e movimento com ajustes no Perfil, 17/12/2026
 - **Preferências deste computador (`public/js/prefs.js`, novo):**
   - **Opções:** volume geral, efeitos, interface, "Sem som", movimento ("Seguir o sistema" ou "Reduzido"), animações decorativas e qualidade gráfica (alta, média ou baixa).

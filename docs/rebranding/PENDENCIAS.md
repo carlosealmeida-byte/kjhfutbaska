@@ -12,7 +12,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
   - C cortado.
   Até a escolha, o RC 1 continua no jogo.
 - [ ] Converter o nome por extenso do logo B em contorno (hoje é texto em Barlow Condensed).
-- [ ] Trocar "moedas" por "RC" ou "créditos" nos textos que sobraram (prêmios, mensagens de erro, missões).
+- [ ] Trocar "moedas" por "RC" ou "créditos" nos textos que sobraram (prêmios, mensagens de erro, missões). Já trocados: RC do dia, venda de repetidas, Recomeçar do zero.
 
 ## Interface
 - [x] ~~Arte nova das embalagens~~: famílias por silhueta, sem borda laranja e sem nome repetido (Fase 2, partes 1 e 2). Ainda dá para refinar texturas por família.
@@ -23,8 +23,9 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 
 ## Som (Fase 3)
-- [ ] **Sons em arquivo CC0:** o site da Kenney bloqueia acesso automático (403). Baixe pelo navegador o pacote "Interface Sounds" (CC0) em kenney.nl. Ponha os arquivos escolhidos em `public/audio/` e liste em `public/audio/sons.json` (nomes `clique`, `teste-sfx`, `teste-ui`), com o crédito. O jogo passa a usar os arquivos no lugar da síntese.
-- [ ] Ligar os sons da abertura de pacotes (`riser`, `rip`, `impact`…) a nomes de arquivo também.
+- [x] ~~**Sons em arquivo CC0**~~: o usuário enviou os pacotes da Kenney; 6 sons do Interface Sounds em uso (o Digital Audio é arcade/estridente e ficou de fora). Nota antiga: o site da Kenney bloqueia acesso automático (403). Baixe pelo navegador o pacote "Interface Sounds" (CC0) em kenney.nl. Ponha os arquivos escolhidos em `public/audio/` e liste em `public/audio/sons.json` (nomes `clique`, `teste-sfx`, `teste-ui`), com o crédito. O jogo passa a usar os arquivos no lugar da síntese.
+- [ ] Abertura de pacotes: subida, rasgo e impacto seguem sintetizados (nenhum som dos pacotes enviados combina). A revelação de carta muito boa já mescla um som em arquivo.
+- [ ] Fase 5 opcional: bônus complementares das duplas (Theme por coleção; Era precisa da década do jogador, que o jogo não tem com segurança).
 - [ ] Controle de **música**: só quando houver música licenciada no jogo.
 
 ## Técnico

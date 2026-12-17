@@ -45,6 +45,20 @@ export function cardValues(card, sport) {
 export const roundWinner = (pv, av) => (pv > av ? 'player' : av > pv ? 'ai' : 'draw');
 
 /**
+ * Desempate do basquete (proposta aprovada, Entrega 1 §8): empatou na categoria, vence o maior
+ * overall; se o overall também empatar, a rodada não conta (empate). Na categoria "Overall" não
+ * há o que desempatar. O futebol continua sem desempate.
+ * Devolve o índice do vencedor (0 ou 1), null para empate, e se o overall decidiu.
+ */
+export function duelResult(sport, catDef, cards) {
+  const values = cards.map((c) => categoryValue(c, catDef));
+  if (values[0] !== values[1]) return { values, winner: values[0] > values[1] ? 0 : 1, tiebreak: null };
+  if (sport !== 'basketball' || !catDef.from) return { values, winner: null, tiebreak: null };
+  const o = cards.map((c) => Number(c.overall) || 0);
+  return { values, winner: o[0] === o[1] ? null : o[0] > o[1] ? 0 : 1, tiebreak: 'overall' };
+}
+
+/**
  * Jogada da IA.
  * - sem category (a IA escolhe): devolve {card, category}.
  * - com category (o jogador escolheu): devolve {card}.
@@ -298,10 +312,11 @@ export function fatalService(db, repos, squads) {
           aiCard = aiMove({ rng, strategy: diffOf(g.difficulty).strategy, hand: st.ai_hand.map(load), sport: g.sport, category: cat }).card.id;
         }
         const catDef = categoriesOf(g.sport).find((c) => c.key === cat);
-        const pv = categoryValue(load(card_id), catDef);
-        const av = categoryValue(load(aiCard), catDef);
-        const winner = roundWinner(pv, av);
-        st.rounds.push({ n: st.rounds.length + 1, chooser: st.turn, category: cat, player_card: card_id, ai_card: aiCard, player_value: pv, ai_value: av, winner });
+        const duel = duelResult(g.sport, catDef, [load(card_id), load(aiCard)]);
+        const [pv, av] = duel.values;
+        const winner = duel.winner === 0 ? 'player' : duel.winner === 1 ? 'ai' : 'draw';
+        st.rounds.push({ n: st.rounds.length + 1, chooser: st.turn, category: cat, player_card: card_id, ai_card: aiCard, player_value: pv, ai_value: av, winner,
+          ...(duel.tiebreak ? { tiebreak: duel.tiebreak } : {}) });
         st.score[winner] += 1;
         st.hand = st.hand.filter((c) => c !== card_id);
         st.ai_hand = st.ai_hand.filter((c) => c !== aiCard);

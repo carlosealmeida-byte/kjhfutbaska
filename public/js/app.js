@@ -5,7 +5,7 @@ import { ProfileBook } from './profiles.js';
 import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImportedArt, savedTemplate, setSavedTemplate } from './card.js';
 import { ParticleField } from './fx.js';
 import { apply as applyPrefs } from './prefs.js';
-import { uiClick } from './audio.js';
+import { uiClick, playSound } from './audio.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
 import { leagueView } from './league.js';
@@ -122,6 +122,7 @@ function lastSport() { try { return localStorage.getItem('kjh.sport') === 'baske
 function rememberSport(sport) { try { localStorage.setItem('kjh.sport', sport); } catch { /* sem armazenamento */ } }
 const coinSvg = () => `<svg class="coin-ico" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 10 H58 C74 10 84 20 84 35 C84 47 77 55 67 58 L86 90 H68 L51 61 H43 V90 H26 Z M43 25 H57 C63 25 67 29 67 35 C67 41 63 45 57 45 H43 Z M12 62 H50 V70 H12 Z M12 76 H50 V84 H12 Z"/></svg>`;
 
+const lastWallet = { who: null, balance: 0 };
 /** Carteira única (Rivals Credits): um saldo para futebol e basquete; o histórico fica no Perfil. */
 function paintWallet() {
   const box = document.getElementById('wallet');
@@ -132,6 +133,10 @@ function paintWallet() {
   }
   const first = walletSport ?? lastSport();
   const balance = Number(session.progress?.[first]?.coins ?? session.progress?.football?.coins ?? 0);
+  // saldo subiu (RC do dia, venda, prêmio) no mesmo perfil: som de moedas; trocar de perfil não toca
+  const who = session.user.id;
+  if (lastWallet.who === who && balance > lastWallet.balance) playSound('moedas', 'sfx');
+  lastWallet.who = who; lastWallet.balance = balance;
   box.replaceChildren(
     el('a', { class: 'pk-coins', href: '#/perfil#carteira', title: `${session.user.display_name}: Rivals Credits, o mesmo saldo no futebol e no basquete. Ver histórico` },
       el('span', { html: coinSvg() }), el('b', {}, balance.toLocaleString('pt-BR')), el('small', {}, 'Rivals Credits')),
@@ -890,7 +895,7 @@ let lastPath = null;
 (async () => {
   applyPrefs(); // som e movimento deste computador (Perfil → Som e imagem)
   // clique da interface: só botões, abas e o menu (canal "interface", baixo e curto)
-  document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest?.('button:not([disabled]), .btn, #mainnav a, .seg a, summary')) uiClick(); });
+  document.addEventListener('click', (e) => { if (e.isTrusted && !e.target.closest?.('.ui-ask-back') && e.target.closest?.('button:not([disabled]), .btn, #mainnav a, .seg a, summary')) uiClick(); });
   profiles = await ProfileBook.load();
   await session.refresh();
   window.addEventListener('hashchange', () => { document.body.dataset.ready = '0'; route(); });

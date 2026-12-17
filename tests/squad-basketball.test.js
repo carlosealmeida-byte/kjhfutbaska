@@ -288,6 +288,13 @@ test('Dynamic Duos: valem com os dois em quadra, cada jogador em 1 dupla, no má
   const m = simulateMatch({ home: s, away: side(85, 'B'), rng: rngFrom('duo') });
   assert.deepEqual(m.duos.home.map((d) => d.a).sort(), ['Kobe Bryant', 'Stephen Curry']);
   assert.deepEqual(m.duos.away, []);
+  // tela: nota original e com bônus por jogador, só nas notas da dupla, com teto de 99
+  const kobe = m.duos.home.find((d) => d.a === 'Kobe Bryant');
+  assert.deepEqual(kobe.players.map((p) => p.name), ['Kobe Bryant', "Shaquille O'Neal"]);
+  for (const p of kobe.players) {
+    assert.deepEqual(Object.keys(p.values).sort(), [...kobe.keys].sort());
+    for (const [from, to] of Object.values(p.values)) assert.equal(to, Math.min(99, from + kobe.boost));
+  }
   assert.ok(s.players.every((p) => p.card.overall === 85), 'o overall das cartas não muda');
 });
 

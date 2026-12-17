@@ -492,7 +492,8 @@ async function roomView(ctx, roomId) {
           cards[id] ? renderCard(cards[id], ctx.profiles.for(cards[id].rarity), { size: 150, still: true }) : null, el('b', { class: 'ft-big' }, r.values[seat]));
       };
       return el('div', { class: 'ft-duel' }, side(me, meName),
-        el('div', { class: 'ft-vs' }, el('small', {}, `${r.n}. ${catName(r.category)}`), el('b', {}, r.winner == null ? 'Empate' : r.winner === me ? (spect ? `Rodada de ${meName}` : 'Rodada sua') : `Rodada de ${opName}`)),
+        el('div', { class: 'ft-vs' }, el('small', {}, `${r.n}. ${catName(r.category)}`), el('b', {}, r.winner == null ? 'Empate' : r.winner === me ? (spect ? `Rodada de ${meName}` : 'Rodada sua') : `Rodada de ${opName}`),
+          r.tiebreak ? el('small', { class: 'ft-tb' }, r.winner == null ? 'Empate também no overall: a rodada não conta' : 'Empate na categoria: vence o maior overall') : null),
         side(op, opName));
     };
     const log = el('ol', { class: 'ft-log' }, f.rounds.map((r) => el('li', { class: r.winner === me ? 'player' : r.winner == null ? 'draw' : 'ai' },
