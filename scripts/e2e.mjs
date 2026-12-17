@@ -192,6 +192,14 @@ async function main() {
       expect(best?.startsWith('#/carta/'), 'melhor carta sem link para o detalhe');
       expect((await A.$$('.hm-recent a')).length > 0, 'últimas cartas vazias');
       await shot(A, '03b-home');
+      // menu principal: E troca para o basquete (acento laranja), Q volta; setas andam pelos modos
+      await A.keyboard.press('e');
+      await A.waitForSelector('.hm2-sport.on:has-text("Basquete")');
+      expect(await A.evaluate(() => document.body.dataset.sport) === 'basketball', 'acento não mudou para o basquete');
+      await A.keyboard.press('q');
+      await A.waitForSelector('.hm2-sport.on:has-text("Futebol")');
+      await A.keyboard.press('ArrowDown');
+      expect(await A.evaluate(() => document.activeElement?.classList.contains('hm2-mode')), 'setas não levam ao menu de modos');
       await A.click('#mainnav a:has-text("Perfil")');
       await A.waitForSelector('.pf-sport.fb dd');
       expect((await A.$$('.pf-sport')).length === 2, 'perfil sem os dois esportes');

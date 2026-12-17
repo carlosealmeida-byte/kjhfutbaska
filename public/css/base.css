@@ -382,3 +382,35 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 .pf-tx time { font-size: .8rem; }
 .pf-danger { box-shadow: inset 3px 0 0 var(--danger); padding-left: 1rem; }
 .pf-danger h3 { color: var(--danger); }
+
+/* ================================================================ menu principal (Fase 2, parte 3)
+   Tela de jogo, não painel: o destaque é a escolha da modalidade; o menu de modos é uma lista de linhas
+   (sem cartões), com o estado de cada modo. Tokens de tokens.css. */
+.hm2 { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-6) var(--space-8); display: grid; gap: var(--space-6); }
+.hm2-sports { display: flex; align-items: baseline; gap: var(--space-6); }
+.hm2-sport { background: none; border: 0; padding: 0 0 var(--space-2); cursor: pointer; color: var(--text-faint);
+  font: 800 clamp(2.4rem, 5.5vw, 4.6rem)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.005em;
+  transition: color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+.hm2-sport:hover { color: var(--text-muted); }
+.hm2-sport.on { color: var(--text); box-shadow: inset 0 -5px 0 var(--accent); }
+.hm2-keys { margin-left: auto; color: var(--text-faint); font-size: var(--text-sm); }
+.hm2-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: var(--space-7); align-items: start; }
+.hm2-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); align-items: center; min-height: 440px; }
+.hm2-kicker { margin: 0 0 var(--space-2); color: var(--accent); font-weight: 600; }
+.hm2-title { margin: 0 0 var(--space-3); font: 800 clamp(2.4rem, 4.2vw, 3.6rem)/.95 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.hm2-copy > p.muted { margin: 0; max-width: 42ch; }
+.hm2-cta { display: flex; gap: var(--space-3); margin-top: var(--space-5); flex-wrap: wrap; }
+.hm2-go { min-height: 48px; padding-inline: var(--space-5); font-size: var(--text-lg); }
+.hm2-stage .hm-hero { position: static; display: block; }
+.hm2-modes { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.hm2-mode { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); text-decoration: none; color: var(--text);
+  transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.hm2-mode b { font: 700 1.55rem/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+.hm2-mode span { color: var(--text-muted); font-size: var(--text-sm); }
+.hm2-mode:hover, .hm2-mode:focus-visible { background: var(--surface-1); box-shadow: inset 4px 0 0 var(--accent); outline: none; }
+.hm2-recent h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.hm2-recent h2 a { font: 500 var(--text-sm) var(--font-body); color: var(--text-muted); }
+.hm2-recent .hm-recent { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+@media (max-width: 1100px) { .hm2-row { grid-template-columns: minmax(0, 1fr); } .hm2-stage { min-height: 0; } }
+@media (max-width: 700px) { .hm2 { padding: var(--space-4); } .hm2-stage { grid-template-columns: minmax(0, 1fr); } .hm2-keys { display: none; } .hm2-sports { gap: var(--space-4); } }
+@media (prefers-reduced-motion: reduce) { .hm2-sport, .hm2-mode { transition: none; } }

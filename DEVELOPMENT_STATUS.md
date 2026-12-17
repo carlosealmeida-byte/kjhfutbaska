@@ -141,6 +141,16 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 3: menu principal como tela de jogo, 17/12/2026
+Com as skills `frontend-design` (um elemento forte, sem rótulo em caixa alta nem meta com pontos médios, nada de cartões iguais) e `ui-ux-pro-max` (tokens, foco visível, teclado).
+- **Escolha da modalidade em destaque:** **Futebol | Basquete** em letras grandes, com a barra na cor da modalidade. Q e E trocam, a escolha fica salva, e a tela toda pega o acento da modalidade escolhida.
+- **Palco:** a melhor carta da modalidade, o nome do jogador, uma linha em texto corrido ("83 de overall, Ouro, Napoli") e a ação principal **Abrir pacote**. "Pegar RC do dia" aparece ao lado quando há bônus.
+- **Menu de modos em linhas, não cartões:** Draft, Liga, Fatal, Desafios, Jogar com amigos, Coleção e Progresso, cada um com o estado (ex.: "Terceira divisão: começar temporada", "50 cartas", "Nível 1, missões e conquistas"). As setas andam pela lista e Enter abre; o item em foco ganha a barra do acento.
+- **Últimas cartas** da modalidade embaixo.
+- **Saiu:** os rótulos "SUA MELHOR CARTA", "LIGA" e "ATALHOS" em caixa alta, as moedas por esporte (a carteira é única e está no topo) e as ações escondidas no fim da tela. A tela de entrada (sem perfil) continua a mesma.
+- Captura: `docs/rebranding/capturas/fase2-inicio-depois.png` (antes: `fase2-antes/03b-home.png`).
+- **Verificado:** e2e 23/23. O passo do Início agora confere que E troca para o basquete (acento laranja), Q volta e as setas chegam ao menu de modos. Celular a 390 px sem estourar a largura. `npm test` 201.
+
 ### Fase 2 do briefing — parte 2: loja e embalagens por família, 17/12/2026
 Com as skills `frontend-design` (um elemento forte, sem informação repetida, menos efeito) e `ui-ux-pro-max:design-system` (tokens).
 - **Família de embalagem pela silhueta** (`packFamily` em `packfx.js`, atributo `data-family`):

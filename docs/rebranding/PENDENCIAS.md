@@ -16,7 +16,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 
 ## Interface
 - [x] ~~Arte nova das embalagens~~: famílias por silhueta, sem borda laranja e sem nome repetido (Fase 2, partes 1 e 2). Ainda dá para refinar texturas por família.
-- [ ] Menu principal como tela de jogo (ENTREGA_1 §4).
+- [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Falta navegar por controle (gamepad).
 - [ ] Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo ("desligado (0 de 30)").
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
 - [ ] Paleta: continua a atual do jogo até nova decisão.

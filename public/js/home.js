@@ -31,88 +31,96 @@ export async function homeView({ el, api, profiles, frame, view, cleanup, sessio
   const by = Object.fromEntries(data.map((d) => [d.sport, d]));
   const prog = session.progress ?? {};
 
-  // ---- palco
-  const stage = el('div', { class: 'hm-stage' });
-  if (!logged) {
-    stage.append(el('div', { class: 'hm-copy' }, el('span', { class: 'eyebrow' }, 'Pacotes, draft e duelos com amigos'),
-      el('h1', { class: 'hm-title' }, 'Draft', el('br'), el('span', {}, 'Rivals'))),
-    el('div', { class: 'hm-login' }, await loginPanel({ el, api, session, onDone: () => route() })));
-  } else {
-    const best = data.map((d) => d.best).filter(Boolean).sort((a, b) => b.overall - a.overall)[0];
-    const bestSport = best?.sport ?? 'football';
-    const daily = SPORTS.filter((s) => prog[s]?.daily_available);
-    const dailyBtn = daily.length ? el('button', { class: 'btn-sec', onclick: async (e) => {
-      const b = e.currentTarget;
-      b.disabled = true;
-      try {
-        let got = 0;
-        for (const s of daily) got += (await api(`/api/${s}/daily`, { method: 'POST', body: {} })).coins_earned ?? 0;
-        toast(`Bônus diário: +${fmt(got)} moedas`);
-        await session.refresh(); route();
-      } catch (err) { toast(err.message); b.disabled = false; }
-    } }, 'Pegar bônus diário') : null;
-    if (best) {
-      stage.append(
-        el('div', { class: 'hm-copy' }, el('span', { class: 'eyebrow' }, 'Sua melhor carta'),
-          el('h1', { class: `hm-title ${best.sport === 'basketball' ? 'bk' : ''}` }, best.player_name.split(' ').slice(-1)[0]),
-          el('p', { class: 'muted' }, [best.rarity?.name, best.position, best.team?.name].filter(Boolean).join(' · '))),
-        el('a', { class: 'hm-hero', href: `#/carta/${encodeURIComponent(best.id)}`, 'aria-label': `Ver ${best.player_name}` }, card(best, 330)),
-        el('div', { class: 'hm-floor', 'aria-hidden': 'true' }));
-    } else {
-      stage.append(el('div', { class: 'hm-copy' }, el('span', { class: 'eyebrow' }, `Olá, ${session.user.display_name}`),
-        el('h1', { class: 'hm-title' }, 'Seu primeiro', el('br'), 'pacote'),
-        el('p', { class: 'muted' }, 'Você começa com moedas nos dois esportes. Abra um pacote para a sua melhor carta aparecer aqui.')));
-    }
-    stage.append(el('div', { class: 'hm-cta' },
-      el('a', { class: `btn-main ${bestSport === 'basketball' ? 'bk' : ''}`, href: `#/${SLUG[bestSport]}/pacotes` }, 'Abrir pacote'), dailyBtn));
-  }
+  if (logged) return homeLogged({ el, api, view, cleanup, session, toast, route, SLUG, SPORT_NAME, card, by, prog });
 
-  // ---- coluna
+  // ---- sem perfil: palco com a entrada + os dois esportes
+  const stage = el('div', { class: 'hm-stage' });
+  stage.append(el('div', { class: 'hm-copy' }, el('span', { class: 'eyebrow' }, 'Pacotes, draft e duelos com amigos'),
+    el('h1', { class: 'hm-title' }, 'Draft', el('br'), el('span', {}, 'Rivals'))),
+  el('div', { class: 'hm-login' }, await loginPanel({ el, api, session, onDone: () => route() })));
   const side = el('aside', { class: 'hm-side' });
-  if (logged) {
-    const lv = SPORTS.map((s) => `nível ${prog[s]?.level ?? 1} no ${SPORT_NAME[s].toLowerCase()}`).join(' · ');
-    side.append(el('a', { class: 'hm-who', href: '#/perfil' }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, session.user.display_name.slice(0, 1).toUpperCase()),
-      el('span', {}, el('b', {}, session.user.display_name), el('small', {}, lv.charAt(0).toUpperCase() + lv.slice(1)))));
-  }
   const portal = (sport) => {
     const p = el('a', { class: `hm-portal ${sport === 'basketball' ? 'bk' : 'fb'}`, href: `#/${SLUG[sport]}/pacotes` },
       el('span', { class: 'tag' }, sport === 'basketball' ? 'Arena' : 'Estádio'), el('b', {}, SPORT_NAME[sport]),
-      el('span', { class: 'st' }, ...(logged
-        ? [el('span', {}, el('b', {}, fmt(by[sport]?.total)), ' cartas suas'), el('span', {}, el('b', {}, fmt(prog[sport]?.coins)), ' moedas')]
-        : [el('span', {}, el('b', {}, fmt(health?.sports?.[sport]?.cards)), ' cartas no jogo')])));
+      el('span', { class: 'st' }, el('span', {}, el('b', {}, fmt(health?.sports?.[sport]?.cards)), ' cartas no jogo')));
     p.insertAdjacentHTML('afterbegin', sport === 'basketball' ? COURT : PITCH);
     return p;
   };
   side.append(portal('football'), portal('basketball'));
-  if (logged) {
-    // Liga: temporadas em andamento ou a divisão atual, com atalho (modo principal para ganhar moedas)
-    const rows = data.flatMap((d) => {
-      const lg = d.league;
-      if (!lg) return [];
-      const out = [];
-      const fase = (x) => (x.phase === 'regular' ? `rodada ${x.round + 1} de ${x.rounds}` : x.phase === 'semi' ? 'semifinal' : 'final');
-      out.push(lg.current
-        ? el('a', { href: `#/${SLUG[d.sport]}/liga` }, el('b', {}, `${SPORT_NAME[d.sport]} · ${lg.current.division_name}`), el('small', {}, `Temporada ${lg.current.season}, ${fase(lg.current)}`))
-        : el('a', { href: `#/${SLUG[d.sport]}/liga` }, el('b', {}, `${SPORT_NAME[d.sport]} · ${lg.config.divisions[lg.config.division].name}`), el('small', {}, 'Começar temporada')));
-      if (lg.current_draft) out.push(el('a', { href: `#/${SLUG[d.sport]}/liga/draft` }, el('b', {}, `${SPORT_NAME[d.sport]} · Draft League`), el('small', {}, fase(lg.current_draft))));
-      return out;
-    });
-    if (rows.length) side.append(el('section', { class: 'hm-sect' }, el('h4', {}, 'Liga'), el('div', { class: 'hm-league' }, rows)));
-    const recent = data.flatMap((d) => d.opens.flatMap((o) => o.items.filter((i) => i.card).map((i) => ({ ...i, at: o.opened_at }))))
-      .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.card.overall - a.card.overall)).slice(0, 5);
-    if (recent.length) {
-      side.append(el('section', { class: 'hm-sect' }, el('h4', {}, 'Últimas cartas', el('a', { href: `#/${SLUG[recent[0].card.sport]}/colecao` }, 'Coleção')),
-        el('div', { class: 'hm-recent' }, recent.map((i) => el('a', { href: `#/carta/${encodeURIComponent(i.card.id)}`, title: `${i.card.player_name} · ${i.card.overall}` }, card(i.card, 62), el('span', {}, i.card.overall))))));
-    }
-    const sp = SLUG[recent[0]?.card.sport ?? 'football'];
-    side.append(el('section', { class: 'hm-sect' }, el('h4', {}, 'Atalhos'), el('div', { class: 'hm-quick' },
-      el('a', { href: `#/${sp}/draft` }, 'Draft', el('small', {}, 'monte um time')),
-      el('a', { href: `#/${sp}/fatal` }, 'Fatal', el('small', {}, '1 contra 1')),
-      el('a', { href: `#/${sp}/progresso` }, 'Missões', el('small', {}, 'do dia')),
-      el('a', { href: `#/${sp}/amigos` }, 'Social', el('small', {}, 'salas e trocas')))));
-  }
   view.replaceChildren(el('section', { class: 'hm' }, stage, side));
   cleanup.push(attachTilt(stage));
+}
+
+/**
+ * Menu principal com perfil (Fase 2 do rebranding, skills frontend-design e ui-ux-pro-max): tela de jogo, não painel.
+ * Escolha da modalidade em destaque (Q/E troca, fica salva), palco com a melhor carta e a ação principal, e o menu
+ * de modos com o estado de cada um (setas navegam, Enter abre). A modalidade escolhida pinta o acento da tela.
+ */
+function homeLogged({ el, api, view, cleanup, session, toast, route, SLUG, SPORT_NAME, card, by, prog }) {
+  let sp;
+  try { sp = localStorage.getItem('kjh.sport') === 'basketball' ? 'basketball' : 'football'; } catch { sp = 'football'; }
+  const root = el('section', { class: 'hm2' });
+  const fase = (x) => (x.phase === 'regular' ? `rodada ${x.round + 1} de ${x.rounds}` : x.phase === 'semi' ? 'semifinal' : 'final');
+  const setSport = (s) => { sp = s; try { localStorage.setItem('kjh.sport', s); } catch { /* sem armazenamento */ } paint(); };
+  const claimDaily = async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      const r = await api(`/api/${sp}/daily`, { method: 'POST', body: {} });
+      toast(`RC do dia: +${fmt(r.coins_earned ?? 0)}`);
+      await session.refresh(); route();
+    } catch (err) { toast(err.message); b.disabled = false; }
+  };
+  function paint() {
+    const d = by[sp] ?? {}, slug = SLUG[sp], best = d.best;
+    document.body.dataset.sport = sp; // acento da modalidade escolhida
+    const lg = d.league;
+    const leagueState = !lg ? 'Temporadas contra a IA' : lg.current ? `${lg.current.division_name}, temporada ${lg.current.season}, ${fase(lg.current)}`
+      : `${lg.config.divisions[lg.config.division].name}: começar temporada`;
+    const modes = [
+      { name: 'Draft', href: `#/${slug}/draft`, state: sp === 'basketball' ? 'Quinteto, banco e playoffs contra a IA' : 'Capitão, formação e quatro rodadas' },
+      { name: 'Liga', href: `#/${slug}/liga`, state: leagueState },
+      { name: 'Fatal', href: `#/${slug}/fatal`, state: 'Um contra um com sete cartas' },
+      { name: 'Desafios', href: `#/${slug}/desafios`, state: sp === 'basketball' ? 'Monte quintetos com regras e ganhe prêmios' : 'Monte elencos com regras e ganhe prêmios' },
+      { name: 'Jogar com amigos', href: `#/${slug}/amigos`, state: 'Salas, convites e trocas' },
+      { name: 'Coleção', href: `#/${slug}/colecao`, state: `${fmt(d.total)} ${d.total === 1 ? 'carta' : 'cartas'}` },
+      { name: 'Progresso', href: `#/${slug}/progresso`, state: `Nível ${prog[sp]?.level ?? 1}, missões e conquistas` },
+    ];
+    const recent = (d.opens ?? []).flatMap((o) => o.items.filter((i) => i.card)).sort((a, b) => b.card.overall - a.card.overall).slice(0, 6);
+    root.replaceChildren(
+      el('div', { class: 'hm2-sports', role: 'tablist', 'aria-label': 'Modalidade' },
+        ...['football', 'basketball'].map((s) => el('button', { class: `hm2-sport${s === sp ? ' on' : ''}`, role: 'tab', 'aria-selected': String(s === sp), onclick: () => setSport(s) }, SPORT_NAME[s])),
+        el('span', { class: 'hm2-keys' }, 'Q e E trocam a modalidade')),
+      el('div', { class: 'hm2-row' },
+        el('div', { class: 'hm2-stage' },
+          el('div', { class: 'hm2-copy' },
+            best ? el('p', { class: 'hm2-kicker' }, 'Sua melhor carta') : null,
+            el('h1', { class: 'hm2-title' }, best ? best.player_name : `Olá, ${session.user.display_name}`),
+            el('p', { class: 'muted' }, best ? `${best.overall} de overall${best.rarity?.name ? `, ${best.rarity.name}` : ''}${best.team?.name ? `, ${best.team.name}` : ''}`
+              : `Abra um pacote de ${SPORT_NAME[sp].toLowerCase()} para a sua melhor carta aparecer aqui.`),
+            el('div', { class: 'hm2-cta' }, el('a', { class: 'btn hm2-go', href: `#/${slug}/pacotes` }, 'Abrir pacote'),
+              prog[sp]?.daily_available ? el('button', { class: 'btn ghost', onclick: claimDaily }, 'Pegar RC do dia') : null)),
+          best ? el('a', { class: 'hm-hero', href: `#/carta/${encodeURIComponent(best.id)}`, 'aria-label': `Ver ${best.player_name}` }, card(best, 300)) : null),
+        el('nav', { class: 'hm2-modes', 'aria-label': 'Modos de jogo' }, modes.map((m) => el('a', { class: 'hm2-mode', href: m.href }, el('b', {}, m.name), el('span', {}, m.state))))),
+      recent.length ? el('section', { class: 'hm2-recent' }, el('h2', {}, 'Últimas cartas', el('a', { href: `#/${slug}/colecao` }, 'Ver coleção')),
+        el('div', { class: 'hm-recent' }, recent.map((i) => el('a', { href: `#/carta/${encodeURIComponent(i.card.id)}`, title: `${i.card.player_name}, ${i.card.overall}` }, card(i.card, 74), el('span', {}, i.card.overall))))) : null);
+  }
+  const onKey = (e) => {
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'q' || k === 'e') { setSport(sp === 'football' ? 'basketball' : 'football'); root.querySelector('.hm2-sport.on')?.focus(); return; }
+    const items = [...root.querySelectorAll('.hm2-mode')];
+    const i = items.indexOf(document.activeElement);
+    if (k === 'arrowdown' || k === 'arrowup') {
+      e.preventDefault();
+      const n = i < 0 ? 0 : (i + (k === 'arrowdown' ? 1 : -1) + items.length) % items.length;
+      items[n]?.focus();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  cleanup.push(() => document.removeEventListener('keydown', onKey));
+  paint();
+  view.replaceChildren(root);
 }
 
 /** Perfil: quem está jogando, nível e moedas por esporte, ajustes e sair. */
