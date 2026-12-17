@@ -1,7 +1,28 @@
 // Walks 2kdb.net / futbin.com / fut.gg player lists page by page and downloads each player's card,
 // one at a time, into <Downloads>/<folder>/<NBA 2Kxx>/<Name> - <id>.<ext>.
 const DEFAULT_ORIGIN = 'https://2kdb.net';
-importScripts('pairs.js'); // statPairsFrom(): pares atributo → número pela estrutura da página
+importScripts('pairs.js');
+
+// O Chrome recusa mexer em abas enquanto o usuário arrasta/segura uma aba
+// ("Tabs cannot be edited right now"). Espera e tenta de novo em vez de parar.
+async function tabRetry(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= 120 || !/cannot be edited right now|dragging a tab/i.test(String(e?.message || e))) throw e;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+}
+const tabsApi = {
+  create: (o) => tabRetry(() => chrome.tabs.create(o)),
+  update: (id, o) => tabRetry(() => chrome.tabs.update(id, o)),
+  remove: (id) => tabRetry(() => chrome.tabs.remove(id)),
+};
+const winApi = {
+  create: (o) => tabRetry(() => chrome.windows.create(o)),
+  remove: (id) => tabRetry(() => chrome.windows.remove(id)),
+};
+ // statPairsFrom(): pares atributo → número pela estrutura da página
 let running = false;
 let stopRequested = false;
 let template = null;        // learned card URL pattern: pre + playerId + post
@@ -329,7 +350,7 @@ async function cardRectInPage() {
 
 // Opens the player page as the visible tab, zooms so the card is big, and saves a cropped screenshot.
 async function captureCard(href, fileBase) {
-  const tab = await chrome.tabs.create({ url: href, active: true, windowId: workWindowId ?? undefined });
+  const tab = await tabsApi.create({ url: href, active: true, windowId: workWindowId ?? undefined });
   try {
     await waitTabComplete(tab.id);
     try { await chrome.tabs.setZoomSettings(tab.id, { mode: 'automatic', scope: 'per-tab' }); } catch (e) {}
@@ -351,8 +372,8 @@ async function captureCard(href, fileBase) {
   } catch (e) {
     return { error: 'erro ao tirar o print: ' + e.message };
   } finally {
-    await chrome.tabs.remove(tab.id).catch(() => {});
-    if (workTabId != null) await chrome.tabs.update(workTabId, { active: true }).catch(() => {});
+    await tabsApi.remove(tab.id).catch(() => {});
+    if (workTabId != null) await tabsApi.update(workTabId, { active: true }).catch(() => {});
   }
 }
 
@@ -387,7 +408,7 @@ async function waitTabComplete(tabId, ms = 30000) {
 async function findCardViaTab(origin, id, href, wantImage = true) {
   const opts = { url: href || `${origin}/player/${id}`, active: false };
   if (workWindowId != null) opts.windowId = workWindowId;
-  const tab = await chrome.tabs.create(opts);
+  const tab = await tabsApi.create(opts);
   try {
     await waitTabComplete(tab.id);
     const found = await inTab(tab.id, findCardInPage, [id, wantImage]);
@@ -402,7 +423,7 @@ async function findCardViaTab(origin, id, href, wantImage = true) {
   } catch (e) {
     return null;
   } finally {
-    chrome.tabs.remove(tab.id).catch(() => {});
+    tabsApi.remove(tab.id).catch(() => {});
   }
 }
 
@@ -989,8 +1010,8 @@ function workWindowOptions(url) {
 
 async function runResume(r, folder, limits) {
   // a janela que a extensão tinha aberto para a busca interrompida (nunca a do usuário)
-  if (r.windowId) await chrome.windows.remove(r.windowId).catch(() => {});
-  const win = await chrome.windows.create(workWindowOptions(r.url));
+  if (r.windowId) await winApi.remove(r.windowId).catch(() => {});
+  const win = await winApi.create(workWindowOptions(r.url));
   workWindowId = win.id;
   await saveResume({ windowId: win.id });
   const tabId = win.tabs[0].id;
@@ -1003,14 +1024,14 @@ async function runResume(r, folder, limits) {
       const rest = (r.years || []).slice(1);
       for (let i = 0; i < rest.length && !stopRequested; i++) {
         await saveResume({ years: rest.slice(i), url: urlFor(rest[i]) });
-        await chrome.tabs.update(tabId, { url: urlFor(rest[i]) });
+        await tabsApi.update(tabId, { url: urlFor(rest[i]) });
         await sleep(1500);
         reloads = 0;
         await processList(tabId, folder, limits);
       }
     }
   } finally {
-    if (!endNote) chrome.windows.remove(win.id).catch(() => {});
+    if (!endNote) winApi.remove(win.id).catch(() => {});
   }
 }
 
@@ -1044,7 +1065,7 @@ async function gotoNextPage(tabId) {
     else if (wait > 0) await sleep(wait);
     lastPageLoad = Date.now();
     await saveResume({ url: u.toString() });
-    await chrome.tabs.update(tabId, { url: u.toString() });
+    await tabsApi.update(tabId, { url: u.toString() });
     await sleep(2000);
     return true;
   } catch (e) {
@@ -1075,7 +1096,7 @@ async function processList(tabId, folder, limits = {}) {
     try {
       const u = new URL((await chrome.tabs.get(tabId)).url);
       u.searchParams.set('page', String(startPage));
-      await chrome.tabs.update(tabId, { url: u.toString() });
+      await tabsApi.update(tabId, { url: u.toString() });
       await sleep(1500);
     } catch (e) {}
   }
@@ -1220,7 +1241,7 @@ const FUTGG_CURRENT = '27';
 
 async function runYears(site, years, folder, limits) {
   const urlFor = SITE_LIST_URL[site] || SITE_LIST_URL['2kdb'];
-  const win = await chrome.windows.create({ url: urlFor(years[0]), focused: true });
+  const win = await winApi.create({ url: urlFor(years[0]), focused: true });
   workWindowId = win.id;
   await chrome.storage.local.set({ resume: { kind: 'years', windowId: win.id } });
   const tabId = win.tabs[0].id;
@@ -1228,14 +1249,14 @@ async function runYears(site, years, folder, limits) {
     for (let i = 0; i < years.length && !stopRequested; i++) {
       await saveResume({ kind: 'years', site, years: years.slice(i), url: urlFor(years[i]) });
       if (i > 0) {
-        await chrome.tabs.update(tabId, { url: urlFor(years[i]) });
+        await tabsApi.update(tabId, { url: urlFor(years[i]) });
         await sleep(1500);
       }
       reloads = 0;
       await processList(tabId, folder, limits);
     }
   } finally {
-    if (!endNote) chrome.windows.remove(win.id).catch(() => {});
+    if (!endNote) winApi.remove(win.id).catch(() => {});
   }
 }
 
@@ -1328,7 +1349,7 @@ async function runAutoQueue() {
     }
     // 2kdb e fut.gg: janela minimizada (não aparece). futbin: janela comum sem foco, porque o print da carta
     // só sai de uma janela visível.
-    const win = await chrome.windows.create(futbin
+    const win = await winApi.create(futbin
       ? { url: base, focused: false, state: 'normal', width: 1100, height: 950 }
       : { url: base, focused: false, state: 'minimized' });
     let clean = false;
@@ -1339,7 +1360,7 @@ async function runAutoQueue() {
         return processList(win.tabs[0].id, folder, { maxPages: limits.maxPages });
       });
     } finally {
-      chrome.windows.remove(win.id).catch(() => {});
+      winApi.remove(win.id).catch(() => {});
       autoQueue.shift();
     }
     if (clean) {
