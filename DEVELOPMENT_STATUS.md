@@ -166,7 +166,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - `npm test`: 208 passam (novo teste HTTP: regras do favorito, do desejo e do aviso na abertura);
   - e2e: 24/24 (passo novo: favoritar, filtro de favoritas, desejo em "Faltando", lista de desejos, comparar e trocar);
   - capturas com Playwright.
-- **Próximo:** Fase 6, parte 2, o álbum.
+- **Próximo:** Fase 6, parte 2, o álbum. Depois, as Fases 7 e 8. Em seguida, a fase guardada no [Prompt Master](docs/rebranding/PROXIMA_FASE_PROMPT_MASTER.md) (packs, abertura, Live Arena, placar ao vivo e pós-jogo).
 
 ### Fase 5 do briefing (o que faltava) + sons da Kenney, 17/12/2026
 - **Fatal do basquete, desempate (proposta aprovada, Entrega 1 §8):**

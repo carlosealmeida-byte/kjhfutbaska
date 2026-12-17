@@ -2,6 +2,9 @@
 "Pode deixar isso para o final, pode continuar as fases. Se precisar mudar algo, anote e deixe para o final."
 Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto isso.
 
+## Próxima fase (guardada)
+- [ ] **Prompt Master** ([PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md)): packs com arte por coleção (Nebulosa e Icon como referência), abertura, pré-jogo, Live Arena com quadra e campo animados pelos eventos reais, placar de transmissão, pós-jogo em sequência e resumo automático. Começa depois das Fases 6 (parte 2), 7 e 8.
+
 ## Marca e moeda
 - [ ] **Símbolo da moeda (Rivals Credits):** o usuário não gostou do RC 1. Desenhar ideias novas que combinem com o logo B (o corte diagonal do D R), com as skills de design. Ideias iniciais:
   - ficha com borda dentada e o corte diagonal;
@@ -18,7 +21,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [x] ~~Arte nova das embalagens~~: famílias por silhueta, sem borda laranja e sem nome repetido (Fase 2, partes 1 e 2). Ainda dá para refinar texturas por família.
 - [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Falta navegar por controle (gamepad).
 - [x] ~~Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo~~ (Fase 2, parte 6).
-- [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". Não aplicar nada até ele explicar o conceito de novo.
+- [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". O conceito veio no **Prompt Master** (referências Nebulosa e Icon), guardado em [PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md). É a próxima fase, depois das Fases 6 (parte 2), 7 e 8.
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 
