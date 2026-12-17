@@ -102,20 +102,21 @@ export async function packsView(deps) {
 
   function render() {
     dailyBtn.hidden = !session.progress?.[sport]?.daily_available;
-    grid.replaceChildren(...shop.map((p) => el('article', { class: `pk-item${p.locked ? ' locked' : ''}` },
+    grid.replaceChildren(...shop.map((p) => el('article', { class: `pk-item${p.locked ? ' locked' : ''}`, 'aria-label': `${p.name}: ${p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`}` },
       packEl(el, p, sport, 'small'),
       el('div', { class: 'pk-info' },
-        el('h3', {}, p.name),
+        p.pick ? el('p', { class: 'small' }, `Veja ${p.cards} e fique com ${p.pick}`) : null,
         p.series ? el('p', { class: 'pk-series small', title: 'Pacote montado a partir das cartas que você importou desta categoria' },
           `Só cartas desta série: ${p.series_players} jogadores, média ${p.avg_overall}`) : null,
         p.min_level ? el('p', { class: `pk-level small${p.locked ? ' locked' : ''}`, title: 'Pacote liberado por nível: o nível sobe jogando (Progresso)' },
           p.locked ? `🔒 Liberado no nível ${p.min_level}` : `Exclusivo do nível ${p.min_level}+`) : null,
-        el('p', { class: 'muted small' }, p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`)),
+      ),
       el('div', { class: 'pk-buy' },
         p.price ? el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price))
           : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele. Repetidas daqui vendem por 10% do valor: as moedas vêm da Liga, da Draft League e do Draft rápido.' }, 'Grátis'),
-        el('button', { class: 'btn', 'data-pack': p.id, disabled: p.locked || coins() < p.price ? true : null,
-          title: p.locked ? `Chegue ao nível ${p.min_level} para comprar` : coins() < p.price ? `Faltam ${fmt(p.price - coins())} moedas` : null, onclick: (e) => open(p, e.currentTarget) }, p.locked ? `Nível ${p.min_level}` : 'Abrir')),
+        el('button', { class: `btn${p.locked || coins() < p.price ? ' ghost short' : ''}`, 'data-pack': p.id, disabled: p.locked || coins() < p.price ? true : null,
+          title: p.locked ? `Chegue ao nível ${p.min_level} para comprar` : null, onclick: (e) => open(p, e.currentTarget) },
+          p.locked ? `Nível ${p.min_level}` : coins() < p.price ? `Faltam ${fmt(p.price - coins())}` : 'Abrir')),
       oddsTable(p))));
     loadHistory();
     loadMine();

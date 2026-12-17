@@ -141,6 +141,21 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 2: loja e embalagens por família, 17/12/2026
+Com as skills `frontend-design` (um elemento forte, sem informação repetida, menos efeito) e `ui-ux-pro-max:design-system` (tokens).
+- **Família de embalagem pela silhueta** (`packFamily` em `packfx.js`, atributo `data-family`):
+  - **envelope** (comuns): com as dobras;
+  - **caixa** (1 carta de alto nível): rígida, sem dobras, cantos retos e faixa de tampa;
+  - **pasta** (escolha): aba no alto;
+  - **lacrado** (liberado por nível): faixa de lacre atravessada;
+  - **série** (pacotes por categoria): fundo neutro com a faixa diagonal do logo B na cor da modalidade.
+  - Vale na loja e na animação de abertura.
+- **Menos efeito:** sem o reflexo animado em toda embalagem; cor chapada com a faixa de baixo mais escura; nome sem itálico nem brilho; padrão de fundo mais discreto.
+- **Sem informação repetida:** o nome e a quantidade de cartas ficam só na embalagem (o item tem `aria-label` com os dois, para leitor de tela). Embaixo fica só o que não está nela: "Veja 3 e fique com 1", série, nível.
+- **Saldo insuficiente:** o botão vira "Faltam 7.000", discreto, em vez do laranja apagado que parecia quebrado. O preço passou a usar a cor do texto, sem o amarelo dourado.
+- Captura "depois": `docs/rebranding/capturas/fase2-loja-depois.png`.
+- **Verificado:** `npm test` 201 e e2e 23/23.
+
 ### Fase 2 do briefing — parte 1: design system (tokens) e limpeza visual, 17/12/2026
 Pedido: "seguir para a ordem que mandei de acordo com as fases". Feito com as skills `ui-ux-pro-max:design-system` e `frontend-design`.
 - **`public/css/tokens.css`:** tokens em três camadas (primitivos → semânticos → componentes). Inclui escalas de tipo, espaço, raio, sombra e movimento, e estados de vitória, derrota, empate e aviso. Os nomes antigos continuam como apelidos. Documentação em [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).

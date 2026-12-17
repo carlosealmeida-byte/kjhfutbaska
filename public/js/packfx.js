@@ -455,6 +455,15 @@ function duelMark(cls) {
  * Pacote: arte própria em CSS. Cada pacote tem cor (hue) e padrão (motif) próprios no catálogo,
  * nome grande no meio, marca Duelo no topo e selo de "Grátis"/"Escolha" quando for o caso.
  */
+/** Família da embalagem (Fase 2): a silhueta diz o tipo de pacote, não só a cor. */
+export function packFamily(pack) {
+  if (pack.series) return 'serie';
+  if (pack.pick) return 'pasta';
+  if (pack.min_level) return 'lacrado';
+  if (pack.cards === 1) return 'caixa';
+  return 'envelope';
+}
+
 export function packEl(el, pack, sport, size) {
   const ribbon = pack.price === 0 ? 'Grátis' : pack.pick ? 'Escolha' : null;
   const face = () => el('div', { class: 'pk-art' },
@@ -464,7 +473,7 @@ export function packEl(el, pack, sport, size) {
     el('div', { class: `pk-name${Math.max(...String(pack.name).split(/\s+/).map((w) => w.length)) > 8 ? ' long' : ''}` }, pack.name),
     el('div', { class: 'pk-count' }, el('b', {}, `${pack.cards}`), el('small', {}, pack.pick ? 'OPÇÕES' : pack.cards === 1 ? 'CARTA' : 'CARTAS')),
     ribbon ? el('div', { class: 'pk-ribbon' }, ribbon) : null);
-  return el('div', { class: `pk-pack ${size} ${sport === 'football' ? 'fb' : 'bk'}`, 'data-hue': pack.hue ?? 'gold', 'data-motif': pack.motif ?? 'plain' },
+  return el('div', { class: `pk-pack ${size} ${sport === 'football' ? 'fb' : 'bk'}`, 'data-hue': pack.hue ?? 'gold', 'data-motif': pack.motif ?? 'plain', 'data-family': packFamily(pack) },
     el('div', { class: 'pk-half top' }, face()), el('div', { class: 'pk-half bottom' }, face()), el('div', { class: 'pk-seam' }));
 }
 
