@@ -590,6 +590,24 @@ export function squadServices(db, repos, packs) {
         const o = owned.find((x) => !usedPlayers.has(x.card.player_id) && R.fitsSlot(x.card, f.slots[i][0]));
         if (o) { slots[i] = o.uc; usedPlayers.add(o.card.player_id); }
       }
+      // Vaga que ficou vazia: remaneja (caminho aumentante). Pega um jogador que serve nela e, se ele já está
+      // em outra vaga, tenta mover essa vaga para outro jogador. Assim o time sai com o máximo de vagas cheias
+      // (o guloso acima podia pôr um SG na vaga de PG e deixar a de SG vazia).
+      const ucOf = new Map(owned.map((o) => [o.uc, o]));
+      const slotOfPlayer = new Map(slots.map((u, i) => (u ? [ucOf.get(u).card.player_id, i] : null)).filter(Boolean));
+      const augment = (i, seen) => {
+        for (const o of owned) {
+          const pid = o.card.player_id;
+          if (seen.has(pid) || !R.fitsSlot(o.card, f.slots[i][0])) continue;
+          seen.add(pid);
+          const j = slotOfPlayer.get(pid);
+          if (j === undefined || augment(j, seen)) { slots[i] = o.uc; slotOfPlayer.set(pid, i); return true; }
+        }
+        return false;
+      };
+      for (let i = 0; i < slots.length; i++) if (!slots[i]) augment(i, new Set());
+      usedPlayers.clear();
+      for (const u of slots) if (u) usedPlayers.add(ucOf.get(u).card.player_id);
       const bench = [];
       // primeiro um reserva de cada grupo (goleiro, defesa… / armador, ala, pivô), depois os melhores
       for (const [g] of R.squadCatalog().bench_cover?.groups ?? []) {

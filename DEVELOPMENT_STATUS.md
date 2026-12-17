@@ -141,6 +141,22 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 4: Coleção; e correção do "Preencher com as melhores", 17/12/2026
+**Coleção** (skills `frontend-design` e `ui-ux-pro-max`)
+- **Progresso por raridade numa faixa só**, como a lombada de um álbum: cada trecho ocupa espaço pelo tamanho da raridade (escala logarítmica, para as pequenas não sumirem) e se enche com o que foi descoberto. Clicar filtra. Antes eram 5 caixas iguais.
+- Filtros numa barra, sem caixa. "Vender repetidas (+N RC)" na mesma linha, à direita, e não mais um botão amarelo solto sobre a grade. A confirmação usa a janela do jogo e fala em RC.
+- A legenda das cartas fica só com o nome; o overall já aparece na carta.
+- As funções novas da Coleção 2.0 (favoritos, lista de desejos, comparador, álbum por time) são da Fase 6 do briefing.
+- Captura: `docs/rebranding/capturas/fase2-colecao-depois.png`.
+
+**Defeito achado pelo e2e e corrigido no jogo: "Preencher com as melhores" deixava vaga vazia sem precisar**
+- A falha "de vez em quando" do passo "Meu time do basquete" era isto, não tempo. O passo passou a dizer por que falhava e mostrou primeiro "4 de 5 posições" e depois "vaga SG vazia, mas há jogador para ela".
+- **Causa:** o preenchimento era guloso. Ele podia pôr um SG na vaga de PG e depois não achar ninguém para a de SG, mesmo existindo uma troca que enchia as duas.
+- **Correção:** depois do guloso, cada vaga vazia tenta um remanejamento (caminho aumentante). O jogador que serve nela entra, e quem ocupava a vaga dele é movido para outra que lhe sirva. O time sai com o máximo de vagas cheias. Vale para futebol e basquete.
+- **Teste novo:** cinco cartas em que só o remanejamento enche as 5 vagas. Ele falha sem a correção e passa com ela.
+- O e2e agora confere a regra de verdade: a coleção do teste vem de pacotes aleatórios e pode não ter pivô, mas nenhuma vaga pode ficar vazia se existir jogador livre que caiba nela.
+- **Verificado:** `npm test` 202 e e2e 23/23 em 4 rodadas seguidas.
+
 ### Fase 2 do briefing — parte 3: menu principal como tela de jogo, 17/12/2026
 Com as skills `frontend-design` (um elemento forte, sem rótulo em caixa alta nem meta com pontos médios, nada de cartões iguais) e `ui-ux-pro-max` (tokens, foco visível, teclado).
 - **Escolha da modalidade em destaque:** **Futebol | Basquete** em letras grandes, com a barra na cor da modalidade. Q e E trocam, a escolha fica salva, e a tela toda pega o acento da modalidade escolhida.

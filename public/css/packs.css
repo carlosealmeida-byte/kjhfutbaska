@@ -435,3 +435,19 @@
 /* loja: botão de quem não tem saldo diz quanto falta, sem parecer quebrado */
 .pk-buy .btn.short { font-size: var(--text-sm); color: var(--text-muted); opacity: 1; white-space: nowrap; }
 .pk-price { color: var(--text); }
+
+/* ================================================================ coleção (Fase 2, parte 4)
+   Progresso por raridade numa faixa só (lombada do álbum): cada trecho ocupa o espaço do tamanho da raridade
+   e se enche com o que você descobriu. Filtros numa barra, sem caixa; vender repetidas na mesma linha. */
+.col-bars { display: flex; gap: 3px; margin: var(--space-4) 0 var(--space-5); }
+.col-bar { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); align-items: end; padding: 0; background: none; border: 0;
+  color: var(--text-muted); text-align: left; cursor: pointer; font: inherit; border-radius: 0; }
+.col-bar span { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-bar small { font-size: var(--text-xs); color: var(--text-faint); }
+.col-bar i { grid-column: 1 / -1; height: 10px; border-radius: 2px; background: linear-gradient(90deg, var(--rc) var(--p), var(--surface-3) var(--p)); }
+.col-bar:hover span, .col-bar.on span { color: var(--text); }
+.col-bar.on i { box-shadow: 0 0 0 2px var(--accent); }
+.col-bar:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.col-page .col-tools { background: none; box-shadow: none; padding: 0; border-radius: 0; align-items: center; }
+.col-sell { margin-left: auto; }
+.col-page .col-bar { box-shadow: none !important; padding: var(--space-1) 0; }

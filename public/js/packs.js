@@ -270,7 +270,8 @@ export async function collectionView(deps) {
   const bars = el('div', { class: 'col-bars' });
   const head = el('div', { class: 'col-head' });
   const side = el('aside', { class: 'col-side', 'aria-label': 'Carta selecionada' });
-  view.replaceChildren(el('section', { class: 'col-page' }, head, bars, el('div', { class: 'filters' }, modeSel, rarSel, qIn),
+  const sellSlot = el('div', { class: 'col-sell' });
+  view.replaceChildren(el('section', { class: 'col-page' }, head, bars, el('div', { class: 'filters col-tools' }, modeSel, rarSel, qIn, sellSlot),
     el('div', { class: 'col-layout' }, body, side)));
 
   let first = true;
@@ -287,32 +288,35 @@ export async function collectionView(deps) {
     }
     const c = data.completion;
     head.replaceChildren(el('div', {}, el('h2', {}, 'Coleção'), el('p', { class: 'muted' }, `${fmt(c.discovered)} de ${fmt(c.total)} cartas descobertas (${String(c.percent).replace('.', ',')}%), ${fmt(c.owned)} com você agora`)));
-    bars.replaceChildren(...data.by_rarity.map((r) => el('button', { class: `col-bar${state.rarity === r.id ? ' on' : ''}`, onclick: () => { state.rarity = state.rarity === r.id ? '' : r.id; rarSel.value = state.rarity; load(); } },
+    bars.replaceChildren(...data.by_rarity.map((r) => el('button', { class: `col-bar${state.rarity === r.id ? ' on' : ''}`, style: `flex-grow:${Math.max(1, Math.log10(r.total + 1)).toFixed(2)}`,
+      'aria-pressed': String(state.rarity === r.id), title: `${r.name}: ${r.discovered} de ${r.total}. Clique para filtrar`, onclick: () => { state.rarity = state.rarity === r.id ? '' : r.id; rarSel.value = state.rarity; load(); } },
       el('span', {}, r.name), el('i', { style: `--p:${r.percent}%;--rc:${profiles.for({ id: r.id }).accentColor ?? 'var(--teal)'}` }), el('small', {}, `${r.discovered}/${r.total}`))));
 
     if (state.mode === 'missing') {
+      sellSlot.replaceChildren();
       const m = await api(`/api/${sport}/collection/missing?limit=120${state.rarity ? `&rarity=${state.rarity}` : ''}`);
       body.replaceChildren(m.cards.length ? el('div', { class: 'grid col-grid' }, m.cards.map((card) => el('a', { class: 'card-cell missing', href: `#/carta/${card.id}`, style: '--cw:150px' },
-        renderCard(card, profiles.for(card.rarity), { size: 150, still: true }), el('span', { class: 'cap' }, `${card.player_name} · ${card.overall}`))))
+        renderCard(card, profiles.for(card.rarity), { size: 150, still: true }), el('span', { class: 'cap' }, card.player_name))))
         : el('p', { class: 'muted' }, 'Nada faltando aqui.'));
       return;
     }
     const dups = data.cards.filter((x) => x.copies > 1);
     const extra = dups.reduce((a, x) => a + (x.dup_sell_total ?? (x.copies - 1) * x.sell_value), 0);
-    body.replaceChildren(...[
-      dups.length ? el('div', { class: 'row' }, el('button', { class: 'btn warn', onclick: async () => {
-        if (!await ask(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} moedas? Fica 1 de cada.`)) return;
+    sellSlot.replaceChildren(...[
+      dups.length ? el('button', { class: 'btn ghost', onclick: async () => {
+        if (!await ask(`Vender as cópias repetidas de ${dups.length} cartas por ${fmt(extra)} RC? Fica 1 de cada.`, { title: 'Vender repetidas', ok: `Vender por ${fmt(extra)} RC` })) return;
         try {
           const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: dups.flatMap((x) => x.user_card_ids.slice(1)) } });
-          session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();
+          session.setCoins(sport, r.coins); toast(`Repetidas vendidas: +${fmt(r.coins_earned)} RC`); load();
         } catch (e) { toast(e.message); }
-      } }, `Vender repetidas (+${fmt(extra)})`)) : null,
+      } }, `Vender repetidas (+${fmt(extra)} RC)`) : null].filter(Boolean));
+    body.replaceChildren(...[
       data.cards.length ? el('div', { class: 'grid col-grid' }, data.cards.map((x) => el('a', { class: `card-cell${state.sel === x.card_id ? ' sel' : ''}`, href: `#/carta/${x.card_id}`, style: '--cw:170px',
         // clique seleciona e mostra o painel ao lado (Ctrl/clique do meio ainda abre a página da carta)
         onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); select(x, e.currentTarget); } },
         el('div', { class: 'col-card' }, renderCard(x.card, profiles.for(x.card.rarity), { size: 170, still: true }),
           x.copies > 1 ? el('span', { class: 'col-copies' }, `×${x.copies}`) : null, x.is_new ? el('span', { class: 'col-new' }, 'NOVA') : null),
-        el('span', { class: 'cap' }, `${x.card.player_name} · ${x.card.overall}`))))
+        el('span', { class: 'cap' }, x.card.player_name))))
         : el('div', { class: 'msg' }, 'Nenhuma carta aqui ainda. ', el('a', { href: `#/${sport === 'football' ? 'futebol' : 'basquete'}/pacotes` }, 'Abra um pacote')),
     ].filter(Boolean));
     const keep = data.cards.find((x) => x.card_id === state.sel);
@@ -345,7 +349,7 @@ export async function collectionView(deps) {
           if (!await ask(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} moedas? Fica 1.`)) return;
           try {
             const r = await api('/api/collection/sell', { method: 'POST', body: { user_card_ids: x.user_card_ids.slice(1) } });
-            session.setCoins(sport, r.coins); toast(`+${fmt(r.coins_earned)} moedas`); load();
+            session.setCoins(sport, r.coins); toast(`Repetidas vendidas: +${fmt(r.coins_earned)} RC`); load();
           } catch (e) { toast(e.message); }
         } }, `Vender ${extra} ${extra === 1 ? 'repetida' : 'repetidas'}`) : null,
         el('a', { class: 'btn ghost', href: `#/carta/${c.id}` }, 'Ver página da carta'))));

@@ -22,7 +22,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 
 ## Técnico
-- [ ] e2e: o passo "Meu time do basquete" ainda estoura o tempo de vez em quando (1 em ~6 rodadas).
+- [x] ~~e2e: o passo "Meu time do basquete" falhava de vez em quando~~: era o "Preencher com as melhores" deixando vaga vazia (corrigido na Fase 2, parte 4).
 - [ ] Futebol: categorias de cartas importadas sem raridade própria no jogo (ex.: "Destino à Glória") ficam com a raridade pela faixa de overall. Decidir se cada categoria nova ganha raridade e visual próprios.
 - [ ] Miniaturas das artes importadas (auditoria P1 nº 6). As imagens já carregam só ao aparecer na tela (`loading=lazy`, `decoding=async`). Falta gerar miniaturas sem mexer no original. Opções: `sharp` (opcional, nem sempre no instalador) ou o `nativeImage` do Electron (só no app). Medir RAM e rolagem com uma coleção grande antes de escolher.
 - [ ] CSP: tirar `'unsafe-inline'` do `style-src`, movendo os estilos calculados para classes ou variáveis CSS.

@@ -307,3 +307,17 @@ test('Dynamic Duos: ganho medido em 1.000 jogos entre times iguais fica pequeno 
   // meta da proposta: +3 a +6 pontos percentuais sobre 50%; tolerância para a variação do sorteio
   assert.ok(pct > 50 && pct < 62, `time com 2 duplas venceu ${pct.toFixed(1)}%`);
 });
+
+test('preencher com as melhores remaneja para não deixar vaga vazia (SG na vaga de PG não rouba a vaga de SG)', async () => {
+  const { sq, user, repos, db } = await bkWorld();
+  db.run('DELETE FROM user_cards WHERE user_id = ?', [user.id]);
+  // dois armadores: um só PG-ou-SG que é o melhor, outro só SG; o guloso pode pôr o SG-ou-PG na vaga errada
+  const mk = (n, pos, alt, ovr) => {
+    const p = repos.players.get(db.get("SELECT id FROM players WHERE sport = 'basketball' ORDER BY id LIMIT 1 OFFSET ?", [n]).id);
+    const c = repos.cards.create({ sport: 'basketball', player_id: p.id, rarity_id: 'bk_t01_ouro', season_id: repos.catalog.currentSeason('basketball').id, overall: ovr, position: pos, alt_positions: alt, attributes: {}, rating_model: 't', origin: 'user' });
+    return repos.collection.grant(user.id, c.id, { via: 'admin' });
+  };
+  mk(0, 'SG', ['PG'], 95); mk(1, 'SG', [], 80); mk(2, 'SF', [], 80); mk(3, 'PF', [], 80); mk(4, 'C', [], 80);
+  const t = sq.squad.auto(user.id, 'basketball', 'quinteto');
+  assert.equal(t.summary.filled, 5, 'as cinco vagas cheias');
+});

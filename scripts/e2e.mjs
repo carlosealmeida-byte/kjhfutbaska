@@ -372,8 +372,22 @@ async function main() {
     await step('basquete: Meu time preenchido com a coleção', async () => {
       await go(A, '#/basquete/time');
       await A.waitForSelector('.sq-court');
-      await A.click('text=Preencher com as melhores');
-      await A.waitForFunction(() => document.querySelectorAll('.sq-court .sq-slot:not(.empty)').length >= 5);
+      // espera a resposta do servidor: se falhar, a mensagem diz se o clique se perdeu ou se a tela não atualizou
+      const [resp] = await Promise.all([
+        A.waitForResponse((r) => r.url().includes('/squad/auto'), { timeout: 10000 }).catch(() => null),
+        A.click('text=Preencher com as melhores'),
+      ]);
+      expect(resp, 'o clique em "Preencher com as melhores" não chegou ao servidor (botão trocado durante o desenho da tela?)');
+      expect(resp.ok(), `o servidor recusou o preenchimento: ${resp.status()} ${await resp.text().catch(() => '')}`);
+      // a coleção do teste vem de pacotes aleatórios: pode faltar carta de alguma posição (ex.: nenhum pivô).
+      // Regra conferida: nenhuma vaga vazia tem um jogador de fora do quinteto que caberia nela.
+      const sq = await resp.json();
+      const owned = await api('GET', '/basketball/collection?limit=500', null, await A.evaluate(() => localStorage.getItem('kjh.session')));
+      const fits = (c, slot) => (sq.positions_ok[slot] ?? [slot]).some((x) => x === c.position || (c.alt_positions ?? []).includes(x));
+      const empty = sq.formation.slots.map((sl, i) => (sq.slots[i] ? null : sl.pos)).filter(Boolean);
+      const inTeam = new Set(sq.slots.filter(Boolean).map((u) => sq.card_of[u]).map((id) => owned.cards.find((r) => r.card_id === id)?.card?.player_id));
+      for (const pos of empty) expect(!owned.cards.some((r) => r.card && !inTeam.has(r.card.player_id) && fits(r.card, pos)), `vaga ${pos} ficou vazia, mas há jogador livre para ela`);
+      await A.waitForFunction((n) => document.querySelectorAll('.sq-court .sq-slot:not(.empty)').length >= n, 5 - empty.length, { timeout: 10000 });
       await shot(A, '13-bk-squad');
     });
 
