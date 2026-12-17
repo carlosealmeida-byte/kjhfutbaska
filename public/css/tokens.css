@@ -1,0 +1,55 @@
+/* Draft Rivals — design tokens (Fase 2 do rebranding, 17/12/2026).
+   Três camadas (skill ui-ux-pro-max:design-system): primitivos (valores crus) → semânticos (para que servem)
+   → componentes. As telas usam só os semânticos e os de componente; os primitivos ficam aqui.
+   Paleta: a atual do jogo (decisão do usuário). A cor de destaque muda com o esporte (body[data-sport]).
+   Documentação: docs/DESIGN_SYSTEM.md. */
+:root {
+  /* ---------- primitivos ---------- */
+  --ink-950: #0a0d12; --ink-900: #11151c; --ink-850: #181d26; --ink-800: #232a35; --ink-600: #59606c; --ink-400: #8a94a6;
+  --ice-50: #eef1f6;
+  --pitch-500: #22c58b; --pitch-950: #07140f; --pitch-50: #e9f7ef; --on-pitch: #03140d;
+  --court-500: #ff7a2e; --court-950: #120a05; --on-court: #1d0b00;
+  --gold-400: #f2c14e; --on-gold-ink: #2a1c00;
+  --red-400: #ff5a6a; --rose-400: #f87171; --emerald-400: #34d399; --green-400: #2fd27a; --amber-400: #fbbf24; --amber-300: #ffd38a;
+
+  --font-body: Barlow, "Segoe UI", system-ui, sans-serif;
+  --font-display: "KJH Cond", "Barlow Condensed", "Arial Narrow", sans-serif;
+  /* escala de tipo (1,25): legenda, apoio, corpo, subtítulo, título, título de tela, destaque */
+  --text-xs: .75rem; --text-sm: .85rem; --text-md: 1rem; --text-lg: 1.3rem; --text-xl: 2rem; --text-2xl: 2.6rem; --text-3xl: 3.4rem;
+  /* escala de espaço (4 px de base) */
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem; --space-8: 4rem;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-pill: 999px;
+  /* sombra: uma para superfícies, uma para o que flutua (modal, menu). Nada além disso. */
+  --shadow-surface: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -12px rgba(0,0,0,.6);
+  --shadow-float: 0 24px 60px rgba(0,0,0,.55);
+  /* movimento: respostas curtas; nada decorativo passa de 240 ms */
+  --dur-fast: 120ms; --dur-base: 180ms; --dur-slow: 240ms; --ease-out: cubic-bezier(.22, 1, .36, 1);
+
+  /* ---------- semânticos ---------- */
+  --surface-0: var(--ink-950); --surface-1: var(--ink-900); --surface-2: var(--ink-850); --surface-3: var(--ink-800);
+  --text: var(--ice-50); --text-muted: var(--ink-400); --text-faint: var(--ink-600);
+  --line: var(--ink-800); --hair: rgba(255,255,255,.08);
+  --sport-football: var(--pitch-500); --sport-basketball: var(--court-500);
+  --accent: var(--sport-football); --on-accent: var(--on-pitch);
+  --focus-ring: var(--accent);
+  --state-win: var(--emerald-400); --state-loss: var(--rose-400); --state-draw: var(--amber-400); --state-warn: var(--amber-400); --state-warn-text: var(--amber-300);
+  --ok: var(--green-400); --danger: var(--red-400); --gold: var(--gold-400); --on-gold: var(--on-gold-ink);
+
+  /* ---------- componentes ---------- */
+  --btn-height: 40px; --btn-radius: var(--radius-md);
+  --panel-bg: var(--surface-1); --panel-pad: var(--space-4) var(--space-5); --panel-radius: var(--radius-lg);
+  --bar-bg: var(--surface-0); --bar-height: 64px;
+  --modal-bg: var(--surface-1); --modal-radius: 18px;
+
+  /* ---------- nomes antigos (compatibilidade: o CSS existente continua valendo) ---------- */
+  --bg: var(--surface-0); --bg2: var(--surface-1); --bg3: var(--surface-2); --bg4: var(--surface-3);
+  --muted: var(--text-muted);
+  --pitch: var(--pitch-500); --court: var(--court-500); --pitch-deep: var(--pitch-950); --court-deep: var(--court-950); --pitch-light: var(--pitch-50);
+  --teal: var(--accent); --orange: var(--court-500);
+  --radius: var(--radius-md);
+  --shadow: var(--shadow-surface);
+  --cond: var(--font-display);
+  color-scheme: dark;
+}
+/* identidade por modalidade: só o acento muda; a base é a mesma marca */
+body[data-sport="basketball"] { --accent: var(--sport-basketball); --on-accent: var(--on-court); }

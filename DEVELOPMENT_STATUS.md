@@ -141,6 +141,17 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 1: design system (tokens) e limpeza visual, 17/12/2026
+Pedido: "seguir para a ordem que mandei de acordo com as fases". Feito com as skills `ui-ux-pro-max:design-system` e `frontend-design`.
+- **`public/css/tokens.css`:** tokens em três camadas (primitivos → semânticos → componentes). Inclui escalas de tipo, espaço, raio, sombra e movimento, e estados de vitória, derrota, empate e aviso. Os nomes antigos continuam como apelidos. Documentação em [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
+- **Saíram:**
+  - a borda laranja de 4 px em toda caixa do basquete (a da loja que o usuário mostrou);
+  - o vidro fosco do topo e da barra do esporte;
+  - as cores de estado soltas (viraram `--state-*`).
+- **Medido com o validador da skill:** base.css de 43 para 25 cores soltas, squad.css de 105 para 74. O packs.css ainda tem 94 (embalagens, próxima parte).
+- Capturas "antes" guardadas em `docs/rebranding/capturas/fase2-antes/`.
+- **Verificado:** `npm test` 201, e2e 23/23 e captura da loja sem a borda laranja.
+
 ### Fase 8 (segurança): Content-Security-Policy, 17/12/2026
 - Item P1 nº 5 da auditoria. A página do jogo sai com uma CSP restrita: `default-src 'self'`, `script-src 'self'` (sem script embutido nem `eval`), imagens e fontes só do próprio jogo (e `data:` para os ícones SVG), `connect-src 'self' ws: wss:` (salas), `object-src 'none'`, `frame-ancestors 'none'` e `form-action 'self'`.
 - O `style-src` aceita `'unsafe-inline'`, porque as telas usam estilos calculados (larguras de barras, cores de raridade). Tirar isso exigiria mover esses valores para classes ou variáveis; fica anotado.

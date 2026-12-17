@@ -11,19 +11,7 @@
 @font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; src: url("../fonts/barlow-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF; src: url("../fonts/barlow-latin-ext-700-normal.woff2") format("woff2"); }
 
-:root {
-  /* Direção "Noite de jogo" (docs/design/FASE2_DIRECAO_VISUAL.md): palco escuro neutro, um acento por esporte. */
-  --bg: #0a0d12; --bg2: #11151c; --bg3: #181d26; --bg4: #232a35; --line: #232a35; --hair: rgba(255,255,255,.08); --text: #eef1f6; --muted: #8a94a6;
-  --pitch: #22c58b; --court: #ff7a2e; --pitch-deep: #07140f; --court-deep: #120a05; --pitch-light: #e9f7ef;
-  --accent: var(--pitch); --on-accent: #03140d;
-  --teal: var(--accent); --orange: #ff7a2e; --gold: #f2c14e; --danger: #ff5a6a; --ok: #2fd27a;
-  --radius: 10px; --radius-lg: 14px;
-  --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 10px 30px -12px rgba(0,0,0,.6);
-  --cond: "KJH Cond", "Barlow Condensed", "Arial Narrow", sans-serif;
-  --ease-out: cubic-bezier(.22, 1, .36, 1);
-  color-scheme: dark;
-}
-body[data-sport="basketball"] { --accent: var(--court); --on-accent: #1d0b00; }
+/* Cores, tipos, espaços, sombras e movimento: public/css/tokens.css (design system, Fase 2). */
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--bg); color: var(--text); font: 15px/1.5 Barlow, "Segoe UI", system-ui, sans-serif;
@@ -45,7 +33,7 @@ h3 { font-size: 1.3rem; }
 
 /* ---------- topo: barra principal (6 destinos) + barra do esporte ---------- */
 .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; gap: 2.2rem; padding: 0 2rem; height: 64px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--hair); }
+  background: var(--bar-bg); box-shadow: 0 1px 0 var(--hair); }
 .brand { display: flex; align-items: center; gap: .25em; font: 900 1.5rem/1 var(--cond); letter-spacing: .02em; text-decoration: none; color: var(--text); white-space: nowrap; }
 .brand span { color: var(--muted); }
 .brand-mark { height: .9em; width: auto; margin-right: .3em; flex: none; color: var(--text); }
@@ -58,7 +46,7 @@ h3 { font-size: 1.3rem; }
 .mainnav a.bk.on::after { background: var(--court); }
 body[data-area="colecao"] .mainnav a.on::after, body[data-area="social"] .mainnav a.on::after { background: var(--accent); }
 .subbar { position: sticky; top: 64px; z-index: 29; display: flex; align-items: stretch; gap: 1.4rem; padding: 0 2rem; height: 48px;
-  background: color-mix(in srgb, var(--bg2) 92%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--hair); }
+  background: var(--surface-1); box-shadow: 0 1px 0 var(--hair); }
 .sport-switch { display: flex; align-items: center; }
 .sport-switch:empty { display: none; }
 .sport-switch .seg { display: flex; box-shadow: inset 0 0 0 1px var(--hair); }
@@ -328,7 +316,7 @@ body[data-area="basketball"]::after { background:
 body[data-area="football"] main :is(h1, h2) { font-family: var(--cond); font-style: italic; font-weight: 700; letter-spacing: .01em; }
 body[data-area="basketball"] main :is(h1, h2) { font-family: var(--cond); font-style: normal; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
 body[data-area="football"] main .btn:not(.ghost) { clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); border-radius: 0; padding-inline: 1.2rem; }
-body[data-area="basketball"] main :is(.pk-item, .sq-card, .card-block) { border-left: 4px solid var(--court); }
+/* (sem borda colorida em toda caixa: a modalidade aparece no acento da navegação e nos botões) */
 body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; font-weight: 800; }
 
 /* Tela "Artes" (Perfil → Gerenciar artes) */
