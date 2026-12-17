@@ -141,6 +141,13 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 2 do briefing — parte 5: direção de arte das embalagens (proposta, não aplicada), 17/12/2026
+Pedido: "Pack art direction overhaul… para adicionar nas fases que faz sentido". Entrou na Fase 2 (embalagens).
+- **4 direções** (Signature, Material Series, Street, Elite) × **16 categorias** = 64 artes SVG próprias, com silhueta de embalagem selada, material por categoria, o D R do logo B e a marca da modalidade.
+- Página de comparação: `brand/embalagens/index.html` (atual × propostas, direções lado a lado, estudos de material com paleta, aplicação na loja, tipografia e arquivos). Capturas por Playwright em `docs/rebranding/capturas/embalagens/`. Documento: [docs/rebranding/EMBALAGENS.md](docs/rebranding/EMBALAGENS.md).
+- **Limitação registrada:** sem gerador de imagem nem texturas licenciadas aqui, os acabamentos fotográficos são aproximações vetoriais. O documento lista quais texturas, em que formato e tamanho, levariam ao nível do MyTEAM.
+- **Não aplicado no jogo:** espera a escolha da direção. Raridades, regras, probabilidades e saldos não mudaram.
+
 ### Fase 2 do briefing — parte 4: Coleção; e correção do "Preencher com as melhores", 17/12/2026
 **Coleção** (skills `frontend-design` e `ui-ux-pro-max`)
 - **Progresso por raridade numa faixa só**, como a lombada de um álbum: cada trecho ocupa espaço pelo tamanho da raridade (escala logarítmica, para as pequenas não sumirem) e se enche com o que foi descoberto. Clicar filtra. Antes eram 5 caixas iguais.
