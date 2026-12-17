@@ -95,3 +95,16 @@ Na mesma tela, em "Cadastro manual":
   - feche e abra o jogo de novo.
 - **Algumas cartas ficaram de fora:** abra o `relatorio-*.json` mais novo em `data/card-art/`. Ele diz o motivo de cada uma. Normalmente o jeito é renomear o arquivo ou usar o `cartas.csv`.
 - **Jogador não existe no jogo:** primeiro ele precisa entrar na base (atualização de jogadores). Imagem sozinha não cria jogador.
+
+## Posições dos jogadores vindas das cartas
+
+Quando o jogo abre (e depois a cada 2 minutos), ele lê os `cartas.json` das pastas de
+download (`NBA 2K27`, `NBA 2K26`, `FC 27`…) e atualiza a posição de cada jogador do jogo:
+
+- Vale o jogo mais novo que tiver carta do jogador (2K27 ganha do 2K26).
+- A posição principal é a que mais aparece nas cartas dele; no empate, a da carta de menor overall (a carta "normal").
+- As outras posições entram em seguida, das mais frequentes para as menos.
+- Basquete usa PG/SG/SF/PF/C. No futebol, as posições do fut.gg viram as do jogo (MCE → MC, ADD → LD, ZAE → ZAG…).
+- Carta repetida, nome que não bate com nenhum jogador e nome que bate com mais de um ficam de fora: nada é chutado.
+- A atualização dos elencos (Wikipedia) não desfaz isso: a posição das cartas é reaplicada sempre que as cartas base são geradas.
+- Se alguma posição mudou, as cartas base daquele esporte são refeitas sozinhas. Se nada mudou nos arquivos, nada é refeito.

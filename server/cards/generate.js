@@ -11,6 +11,7 @@
 
 import { estimatePopulation, loadRatingModel } from './model.js';
 import { isExcludedLegend } from './legends.js';
+import { applyCardPositions } from '../images/cardpositions.js';
 
 const qidOfExternal = (ext) => (ext && /^Q\d+$/.test(ext) ? ext : null);
 
@@ -35,6 +36,8 @@ export function generateBaseCards(db, repos, sport, { seasonId = null, trigger =
   const season = seasonId ? repos.catalog.getSeason(seasonId) : repos.catalog.currentSeason(sport);
   if (!season || season.sport !== sport) throw new Error(`Temporada inválida para ${sport}: ${seasonId}`);
   const refDate = season.starts_on ?? `${new Date().toISOString().slice(0, 10)}`;
+  // posições tiradas das cartas baixadas pelo usuário (a atualização dos elencos reescreve players)
+  applyCardPositions(db, sport);
   const runId = repos.sync.start({ sourceId: 'kjh_model', sport, trigger });
   const stats = { season: season.id, model: model.model_id, players: 0, created: 0, revised: 0, unchanged: 0, skipped: 0,
     retired: 0, restored: 0, skipped_reasons: {}, by_rarity: {} };

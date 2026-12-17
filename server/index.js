@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { openDatabase, DEFAULT_DB_FILE } from './db/index.js';
 import { SyncService } from './import/service.js';
 import { generateBaseCards } from './cards/generate.js';
+import { syncCardPositions } from './images/cardpositions.js';
 import { importCards, createManualCard, resolveReview } from './cards/import.js';
 import { applyPromotion } from './cards/promotions.js';
 import { cardViewer } from './cards/view.js';
@@ -777,6 +778,23 @@ function openBrowser(url) {
 }
 
 /**
+ * Posições dos jogadores pelas cartas que a extensão "Baixar Cartas" salvou (cartas.json). Se alguma
+ * mudou, as cartas base daquele esporte são geradas de novo (nova versão; a antiga fica na coleção).
+ */
+function updatePositionsFromCards(db, repos, downloadsDir) {
+  if (!downloadsDir) return;
+  try {
+    for (const r of syncCardPositions(db, { downloadsDir })) {
+      if (r.mudaram) {
+        const { stats } = generateBaseCards(db, repos, r.sport, { trigger: 'auto' });
+        console.log(`[posições] ${r.sport}: cartas base atualizadas (${stats.revised} novas versões, ${stats.created} novas)`);
+      }
+      db.flush();
+    }
+  } catch (err) { console.error('[posições] falha ao ler as cartas baixadas:', err.message); }
+}
+
+/**
  * Sobe o jogo completo (banco em arquivo, seed, artes da pasta do usuário, loja, atualização automática).
  * Usado pelo `npm start`/"Jogar KJH.bat" (main abaixo) e pelo aplicativo de Windows (electron/main.mjs).
  * @param {object} [o]
@@ -809,6 +827,8 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
     const fromExt = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir });
     if (got.length || fromExt.length) db.flush();
   } catch (err) { console.error('[artes] falha na importação automática:', err.message); }
+  // posições dos jogadores pelas cartas baixadas (cartas.json da extensão)
+  updatePositionsFromCards(db, repos, downloadsCardsDir);
   syncPackDefinitions(db); // loja de pacotes (server/catalog/packs.json)
   if (autoSync) sync.startAuto();
   // Com o jogo aberto, confere a pasta da extensão a cada 2 minutos: as cartas que ela baixar em
@@ -821,6 +841,7 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
       const { autoImportDownloads } = await import('./images/cardart.js');
       const got = await autoImportDownloads(db, { downloadsDir: downloadsCardsDir, artDir: path.join(dataDir, 'card-art') });
       if (got.length) db.flush();
+      updatePositionsFromCards(db, repos, downloadsCardsDir);
     } catch (err) { console.error('[artes] falha ao ler a pasta da extensão:', err.message); } finally { artBusy = false; }
   }, ART_RESCAN_MS) : null;
   artTimer?.unref?.();
