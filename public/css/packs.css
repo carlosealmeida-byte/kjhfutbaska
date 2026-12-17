@@ -260,6 +260,7 @@
 .pkt-tag.new { background: var(--teal); color: #04120f; }
 .pkt-tag.dup { background: rgba(255, 255, 255, .14); color: #fff; }
 .pkt-tag.pick { background: var(--orange); color: #1a0c00; }
+.pkt-tag.wish { margin-left: .4rem; background: color-mix(in srgb, var(--danger) 24%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px var(--danger); letter-spacing: .06em; }
 .pk-stage:is([data-phase="impact"], [data-phase="show"]) .pkt-ovr { animation: pk-slam .5s cubic-bezier(.2, 1.6, .4, 1) .1s forwards; }
 .pk-stage:is([data-phase="impact"], [data-phase="show"]) .pkt-rarity { animation: pk-slam .5s cubic-bezier(.2, 1.6, .4, 1) .3s forwards; }
 .pk-stage:is([data-phase="impact"], [data-phase="show"]) .pkt-name { animation: pk-up .45s ease-out .55s forwards; }
@@ -451,3 +452,31 @@
 .col-page .col-tools { background: none; box-shadow: none; padding: 0; border-radius: 0; align-items: center; }
 .col-sell { margin-left: auto; }
 .col-page .col-bar { box-shadow: none !important; padding: var(--space-1) 0; }
+
+/* Coleção 2.0 (Fase 6): favorita, lista de desejos e comparador */
+.col-fav { position: absolute; top: 6px; left: 6px; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: #000c; color: var(--gold); font-size: .95rem; }
+.col-cell { position: relative; }
+.col-cell > .card-cell { display: block; }
+.col-wish { position: absolute; top: 6px; right: 6px; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 0; cursor: pointer;
+  background: #000b; color: var(--muted); font-size: 1.05rem; line-height: 1; box-shadow: inset 0 0 0 1px var(--hair); }
+.col-wish:hover, .col-wish:focus-visible { color: var(--text); }
+.col-wish.on { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.col-got { display: block; margin-top: .2rem; font-size: .75rem; font-weight: 700; color: var(--ok); }
+.cmp-tray { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: flex; gap: .6rem; align-items: center;
+  padding: .5rem .6rem .5rem 1rem; border-radius: 12px; background: var(--bg3); box-shadow: 0 0 0 1px var(--line), 0 16px 40px -10px rgba(0,0,0,.7); max-width: calc(100vw - 2rem); }
+.cmp-tray > span { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-page { max-width: 1200px; margin: 0 auto; padding: 1.6rem 1.2rem 3rem; display: grid; gap: 1rem; }
+.cmp-page h1 { margin: 0; font: italic 900 2.4rem/.95 var(--cond); text-transform: uppercase; }
+.cmp-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: start; }
+@media (max-width: 900px) { .cmp-grid { grid-template-columns: 1fr 1fr; } .cmp-table { grid-column: 1 / -1; grid-row: 2; } }
+.cmp-card { display: grid; gap: .4rem; justify-items: center; text-align: center; position: sticky; top: 5rem; }
+.cmp-card h2 { margin: .4rem 0 0; font-size: 1.2rem; }
+.cmp-card p { margin: 0; }
+.cmp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cmp-table th, .cmp-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--hair); }
+.cmp-table thead th { font-size: .85rem; color: var(--muted); text-align: center; }
+.cmp-table tbody th { text-align: left; font-weight: 500; }
+.cmp-table td { text-align: center; width: 4.5rem; font-weight: 700; color: var(--muted); }
+.cmp-table td.win { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cmp-table td.cmp-diff { width: 5.5rem; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.cmp-table .cmp-group th { padding-top: 1rem; font: 700 .82rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }

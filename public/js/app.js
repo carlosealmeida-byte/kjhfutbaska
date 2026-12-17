@@ -6,6 +6,7 @@ import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImport
 import { ParticleField } from './fx.js';
 import { apply as applyPrefs } from './prefs.js';
 import { uiClick, playSound } from './audio.js';
+import { loadMarks, toggleMark, addToCompare, compareTray, removeFromCompare, clearCompare, clearMarksCache } from './marks.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
 import { leagueView } from './league.js';
@@ -77,6 +78,7 @@ const session = {
     try { const r = await api('/api/me'); this.user = r.user; this.progress = r.progress; } catch { this.user = null; this.progress = null; }
     // Subiu de nível em alguma ação (o servidor já pagou as moedas do nível): avisa.
     const same = before && before.id === this.user?.id;
+    if (!same) clearMarksCache();
     for (const [sp, p] of Object.entries(same ? this.progress ?? {} : {})) {
       const old = before.progress?.[sp]?.level;
       if (old && p.level > old) toast(`${SPORT_NAME[sp]}: nível ${p.level}! Prêmio do nível já está nas suas moedas — veja em Progresso.`);
@@ -97,6 +99,7 @@ const session = {
     await api('/api/logout', { method: 'POST', body: {} }).catch(() => {});
     localStorage.removeItem('kjh.session');
     this.user = null; this.progress = null;
+    clearMarksCache();
     paintWallet();
   },
   setCoins(sport, coins) {
@@ -583,6 +586,67 @@ function artPicker(c) {
   return box;
 }
 
+// ---------------------------------------------------------------- comparador (Coleção 2.0, Fase 6)
+/** Bandeja fixa com as cartas escolhidas para comparar (some na própria tela de comparação). */
+function paintCompareTray() {
+  document.querySelector('.cmp-tray')?.remove();
+  const t = compareTray();
+  if (!t.length || location.hash.startsWith('#/comparar')) return;
+  document.body.append(el('aside', { class: 'cmp-tray', 'aria-label': 'Comparação' },
+    el('span', {}, t.length === 2 ? `${t[0].name} × ${t[1].name}` : `${t[0].name}: escolha mais uma carta`),
+    t.length === 2 ? el('a', { class: 'btn', href: '#/comparar' }, 'Comparar') : null,
+    el('button', { class: 'btn ghost', 'aria-label': 'Limpar comparação', onclick: () => { clearCompare(); paintCompareTray(); } }, 'Limpar')));
+}
+window.addEventListener('kjh-compare', () => paintCompareTray());
+
+async function compareView() {
+  const t = compareTray();
+  const cards = (await Promise.all(t.map((x) => api(`/api/cards/${encodeURIComponent(x.id)}`).catch(() => null)))).filter(Boolean);
+  const sport = cards[0]?.sport ?? lastSport();
+  frame(sport, 'colecao');
+  if (cards.length < 2) {
+    $view.replaceChildren(el('section', { class: 'cmp-page' }, el('h1', {}, 'Comparar cartas'),
+      el('p', { class: 'muted' }, cards.length ? `${cards[0].player_name} está esperando outra carta. ` : 'Escolha duas cartas do mesmo esporte. ',
+        'Na Coleção, selecione uma carta e toque em "Comparar"; na página de uma carta também tem o botão.'),
+      el('a', { class: 'btn', href: `#/${SLUG[sport]}/colecao` }, 'Ir para a Coleção')));
+    return;
+  }
+  const [a, b] = cards;
+  const cat = await attributes(sport);
+  const names = attrNames(cat);
+  // linhas: no basquete os grupos 2K; no futebol, os atributos de linha ou de goleiro (os dois se misturar)
+  const groups = sport === 'basketball'
+    ? BK_GROUPS.map(([abbr, label, keys]) => [`${label} (${abbr})`, keys])
+    : [a, b].every((x) => x.position === 'GOL') ? [['Goleiro', cat.attribute_sets.goalkeeper.map((x) => x.key)]]
+    : [a, b].some((x) => x.position === 'GOL') ? [['Linha', cat.attribute_sets.outfield.map((x) => x.key)], ['Goleiro', cat.attribute_sets.goalkeeper.map((x) => x.key)]]
+    : [['Atributos', cat.attribute_sets.outfield.map((x) => x.key)]];
+  let wins = [0, 0];
+  const cell = (v, o) => el('td', { class: v != null && o != null && v > o ? 'win' : null }, v ?? '—');
+  const row = (label, va, vb) => {
+    if (va != null && vb != null && va !== vb) wins[va > vb ? 0 : 1]++;
+    const d = va != null && vb != null ? va - vb : null;
+    return el('tr', {}, el('th', { scope: 'row' }, label), cell(va, vb), el('td', { class: 'cmp-diff' }, d ? (d > 0 ? `◀ +${d}` : `+${-d} ▶`) : d === 0 ? '=' : ''), cell(vb, va));
+  };
+  const body = [row('Overall', a.overall, b.overall)];
+  wins = [0, 0]; // o overall não entra na contagem de atributos
+  for (const [label, keys] of groups) {
+    body.push(el('tr', { class: 'cmp-group' }, el('th', { colspan: 4, scope: 'rowgroup' }, label)));
+    for (const k of keys) body.push(row(names[k] ?? k, a.attributes?.[k], b.attributes?.[k]));
+  }
+  const head = (x) => el('div', { class: 'cmp-card' }, renderCard(x, profiles.for(x.rarity), { size: 220, still: true }),
+    el('h2', {}, x.player?.name ?? x.player_name), el('p', { class: 'muted small' }, [x.rarity?.name, x.position, x.team?.name].filter(Boolean).join(', ')),
+    el('div', { class: 'row' }, el('a', { class: 'btn ghost', href: `#/carta/${x.id}` }, 'Ver carta'),
+      el('button', { class: 'btn ghost', onclick: () => { removeFromCompare(x.id); route(); } }, 'Trocar')));
+  $view.replaceChildren(el('section', { class: 'cmp-page' },
+    el('h1', {}, 'Comparar cartas'),
+    el('p', { class: 'muted' }, sport === 'football' && (a.position === 'GOL') !== (b.position === 'GOL')
+      ? 'Goleiro e jogador de linha têm atributos diferentes: dá para comparar o overall e ver as notas de cada um.'
+      : `${a.player_name} tem a maior nota em ${wins[0]} ${wins[0] === 1 ? 'atributo' : 'atributos'}; ${b.player_name}, em ${wins[1]}. A maior nota de cada linha fica destacada.`),
+    el('div', { class: 'cmp-grid' }, head(a),
+      el('table', { class: 'cmp-table' }, el('thead', {}, el('tr', {}, el('th', {}), el('th', { scope: 'col' }, a.player_name), el('th', {}), el('th', { scope: 'col' }, b.player_name))), el('tbody', {}, body)),
+      head(b))));
+}
+
 async function cardDetailView(id) {
   const c = await api(`/api/cards/${encodeURIComponent(id)}`);
   const sport = c.sport;
@@ -594,7 +658,20 @@ async function cardDetailView(id) {
   card.classList.add('live');
   const stage = el('div', { class: 'stage' }, card,
     el('div', { class: 'row' }, el('button', { class: 'btn ghost', onclick: () => { card.classList.remove(`enter-${prof.enterAnimation}`); void card.offsetWidth; card.classList.add(`enter-${prof.enterAnimation}`); burst(); } }, 'Rever entrada'),
-      el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas` }, 'Voltar às cartas')));
+      el('a', { class: 'btn ghost', href: `#/${SLUG[sport]}/cartas` }, 'Voltar às cartas')),
+    el('div', { class: 'row' },
+      session.user ? await (async () => {
+        const m = await loadMarks(api, sport);
+        const b = el('button', { class: 'btn ghost', 'aria-pressed': String(m.wish.has(c.id)), onclick: async () => {
+          try {
+            const on = await toggleMark(api, sport, c.id, 'wish');
+            b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '♥ Na lista de desejos' : '♡ Quero esta carta';
+            toast(on ? 'Na lista de desejos: a abertura de pacote avisa quando ela sair' : 'Saiu da lista de desejos');
+          } catch (e) { toast(e.message); }
+        } }, m.wish.has(c.id) ? '♥ Na lista de desejos' : '♡ Quero esta carta');
+        return b;
+      })() : null,
+      el('button', { class: 'btn ghost', onclick: () => { const t = addToCompare(c); paintCompareTray(); toast(t.length === 2 ? `Comparando ${t[0].name} e ${t[1].name}` : 'Na comparação: escolha mais uma carta'); } }, 'Comparar')));
   cleanup.push(attachTilt(stage));
   const burst = () => { const b = card.getBoundingClientRect(); fx.burst(prof.particles, { x: b.left, y: b.top, w: b.width, h: b.height }); };
 
@@ -849,6 +926,7 @@ async function route() {
     if (!parts.length) await homeView(shell);
     else if (parts[0] === 'perfil') { await profileView(shell); if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' }); }
     else if (parts[0] === 'artes') await artsView(shell);
+    else if (parts[0] === 'comparar') await compareView();
     else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];
@@ -887,6 +965,7 @@ async function route() {
   } catch (err) {
     $view.replaceChildren(errorBox(err), el('a', { href: '#/' }, 'Voltar ao início'));
   }
+  paintCompareTray();
   // entrada de tela (200 ms, só opacidade) quando muda de tela; recarregar a mesma tela não pisca
   if (path !== lastPath) { lastPath = path; $view.classList.remove('enter'); void $view.offsetWidth; $view.classList.add('enter'); }
 }

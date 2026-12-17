@@ -141,6 +141,33 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 6 do briefing — parte 1: Coleção 2.0 (favoritos, lista de desejos e comparador), 17/12/2026
+- **Banco:** migration `022_card_marks.sql`, tabela `user_card_marks(user_id, card_id, kind 'fav'|'wish')`. É só preferência do jogador: não mexe em cartas, sorteio nem economia. "Zerar créditos e cartas" mantém as marcas.
+- **Servidor** (`server/db/repositories/collection.js`, `server/index.js`):
+  - **Rotas:** `GET /api/:sport/marks` (com `views=1`, traz as cartas e quais você tem) e `POST /api/:sport/marks {card_id, kind, on}`.
+  - **Regras:** favorito só em carta que você tem (409 se não tiver); lista de desejos com no máximo 200 cartas por esporte; carta de outro esporte dá 400.
+  - **Abertura de pacote:** a carta que estava na lista de desejos vem com `wished: true`. Vale também para "rever" e histórico.
+- **Coleção** (`public/js/packs.js`, `public/js/marks.js` novo):
+  - modos novos "Favoritas" e "Lista de desejos";
+  - estrela nas favoritas da grade;
+  - coração para guardar uma carta que falta (no modo "Faltando" e na lista);
+  - "Você já tem" quando uma desejada chegou;
+  - no painel da carta, "Favoritar" e "Comparar".
+- **Página da carta:** "Quero esta carta" (lista de desejos) e "Comparar".
+- **Abertura de pacote:** selo "♥ Da sua lista de desejos" na revelação e "♥ Desejada" no resumo.
+- **Comparador** (`#/comparar`):
+  - **Escolha:** a bandeja fixa no canto mostra as 2 cartas escolhidas. Fica neste computador; carta de outro esporte recomeça a bandeja.
+  - **Tela:**
+    - as duas cartas e uma tabela atributo por atributo, com a maior nota destacada e a diferença ("◀ +3");
+    - no basquete, pelos grupos 2K;
+    - goleiro contra jogador de linha mostra os dois conjuntos e explica que só o overall é comparável;
+    - "Trocar" tira uma carta.
+- **Verificação:**
+  - `npm test`: 208 passam (novo teste HTTP: regras do favorito, do desejo e do aviso na abertura);
+  - e2e: 24/24 (passo novo: favoritar, filtro de favoritas, desejo em "Faltando", lista de desejos, comparar e trocar);
+  - capturas com Playwright.
+- **Próximo:** Fase 6, parte 2, o álbum.
+
 ### Fase 5 do briefing (o que faltava) + sons da Kenney, 17/12/2026
 - **Fatal do basquete, desempate (proposta aprovada, Entrega 1 §8):**
   - **Regra:** empatou na categoria, vence o maior overall. Se o overall também empatar, a rodada não conta.

@@ -624,7 +624,8 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
       el('span', { class: 'pkt-ovr' }, `${best.card.overall}`),
       el('span', { class: 'pkt-rarity' }, best.card.rarity?.name ?? ''),
       el('span', { class: 'pkt-name' }, best.card.player_name ?? best.card.player?.name ?? ''),
-      best.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'));
+      best.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'),
+      best.wished ? el('span', { class: 'pkt-tag wish' }, '♥ Da sua lista de desejos') : null);
     // carta muito boa (nível 3+): holofotes girando atrás dela depois da virada
     const beams = lvl >= 3 ? el('div', { class: 'pk-beams', 'aria-hidden': 'true' }) : null;
     const reveal = el('div', { class: 'pk-reveal' }, beams, el('div', { class: 'pk-cardtilt' }, el('div', { class: 'pk-spin' }, flip)), title);

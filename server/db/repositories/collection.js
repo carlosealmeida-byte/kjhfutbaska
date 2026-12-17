@@ -59,6 +59,43 @@ export function collectionRepository(db) {
       ).changes;
     },
 
+    // ---------------------------------------------------------------- favoritos e lista de desejos (Fase 6)
+    /** IDs das cartas marcadas pelo jogador neste esporte: { fav: [...], wish: [...] }, mais novas primeiro. */
+    marks(userId, sport) {
+      const out = { fav: [], wish: [] };
+      for (const r of db.all(
+        `SELECT m.card_id, m.kind FROM user_card_marks m JOIN cards c ON c.id = m.card_id
+         WHERE m.user_id = ? AND c.sport = ? ORDER BY m.created_at DESC, m.card_id`, [userId, sport])) out[r.kind].push(r.card_id);
+      return out;
+    },
+
+    /** Liga ou desliga uma marca. Favorito só em carta que o jogador tem; lista de desejos com teto. */
+    setMark(userId, cardId, kind, on, { wishLimit = 200 } = {}) {
+      if (!['fav', 'wish'].includes(kind)) throw Object.assign(new Error('Marca inválida: use fav ou wish'), { status: 400 });
+      const card = db.get('SELECT id, sport FROM cards WHERE id = ?', [cardId]);
+      if (!card) throw Object.assign(new Error('Carta não encontrada'), { status: 404 });
+      if (!on) { db.run('DELETE FROM user_card_marks WHERE user_id = ? AND card_id = ? AND kind = ?', [userId, cardId, kind]); return { card_id: cardId, kind, on: false }; }
+      if (kind === 'fav' && !db.get('SELECT 1 AS ok FROM user_cards WHERE user_id = ? AND card_id = ?', [userId, cardId])) {
+        throw Object.assign(new Error('Só dá para favoritar uma carta que você tem'), { status: 409 });
+      }
+      if (kind === 'wish') {
+        const n = db.get(`SELECT COUNT(*) AS n FROM user_card_marks m JOIN cards c ON c.id = m.card_id WHERE m.user_id = ? AND m.kind = 'wish' AND c.sport = ?`, [userId, card.sport]).n;
+        if (n >= wishLimit && !db.get(`SELECT 1 AS ok FROM user_card_marks WHERE user_id = ? AND card_id = ? AND kind = 'wish'`, [userId, cardId])) {
+          throw Object.assign(new Error(`A lista de desejos tem no máximo ${wishLimit} cartas por esporte`), { status: 409 });
+        }
+      }
+      db.run('INSERT OR IGNORE INTO user_card_marks (user_id, card_id, kind) VALUES (?, ?, ?)', [userId, cardId, kind]);
+      return { card_id: cardId, kind, on: true };
+    },
+
+    /** Quais destas cartas estão na lista de desejos do jogador (para avisar na abertura do pacote). */
+    wishedAmong(userId, cardIds) {
+      const ids = [...new Set(cardIds)].filter(Boolean);
+      if (!ids.length) return new Set();
+      return new Set(db.all(`SELECT card_id FROM user_card_marks WHERE user_id = ? AND kind = 'wish' AND card_id IN (${ids.map(() => '?').join(',')})`,
+        [userId, ...ids]).map((r) => r.card_id));
+    },
+
     /**
      * Progresso da coleção: cartas obtíveis distintas já descobertas pelo
      * usuário (mesmo que depois tenham sido trocadas) sobre o total.

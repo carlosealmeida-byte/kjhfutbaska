@@ -183,6 +183,30 @@ async function main() {
       await shot(A, '03-collection');
     });
 
+    await step('coleção 2.0: favoritar, lista de desejos e comparar duas cartas', async () => {
+      await go(A, '#/futebol/colecao');
+      await A.waitForSelector('.col-grid .card-cell');
+      await A.click('.col-grid .card-cell >> nth=0');
+      await A.click('.col-side-act button:has-text("Favoritar")');
+      await A.waitForSelector('.col-grid .col-fav');
+      await A.click('.col-side-act button:has-text("Comparar")');
+      await A.click('.col-grid .card-cell >> nth=1');
+      await A.click('.col-side-act button:has-text("Comparar")');
+      await A.selectOption('.col-tools select >> nth=0', 'fav');
+      await A.waitForFunction(() => document.querySelectorAll('.col-grid .card-cell').length === 1);
+      await A.selectOption('.col-tools select >> nth=0', 'missing');
+      await A.click('.col-wish >> nth=0');
+      await A.waitForSelector('.col-wish.on');
+      await A.selectOption('.col-tools select >> nth=0', 'wish');
+      await A.waitForFunction(() => document.querySelectorAll('.col-grid .col-cell').length === 1);
+      await A.click('.cmp-tray a:has-text("Comparar")');
+      await A.waitForSelector('.cmp-table td.win');
+      expect((await A.$$('.cmp-card')).length === 2, 'comparação sem as duas cartas');
+      await shot(A, '03c-comparar');
+      await A.click('.cmp-card button:has-text("Trocar") >> nth=0');
+      await A.waitForSelector('.cmp-page a:has-text("Ir para a Coleção")');
+    });
+
     await step('início e perfil: barra de 6 destinos, melhor carta real e níveis', async () => {
       await go(A, '#/');
       const nav = await A.$$eval('#mainnav a', (as) => as.map((a) => a.textContent.trim()));

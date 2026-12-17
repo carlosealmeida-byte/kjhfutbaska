@@ -7,6 +7,7 @@
 import { renderCard, ORIGIN_TAG } from './card.js';
 import { playOpening, packEl, cardBack, effectLevel, timingFor, Sfx } from './packfx.js';
 import { ask } from './ui-dialog.js';
+import { loadMarks, toggleMark, addToCompare } from './marks.js';
 
 export { effectLevel, timingFor };
 
@@ -193,6 +194,7 @@ export async function packsView(deps) {
         hero ? el('span', { class: 'pk-best-meta' }, el('b', {}, `${it.card.overall}`), el('span', {}, it.card.rarity?.name ?? '')) : null,
         el('span', { class: 'cap' }, el('b', {}, it.card.player_name ?? ''), hero ? null : ` · ${it.card.overall}`),
         picking ? el('span', { class: 'pkt-tag pick' }, 'Escolher') : it.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'),
+        it.wished ? el('span', { class: 'pkt-tag wish', title: 'Estava na sua lista de desejos' }, '♥ Desejada') : null,
         sellBtn);
       it.cellEl = cell;
       return cell;
@@ -266,7 +268,8 @@ export async function collectionView(deps) {
   const rarSel = el('select', { onchange: () => { state.rarity = rarSel.value; load(); } }, el('option', { value: '' }, 'Todas as raridades'));
   const qIn = el('input', { type: 'search', placeholder: 'Buscar jogador', oninput: () => { clearTimeout(qIn.t); qIn.t = setTimeout(() => { state.q = qIn.value.trim(); load(); }, 250); } });
   const modeSel = el('select', { onchange: () => { state.mode = modeSel.value; load(); } },
-    el('option', { value: 'owned' }, 'Minhas cartas'), el('option', { value: 'dup' }, 'Só repetidas'), el('option', { value: 'missing' }, 'Faltando'));
+    el('option', { value: 'owned' }, 'Minhas cartas'), el('option', { value: 'fav' }, 'Favoritas'), el('option', { value: 'dup' }, 'Só repetidas'),
+    el('option', { value: 'missing' }, 'Faltando'), el('option', { value: 'wish' }, 'Lista de desejos'));
   const bars = el('div', { class: 'col-bars' });
   const head = el('div', { class: 'col-head' });
   const side = el('aside', { class: 'col-side', 'aria-label': 'Carta selecionada' });
@@ -275,8 +278,27 @@ export async function collectionView(deps) {
     el('div', { class: 'col-layout' }, body, side)));
 
   let first = true;
+  let marks = { fav: new Set(), wish: new Set() };
+  // botão de lista de desejos (coração) sobre uma carta que falta
+  const wishBtn = (card) => {
+    const b = el('button', { type: 'button', class: `col-wish${marks.wish.has(card.id) ? ' on' : ''}`, 'aria-pressed': String(marks.wish.has(card.id)),
+      title: marks.wish.has(card.id) ? 'Tirar da lista de desejos' : 'Pôr na lista de desejos', 'aria-label': `Lista de desejos: ${card.player_name}`,
+      onclick: async () => {
+        try {
+          const on = await toggleMark(api, sport, card.id, 'wish');
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Tirar da lista de desejos' : 'Pôr na lista de desejos';
+          toast(on ? `${card.player_name} entrou na lista de desejos` : `${card.player_name} saiu da lista de desejos`);
+          if (!on && state.mode === 'wish') load();
+        } catch (e) { toast(e.message); }
+      } }, '♥');
+    return b;
+  };
+  const missingCell = (card, extra = null) => el('div', { class: 'col-cell' },
+    el('a', { class: 'card-cell missing', href: `#/carta/${card.id}`, style: '--cw:150px' },
+      renderCard(card, profiles.for(card.rarity), { size: 150, still: true }), el('span', { class: 'cap' }, card.player_name), extra), wishBtn(card));
   async function load() {
-    const qs = new URLSearchParams({ limit: '200' });
+    marks = await loadMarks(api, sport, { fresh: first });
+    const qs = new URLSearchParams({ limit: state.mode === 'fav' ? '500' : '200' });
     if (state.rarity) qs.set('rarity', state.rarity);
     if (state.q && state.mode !== 'missing') qs.set('q', state.q);
     if (state.mode === 'dup') qs.set('dup', '1');
@@ -294,12 +316,25 @@ export async function collectionView(deps) {
 
     if (state.mode === 'missing') {
       sellSlot.replaceChildren();
+      side.replaceChildren();
       const m = await api(`/api/${sport}/collection/missing?limit=120${state.rarity ? `&rarity=${state.rarity}` : ''}`);
-      body.replaceChildren(m.cards.length ? el('div', { class: 'grid col-grid' }, m.cards.map((card) => el('a', { class: 'card-cell missing', href: `#/carta/${card.id}`, style: '--cw:150px' },
-        renderCard(card, profiles.for(card.rarity), { size: 150, still: true }), el('span', { class: 'cap' }, card.player_name))))
+      body.replaceChildren(m.cards.length ? el('div', { class: 'grid col-grid' }, m.cards.map((card) => missingCell(card)))
         : el('p', { class: 'muted' }, 'Nada faltando aqui.'));
       return;
     }
+    // lista de desejos: as cartas que você quer, com aviso quando já tem; o pacote avisa quando uma sair
+    if (state.mode === 'wish') {
+      sellSlot.replaceChildren();
+      side.replaceChildren();
+      const w = await api(`/api/${sport}/marks?views=1`);
+      const owned = new Set(w.owned);
+      const list = w.wish.map((id) => w.cards[id]).filter(Boolean)
+        .filter((c) => (!state.rarity || c.rarity?.id === state.rarity || c.rarity_id === state.rarity) && (!state.q || c.player_name.toLowerCase().includes(state.q.toLowerCase())));
+      body.replaceChildren(list.length ? el('div', { class: 'grid col-grid' }, list.map((card) => missingCell(card, owned.has(card.id) ? el('span', { class: 'col-got' }, 'Você já tem') : null)))
+        : el('div', { class: 'msg' }, w.wish.length ? 'Nenhuma carta da lista com esse filtro.' : 'Sua lista de desejos está vazia. Em "Faltando", toque no coração de uma carta para guardar aqui. Quando ela sair num pacote, a abertura avisa.'));
+      return;
+    }
+    if (state.mode === 'fav') data.cards = data.cards.filter((x) => marks.fav.has(x.card_id));
     const dups = data.cards.filter((x) => x.copies > 1);
     const extra = dups.reduce((a, x) => a + (x.dup_sell_total ?? (x.copies - 1) * x.sell_value), 0);
     sellSlot.replaceChildren(...[
@@ -315,8 +350,10 @@ export async function collectionView(deps) {
         // clique seleciona e mostra o painel ao lado (Ctrl/clique do meio ainda abre a página da carta)
         onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); select(x, e.currentTarget); } },
         el('div', { class: 'col-card' }, renderCard(x.card, profiles.for(x.card.rarity), { size: 170, still: true }),
-          x.copies > 1 ? el('span', { class: 'col-copies' }, `×${x.copies}`) : null, x.is_new ? el('span', { class: 'col-new' }, 'NOVA') : null),
+          x.copies > 1 ? el('span', { class: 'col-copies' }, `×${x.copies}`) : null, x.is_new ? el('span', { class: 'col-new' }, 'NOVA') : null,
+          marks.fav.has(x.card_id) ? el('span', { class: 'col-fav', title: 'Favorita', 'aria-label': 'Favorita' }, '★') : null),
         el('span', { class: 'cap' }, x.card.player_name))))
+        : state.mode === 'fav' ? el('div', { class: 'msg' }, 'Nenhuma favorita ainda. Selecione uma carta sua e toque em "Favoritar" para achar rápido aqui.')
         : el('div', { class: 'msg' }, 'Nenhuma carta aqui ainda. ', el('a', { href: `#/${sport === 'football' ? 'futebol' : 'basquete'}/pacotes` }, 'Abra um pacote')),
     ].filter(Boolean));
     const keep = data.cards.find((x) => x.card_id === state.sel);
@@ -345,6 +382,17 @@ export async function collectionView(deps) {
         row('Venda', extra ? `${fmt(x.dup_sell_total ?? extra * x.sell_value)} pelas ${extra === 1 ? 'repetida' : `${extra} repetidas`}` : 'só quando repetir')),
       el('div', { class: 'col-side-act' },
         el('a', { class: 'btn', href: `#/${slug}/time` }, 'Usar no time'),
+        (() => {
+          const isFav = marks.fav.has(x.card_id);
+          return el('button', { class: 'btn ghost', 'aria-pressed': String(isFav), onclick: async () => {
+            try { const on = await toggleMark(api, sport, x.card_id, 'fav'); toast(on ? 'Favoritada' : 'Tirada das favoritas'); await load(); } catch (e) { toast(e.message); }
+          } }, isFav ? '★ Tirar das favoritas' : '☆ Favoritar');
+        })(),
+        el('button', { class: 'btn ghost', onclick: () => {
+          const t = addToCompare(c);
+          toast(t.length === 2 ? `Comparando ${t[0].name} e ${t[1].name}` : `${c.player_name} na comparação: escolha mais uma carta`);
+          window.dispatchEvent(new Event('kjh-compare'));
+        } }, 'Comparar'),
         extra ? el('button', { class: 'btn warn', onclick: async () => {
           if (!await ask(`Vender ${extra} ${extra === 1 ? 'cópia repetida' : 'cópias repetidas'} de ${c.player_name} por ${fmt(x.dup_sell_total ?? extra * x.sell_value)} RC? Fica 1.`)) return;
           try {

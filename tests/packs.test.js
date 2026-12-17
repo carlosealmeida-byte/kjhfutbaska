@@ -205,6 +205,43 @@ test('recompensa diária: uma vez por dia, por esporte', async () => {
   db.close();
 });
 
+test('Coleção 2.0: favorito só em carta que tem, lista de desejos com aviso na abertura, marcas por esporte', async () => {
+  const ctx = await bkWorld();
+  const server = createServer(ctx);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const j = async (path, opts = {}) => { const r = await fetch(base + path, { ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined }); return { status: r.status, body: await r.json() }; };
+  try {
+    const created = await j('/api/profiles', { method: 'POST', body: { username: 'fav', pin: '4321' } });
+    const H = { Authorization: `Bearer ${created.body.token}` };
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', body: { card_id: 'x', kind: 'fav' } })).status, 401, 'pede perfil');
+    const missing = (await j('/api/basketball/collection/missing?limit=3', { headers: H })).body.cards;
+    // favorito exige ter a carta; desejo não
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: missing[0].id, kind: 'fav' } })).status, 409);
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: missing[0].id, kind: 'wish' } })).status, 200);
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: missing[0].id, kind: 'zzz' } })).status, 400);
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: 'nao-existe', kind: 'wish' } })).status, 404);
+    const fbCard = ctx.db.get("SELECT id FROM cards WHERE sport = 'football' LIMIT 1");
+    if (fbCard) assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: fbCard.id, kind: 'wish' } })).status, 400, 'carta de outro esporte');
+
+    const open = await j('/api/basketball/packs/bk_safira/open', { method: 'POST', headers: H });
+    const got = open.body.items[0].card_id;
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: got, kind: 'fav' } })).status, 200);
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: got, kind: 'wish' } })).status, 200);
+    const m = (await j('/api/basketball/marks?views=1', { headers: H })).body;
+    assert.deepEqual(m.fav, [got]);
+    assert.ok(m.wish.includes(missing[0].id) && m.wish.includes(got));
+    assert.ok(m.cards[got].overall && m.owned.includes(got) && !m.owned.includes(missing[0].id));
+    // a mesma abertura, vista de novo, marca a carta desejada
+    const again = await j(`/api/openings/${open.body.id}`, { headers: H });
+    assert.equal(again.body.items.find((i) => i.card_id === got).wished, true);
+    assert.ok(again.body.items.filter((i) => i.card_id !== got).every((i) => !i.wished));
+    // desmarcar
+    assert.equal((await j('/api/basketball/marks', { method: 'POST', headers: H, body: { card_id: got, kind: 'fav', on: false } })).status, 200);
+    assert.deepEqual((await j('/api/basketball/marks', { headers: H })).body.fav, []);
+  } finally { server.close(); }
+});
+
 test('HTTP: perfil → loja → abrir → coleção → histórico → vender', async () => {
   const ctx = await bkWorld();
   const server = createServer(ctx);

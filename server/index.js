@@ -182,9 +182,12 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     const view = cardViewer(repos, db, imagesDir);
     return ids.map((id) => { const c = repos.cards.get(id); return c ? view(c) : null; });
   };
-  const withViews = (opening) => {
+  const withViews = (opening, userId = null) => {
     const views = viewCards(opening.items.map((i) => i.card_id));
-    return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? copyValue({ overall: views[i].overall, kind: views[i].kind }, opening.pack_id) : 0 })) };
+    // Fase 6: carta da lista de desejos do jogador ganha o aviso na revelação
+    const wished = userId ? repos.collection.wishedAmong(userId, opening.items.map((i) => i.card_id)) : new Set();
+    return { ...opening, items: opening.items.map((it, i) => ({ ...it, card: views[i], sell_value: views[i] ? copyValue({ overall: views[i].overall, kind: views[i].kind }, opening.pack_id) : 0,
+      ...(wished.has(it.card_id) ? { wished: true } : {}) })) };
   };
   const squads = squadServices(db, repos, packs);
   const fatal = fatalService(db, repos, squads);
@@ -316,13 +319,13 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (method === 'GET' && parts.length === 3) {
         const o = packs.opening(u.id, parts[2]);
         if (!o) throw new HttpError(404, 'Abertura não encontrada');
-        return { body: withViews(o) };
+        return { body: withViews(o, u.id) };
       }
       if (method === 'POST' && parts[3] === 'pick' && parts.length === 4) {
         const b = await readJson(req);
         const out = game(() => packs.pick(u.id, parts[2], String(b.card_id ?? '')));
         db.flush();
-        return { body: withViews(out) };
+        return { body: withViews(out, u.id) };
       }
     }
 
@@ -433,7 +436,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const u = me();
       const out = game(() => packs.openOwned(u.id, parts[2]));
       db.flush();
-      return { body: withViews(out) };
+      return { body: withViews(out, u.id) };
     }
     if (parts[1] === 'matches' && parts[2] && parts.length === 3 && method === 'GET') {
       const u = me();
@@ -559,11 +562,11 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const u = me();
       const out = game(() => packs.open(u.id, sport, parts[3]));
       db.flush();
-      return { body: withViews(out) };
+      return { body: withViews(out, u.id) };
     }
     if (method === 'GET' && sub === 'openings') {
       const u = me();
-      return { body: packs.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }).map(withViews) };
+      return { body: packs.history(u.id, sport, { limit: intParam(url.searchParams.get('limit'), 20, 1, 100) }).map((o) => withViews(o, u.id)) };
     }
     if (method === 'POST' && sub === 'daily') {
       const u = me();
@@ -589,6 +592,27 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const q = url.searchParams;
       const ids = packs.missing(u.id, sport, { rarity: q.get('rarity') || null, limit: intParam(q.get('limit'), 60, 1, 300), offset: intParam(q.get('offset'), 0, 0, 1e7) });
       return { body: { cards: viewCards(ids) } };
+    }
+    // Fase 6: favoritos e lista de desejos (views=1 traz as cartas para a tela)
+    if (method === 'GET' && sub === 'marks') {
+      const u = me();
+      const m = repos.collection.marks(u.id, sport);
+      if (url.searchParams.get('views') !== '1') return { body: m };
+      const ids = [...new Set([...m.fav, ...m.wish])];
+      const views = viewCards(ids);
+      const owned = new Set(ids.length ? db.all(`SELECT DISTINCT card_id FROM user_cards WHERE user_id = ? AND card_id IN (${ids.map(() => '?').join(',')})`, [u.id, ...ids]).map((r) => r.card_id) : []);
+      return { body: { ...m, cards: Object.fromEntries(ids.map((id, i) => [id, views[i]]).filter(([, v]) => v)), owned: [...owned] } };
+    }
+    if (method === 'POST' && sub === 'marks') {
+      const u = me();
+      const b = await readJson(req);
+      const card = typeof b.card_id === 'string' ? db.get('SELECT sport FROM cards WHERE id = ?', [b.card_id]) : null;
+      if (!card) throw new HttpError(404, 'Carta não encontrada');
+      if (card.sport !== sport) throw new HttpError(400, 'A carta é de outro esporte');
+      let out;
+      try { out = repos.collection.setMark(u.id, b.card_id, b.kind, b.on !== false); } catch (e) { if (e.status) throw new HttpError(e.status, e.message); throw e; }
+      db.flush();
+      return { body: out };
     }
     if (method === 'POST' && sub === 'collection/seen') {
       const u = me();
