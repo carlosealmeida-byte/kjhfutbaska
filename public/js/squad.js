@@ -10,6 +10,8 @@ import { ask } from './ui-dialog.js';
 import { reducedMotion } from './prefs.js';
 import { liveArena } from './arena.js';
 import { livePitch } from './pitch.js';
+import { postgame } from './postgame.js';
+import { hasPostgame } from './postgame-model.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
@@ -160,15 +162,15 @@ function scoreBug(el, match, userSide, sport) {
  * 90 minutos em ~30 s; "Pular" vai direto ao fim. onDone() quando a pessoa fecha.
  */
 export function playMatch({ el, profiles, match, userSide = 'home', reward = null, onDone, instant = false }) {
-  // basquete com lance a lance (Prompt Master, Entrega 3): quadra animada; no fim, o resultado completo
-  if (match.box && match.plays?.length && !reducedMotion()) {
-    return liveArena({ el, profiles, match, userSide, finish: () => playGame({ el, profiles, match, userSide, reward, onDone, instant: true }) });
+  // com lance a lance (Prompt Master, Entregas 3 a 5): quadra ou campo animado e, no fim, o pós-jogo.
+  // Com movimento reduzido, vai direto ao resumo do pós-jogo.
+  if (!instant && hasPostgame(match)) {
+    const result = () => postgame({ el, profiles, match, userSide, reward, onDone, extras: { duos: () => duoPanel(el, match, userSide) } });
+    if (reducedMotion()) return result();
+    return match.box ? liveArena({ el, profiles, match, userSide, finish: result }) : livePitch({ el, profiles, match, userSide, finish: result });
   }
-  if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone });
-  // futebol com lance a lance (Entrega 4): campo animado; no fim, a tela de resultado já completa
-  if (!instant && match.plays && match.start && !reducedMotion()) {
-    return livePitch({ el, profiles, match, userSide, finish: () => playMatch({ el, profiles, match, userSide, reward, onDone, instant: true }) });
-  }
+  // partidas sem lance a lance (gravadas antes): telas de resultado antigas
+  if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone, instant });
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
   const score = { home: 0, away: 0 };
@@ -256,6 +258,18 @@ function gameClock(t) {
 }
 const mmss = (sec) => `${String(Math.floor(Math.max(0, sec) / 60)).padStart(2, '0')}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
 
+/** Painel das Dynamic Duos que jogaram juntas (resultado antigo e aba Duplas do pós-jogo). */
+function duoPanel(el, match, userSide) {
+  const sides = ['home', 'away'].filter((side) => match.duos?.[side]?.some((d) => d.players?.length));
+  if (!sides.length) return null;
+  return el('section', { class: 'mt-duos', 'aria-label': 'Duplas em quadra' }, el('h4', {}, 'Duplas em quadra'),
+    el('p', { class: 'muted small' }, 'Duplas do Draft Rivals: o bônus vale só com os dois em quadra. O overall e a carta não mudam.'),
+    sides.flatMap((side) => match.duos[side].filter((d) => d.players?.length).map((d) => el('div', { class: `mt-duo${side === userSide ? ' me' : ''}` },
+      el('b', {}, `${d.a} e ${d.b}`), el('small', {}, `${match[side].name}, +${d.boost}`),
+      d.players.map((p) => el('p', {}, el('span', { class: 'mt-duo-name' }, p.name),
+        Object.entries(p.values).map(([k, [from, to]]) => el('span', { class: 'mt-duo-val' }, `${DUO_KEY[k] ?? k} `, el('s', {}, from), ' → ', el('b', {}, to)))))))));
+}
+
 /** Jogo de basquete simulado pelo servidor: placar, relógio por quarto, parciais, lances e box score. */
 function playGame({ el, profiles, match, userSide = 'home', reward = null, onDone, instant = false }) {
   const cards = match.cards ?? {};
@@ -318,16 +332,6 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
     const d = duoOf(side, id);
     return d ? el('span', { class: 'mt-duo-tag', title: `Dupla em quadra: ${d.a} e ${d.b} (+${d.boost})` }, 'Dupla') : null;
   };
-  const duoPanel = () => {
-    const sides = ['home', 'away'].filter((side) => match.duos?.[side]?.some((d) => d.players?.length));
-    if (!sides.length) return null;
-    return el('section', { class: 'mt-duos', 'aria-label': 'Duplas em quadra' }, el('h4', {}, 'Duplas em quadra'),
-      el('p', { class: 'muted small' }, 'Duplas do Draft Rivals: o bônus vale só com os dois em quadra. O overall e a carta não mudam.'),
-      sides.flatMap((side) => match.duos[side].filter((d) => d.players?.length).map((d) => el('div', { class: `mt-duo${side === userSide ? ' me' : ''}` },
-        el('b', {}, `${d.a} e ${d.b}`), el('small', {}, `${match[side].name}, +${d.boost}`),
-        d.players.map((p) => el('p', {}, el('span', { class: 'mt-duo-name' }, p.name),
-          Object.entries(p.values).map(([k, [from, to]]) => el('span', { class: 'mt-duo-val' }, `${DUO_KEY[k] ?? k} `, el('s', {}, from), ' → ', el('b', {}, to)))))))));
-  };
   const boxTable = (side) => {
     const rows = Object.entries(match.box[side]).filter(([, b]) => b.min > 0).sort((a, b) => b[1].pts - a[1].pts || b[1].min - a[1].min);
     return el('div', { class: 'mt-box' }, el('h4', {}, match[side].name),
@@ -348,7 +352,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
     fill.style.transform = 'scaleX(1)';
     flash.hidden = true;
     const res = match.winner === userSide ? 'win' : 'loss';
-    list.replaceWith(el('div', { class: 'mt-boxes' }, boxTable('home'), boxTable('away')), ...[duoPanel()].filter(Boolean));
+    list.replaceWith(el('div', { class: 'mt-boxes' }, boxTable('home'), boxTable('away')), ...[duoPanel(el, match, userSide)].filter(Boolean));
     put(foot, el('div', { class: `mt-result ${res}` }, el('b', {}, res === 'win' ? 'VITÓRIA' : 'DERROTA'),
       match.overtime ? el('span', {}, ` na prorrogação${match.overtime > 1 ? ` (${match.overtime}×)` : ''}`) : null),
     reward != null ? el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(reward)}`)) : null,

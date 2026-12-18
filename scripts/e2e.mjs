@@ -308,11 +308,20 @@ async function main() {
       await A.waitForSelector('.ar-live.final');
       const campo = await A.$$eval('.ar-sc', (n) => n.map((x) => x.textContent).join('x'));
       await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
-      await A.waitForSelector('.mt-foot .btn');
-      const fim = await A.$$eval('.tv-sc', (n) => n.map((x) => x.textContent).join('x'));
+      // pós-jogo (Entrega 5): sequência de momentos, depois o resumo em abas
+      await A.waitForSelector('.pgm-scene');
+      await shot(A, '05b-pos-jogo-sequencia');
+      await A.click('.pgm-ctrl .ar-btn:has-text("Ver resumo")');
+      await A.waitForSelector('.pgm-foot .btn');
+      const fim = await A.$$eval('.pgm-sc', (n) => n.map((x) => x.textContent).join('x'));
       expect(campo === fim, `placar do campo (${campo}) diferente do resultado (${fim})`);
+      expect((await A.$$('.pgm-text p')).length >= 1, 'resumo automático da partida');
+      await A.click('.pgm-tab[data-tab="players"]');
+      await A.waitForSelector('.pgm-ptable tr[data-id]');
+      await A.click('.pgm-ptable tr[data-id]');
+      await A.waitForSelector('.pgm-side:not([hidden]) h3');
       await shot(A, '05-draft-match');
-      await A.click('.mt-foot .btn');
+      await A.click('.pgm-foot .btn');
       await A.waitForSelector('.sq-rounds');
     });
 
@@ -386,8 +395,9 @@ async function main() {
       await A.waitForSelector('.pt-field');
       await A.click('.ar-btn:has-text("Simular até o fim")');
       await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
-      await A.waitForSelector('.mt-foot .btn');
-      await A.click('.mt-foot .btn');
+      await A.keyboard.press('Escape');
+      await A.waitForSelector('.pgm-foot .btn');
+      await A.click('.pgm-foot .btn');
       await A.waitForSelector('.sq-top p:has-text("Rodada 2 de 7")');
       await shot(A, '05b-draft-league');
     });
@@ -444,12 +454,16 @@ async function main() {
       await A.waitForSelector('.ar-live.final');
       const arena = await A.$$eval('.ar-sc', (n) => n.map((x) => x.textContent).join('x'));
       await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
-      await A.waitForSelector('.mt-boxes .mt-box');
-      const result = await A.$$eval('.tv-sc', (n) => n.map((x) => x.textContent).join('x'));
+      await A.click('.pgm-ctrl .ar-btn:has-text("Ver resumo")');
+      await A.waitForSelector('.pgm-foot .btn');
+      const result = await A.$$eval('.pgm-sc', (n) => n.map((x) => x.textContent).join('x'));
       expect(arena === result, `placar da quadra (${arena}) diferente do resultado (${result})`);
-      expect((await A.$$('.mt-boxes .mt-box')).length === 2, 'box score dos dois times');
+      await A.click('.pgm-tab[data-tab="stats"]');
+      expect((await A.$$('.pgm-statsfull .pgm-bar')).length >= 10, 'comparação entre os times');
+      await A.click('.pgm-tab[data-tab="players"]');
+      expect((await A.$$('.pgm-ptable tr[data-id]')).length >= 10, 'estatísticas dos dois times');
       await shot(A, '12-bk-boxscore');
-      await A.click('.mt-foot .btn');
+      await A.click('.pgm-foot .btn');
       await A.waitForSelector('.sq-final h2:has-text("draft rápido")');
       const coinsAfter = await A.evaluate(() => fetch('/api/me', { headers: { Authorization: `Bearer ${localStorage.getItem('kjh.session')}` } }).then((r) => r.json()).then((j) => j.progress?.basketball?.coins ?? null));
       expect(coinsBefore == null || coinsAfter > coinsBefore, 'draft rápido não cobra e paga pelo resultado');
@@ -500,8 +514,9 @@ async function main() {
       await A.waitForTimeout(800);
       await A.click('.ar-btn:has-text("Simular até o fim")');
       await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
-      await A.waitForSelector('.mt-foot .btn');
-      await A.click('.mt-foot .btn');
+      await A.keyboard.press('Escape');
+      await A.waitForSelector('.pgm-foot .btn');
+      await A.click('.pgm-foot .btn');
       await A.waitForSelector('.lg-table');
       const played = await A.$$eval('.lg-table tbody tr', (rows) => rows.map((r) => Number(r.children[2].textContent)));
       expect(played.length === 8 && played.every((n) => n === 1), 'todos jogaram a rodada 1');

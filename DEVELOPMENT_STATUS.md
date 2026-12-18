@@ -141,6 +141,42 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 5 (pós-jogo), 18/12/2026
+- **O modal de resultado foi substituído** por uma tela de pós-jogo própria, no futebol e no basquete. O placar fica no alto o tempo todo.
+- **Sequência curta** (cerca de 10 s), com cada etapa entrando por uma máscara diagonal:
+  1. apito final ou buzina;
+  2. resultado com os números subindo e a tabela por quarto ou tempo;
+  3. momento decisivo (um ou dois);
+  4. os números que explicam o jogo, em barras;
+  5. MVP com a carta original e a linha de estatísticas.
+  - "Próximo" avança uma etapa; "Ver resumo" ou Esc pula tudo.
+  - **Duração configurável** no Perfil > Som e imagem > Fim de partida: sequência completa, rápida (~5 s) ou direto ao resumo. Com movimento reduzido, vai direto ao resumo.
+- **Variações do resultado:** vitória, derrota e empate, e também virada, decidido nos segundos finais ou no fim, prorrogação, pênaltis e vitória com folga ou derrota pesada. Tudo sai do placar ao longo do jogo.
+- **Momentos decisivos, detectados sozinhos:**
+  - basquete: decidido no fim, final apertado (quem encostou e como terminou), quarto decisivo, reação ou virada no segundo tempo, parcial do vencedor, prorrogação e parcial de reação do perdedor;
+  - futebol: gol da vitória, virada, expulsão e o que veio depois, e disputa de pênaltis.
+- **Destaques:**
+  - MVP geral, destaque do seu time e destaque do rival, além de cestinha ou artilheiro, assistente e defesa ou goleiro;
+  - conquistas: double-double, triple-double, "faltou 1 rebote para o triple-double", hat-trick, gol e assistência, sem sofrer gols, expulsão;
+  - o índice usado para escolher o MVP está escrito na aba Estatísticas.
+- **Resumo automático** (gerado no próprio jogo, sem IA externa): como foi o jogo, quem decidiu e o motivo estatístico (arremessos, rebotes, bolas de 3, perdas, garrafão; no futebol, finalizações).
+- **Abas:**
+  - **Resumo**;
+  - **Estatísticas**: barras comparativas;
+    - basquete: arremessos, 3 pontos, lances livres, rebotes, assistências, roubos, tocos, perdas, faltas, pontos no garrafão, pontos de 2ª chance e maior vantagem;
+    - futebol: gols, pênaltis, finalizações, no alvo, defesas, bloqueios, escanteios e cartões;
+  - **Jogadores**: tabela com miniatura da carta, ordenação por coluna e filtro por time; ao clicar, painel lateral com a carta e os números;
+  - **Momentos**: os momentos decisivos e a linha do tempo com o placar;
+  - **Duplas**: quando houve Dynamic Duo em quadra;
+  - **Progresso**: créditos da partida e link para missões e conquistas.
+- **O que não aparece porque o motor não calcula:** posse, passes, gols esperados, faltas e impedimentos do futebol. A tela diz isso. Finalizações, defesas e escanteios do futebol continuam marcados como estimativa do modelo.
+- **Código:**
+  - `public/js/postgame-model.js`: análise pura, testada em `tests/postgame.test.js`. Os pontos pelos arremessos batem com o placar, os gols dos jogadores batem com o placar e as defesas fecham com os chutes no alvo;
+  - `public/js/postgame.js`: a tela;
+  - `public/css/postgame.css`: classes `pgm-`, para não colidir com a tela de Progresso.
+  - Partidas antigas, sem lance a lance, continuam com a tela antiga.
+- **Testes:** 222 testes. O e2e passa pelo pós-jogo nos dois esportes, confere o placar com o do campo e da quadra e abre as abas Jogadores e Estatísticas.
+
 ### Prompt Master — Entrega 4 (campo animado do futebol), 18/12/2026
 - **Motor (`server/squad/football.js`):** a partida devolve o lance a lance (`plays`), a escalação inicial (`start`) e `chances`:
   - **o que já era do motor:** gols com assistência, cartões, substituições, lesões e cobranças de pênalti, com o minuto e o placar;

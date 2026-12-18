@@ -14,9 +14,11 @@ export const DEFAULTS = Object.freeze({
   motion: 'sistema', // 'sistema' segue o sistema operacional; 'reduzido' força
   decor: true,
   quality: 'alta',   // 'alta' | 'media' | 'baixa'
+  postgame: 'normal', // pós-jogo: 'normal' (~10 s) | 'rapido' (~5 s) | 'direto' (vai ao resumo)
 });
 const MOTION = ['sistema', 'reduzido'];
 const QUALITY = ['alta', 'media', 'baixa'];
+const POSTGAME = ['normal', 'rapido', 'direto'];
 const vol = (v, d) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Math.min(1, Math.round(Number(v) * 100) / 100)) : d);
 
 /** Limpa um objeto vindo do localStorage (valores fora do lugar voltam ao padrão). */
@@ -30,6 +32,7 @@ export function normalize(raw = {}) {
     motion: MOTION.includes(r.motion) ? r.motion : DEFAULTS.motion,
     decor: r.decor !== false,
     quality: QUALITY.includes(r.quality) ? r.quality : DEFAULTS.quality,
+    postgame: POSTGAME.includes(r.postgame) ? r.postgame : DEFAULTS.postgame,
   };
 }
 

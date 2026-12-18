@@ -119,8 +119,12 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 - Campo animado em Canvas: 22 jogadores na formação, passe só de assistência real, chute do local sorteado, gol com rede e saída do meio, cartões, expulsão e substituição pela lateral, intervalo com troca de lado e disputa de pênaltis.
 - Mesmo placar de transmissão e controles da quadra.
 
+### Entrega 5 — Pós-jogo (18/12/2026): feita
+- Modal de resultado substituído por uma sequência (apito ou buzina, resultado, momento decisivo, números, MVP com a carta), que dá para pular, com duração configurável no Perfil, e depois um resumo em abas (Resumo, Estatísticas, Jogadores, Momentos, Duplas, Progresso).
+- Variações de resultado, momentos decisivos e resumo em texto gerados no próprio jogo, a partir do lance a lance. O que o motor não calcula não aparece.
+
 ### Próximas entregas
-- **Entrega 5 — Pós-jogo animado.**
+- **Entrega 6 — Refinamento** (testes, performance, responsividade, padronização e validação visual).
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
 
 ---
