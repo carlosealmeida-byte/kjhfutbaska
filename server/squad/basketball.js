@@ -81,7 +81,12 @@ export function squadDuos(cards) {
     const a = byName.get(normName(d.a)), b = byName.get(normName(d.b));
     if (!a || !b || used.has(a.player_id) || used.has(b.player_id)) continue;
     used.add(a.player_id); used.add(b.player_id);
-    out.push({ a: d.a, b: d.b, keys: d.keys, boost: cfg.boost ?? 3, ids: [a.id, b.id], source: 'Draft Rivals' });
+    // bônus complementares: mesma franquia (time das duas cartas) e mesma coleção (série das duas cartas)
+    const extras = [];
+    if (cfg.bonus?.franchise && a.team_id && a.team_id === b.team_id) extras.push({ kind: 'franchise', label: 'Mesma franquia', boost: cfg.bonus.franchise });
+    if (cfg.bonus?.theme && a.card_series && a.card_series === b.card_series) extras.push({ kind: 'theme', label: `Mesma coleção (${a.card_series})`, boost: cfg.bonus.theme });
+    const boost = (cfg.boost ?? 3) + extras.reduce((t, e) => t + e.boost, 0);
+    out.push({ a: d.a, b: d.b, keys: d.keys, boost, base_boost: cfg.boost ?? 3, extras, ids: [a.id, b.id], source: 'Draft Rivals' });
   }
   return out;
 }
@@ -228,7 +233,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
           return { card_id: id, name: card.player_name,
             values: Object.fromEntries(d.keys.filter((key) => key in base).map((key) => [key, [Math.round(base[key]), Math.min(99, Math.round(base[key]) + d.boost)]])) };
         });
-        duosSeen[side].set(k, { a: d.a, b: d.b, keys: d.keys, boost: d.boost, source: d.source, players });
+        duosSeen[side].set(k, { a: d.a, b: d.b, keys: d.keys, boost: d.boost, extras: d.extras ?? [], source: d.source, players });
       }
       for (const id of d.ids) boost.set(id, d);
     }

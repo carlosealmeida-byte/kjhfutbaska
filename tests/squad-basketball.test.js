@@ -285,6 +285,16 @@ test('Dynamic Duos: valem com os dois em quadra, cada jogador em 1 dupla, no má
   assert.equal(squadDuos(three.players.map((p) => p.card)).length, 2);
   // jogador numa dupla só: LeBron com Wade e com... (só uma dupla por jogador)
   assert.equal(squadDuos([{ id: 'a', player_id: 'x', player_name: 'LeBron James' }]).length, 0);
+  // bônus complementares: mesma franquia (+1) e mesma coleção (+1), somados ao boost da dupla
+  const base = ds[0].base_boost;
+  assert.equal(ds[0].boost, base + (s.players[0].card.team_id && s.players[0].card.team_id === s.players[1].card.team_id ? 1 : 0), 'sem extra quando os times não batem');
+  const kobeShaq = [{ id: 'k', player_id: 'pk', player_name: 'Kobe Bryant', team_id: 'lal', card_series: 'Lendas' },
+    { id: 's', player_id: 'ps', player_name: "Shaquille O'Neal", team_id: 'lal', card_series: 'Lendas' }];
+  const both = squadDuos(kobeShaq)[0];
+  assert.deepEqual(both.extras.map((e) => e.kind), ['franchise', 'theme']);
+  assert.equal(both.boost, base + 2);
+  const onlyTeam = squadDuos([{ ...kobeShaq[0], card_series: null }, { ...kobeShaq[1], card_series: 'Outra' }])[0];
+  assert.deepEqual([onlyTeam.extras.map((e) => e.kind), onlyTeam.boost], [['franchise'], base + 1]);
   const m = simulateMatch({ home: s, away: side(85, 'B'), rng: rngFrom('duo') });
   assert.deepEqual(m.duos.home.map((d) => d.a).sort(), ['Kobe Bryant', 'Stephen Curry']);
   assert.deepEqual(m.duos.away, []);

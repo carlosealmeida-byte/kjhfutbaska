@@ -878,6 +878,7 @@
     "duos": {
       "_comment": "Dynamic Duos do Draft Rivals (inspirados no MyTEAM; NÃO são as duplas oficiais das cartas 2K). Ativa quando os dois estão em quadra ao mesmo tempo: +boost nas 3 notas do papel da dupla (o overall não muda). Cada jogador em no máximo 1 dupla ativa e no máximo max_active duplas por time. Notas: three, mid, inside, ft, pass, handle, perD, intD, stl, blk, oreb, dreb, dunk.",
       "boost": 4,
+      "bonus": { "_comment": "Bônus complementares (pendência da Fase 5): somados ao boost quando as duas cartas da dupla são da mesma franquia (time) ou da mesma coleção (série da carta). Era fica de fora: o jogo não tem a década do jogador com segurança.", "franchise": 1, "theme": 1 },
       "max_active": 2,
       "list": [
         { "a": "Kobe Bryant", "b": "Shaquille O'Neal", "keys": ["inside", "mid", "intD"] },

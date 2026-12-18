@@ -42,7 +42,7 @@ function cardLoader(db) {
     if (!id) return null;
     if (memo.has(id)) return memo.get(id);
     const r = db.get(`SELECT c.id, c.sport, c.player_id, c.overall, c.position, c.alt_positions_json, c.attributes_json, c.team_id, c.league_id,
-                             c.nation_id, c.rarity_id, c.kind, c.season_id, p.display_name AS player_name, t.conference AS conference
+                             c.nation_id, c.rarity_id, c.kind, c.season_id, c.card_series, p.display_name AS player_name, t.conference AS conference
                       FROM cards c JOIN players p ON p.id = c.player_id LEFT JOIN teams t ON t.id = c.team_id WHERE c.id = ?`, [id]);
     const card = r && { ...r, alt_positions: JSON.parse(r.alt_positions_json || '[]'), attributes: JSON.parse(r.attributes_json || '{}') };
     if (card) { delete card.alt_positions_json; delete card.attributes_json; }
@@ -166,7 +166,7 @@ export function squadServices(db, repos, packs) {
       leagues: sport === 'basketball' ? count('conference') : count('league_id'), points: rating + (hasChem ? chem.total : 0),
       balance: R.balance ? R.balance(filled) : null,
       // Dynamic Duos do quinteto (basquete): valem em quadra; aqui é só para mostrar
-      duos: sport === 'basketball' ? basketball.squadDuos(filled).map(({ a, b, keys, boost, source }) => ({ a, b, keys, boost, source })) : [],
+      duos: sport === 'basketball' ? basketball.squadDuos(filled).map(({ a, b, keys, boost, extras, source }) => ({ a, b, keys, boost, extras, source })) : [],
     };
   }
   function draftSummary(d) {

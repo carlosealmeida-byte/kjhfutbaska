@@ -109,7 +109,8 @@ function duoChips(el, duos) {
   if (!duos?.length) return null;
   return el('div', { class: 'sq-duos', title: 'Dupla do Draft Rivals (não é a dupla oficial da carta). Vale enquanto os dois estão em quadra; o overall não muda.' },
     duos.map((d) => el('p', { class: 'sq-duo' }, el('b', {}, `${d.a} e ${d.b}`),
-      el('span', {}, ` jogam juntos: +${d.boost} em ${d.keys.map((k) => DUO_KEY[k] ?? k).join(', ')}`))));
+      el('span', {}, ` jogam juntos: +${d.boost} em ${d.keys.map((k) => DUO_KEY[k] ?? k).join(', ')}`),
+      d.extras?.length ? el('small', { class: 'sq-duo-extra' }, ` (${d.extras.map((e) => `${e.label}: +${e.boost}`).join(' · ')})`) : null)));
 }
 
 function miniFormation(el, f) {
@@ -265,7 +266,7 @@ function duoPanel(el, match, userSide) {
   return el('section', { class: 'mt-duos', 'aria-label': 'Duplas em quadra' }, el('h4', {}, 'Duplas em quadra'),
     el('p', { class: 'muted small' }, 'Duplas do Draft Rivals: o bônus vale só com os dois em quadra. O overall e a carta não mudam.'),
     sides.flatMap((side) => match.duos[side].filter((d) => d.players?.length).map((d) => el('div', { class: `mt-duo${side === userSide ? ' me' : ''}` },
-      el('b', {}, `${d.a} e ${d.b}`), el('small', {}, `${match[side].name}, +${d.boost}`),
+      el('b', {}, `${d.a} e ${d.b}`), el('small', {}, `${match[side].name}, +${d.boost}${d.extras?.length ? ` (${d.extras.map((e) => e.label.toLowerCase()).join(' e ')})` : ''}`),
       d.players.map((p) => el('p', {}, el('span', { class: 'mt-duo-name' }, p.name),
         Object.entries(p.values).map(([k, [from, to]]) => el('span', { class: 'mt-duo-val' }, `${DUO_KEY[k] ?? k} `, el('s', {}, from), ' → ', el('b', {}, to)))))))));
 }

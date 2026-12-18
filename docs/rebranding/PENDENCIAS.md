@@ -29,7 +29,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 ## Som (Fase 3)
 - [x] ~~**Sons em arquivo CC0**~~: o usuário enviou os pacotes da Kenney; 6 sons do Interface Sounds em uso (o Digital Audio é arcade/estridente e ficou de fora). Nota antiga: o site da Kenney bloqueia acesso automático (403). Baixe pelo navegador o pacote "Interface Sounds" (CC0) em kenney.nl. Ponha os arquivos escolhidos em `public/audio/` e liste em `public/audio/sons.json` (nomes `clique`, `teste-sfx`, `teste-ui`), com o crédito. O jogo passa a usar os arquivos no lugar da síntese.
 - [ ] Abertura de pacotes: subida, rasgo e impacto seguem sintetizados (nenhum som dos pacotes enviados combina). A revelação de carta muito boa já mescla um som em arquivo.
-- [ ] Fase 5 opcional: bônus complementares das duplas (Theme por coleção; Era precisa da década do jogador, que o jogo não tem com segurança).
+- [x] Fase 5 opcional: bônus complementares das duplas (18/12/2026). **Mesma franquia** (+1, as duas cartas do mesmo time) e **mesma coleção** (+1, a mesma série de carta), somados ao +4 da dupla. Ficam em `squad.json` (`duos.bonus`) e aparecem em Meu time e na aba Duplas do pós-jogo. **Era** fica de fora: o jogo não tem a década do jogador com segurança.
 - [ ] Controle de **música**: só quando houver música licenciada no jogo.
 
 ## Técnico
@@ -42,4 +42,4 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
   - **Decisão de 18/12/2026:** não reclassificar as antigas e não criar categorias sem carta. A raridade só nasce de uma carta importada com foto (`syncArtCards` lê só as artes importadas); nenhuma categoria é inventada.
 - [ ] Miniaturas das artes importadas (auditoria P1 nº 6). As imagens já carregam só ao aparecer na tela (`loading=lazy`, `decoding=async`). Falta gerar miniaturas sem mexer no original. Opções: `sharp` (opcional, nem sempre no instalador) ou o `nativeImage` do Electron (só no app). Medir RAM e rolagem com uma coleção grande antes de escolher.
 - [x] ~~CSP: tirar `'unsafe-inline'` do `style-src`~~ (Fase 8, parte 1), movendo os estilos calculados para classes ou variáveis CSS.
-- [ ] Dynamic Duos: bônus complementares (Theme, Era, Franchise), badges e atributo original × modificado na tela da partida.
+- [x] Dynamic Duos: bônus complementares (Franchise e Theme feitos; Era fora por falta de dado confiável). O atributo original × modificado já aparece na tela da partida e na aba Duplas do pós-jogo.
