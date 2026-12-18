@@ -127,7 +127,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const
 /** Esporte da vez fora das telas de um esporte (Início, Perfil): o último visitado. */
 function lastSport() { try { return localStorage.getItem('kjh.sport') === 'basketball' ? 'basketball' : 'football'; } catch { return 'football'; } }
 function rememberSport(sport) { try { localStorage.setItem('kjh.sport', sport); } catch { /* sem armazenamento */ } }
-const coinSvg = () => `<svg class="coin-ico" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 10 H58 C74 10 84 20 84 35 C84 47 77 55 67 58 L86 90 H68 L51 61 H43 V90 H26 Z M43 25 H57 C63 25 67 29 67 35 C67 41 63 45 57 45 H43 Z M12 62 H50 V70 H12 Z M12 76 H50 V84 H12 Z"/></svg>`;
+// símbolo do Rivals Credits: losango de pick (escolha do usuário, 18/12/2026; SVG em brand/final/rc.svg)
+const coinSvg = () => `<svg class="coin-ico" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="rc-wallet" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#000"/><path fill="#fff" d="M50 3 L97 50 L50 97 L3 50 Z"/><path fill="#000" fill-rule="evenodd" transform="translate(51 50) scale(0.68) translate(-75.5 -50)" d="M56 20 H80 C89 20 94 26 94 35 V42 C94 49 90 53 85 55 L95 80 H80 L72 57 H70 V80 H56 Z M70 32 H78 C80 32 81 33 81 35 V43 C81 45 80 46 78 46 H70 Z"/><path d="M60 4 L40 96" stroke="#000" stroke-width="4"/></mask></defs><rect width="100" height="100" fill="currentColor" mask="url(#rc-wallet)"/></svg>`;
 
 const lastWallet = { who: null, balance: 0 };
 /** Carteira única (Rivals Credits): um saldo para futebol e basquete; o histórico fica no Perfil. */

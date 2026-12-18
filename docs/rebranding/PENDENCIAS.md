@@ -6,7 +6,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [x] **Prompt Master** ([PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md)), Entregas 1 a 5 feitas em 18/12/2026; Entrega 6 (refinamento) em andamento. Escopo original: packs com arte por coleção (Nebulosa e Icon como referência), abertura, pré-jogo, Live Arena com quadra e campo animados pelos eventos reais, placar de transmissão, pós-jogo em sequência e resumo automático. Começa depois das Fases 6 (parte 2), 7 e 8.
 
 ## Marca e moeda
-- [ ] **Símbolo da moeda (Rivals Credits):** o usuário não gostou do RC 1. Desenhar ideias novas que combinem com o logo B (o corte diagonal do D R), com as skills de design. Ideias iniciais:
+- [x] **Símbolo da moeda (Rivals Credits):** escolhido em 18/12/2026, o **5, losango de pick**, já no jogo. Histórico: o usuário não gostou do RC 1. Desenhar ideias novas que combinem com o logo B (o corte diagonal do D R), com as skills de design. Ideias iniciais:
   - ficha com borda dentada e o corte diagonal;
   - pilha de créditos inclinada;
   - R da marca numa ficha;
