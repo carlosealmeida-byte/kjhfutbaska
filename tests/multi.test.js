@@ -799,3 +799,58 @@ test('Rivals Championship com Draft: a partida é um draft 1×1 que começa sozi
     assert.equal((await w.ok('GET', `/rooms/${final.room.id}`, null, tok[final.a])).mode, 'draft');
   } finally { await w.close(); }
 });
+
+test('Rivals Championship: convite por nome e regras do Fatal (overall médio, raridade única, categoria proibida)', async () => {
+  const w = await world();
+  try {
+    const ps = await w.players(['nina', 'otto', 'pia']);
+    const [a, b, c] = ps;
+    const tok = Object.fromEntries(ps.map((p) => [p.id, p.token]));
+    const { config } = await w.ok('GET', '/football/championships', null, a.token);
+    const cats = config.categories.map((x) => x.key);
+    // regras inválidas
+    assert.equal((await w.call('POST', '/football/championships', { name: 'X', size: 4, rules: { deck_avg_max: 120 } }, a.token)).status, 400);
+    assert.equal((await w.call('POST', '/football/championships', { name: 'X', size: 4, rules: { banned_categories: ['nada'] } }, a.token)).status, 400);
+    assert.equal((await w.call('POST', '/football/championships', { name: 'X', size: 4, rules: { banned_categories: cats.slice(1) } }, a.token)).status, 400, 'precisa de 2 categorias');
+    const t0 = await w.ok('POST', '/football/championships', { name: 'Copa Regras', size: 4, rules: { deck_avg_max: 80, banned_categories: [cats[0]] } }, a.token);
+    assert.deepEqual([t0.rules.deck_avg_max, t0.rules.banned_categories], [80, [cats[0]]]);
+    // convite por nome: aparece para o convidado (lista e sino) e ele entra pelo código do convite
+    assert.equal((await w.call('POST', `/championships/${t0.id}/invite`, { username: 'ninguem' }, a.token)).status, 404);
+    await w.ok('POST', `/championships/${t0.id}/invite`, { username: 'otto' }, a.token);
+    const inv = (await w.ok('GET', '/football/championships', null, b.token)).invites;
+    assert.equal(inv.length, 1);
+    assert.equal(inv[0].id, t0.id);
+    const bell = await w.ok('GET', '/notices', null, b.token);
+    assert.ok(bell.notices.some((n) => n.kind === 'championship-invites'), 'convite no sino');
+    await w.ok('POST', '/championships/join', { code: inv[0].code }, b.token);
+    assert.equal((await w.ok('GET', '/football/championships', null, b.token)).invites.length, 0, 'convite some depois de entrar');
+    await w.ok('POST', '/championships/join', { code: t0.code }, c.token);
+    const t = await w.ok('POST', `/championships/${t0.id}/start`, {}, a.token);
+    const m = t.rounds[0].matches.find((x) => x.room);
+    // baralho acima do teto: recusado ao ficar pronto
+    const strong = w.give(m.a, 88, 99).slice(0, 7);
+    const weak = w.give(m.b, 60, 74).slice(0, 7);
+    const bad = await w.call('POST', `/rooms/${m.room.id}/ready`, { user_card_ids: strong }, tok[m.a]);
+    assert.equal(bad.status, 400);
+    assert.match(bad.body.error, /overall médio/);
+    const okDeck = w.give(m.a, 60, 74).slice(-7);
+    await w.ok('POST', `/rooms/${m.room.id}/ready`, { user_card_ids: okDeck }, tok[m.a]);
+    const room = await w.ok('POST', `/rooms/${m.room.id}/ready`, { user_card_ids: weak }, tok[m.b]);
+    assert.equal(room.status, 'playing');
+    assert.ok(!room.fatal.categories.some((x) => x.key === cats[0]), 'categoria proibida não aparece');
+    // jogar a categoria proibida é recusado
+    const chooser = room.fatal.seats[room.fatal.chooser];
+    const cv = await w.ok('GET', `/rooms/${m.room.id}`, null, tok[chooser]);
+    assert.equal((await w.call('POST', `/rooms/${m.room.id}/play`, { card_id: cv.fatal.hand[0], category: cats[0] }, tok[chooser])).status, 400);
+    // jogada automática (tempo esgotado): o relógio chama aiMove só com as categorias permitidas
+    const { aiMove, checkRoomRules } = await import('../server/game/fatal.js');
+    // regra de raridade única: carta de outra raridade é recusada com o motivo
+    assert.throws(() => checkRoomRules({ rarity_id: 'fb_ouro' }, [{ rarity_id: 'fb_ouro', overall: 80, player_name: 'A' }, { rarity_id: 'fb_prata', overall: 70, player_name: 'B' }], () => 'Ouro'), /só cartas Ouro \(B não é\)/);
+    assert.doesNotThrow(() => checkRoomRules({ rarity_id: 'fb_ouro', deck_avg_max: 85 }, [{ rarity_id: 'fb_ouro', overall: 84, player_name: 'A' }]));
+    const hand = cv.fatal.hand.map((id) => w.repos.cards.get(id));
+    for (const strategy of ['greedy', 'mixed', 'random']) {
+      const mv = aiMove({ rng: Math.random, strategy, hand, sport: 'football', allowed: cats.slice(1) });
+      assert.notEqual(mv.category, cats[0], `jogada automática (${strategy}) não usa a categoria proibida`);
+    }
+  } finally { await w.close(); }
+});

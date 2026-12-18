@@ -323,7 +323,10 @@ async function roomView(ctx, roomId) {
     el('div', { class: 'row' }, el('a', { href: `#/${slug(sport)}/amigos`, class: 'btn ghost' }, '← Salas e trocas'), el('span', { style: 'flex:1' }), conn.node),
     // partida de campeonato: de onde ela vem e o caminho de volta para a chave
     room.tournament ? el('p', { class: 'ch-call' }, `Partida do campeonato ${room.tournament.name ?? ''}: com os dois prontos, começa sozinha. `,
-      el('a', { href: `#/${slug(sport)}/amigos/campeonato/${room.tournament.id}` }, 'Ver a chave')) : null,
+      el('a', { href: `#/${slug(sport)}/amigos/campeonato/${room.tournament.id}` }, 'Ver a chave'),
+      // regras do campeonato: o baralho é conferido no "pronto"; categoria proibida já some da partida
+      room.rules ? el('small', { class: 'ch-rules-line' }, ' Regras: ', [room.rules.deck_avg_max ? `overall médio do baralho até ${room.rules.deck_avg_max}` : null,
+        room.rules.rarity_id ? 'só cartas da raridade do campeonato' : null, room.rules.banned_categories?.length ? `${room.rules.banned_categories.length} categoria(s) proibida(s)` : null].filter(Boolean).join(' · ')) : null) : null,
     head, membersEl, body, chatBox));
   let chatSeen = null;
   function drawChat() {

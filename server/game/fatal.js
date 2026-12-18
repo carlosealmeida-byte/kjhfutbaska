@@ -31,6 +31,41 @@ export const categoriesOf = (sport) => {
   return c;
 };
 
+/**
+ * Regras personalizadas de uma partida entre amigos (campeonato, Fase 7 v2):
+ * { deck_avg_max?: número, rarity_id?: id, banned_categories?: [keys] }. Devolve as regras limpas.
+ */
+export function normalizeRules(sport, raw = {}) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  const avg = r.deck_avg_max == null || r.deck_avg_max === '' ? null : Number(r.deck_avg_max);
+  if (avg != null) {
+    if (!Number.isInteger(avg) || avg < 50 || avg > 99) throw new PackError(400, 'Overall médio máximo: um número de 50 a 99');
+    out.deck_avg_max = avg;
+  }
+  if (r.rarity_id) out.rarity_id = String(r.rarity_id);
+  const keys = new Set(categoriesOf(sport).map((c) => c.key));
+  const banned = [...new Set((Array.isArray(r.banned_categories) ? r.banned_categories : []).map(String))];
+  for (const k of banned) if (!keys.has(k)) throw new PackError(400, `Categoria desconhecida: ${k}`);
+  if (banned.length >= keys.size - 1) throw new PackError(400, 'Deixe pelo menos duas categorias liberadas');
+  if (banned.length) out.banned_categories = banned;
+  return out;
+}
+/** Confere um baralho (cartas carregadas) contra as regras; lança o motivo em português. */
+export function checkRoomRules(rules, cards, rarityName = (id) => id) {
+  if (!rules) return;
+  if (rules.rarity_id) {
+    const off = cards.find((c) => c.rarity_id !== rules.rarity_id);
+    if (off) throw new PackError(400, `Regra do campeonato: só cartas ${rarityName(rules.rarity_id)} (${off.player_name} não é)`);
+  }
+  if (rules.deck_avg_max != null) {
+    const avg = cards.reduce((t, c) => t + c.overall, 0) / cards.length;
+    if (avg > rules.deck_avg_max) throw new PackError(400, `Regra do campeonato: overall médio do baralho até ${rules.deck_avg_max} (o seu: ${avg.toFixed(1).replace('.', ',')})`);
+  }
+}
+/** Categorias que valem na partida (as proibidas saem). */
+export const allowedCategories = (sport, rules) => categoriesOf(sport).filter((c) => !rules?.banned_categories?.includes(c.key));
+
 /** Valor de uma carta numa categoria (overall ou média arredondada dos atributos). */
 export function categoryValue(card, cat) {
   if (!cat.from) return card.overall;
@@ -64,8 +99,9 @@ export function duelResult(sport, catDef, cards) {
  * - com category (o jogador escolheu): devolve {card}.
  * Estratégias: random (sorteia), mixed (metade das vezes a melhor), greedy (sempre a melhor).
  */
-export function aiMove({ rng, strategy, hand, sport, category = null }) {
-  const cats = categoriesOf(sport);
+export function aiMove({ rng, strategy, hand, sport, category = null, allowed = null }) {
+  // allowed: categorias que a regra da partida permite (campeonato com categorias proibidas)
+  const cats = allowed ? categoriesOf(sport).filter((c) => allowed.includes(c.key)) : categoriesOf(sport);
   const best = strategy === 'greedy' || (strategy === 'mixed' && rng() < 0.5);
   if (category) {
     const cat = cats.find((c) => c.key === category);

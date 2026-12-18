@@ -11,7 +11,7 @@
 import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { PackError, rngFrom } from '../packs/engine.js';
-import { categoriesOf } from '../game/fatal.js';
+import { categoriesOf, normalizeRules } from '../game/fatal.js';
 import { mpConfig } from './rooms.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -92,7 +92,7 @@ export function tournamentService(db, repos, rooms) {
   /** Cria a sala da partida quando os dois lados estão definidos. */
   function openMatch(t, m) {
     if (m.room_id || m.winner || !m.a || !m.b) return;
-    m.room_id = rooms.createMatchRoom(t.sport, [m.a, m.b], { tournament: { id: t.id, match: m.id, name: t.name }, move_seconds: t.settings.move_seconds, mode: t.settings.game ?? 'fatal' });
+    m.room_id = rooms.createMatchRoom(t.sport, [m.a, m.b], { tournament: { id: t.id, match: m.id, name: t.name }, move_seconds: t.settings.move_seconds, mode: t.settings.game ?? 'fatal', rules: t.settings.rules ?? null });
     (t.state.new_rooms ??= []).push(m.room_id);
   }
   /** Partida decidida: o vencedor vai para a próxima rodada (ou é campeão). */
@@ -251,6 +251,10 @@ export function tournamentService(db, repos, rooms) {
       id: t.id, code: isPlayer(t.id, viewerId) ? t.code : null, sport: t.sport, name: t.name, size: t.size, status: t.status,
       host_user_id: t.host_user_id, me: viewerId, settings: t.settings, created_at: t.created_at, finished_at: t.finished_at,
       players: ps.map((p) => ({ user_id: p.user_id, name: p.display_name || p.username })),
+      rules: t.settings.rules ? { ...t.settings.rules,
+        rarity_name: t.settings.rules.rarity_id ? db.get('SELECT name FROM card_rarities WHERE id = ?', [t.settings.rules.rarity_id])?.name ?? null : null,
+        banned_names: (t.settings.rules.banned_categories ?? []).map((k) => categoriesOf(t.sport).find((c) => c.key === k)?.name ?? k) } : null,
+      invited: (t.settings.invites ?? []).filter((i) => !ps.some((p) => p.user_id === i.user_id)).map((i) => db.get('SELECT username, display_name FROM users WHERE id = ?', [i.user_id])).filter(Boolean).map((u) => u.display_name || u.username),
       rounds, groups, my_match: myMatch, my_matches: open, total_rounds: total, format: t.settings.format ?? 'mata-mata', game: t.settings.game ?? 'fatal',
       champion: t.champion_user_id ? { user_id: t.champion_user_id, name: name.get(t.champion_user_id) } : null,
       prizes: t.state.prizes ?? null, prize_table: cfg().prizes[String(t.size)] ?? null,
@@ -273,7 +277,7 @@ export function tournamentService(db, repos, rooms) {
                            ORDER BY CASE WHEN t.status IN ('lobby','playing') THEN 0 ELSE 1 END, t.updated_at DESC LIMIT 20`, [userId, sport]);
       return rows.map((r) => out(get(r.id), userId));
     },
-    create(userId, { sport, name, size = 4, move_seconds = null, format = 'mata-mata', game = 'fatal' }) {
+    create(userId, { sport, name, size = 4, move_seconds = null, format = 'mata-mata', game = 'fatal', rules = null }) {
       categoriesOf(sport);
       const c = cfg();
       const n = Number(size);
@@ -284,10 +288,13 @@ export function tournamentService(db, repos, rooms) {
       if (ms != null && !c.move_seconds_options.includes(ms)) throw new PackError(400, `Tempo por jogada: ${c.move_seconds_options.join(', ')} segundos`);
       if (!FORMATS.includes(format)) throw new PackError(400, 'Formato inválido: mata-mata ou grupos');
       if (!GAMES.includes(game)) throw new PackError(400, 'Partida inválida: fatal ou draft');
+      // regras personalizadas só no Fatal (no Draft as opções já são sorteadas iguais para os dois)
+      const rl = game === 'fatal' && rules ? normalizeRules(sport, rules) : {};
+      if (rl.rarity_id && !db.get('SELECT 1 AS x FROM card_rarities WHERE id = ? AND sport = ?', [rl.rarity_id, sport])) throw new PackError(400, 'Raridade desconhecida');
       const id = newId('tn');
       db.transaction(() => {
         db.run('INSERT INTO tournaments (id, code, sport, name, host_user_id, size, settings_json, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, newCode(), sport, nm, userId, n, { format, game, ...(ms && game === 'fatal' ? { move_seconds: ms } : {}) }, {}]);
+          [id, newCode(), sport, nm, userId, n, { format, game, ...(ms && game === 'fatal' ? { move_seconds: ms } : {}), ...(Object.keys(rl).length ? { rules: rl } : {}) }, {}]);
         db.run('INSERT INTO tournament_players (tournament_id, user_id) VALUES (?, ?)', [id, userId]);
       });
       changed(id);
@@ -387,6 +394,41 @@ export function tournamentService(db, repos, rooms) {
       flushRooms(id);
       changed(id);
       return out(get(id), userId);
+    },
+    /**
+     * Convite direto pelo nome de usuário (versão 2): quem já está no campeonato chama um amigo enquanto
+     * as inscrições estão abertas. O amigo vê o convite na aba Amigos e no sino, e entra com um clique.
+     */
+    invite(userId, id, username) {
+      const name = String(username ?? '').trim();
+      if (!name) throw new PackError(400, 'Informe o nome de usuário');
+      const target = repos.users.getByUsername(name);
+      if (!target) throw new PackError(404, 'Nenhum jogador com esse nome de usuário');
+      db.transaction(() => {
+        const t = get(id);
+        if (!isPlayer(id, userId)) throw new PackError(404, 'Campeonato não encontrado');
+        if (t.status !== 'lobby') throw new PackError(409, 'Só dá para convidar enquanto as inscrições estão abertas');
+        if (target.id === userId || isPlayer(id, target.id)) throw new PackError(409, 'Esse jogador já está no campeonato');
+        if (players(id).length >= t.size) throw new PackError(409, `Campeonato cheio (${t.size} vagas)`);
+        const list = (t.settings.invites ?? []).filter((i) => i.user_id !== target.id);
+        list.push({ user_id: target.id, by: userId, at: nowIso() });
+        t.settings.invites = list.slice(-20);
+        save(t);
+      });
+      changed(id);
+      return { ok: true, invited: { username: target.username, display_name: target.display_name } };
+    },
+    /** Convites abertos para o jogador (campeonatos com inscrição aberta onde ele ainda não está). */
+    invites(userId, sport = null) {
+      return db.all(`SELECT id FROM tournaments WHERE status = 'lobby' ${sport ? 'AND sport = ?' : ''} AND settings_json LIKE ? ORDER BY updated_at DESC LIMIT 20`,
+        sport ? [sport, `%${userId}%`] : [`%${userId}%`])
+        .map(({ id }) => get(id))
+        .filter((t) => (t.settings.invites ?? []).some((i) => i.user_id === userId) && !isPlayer(t.id, userId) && players(t.id).length < t.size)
+        .map((t) => {
+          const inv = t.settings.invites.find((i) => i.user_id === userId);
+          const by = db.get('SELECT username, display_name FROM users WHERE id = ?', [inv.by]);
+          return { id: t.id, code: t.code, name: t.name, size: t.size, players: players(t.id).length, by: by ? by.display_name || by.username : null };
+        });
     },
     /** Zerar créditos e cartas: campeonatos abertos são cancelados (as salas das partidas também). */
     abandonOpen() { db.run("UPDATE tournaments SET status = 'abandoned', updated_at = ? WHERE status IN ('lobby','playing')", [nowIso()]); },

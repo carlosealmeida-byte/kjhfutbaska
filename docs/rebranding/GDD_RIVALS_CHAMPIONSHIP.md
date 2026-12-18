@@ -75,9 +75,15 @@ O Multiplayer 2.0 pede "histórico de confrontos e estatísticas entre amigos".
   - A sala começa sozinha com os dois prontos e paga o prêmio normal do Draft de sala.
 - O W.O. pelo organizador vale nas duas fases e nos dois tipos de partida.
 
+- **Convite por nome (18/12/2026):** quem está no campeonato chama um amigo pelo nome de usuário enquanto as inscrições estão abertas. O amigo vê o convite em "Rivals Championship" (aba Amigos) e no sino, e entra com um clique.
+- **Regras personalizadas (só no Fatal), escolhidas ao criar:**
+  - overall médio máximo do baralho;
+  - só cartas de uma raridade;
+  - categorias proibidas (pelo menos duas ficam liberadas).
+  - O baralho é conferido quando cada um marca "pronto", com o motivo da recusa. A categoria proibida some da partida, e a jogada automática por tempo também a evita.
+
 ## Fora das versões 1 e 2 (anotado)
-- Regras personalizadas além do tempo por jogada, como teto de overall do baralho, só cartas de uma raridade ou categorias proibidas.
-- Convite direto por nome de usuário (hoje é pelo código).
+- Nada pendente do que foi anotado na versão 1. Ideias futuras: regras para o Draft (teto de química, formação fixa) e campeonato com mais de 8 vagas.
 
 ## Riscos e cuidados
 - **Resultado gravado uma vez só:**

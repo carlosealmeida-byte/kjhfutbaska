@@ -14,7 +14,7 @@ export async function championshipBox(ctx) {
   const box = el('div', { class: 'mp-box ch-box' });
   const go = (t) => { location.hash = `#/${slug(sport)}/amigos/campeonato/${t.id}`; };
   const draw = async () => {
-    const { list, config } = await api(`/api/${sport}/championships`);
+    const { list, config, invites = [] } = await api(`/api/${sport}/championships`);
     const name = el('input', { maxlength: config.name_max, placeholder: 'Nome do campeonato', 'aria-label': 'Nome do campeonato' });
     const size = el('select', { 'aria-label': 'Vagas' }, config.sizes.map((n) => el('option', { value: n }, `${n} vagas`)));
     const secs = el('select', { 'aria-label': 'Tempo por jogada' }, config.move_seconds_options.map((n) => el('option', { value: n, selected: n === 45 ? true : null }, `${n} s por jogada`)));
@@ -22,6 +22,21 @@ export async function championshipBox(ctx) {
     // o tempo por jogada só vale para o Fatal
     const gameSel = el('select', { 'aria-label': 'Partida', onchange: () => { secs.hidden = gameSel.value !== 'fatal'; } },
       (config.games ?? [['fatal', 'Fatal 1×1']]).map(([v, t]) => el('option', { value: v }, t)));
+    // regras personalizadas (só no Fatal): overall médio máximo, raridade única e categorias proibidas
+    const rars = await api(`/api/${sport}/rarities`).catch(() => []);
+    const avgMax = el('select', { 'aria-label': 'Overall médio máximo do baralho' }, el('option', { value: '' }, 'Sem teto de overall'),
+      [75, 78, 80, 82, 84, 86, 88].map((n) => el('option', { value: n }, `Overall médio até ${n}`)));
+    const onlyRar = el('select', { 'aria-label': 'Raridade única' }, el('option', { value: '' }, 'Todas as raridades'),
+      rars.filter((r) => r.enabled !== 0).map((r) => el('option', { value: r.id }, `Só ${r.name}`)));
+    const bans = (config.categories ?? []).map((c) => el('label', { class: 'ch-ban' }, el('input', { type: 'checkbox', value: c.key }), ` ${c.name}`));
+    const rulesBox = el('details', { class: 'ch-rules' }, el('summary', {}, 'Regras do Fatal (opcional)'),
+      el('div', { class: 'ch-rules-in' }, avgMax, onlyRar),
+      bans.length ? el('fieldset', { class: 'ch-bans' }, el('legend', {}, 'Categorias proibidas'), bans) : null,
+      el('p', { class: 'muted small' }, 'O baralho é conferido quando cada um marca "pronto". Categoria proibida não aparece na partida.'));
+    gameSel.addEventListener('change', () => { rulesBox.hidden = gameSel.value !== 'fatal'; });
+    const rulesOf = () => (gameSel.value !== 'fatal' ? null : {
+      ...(avgMax.value ? { deck_avg_max: Number(avgMax.value) } : {}), ...(onlyRar.value ? { rarity_id: onlyRar.value } : {}),
+      ...(bans.some((b) => b.firstChild.checked) ? { banned_categories: bans.filter((b) => b.firstChild.checked).map((b) => b.firstChild.value) } : {}) });
     const code = el('input', { class: 'mp-code-in', maxlength: 5, placeholder: 'CÓDIGO', autocapitalize: 'characters', 'aria-label': 'Código do campeonato' });
     const row = (t) => el('a', { class: `ch-row ${t.status}`, href: `#/${slug(sport)}/amigos/campeonato/${t.id}` },
       el('b', {}, t.name), el('span', { class: 'mp-tag' }, STATUS[t.status]),
@@ -31,8 +46,11 @@ export async function championshipBox(ctx) {
       el('p', { class: 'muted small' }, 'Campeonato entre amigos: mata-mata direto ou fase de grupos (todos contra todos, com tabela) e depois mata-mata. Cada partida é um Fatal 1×1 com o baralho de cada um ou um Draft 1×1, em que o time com mais pontos vence. Quem vence a final é campeão.'),
       el('form', { class: 'ch-new', onsubmit: async (e) => {
         e.preventDefault();
-        try { go(await api(`/api/${sport}/championships`, { method: 'POST', body: { name: name.value, size: Number(size.value), move_seconds: Number(secs.value), format: format.value, game: gameSel.value } })); } catch (err) { toast(err.message); }
-      } }, name, size, format, gameSel, secs, el('button', { class: 'btn', type: 'submit' }, 'Criar campeonato')),
+        try { go(await api(`/api/${sport}/championships`, { method: 'POST', body: { name: name.value, size: Number(size.value), move_seconds: Number(secs.value), format: format.value, game: gameSel.value, rules: rulesOf() } })); } catch (err) { toast(err.message); }
+      } }, name, size, format, gameSel, secs, rulesBox, el('button', { class: 'btn', type: 'submit' }, 'Criar campeonato')),
+      invites.length ? el('div', { class: 'ch-invites' }, el('h4', {}, 'Convites'), invites.map((i) => el('div', { class: 'ch-row lobby' },
+        el('b', {}, i.name), el('small', { class: 'muted' }, `${i.by ? `${i.by} chamou você` : 'Convite'} · ${i.players}/${i.size}`),
+        el('button', { class: 'btn', onclick: async () => { try { go(await api('/api/championships/join', { method: 'POST', body: { code: i.code } })); } catch (err) { toast(err.message); } } }, 'Entrar')))) : null,
       el('form', { class: 'row', onsubmit: async (e) => {
         e.preventDefault();
         try { go(await api('/api/championships/join', { method: 'POST', body: { code: code.value.trim() } })); } catch (err) { toast(err.message); }
@@ -65,6 +83,15 @@ export async function rivalsBox(ctx) {
 export async function championshipView(ctx, id) {
   const { el, api, view, sport, toast, cleanup } = ctx;
   let timer = null;
+  // convite por nome: fora do redesenho de 4 em 4 s, para não apagar o que está sendo digitado
+  const who = el('input', { placeholder: 'nome de usuário', maxlength: 40, 'aria-label': 'Nome de usuário do amigo', list: 'ch-users' });
+  const users = el('datalist', { id: 'ch-users' });
+  api('/api/profiles').then((ps) => put(users, ps.map((p) => el('option', { value: p.username })))).catch(() => {});
+  const inviteForm = el('form', { class: 'row ch-invite', onsubmit: async (e) => {
+    e.preventDefault();
+    try { const out = await api(`/api/championships/${id}/invite`, { method: 'POST', body: { username: who.value.trim() } }); toast(`Convite enviado para ${out.invited.username}`); who.value = ''; await draw(); }
+    catch (err) { toast(err.message); }
+  } }, who, users, el('button', { class: 'btn ghost', type: 'submit' }, 'Convidar'));
   const act = async (path, body = {}, question = null) => {
     if (question && !await ask(question)) return;
     try { await api(`/api/championships/${id}/${path}`, { method: 'POST', body }); await draw(); } catch (e) { toast(e.message); }
@@ -101,17 +128,23 @@ export async function championshipView(ctx, id) {
           el('p', {}, el('span', { class: 'mp-tag' }, STATUS[t.status]), t.status === 'lobby' && t.code ? [' Código para os amigos: ', el('b', { class: 'mp-code' }, t.code)] : null)),
         el('div', { class: 'row' },
           host && t.status === 'lobby' ? el('button', { class: 'btn', disabled: t.players.length < t.min_players ? true : null, onclick: () => act('start', {}, `Começar com ${t.players.length} jogadores? A chave é sorteada agora e ninguém mais entra.`) },
-            t.players.length < t.min_players ? `Faltam ${t.min_players - t.players.length} para começar` : 'Começar campeonato') : null,
+            t.players.length < t.min_players ? `${t.min_players - t.players.length === 1 ? 'Falta 1' : `Faltam ${t.min_players - t.players.length}`} para começar` : 'Começar campeonato') : null,
           t.status === 'lobby' ? el('button', { class: 'btn ghost', onclick: () => act('leave', {}, 'Sair do campeonato?').then(() => { location.hash = `#/${slug(sport)}/amigos`; }) }, 'Sair') : null)),
       t.champion ? el('div', { class: 'ch-champion' }, el('small', {}, 'Campeão'), el('b', {}, t.champion.name),
         t.prizes ? el('span', { class: 'muted' }, Object.entries(t.prizes).map(([uid, c]) => `${t.players.find((p) => p.user_id === uid)?.name}: +${fmt(c)} RC`).join(' · ')) : null) : null,
+      t.rules ? el('p', { class: 'ch-rules-line' }, el('b', {}, 'Regras: '), [
+        t.rules.deck_avg_max ? `overall médio do baralho até ${t.rules.deck_avg_max}` : null,
+        t.rules.rarity_name ? `só cartas ${t.rules.rarity_name}` : null,
+        t.rules.banned_names?.length ? `sem ${t.rules.banned_names.join(', ')}` : null].filter(Boolean).join(' · ')) : null,
       t.my_match ? el('p', { class: 'ch-call' }, `Sua partida está aberta (contra ${t.my_match.a === t.me ? t.my_match.b_name : t.my_match.a_name}): `, el('a', { class: 'btn', href: `#/${slug(sport)}/amigos/sala/${t.my_match.room.id}` }, t.my_match.room.status === 'playing' ? 'Voltar à partida' : 'Jogar minha partida')) : null,
       t.groups?.length ? el('div', { class: 'tn-groups' }, t.groups.map((g) => groupBox(g))) : null,
       t.format === 'grupos' && t.rounds.length ? el('h2', { class: 'ch-ko' }, 'Mata-mata', el('small', { class: 'muted' }, t.rounds[0].matches.some((m) => m.a || m.b) ? '' : ' (depois dos grupos)')) : null,
       t.rounds.length ? el('div', { class: 'ch-bracket' }, t.rounds.map((r) => el('div', { class: 'ch-round' }, el('h3', {}, r.name), el('div', { class: 'ch-round-in' }, r.matches.map(matchBox)))))
         : el('div', { class: 'mp-box' }, el('h3', {}, `Inscritos (${t.players.length}/${t.size})`),
           el('ul', { class: 'ch-players' }, t.players.map((p) => el('li', {}, p.name, p.user_id === t.host_user_id ? el('small', { class: 'muted' }, ' organiza') : null))),
-          el('p', { class: 'muted small' }, `A partir de ${t.min_players} inscritos dá para começar. Vagas que sobrarem viram folga: o adversário avança direto.`))));
+          el('p', { class: 'muted small' }, `A partir de ${t.min_players} inscritos dá para começar. Vagas que sobrarem viram folga: o adversário avança direto.`),
+          t.status === 'lobby' && t.players.length < t.size ? [el('h4', {}, 'Convidar pelo nome'), inviteForm,
+            t.invited?.length ? el('p', { class: 'muted small' }, `Convidados: ${t.invited.join(', ')}`) : null] : null)));
   }
   await draw();
   // atualiza sozinho enquanto a página está aberta (as partidas mudam em outras salas)

@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { newId, nowIso } from '../lib/ids.js';
 import { titleName } from '../game/progress.js';
 import { PackError, rngFrom } from '../packs/engine.js';
-import { modesCatalog, categoriesOf, cardValues, fatalConfig, aiMove, duelResult } from '../game/fatal.js';
+import { modesCatalog, categoriesOf, cardValues, fatalConfig, aiMove, duelResult, checkRoomRules, allowedCategories } from '../game/fatal.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I/L
 const today = () => Math.floor(Date.now() / 86400e3);
@@ -142,6 +142,7 @@ export function roomService(db, repos, { squads, fatal }) {
     out.muted = muted.size ? db.all(`SELECT id AS user_id, username FROM users WHERE id IN (${[...muted].map(() => '?').join(',')})`, [...muted]) : [];
     out.rematch = room.settings.tournament ? null : room.settings.rematch ?? null;
     out.tournament = room.settings.tournament ?? null;
+    out.rules = room.settings.rules ?? null; // regras do campeonato (Fatal): o lobby mostra e o baralho respeita
     out.my_last_deck = room.mode === 'fatal' && room.status === 'lobby' ? lastRoomDeck(room, viewerId) : null;
     if (room.mode === 'fatal' && st.seats) {
       const mine = st.seats.indexOf(viewerId);
@@ -151,7 +152,7 @@ export function roomService(db, repos, { squads, fatal }) {
       const ids = [...new Set([...myCards, ...revealed])];
       out.fatal = {
         seats: st.seats, my_seat: mine, chooser: st.chooser, deck_size: st.decks[0].length,
-        categories: categoriesOf(room.sport).map(({ key, short, name }) => ({ key, short, name })),
+        categories: allowedCategories(room.sport, room.settings.rules).map(({ key, short, name }) => ({ key, short, name })),
         hand: mine >= 0 ? st.hands[mine] : [], opponent_left: mine >= 0 ? st.hands[other].length : null,
         pending: st.pending ? { category: st.pending.category, by: st.seats[st.pending.by], my_card: st.pending.by === mine ? st.pending.card : null } : null,
         rounds: st.rounds, score: st.score, draws: st.draws, result: st.result ?? null, prizes: st.prizes ?? null, ended_by: st.ended_by ?? null,
@@ -181,6 +182,7 @@ export function roomService(db, repos, { squads, fatal }) {
     if (!st.pending) {
       const cat = String(category ?? '');
       if (!categoriesOf(room.sport).some((c) => c.key === cat)) throw new PackError(400, 'Escolha uma categoria válida');
+      if (room.settings.rules?.banned_categories?.includes(cat)) throw new PackError(400, 'Essa categoria está proibida nas regras do campeonato');
       st.pending = { by: seat, card: card_id, category: cat };
     } else {
       const catDef = categoriesOf(room.sport).find((c) => c.key === st.pending.category);
@@ -294,12 +296,12 @@ export function roomService(db, repos, { squads, fatal }) {
      * Sala de uma partida de campeonato (Fatal ou Draft 1×1), já com os dois jogadores (chamar dentro de transação).
      * Fechada: ninguém mais entra, ninguém sai no lobby, começa sozinha com os dois prontos.
      */
-    createMatchRoom(sport, [a, b], { tournament, move_seconds = null, mode = 'fatal' }) {
+    createMatchRoom(sport, [a, b], { tournament, move_seconds = null, mode = 'fatal', rules = null }) {
       categoriesOf(sport);
       if (!['fatal', 'draft'].includes(mode)) throw new PackError(400, 'Modo inválido: draft ou fatal');
       const id = newId('rm');
       db.run('INSERT INTO rooms (id, code, sport, mode, host_user_id, max_players, settings_json, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, newCode(), sport, mode, a, 2, { decks: {}, tournament, ...(move_seconds ? { move_seconds } : {}) }, {}]);
+        [id, newCode(), sport, mode, a, 2, { decks: {}, tournament, ...(move_seconds ? { move_seconds } : {}), ...(rules && mode === 'fatal' ? { rules } : {}) }, {}]);
       db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, 0, ?)', [id, a, nowIso()]);
       db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, 1, ?)', [id, b, nowIso()]);
       return id;
@@ -510,6 +512,8 @@ export function roomService(db, repos, { squads, fatal }) {
         if (room.status !== 'lobby') throw new PackError(409, 'A partida já começou');
         if (ready && room.mode === 'fatal') {
           room.settings.decks[userId] = fatal.deckOf(userId, room.sport, user_card_ids);
+          // regras do campeonato (teto de overall médio, raridade única): conferidas ao ficar pronto
+          checkRoomRules(room.settings.rules, room.settings.decks[userId].map((id) => load(id)), (rid) => repos.catalog.getRarity(rid)?.name ?? rid);
           // as cópias escolhidas ficam guardadas para a revanche sugerir o mesmo baralho
           if (user_card_ids?.length) (room.settings.deck_uc ??= {})[userId] = user_card_ids.map(String);
         }
@@ -582,7 +586,8 @@ export function roomService(db, repos, { squads, fatal }) {
           if (room.status !== 'playing' || dl == null || now < dl) return;
           const seat = st.pending ? 1 - st.pending.by : st.chooser;
           const hand = st.hands[seat].map(load);
-          const mv = aiMove({ rng: () => 0, strategy: 'greedy', hand, sport: room.sport, category: st.pending?.category ?? null });
+          const mv = aiMove({ rng: () => 0, strategy: 'greedy', hand, sport: room.sport, category: st.pending?.category ?? null,
+            allowed: allowedCategories(room.sport, room.settings.rules).map((c) => c.key) });
           (st.auto_moves ??= []).push({ seat, user_id: st.seats[seat], at: new Date(now).toISOString() });
           applyMove(room, seat, mv.card.id, mv.category ?? null, now);
           bump(room);

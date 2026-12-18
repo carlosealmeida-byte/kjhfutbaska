@@ -25,7 +25,7 @@ import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
 import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt, positionFilterByArt } from './images/cardart.js';
-import { fatalService } from './game/fatal.js';
+import { fatalService, categoriesOf } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService, mpConfig } from './multi/rooms.js';
 import { tournamentService } from './multi/tournaments.js';
@@ -261,6 +261,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         push('packs', pk, `${pk} ${pk === 1 ? 'pacote guardado' : 'pacotes guardados'} para abrir`, `#/${SL[s]}/pacotes`);
         const inv = rooms.invites(u.id, s).length;
         push('invites', inv, `${inv} ${inv === 1 ? 'convite' : 'convites'} para sala`, `#/${SL[s]}/amigos`);
+        const ci = championships.invites(u.id, s).length;
+        push('championship-invites', ci, `${ci} ${ci === 1 ? 'convite' : 'convites'} para campeonato`, `#/${SL[s]}/amigos`);
         const tr = trades.list(u.id, s).filter((t) => (t.status === 'pending' && t.direction === 'in') || (t.status === 'accepted' && t.direction === 'out')).length;
         push('trades', tr, `${tr} ${tr === 1 ? 'troca esperando' : 'trocas esperando'} você`, `#/${SL[s]}/amigos`);
       }
@@ -432,6 +434,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
           start: () => championships.start(u.id, id),
           leave: () => championships.leave(u.id, id),
           walkover: () => championships.walkover(u.id, id, b.match_id),
+          invite: () => championships.invite(u.id, id, b.username),
         }[parts[3]];
         if (run) { const out = game(run); db.flush(); return { body: out }; }
       }
@@ -566,10 +569,13 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
     }
     if (parts[2] === 'championships' && parts.length === 3) {
       const u = me();
-      if (method === 'GET') return { body: { list: championships.mine(u.id, sport), config: mpConfig().championship } };
+      if (method === 'GET') {
+        return { body: { list: championships.mine(u.id, sport), invites: championships.invites(u.id, sport),
+          config: { ...mpConfig().championship, categories: categoriesOf(sport).map(({ key, name }) => ({ key, name })) } } };
+      }
       if (method === 'POST') {
         const b = await readJson(req);
-        const out = game(() => championships.create(u.id, { sport, name: b.name, size: b.size, move_seconds: b.move_seconds ?? null, format: b.format ?? 'mata-mata', game: b.game ?? 'fatal' }));
+        const out = game(() => championships.create(u.id, { sport, name: b.name, size: b.size, move_seconds: b.move_seconds ?? null, format: b.format ?? 'mata-mata', game: b.game ?? 'fatal', rules: b.rules ?? null }));
         db.flush();
         return { status: 201, body: out };
       }

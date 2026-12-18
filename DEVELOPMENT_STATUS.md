@@ -141,6 +141,21 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Campeonato: convite por nome e regras do Fatal; marca e cartas (18/12/2026)
+- **Convite por nome:** no campeonato com inscrição aberta, qualquer inscrito chama um amigo pelo nome de usuário. O amigo vê o convite na aba Amigos e no sino ("convite para campeonato") e entra com um clique.
+- **Regras do Fatal no campeonato:**
+  - overall médio máximo do baralho, só uma raridade e categorias proibidas;
+  - o baralho é conferido no "pronto", com o motivo da recusa;
+  - a categoria proibida some da partida, é recusada se alguém tentar e a jogada automática por tempo não a usa;
+  - código: `normalizeRules`, `checkRoomRules` e `allowedCategories` em `server/game/fatal.js`;
+  - teste em `tests/multi.test.js`.
+- **Moeda:** o símbolo do Rivals Credits agora é o **losango de pick**, escolha do usuário entre 6 propostas novas.
+- **Paleta:** fica a atual (decisão do usuário).
+- **Logo B:** o nome por extenso virou contorno, idêntico ao texto com a fonte.
+- **Cartas:**
+  - filtro de posição da tela de cartas pela posição impressa na arte;
+  - categoria nova do futebol vinda das cartas importadas ganha raridade e visual próprios, sempre a partir de uma carta com foto. As cartas antigas não são reclassificadas.
+
 ### Fase 7, versão 2: campeonato com fase de grupos e Draft como partida (18/12/2026)
 - **Formatos ao criar:** "Mata-mata" ou "Fase de grupos + mata-mata".
   - Com até 4 inscritos há um grupo; de 5 a 8, dois grupos, divididos em serpentina pela ordem sorteada.
