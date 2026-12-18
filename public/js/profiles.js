@@ -46,9 +46,16 @@ export class ProfileBook {
     let prof = this.profiles[key] ? resolveProfile(this.profiles, key) : null;
     let own = !!prof;
     if (!prof) {
-      prof = resolveProfile(this.profiles, '_base');
-      const bg = MATERIAL_BG[rarity?.visual?.material];
+      // raridade sem perfil próprio (criada pelo usuário ou para uma categoria importada):
+      // base do perfil indicado, fundo pelo material e, se houver, as cores guardadas na raridade
+      const v = rarity?.visual ?? {};
+      prof = resolveProfile(this.profiles, this.profiles[v.extends] ? v.extends : '_base');
+      const bg = MATERIAL_BG[v.material];
       if (bg) prof = { ...prof, background: bg };
+      if (v.colors) {
+        prof = merge(prof, { primaryColor: v.colors.primary, secondaryColor: v.colors.secondary, accentColor: v.colors.accent,
+          textColor: v.colors.text, particles: { color: v.colors.accent }, ...(v.template ? { template: v.template } : {}) });
+      }
       own = false;
     }
     const out = { ...prof, id: key, own };

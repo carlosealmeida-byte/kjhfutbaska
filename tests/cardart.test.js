@@ -376,6 +376,15 @@ test('fase 2a no futebol: categoria que bate com uma raridade (Herói) usa ela; 
     const v = cardOf(veiga.id), z = cardOf(ze.id);
     assert.deepEqual([v.overall, v.card_series, v.version_label], [84, 'Destino à Glória', 'Destino à Glória']);
     assert.notEqual(v.rarity_id, 'fb_heroi');
+    // categoria nova ganha raridade própria (decisão de 18/12/2026), com nome e visual próprios
+    assert.equal(v.rarity_id, 'fb_cat_destino_a_gloria');
+    const rar = repos.catalog.getRarity(v.rarity_id);
+    assert.deepEqual([rar.name, rar.category, rar.visual.generated], ['Destino à Glória', 'event', true]);
+    assert.match(rar.visual.colors.primary, /^#[0-9a-f]{6}$/);
+    // a mesma categoria em outra carta reaproveita a raridade (não cria outra)
+    const { ensureCategoryRarity, categoryVisual } = await import('../server/cards/fromArt.js');
+    assert.equal(ensureCategoryRarity(db, repos, 'Destino  à Glória'), v.rarity_id);
+    assert.deepEqual(categoryVisual('Destino à Glória'), rar.visual, 'visual sempre igual para o mesmo nome');
     assert.deepEqual([z.overall, z.rarity_id, z.position], [88, 'fb_heroi', 'ATA']);
   } finally { t.cleanup(); }
 });

@@ -23,10 +23,47 @@ function footballRarityByLabel(db, label) {
   return best?.id ?? null;
 }
 
+// Materiais e cores das raridades criadas para categorias novas (escolhidos pelo nome, sempre iguais).
+const CATEGORY_MATERIALS = ['foil', 'aurora', 'prism', 'holographic', 'energy', 'marble', 'neon', 'electric', 'cosmic', 'lava', 'ice', 'royal'];
+const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+function hslHex(h, s, l) {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+/** Visual próprio de uma categoria: matiz e material tirados do nome (texto claro sobre fundo escuro). */
+export function categoryVisual(label) {
+  const h = hash(normalizeText(label));
+  const hue = h % 360;
+  return {
+    material: CATEGORY_MATERIALS[(h >>> 9) % CATEGORY_MATERIALS.length], extends: '_event', template: 'fut', generated: true,
+    colors: { primary: hslHex(hue, 0.55, 0.34), secondary: hslHex(hue, 0.6, 0.12), accent: hslHex((hue + 40) % 360, 0.85, 0.66), text: '#f6f7fb' },
+  };
+}
+/**
+ * Raridade própria para uma categoria nova do futebol (decisão do usuário, 18/12/2026): criada uma vez,
+ * com o nome da categoria e visual próprio; as próximas cartas da mesma categoria usam a mesma.
+ */
+export function ensureCategoryRarity(db, repos, label) {
+  const name = String(label ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const slug = normalizeText(name).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+  if (!slug) return null;
+  const id = `fb_cat_${slug}`;
+  if (repos.catalog.getRarity(id)) return id;
+  repos.catalog.createRarity('football', {
+    id, name, category: 'event', is_special: true, sort_order: 5000, reference: 'categoria das cartas importadas',
+    description: `Criada para a categoria "${name}" das cartas importadas.`, visual: categoryVisual(name),
+  });
+  return id;
+}
+
 function rarityFor(db, repos, sport, overall, label, seasonId, model) {
   if (sport === 'basketball') return repos.catalog.basketballTierForOverall(overall, { seasonId })?.id ?? null;
   const byName = footballRarityByLabel(db, label);
   if (byName) return byName;
+  // categoria que não bate com nenhuma raridade: ganha a sua (antes ficava na raridade da faixa de overall)
+  const own = label ? ensureCategoryRarity(db, repos, label) : null;
+  if (own) return own;
   for (const id of model.football.base_rarities) {
     const r = repos.catalog.getRarity(id);
     if (r && overall >= (r.ovr_min ?? 0) && overall <= (r.ovr_max ?? 100)) return id;
