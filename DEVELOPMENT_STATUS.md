@@ -141,6 +141,22 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master, seção 14: pré-jogo (18/12/2026)
+- **Antes da quadra ou do campo** há uma apresentação com:
+  - escudo (iniciais do time no corte de escudo), nome, formação e overall de cada lado;
+  - comparação dos elencos em barras: overall do time, média dos titulares, média dos 3 melhores, química e reservas;
+  - os titulares de cada time nas posições, com as cartas do próprio usuário;
+  - o destaque de cada lado e, no basquete, as duplas do quinteto.
+- **Saída:** "Iniciar partida" ou "Pular apresentação" (Enter ou Esc).
+- **Desligar:** "Não mostrar esta apresentação de novo", que também fica no Perfil > Som e imagem. Com movimento reduzido, a apresentação não aparece.
+- Só lê o que a partida já trouxe (`match.home/away`, `cards`, `duos`); nada muda o resultado.
+- **Código:** `public/js/pregame.js` e `public/css/pregame.css`.
+- **Camadas:** as telas de jogo (campo, quadra, pós-jogo e pré-jogo) passaram para a camada 60, acima da bandeja de comparação de cartas, que cobria os botões. O aviso (toast) foi para a 70.
+- **Testes:** os números do pré-jogo têm teste próprio. O e2e passa pelo pré-jogo nas 4 partidas e confere os titulares dos dois times. São 226 testes, e o e2e passa 26 de 26.
+
+### Dynamic Duos: bônus de mesma franquia e mesma coleção (18/12/2026)
+- Com as duas cartas da dupla do mesmo time (+1) ou da mesma série de carta (+1), o bônus sobe, sempre só com os dois em quadra. *Era* fica de fora (sem dado confiável). Os valores estão em `squad.json` (`duos.bonus`).
+
 ### Campeonato: convite por nome e regras do Fatal; marca e cartas (18/12/2026)
 - **Convite por nome:** no campeonato com inscrição aberta, qualquer inscrito chama um amigo pelo nome de usuário. O amigo vê o convite na aba Amigos e no sino ("convite para campeonato") e entra com um clique.
 - **Regras do Fatal no campeonato:**

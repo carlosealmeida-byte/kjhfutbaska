@@ -224,6 +224,7 @@ function prefsBox({ el }) {
         choice('motion', 'Movimento', [['sistema', 'Seguir o sistema'], ['reduzido', 'Reduzido']], 'Reduzido tira as animações e mostra a carta direto, sem a sequência de abertura.'),
         check('decor', 'Animações decorativas', 'Brilho em repetição nas cartas e nos pacotes da loja.'),
         choice('quality', 'Qualidade gráfica', [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']], 'Média e baixa usam menos partículas e uma luz mais leve. Bom para computador mais fraco.'),
+        check('pregame', 'Apresentação antes da partida', 'Escudos, comparação dos elencos e os titulares antes de a bola rolar.'),
         choice('postgame', 'Fim de partida', [['normal', 'Sequência completa (~10 s)'], ['rapido', 'Sequência rápida (~5 s)'], ['direto', 'Direto ao resumo']], 'A sequência de resultado, momento decisivo, números e destaque antes do resumo. Dá para pular a qualquer momento.'))));
 }
 

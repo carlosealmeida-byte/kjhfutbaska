@@ -301,6 +301,12 @@ async function main() {
       await A.waitForSelector('.sq-rounds');
       await A.click('.sq-top .btn');
       // campo animado (Prompt Master, Entrega 4): placar ao vivo, simular até o fim, depois o resultado
+      await A.waitForSelector('.pre-start');
+      // pré-jogo (Prompt Master, seção 14): escudos, comparação e titulares antes da partida
+      expect((await A.$$('.pre-lineup.home .pre-slot, .pre-lineup.away .pre-slot')).length >= 10, 'titulares dos dois times no pré-jogo');
+      await A.waitForTimeout(1000); // espera a entrada das cartas
+      await shot(A, '05a0-pre-jogo');
+      await A.click('.pre-start');
       await A.waitForSelector('.pt-field');
       await A.waitForTimeout(1500);
       await shot(A, '05a-draft-campo');
@@ -392,6 +398,8 @@ async function main() {
       await A.waitForSelector('.sq-top h2:has-text("Draft League")');
       await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
       await A.click('.sq-top .btn:has-text("Jogar rodada")');
+      await A.waitForSelector('.pre-start');
+      await A.click('.pre-start');
       await A.waitForSelector('.pt-field');
       await A.click('.ar-btn:has-text("Simular até o fim")');
       await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
@@ -447,6 +455,8 @@ async function main() {
       await A.waitForSelector('.sq-rounds');
       await A.click('.sq-top .btn');
       // quadra animada (Prompt Master, Entrega 3): placar ao vivo, simular até o fim, depois o resultado
+      await A.waitForSelector('.pre-start');
+      await A.click('.pre-start');
       await A.waitForSelector('.ar-court');
       await A.waitForTimeout(1500);
       await shot(A, '12a-bk-quadra');
@@ -510,6 +520,8 @@ async function main() {
       await A.click('.sq-intro .btn:has-text("Começar temporada")');
       await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
       await A.click('.sq-top .btn:has-text("Jogar rodada")');
+      await A.waitForSelector('.pre-start');
+      await A.click('.pre-start');
       await A.waitForSelector('.ar-court');
       await A.waitForTimeout(800);
       await A.click('.ar-btn:has-text("Simular até o fim")');

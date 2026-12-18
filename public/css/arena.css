@@ -1,5 +1,5 @@
 /* Quadra animada (Prompt Master, Entrega 3): tela própria, placar de transmissão, faixa do lance e controles. */
-.ar { position: fixed; inset: 0; z-index: 45; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .6rem;
+.ar { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: .6rem;
   padding: .8rem 1.2rem 1rem; background: radial-gradient(120% 80% at 50% 40%, #12161c, #090b0e 70%); color: var(--text); outline: none; }
 .ar-top { display: flex; justify-content: space-between; align-items: center; font: italic 900 1rem/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
 .ar-brand::before { content: '>< '; color: var(--court); font-style: normal; }

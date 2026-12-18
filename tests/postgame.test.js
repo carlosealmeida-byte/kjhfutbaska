@@ -77,3 +77,19 @@ test('placar ao longo do jogo: virada, trocas de liderança e maior sequência',
   const run = biggestRun([{ side: 'home', pts: 2, t: 1 }, { side: 'away', pts: 3, t: 2 }, { side: 'away', pts: 2, t: 3 }, { side: 'away', pts: 3, t: 4 }, { side: 'home', pts: 1, t: 5 }]);
   assert.deepEqual([run.side, run.pts, run.t], ['away', 8, 2]);
 });
+
+test('pré-jogo: iniciais do escudo e números do elenco saem só das cartas da partida', async () => {
+  const { crestInitials, squadNumbers } = await import('../public/js/pregame.js');
+  assert.equal(crestInitials('Meu time'), 'MT');
+  assert.equal(crestInitials('Rivais'), 'RI');
+  assert.equal(crestInitials('São Paulo FC'), 'SP');
+  assert.equal(crestInitials(''), '?');
+  const cards = { a: { id: 'a', overall: 90, player_name: 'A' }, b: { id: 'b', overall: 80, player_name: 'B' }, c: { id: 'c', overall: 70, player_name: 'C' }, d: { id: 'd', overall: 60, player_name: 'D' } };
+  const n = squadNumbers({ rating: 82, players: ['a', 'b', 'c', 'd'].map((id, i) => ({ card_id: id, pos: 'MC', chem: i })), bench: ['x', 'y'] }, cards);
+  assert.equal(n.rating, 82);
+  assert.equal(n.avg, 75);
+  assert.equal(n.top3, 80);
+  assert.equal(n.chem, 6);
+  assert.equal(n.best.id, 'a');
+  assert.equal(n.bench, 2);
+});

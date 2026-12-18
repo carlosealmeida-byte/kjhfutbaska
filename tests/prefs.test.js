@@ -19,6 +19,8 @@ test('preferências: valores fora do lugar voltam ao padrão; volume fica entre 
   assert.equal(n.quality, 'alta');
   assert.equal(normalize({ postgame: 'lento' }).postgame, 'normal');
   assert.equal(normalize({ postgame: 'direto' }).postgame, 'direto');
+  assert.equal(normalize({}).pregame, true);
+  assert.equal(normalize({ pregame: false }).pregame, false);
   assert.equal(n.decor, true, 'só false desliga as decorativas');
   assert.equal(n.muted, false, 'só true deixa mudo');
   assert.equal(normalize(null).master, DEFAULTS.master);

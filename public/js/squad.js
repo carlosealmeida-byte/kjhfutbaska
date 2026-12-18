@@ -7,7 +7,8 @@
 import { renderCard, importedArtOn } from './card.js';
 import { loginPanel } from './packs.js';
 import { ask } from './ui-dialog.js';
-import { reducedMotion } from './prefs.js';
+import { reducedMotion, prefs } from './prefs.js';
+import { pregame } from './pregame.js';
 import { liveArena } from './arena.js';
 import { livePitch } from './pitch.js';
 import { postgame } from './postgame.js';
@@ -168,7 +169,10 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   if (!instant && hasPostgame(match)) {
     const result = () => postgame({ el, profiles, match, userSide, reward, onDone, extras: { duos: () => duoPanel(el, match, userSide) } });
     if (reducedMotion()) return result();
-    return match.box ? liveArena({ el, profiles, match, userSide, finish: result }) : livePitch({ el, profiles, match, userSide, finish: result });
+    const live = () => (match.box ? liveArena({ el, profiles, match, userSide, finish: result }) : livePitch({ el, profiles, match, userSide, finish: result }));
+    // pré-jogo (Prompt Master, seção 14): escudos, elencos e titulares; dá para pular ou desligar no Perfil
+    if (prefs().pregame && match.home?.players?.length) return pregame({ el, profiles, match, userSide, sport: match.box ? 'basketball' : 'football', onStart: live });
+    return live();
   }
   // partidas sem lance a lance (gravadas antes): telas de resultado antigas
   if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone, instant });

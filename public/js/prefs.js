@@ -15,6 +15,7 @@ export const DEFAULTS = Object.freeze({
   decor: true,
   quality: 'alta',   // 'alta' | 'media' | 'baixa'
   postgame: 'normal', // pós-jogo: 'normal' (~10 s) | 'rapido' (~5 s) | 'direto' (vai ao resumo)
+  pregame: true,      // apresentação antes da partida (escudos, elencos, titulares)
 });
 const MOTION = ['sistema', 'reduzido'];
 const QUALITY = ['alta', 'media', 'baixa'];
@@ -33,6 +34,7 @@ export function normalize(raw = {}) {
     decor: r.decor !== false,
     quality: QUALITY.includes(r.quality) ? r.quality : DEFAULTS.quality,
     postgame: POSTGAME.includes(r.postgame) ? r.postgame : DEFAULTS.postgame,
+    pregame: r.pregame !== false,
   };
 }
 
