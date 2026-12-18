@@ -559,3 +559,20 @@ td.foulout { color: #e5383b; font-weight: 800; }
 .ch-invites .ch-row { display: flex; align-items: center; gap: .6rem; }
 .ch-rules-line { margin: .3rem 0; }
 .ch-invite input { flex: 1; min-width: 10rem; }
+/* carta selecionada: vagas onde ela joga acendem, as outras apagam (pedido de 18/12/2026) */
+.sq-slot.fit { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 18px rgba(34, 197, 139, .45); }
+.sq-slot.nofit { opacity: .42; filter: saturate(.5); }
+.sq-slot.fit.empty .sq-plus { color: var(--teal); }
+/* estatísticas da carta (toque longo ou botão direito) */
+.sq-stats-card { display: grid; grid-template-columns: auto minmax(0, 24rem); gap: 1.4rem; align-items: start; }
+.sq-stats-list { display: grid; gap: .6rem; }
+.sq-stats-list h2 { margin: 0; font: italic 900 1.8rem/1 var(--cond); text-transform: uppercase; }
+.sq-stats-list p { margin: 0; }
+.sq-attr-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.sq-attr-table th { text-align: left; font-weight: 500; color: var(--muted); padding: .2rem .4rem .2rem 0; white-space: nowrap; }
+.sq-attr-table td { padding: .2rem 0; }
+.sq-attr-table td:last-child { text-align: right; width: 2.5rem; font-variant-numeric: tabular-nums; }
+.sq-attr-bar { display: block; height: .45rem; border-radius: 3px; background: linear-gradient(90deg, var(--teal) calc(var(--v) * 1%), rgba(255, 255, 255, .08) 0); }
+.sq-stats-list .btn { justify-self: start; }
+@media (max-width: 700px) { .sq-stats-card { grid-template-columns: 1fr; justify-items: center; } }
+.sq-attr-table td:nth-child(2) { width: 100%; padding: 0 .6rem; }

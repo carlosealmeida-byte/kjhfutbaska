@@ -124,9 +124,11 @@ export function squadServices(db, repos, packs) {
     const forms = R.squadCatalog().formations;
     const f = forms[Math.floor(rng() * forms.length)];
     const used = [];
-    const pickNear = (positions) => {
-      for (const spread of [2, 4, 7, 12, 30]) {
-        const pool = candidates({ sport, positions, min: target - spread, max: target + spread, excludePlayers: used });
+    const pickNear = (positions, near = positions) => {
+      // primeiro a posição exata; sem ninguém nela, as vizinhas (último recurso)
+      for (const spread of [2, 4, 7, 12, 30, 'near']) {
+        const pool = spread === 'near' ? candidates({ sport, positions: near, min: 1, max: 100, excludePlayers: used })
+          : candidates({ sport, positions, min: target - spread, max: target + spread, excludePlayers: used });
         if (pool.length) {
           const pick = pool[Math.floor(rng() * pool.length)];
           used.push(pick.player_id);
@@ -135,9 +137,9 @@ export function squadServices(db, repos, packs) {
       }
       throw new PackError(409, 'Não há cartas suficientes no banco para montar o time da IA');
     };
-    const players = f.slots.map(([pos]) => ({ card: pickNear(R.acceptedPositions(pos)), pos, chem: 3 }));
+    const players = f.slots.map(([pos]) => ({ card: pickNear(R.acceptedPositions(pos), R.nearPositions(pos)), pos, chem: 3 }));
     // Basquete: a IA também tem reservas (rodízio); no futebol a IA joga com os 11.
-    const bench = sport === 'basketball' ? f.slots.slice(0, 3).map(([pos]) => pickNear(R.acceptedPositions(pos))) : [];
+    const bench = sport === 'basketball' ? f.slots.slice(0, 3).map(([pos]) => pickNear(R.acceptedPositions(pos), R.nearPositions(pos))) : [];
     return { name, formation: f.id, players, bench, rating: R.teamRating(players.map((p) => p.card)) };
   }
 
@@ -315,6 +317,8 @@ export function squadServices(db, repos, packs) {
           opts = opts.concat(draftOptions(rngFrom(`${d.seed}:${key}:${nth}:compat`), { sport: d.sport, positions: accepted.slice(1),
             excludePlayers: [...inTeam, ...opts.map((id) => load(id).player_id)], k: k - opts.length }));
         }
+        // sem nenhuma carta da posição (ex.: poucas fotos): as posições vizinhas, como último recurso
+        if (!opts.length && accepted) opts = draftOptions(rngFrom(`${d.seed}:${key}:${nth}:near`), { sport: d.sport, positions: R.nearPositions(f.slots[idx][0]), excludePlayers: inTeam, k });
         if (!opts.length) throw new PackError(409, 'Não há cartas para essa posição');
         st.options[key] = opts;
         save(d);
@@ -484,7 +488,7 @@ export function squadServices(db, repos, packs) {
     const R = rulesFor(sport);
     const id = newId('mt');
     const side = (s) => ({ name: s.name, formation: s.formation, rating: R.teamRating(s.players.map((p) => p.card)),
-      players: s.players.map((p) => ({ card_id: p.card.id, pos: p.pos, chem: p.chem })), bench: (s.bench ?? []).map((c) => c.id) });
+      players: s.players.map((p) => ({ card_id: p.card.id, pos: p.pos, chem: p.chem, in_pos: R.fitsSlot(p.card, p.pos) })), bench: (s.bench ?? []).map((c) => c.id) });
     db.run('INSERT INTO matches (id, sport, mode, seed, participants_json, result_json, winner_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [id, sport, mode, seed, { user_id: userId, ref, round, home: side(home), away: side(away) }, { ...sim, ...extra }, sim.winner === 'home' ? userId : null, nowIso()]);
     return id;

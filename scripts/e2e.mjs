@@ -61,7 +61,7 @@ async function newPage(browser, who) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${who}: ${m.text()}`); });
-  page.on('pageerror', (e) => consoleErrors.push(`${who}: ${e.message}`));
+  page.on('pageerror', (e) => consoleErrors.push(`${who}: ${e.message} @ ${(e.stack ?? '').split('\n').slice(1, 3).join(' <- ').trim()}`));
   // pedido recusado pelo servidor: guarda o quê e o porquê (o console só diz "status 400")
   page.on('response', async (r) => {
     if (r.status() < 400 || r.status() === 401) return;
@@ -296,6 +296,29 @@ async function main() {
         await A.click('.sq-modal .sq-opt');
         await A.waitForFunction(() => !document.querySelector('.sq-modal'));
       }
+      // selecionar um jogador acende as vagas onde ele joga e apaga as outras
+      await A.locator('.sq-pitch .sq-slot').nth(10).click();
+      await A.waitForSelector('.sq-slot.sel');
+      const marked = (await A.$$('.sq-pitch .sq-slot.fit')).length + (await A.$$('.sq-pitch .sq-slot.nofit')).length;
+      expect(marked === (await A.$$('.sq-pitch .sq-slot')).length - 1 && (await A.$$('.sq-pitch .sq-slot.nofit')).length >= 1, 'ao selecionar, cada outra vaga fica acesa (joga ali) ou apagada');
+      await shot(A, '04b-draft-vagas');
+      // goleiro (vaga 0) no lugar de um atacante: pede confirmação; cancelar não troca
+      const lineup = () => A.$$eval('.sq-pitch .sq-slot', (n) => n.map((x) => x.getAttribute('aria-label')).join('|'));
+      const before = await lineup();
+      await A.locator('.sq-pitch .sq-slot').nth(0).click();
+      await A.waitForSelector('.ui-ask');
+      expect(/fora de posição/i.test(await A.textContent('.ui-ask')), 'aviso de fora de posição');
+      await A.keyboard.press('Escape'); // cancela (o mesmo que o botão Cancelar)
+      await A.waitForFunction(() => !document.querySelector('.ui-ask') && !document.querySelector('.sq-slot.sel'));
+      await A.waitForTimeout(300);
+      expect(await lineup() === before, 'cancelar o aviso não troca ninguém de lugar');
+      // botão direito (ou toque longo) mostra as estatísticas da carta
+      await A.locator('.sq-pitch .sq-slot').nth(10).click({ button: 'right' });
+      await A.waitForSelector('.sq-stats-card .sq-attr-table tr');
+      await A.waitForTimeout(400); // espera a janela terminar de entrar
+      await shot(A, '04c-draft-estatisticas');
+      await A.click('.sq-stats-list .btn');
+      await A.waitForFunction(() => !document.querySelector('.sq-modal'));
       await shot(A, '04-draft-pitch');
       await A.click('text=Time pronto');
       await A.waitForSelector('.sq-rounds');

@@ -66,6 +66,16 @@ test('pós-jogo do futebol: gols, artilheiros e pênaltis vêm do lance a lance'
     assert.ok(!r.teamStats.some((s) => /posse|passe|impedimento/i.test(s.label)), 'não inventa o que o motor não calcula');
   }
   assert.ok(pens > 0, 'alguma decisão por pênaltis na amostra');
+  // liga (sem mata-mata): o empate vem como winner 'draw' e o pós-jogo não pode tratar isso como um time
+  let draws = 0;
+  for (let k = 0; k < 40; k++) {
+    const home = fb(80, 'H'), away = fb(80, 'V');
+    const m = dress(football({ home, away, rng: rngFrom(`pgd${k}`), knockout: false }), home, away);
+    const r = analyzeMatch(m, 'home');
+    if (m.winner === 'draw') { draws++; assert.equal(r.outcome.kind, 'draw'); assert.equal(r.winner, null); }
+    assert.ok(r.summary.length >= 1 && r.summary.every((t) => !/undefined/.test(t)), 'resumo sem "undefined"');
+  }
+  assert.ok(draws > 0, 'algum empate na amostra da liga');
 });
 
 test('placar ao longo do jogo: virada, trocas de liderança e maior sequência', () => {

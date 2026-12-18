@@ -56,7 +56,53 @@ export function chip(el, profiles, card, { chem = null, inPos = true, captain = 
 }
 
 /** Campo (futebol, 11 posições) ou meia quadra (basquete, quinteto). slots[i] = id da carta (ou null). */
-function pitch(el, profiles, { formation, slots, cards, chemPer = [], inPos = [], captain = null, selected = null, onSlot }) {
+/** A carta joga nesta vaga? (posições aceitas pela vaga contra a principal e as secundárias da carta) */
+export const fitsPos = (card, slot) => !!card && !!slot && (slot.ok ?? [slot.pos]).some((p) => p === card.position || (card.alt_positions ?? []).includes(p));
+const cardPositions = (c) => [c.position, ...(c.alt_positions ?? [])].filter(Boolean).join('/');
+/**
+ * Aviso antes de uma troca que deixa alguém fora de posição (cardAt(key) → carta da vaga).
+ * Devolve o texto do aviso ou null quando os dois jogam onde vão ficar.
+ */
+export function swapWarning(formation, cardAt, a, b) {
+  const out = [];
+  for (const [from, to] of [[a, b], [b, a]]) {
+    if (to[0] !== 's') continue;
+    const card = cardAt(from), slot = formation.slots[Number(to.slice(1))];
+    if (card && !fitsPos(card, slot)) out.push(`${card.player_name} não joga de ${slot.pos} (a carta é ${cardPositions(card)})`);
+  }
+  return out.length ? `${out.join('; ')}. Vai jogar fora de posição, rendendo menos. Trocar mesmo assim?` : null;
+}
+let attrNames = {};
+/** Estatísticas da carta (toque longo ou botão direito): a carta grande, posições e todos os atributos. */
+export async function showCardStats(el, profiles, card) {
+  if (!card) return;
+  const sport = card.sport ?? (card.attributes?.pace != null || card.attributes?.diving != null ? 'football' : 'basketball');
+  attrNames[sport] ??= await fetch(`/api/${sport}/attributes`).then((r) => r.json()).then((cat) =>
+    Object.fromEntries(Object.values(cat.attribute_sets ?? {}).flat().map((a) => [a.key, a.name]))).catch(() => ({}));
+  const names = attrNames[sport] ?? {};
+  const m = overlay(el, { tint: profiles.for(card.rarity).primaryColor });
+  const attrs = Object.entries(card.attributes ?? {}).sort((x, y) => y[1] - x[1]);
+  m.box.append(el('div', { class: 'sq-stats-card' },
+    el('div', {}, renderCard(card, profiles.for(card.rarity), { size: 230 })),
+    el('div', { class: 'sq-stats-list' },
+      el('h2', {}, card.player_name),
+      el('p', { class: 'muted' }, `OVR ${card.overall} · joga de ${cardPositions(card)}${card.position_from_art ? ' (posição da carta)' : ''}${card.rarity?.name ? ` · ${card.rarity.name}` : ''}`),
+      attrs.length ? el('table', { class: 'sq-attr-table' }, attrs.map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, names[k] ?? k),
+        el('td', {}, el('i', { class: 'sq-attr-bar', style: `--v:${Math.max(0, Math.min(99, v))}` })), el('td', {}, el('b', {}, v))))) : el('p', { class: 'muted' }, 'Sem atributos detalhados.'),
+      el('button', { class: 'btn', onclick: m.close }, 'Fechar'))));
+}
+/** Toque longo (meio segundo) ou botão direito abre as estatísticas; o toque curto segue normal. */
+function longPress(btn, getCard, el, profiles) {
+  let timer = 0, fired = false;
+  const start = () => { fired = false; clearTimeout(timer); timer = setTimeout(() => { fired = true; showCardStats(el, profiles, getCard()); }, 550); };
+  const stop = () => clearTimeout(timer);
+  btn.addEventListener('pointerdown', start); btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
+  btn.addEventListener('click', (e) => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+  btn.addEventListener('contextmenu', (e) => { e.preventDefault(); stop(); showCardStats(el, profiles, getCard()); });
+  return btn;
+}
+
+function pitch(el, profiles, { formation, slots, cards, chemPer = [], inPos = [], captain = null, selected = null, selCard = null, onSlot }) {
   const court = formation.slots.length === 5;
   const field = court
     ? el('div', { class: 'sq-pitch sq-court' }, el('div', { class: 'sq-lines', 'aria-hidden': 'true' }, el('i', { class: 'paint' }), el('i', { class: 'ft' }), el('i', { class: 'arc' }), el('i', { class: 'rim' }), el('i', { class: 'half' })))
@@ -65,10 +111,13 @@ function pitch(el, profiles, { formation, slots, cards, chemPer = [], inPos = []
     const id = slots[i];
     const card = id ? cards[id] : null;
     const key = `s${i}`;
-    const b = el('button', { class: `sq-slot${selected === key ? ' sel' : ''}${card ? '' : ' empty'}`, style: `left:${s.x}%;top:${s.y}%`,
+    // com uma carta selecionada: as vagas onde ela joga acendem e as outras apagam
+    const hint = selCard && selected !== key ? (fitsPos(selCard, s) ? ' fit' : ' nofit') : '';
+    const b = el('button', { class: `sq-slot${selected === key ? ' sel' : ''}${card ? '' : ' empty'}${hint}`, style: `left:${s.x}%;top:${s.y}%`,
       'aria-label': card ? `${s.pos}: ${card.player_name}` : `${POS_NAME[s.pos] ?? s.pos}: vazio`, onclick: () => onSlot?.(key) },
     card ? chip(el, profiles, card, { chem: court ? null : (chemPer[i] ?? null), inPos: inPos[i] ?? true, captain: captain === id, pos: s.pos })
       : el('span', { class: 'sq-plus' }, el('b', {}, '+'), el('small', {}, s.pos)));
+    if (card) longPress(b, () => card, el, profiles);
     field.append(b);
   });
   return field;
@@ -79,8 +128,9 @@ function benchRow(el, profiles, { bench, cards, selected = null, onSlot, label =
     el('div', { class: 'sq-bench-list' }, bench.map((id, i) => {
       const key = `b${i}`;
       const card = id ? cards[id] : null;
-      return el('button', { class: `sq-slot bench${selected === key ? ' sel' : ''}${card ? '' : ' empty'}`, onclick: () => onSlot?.(key), 'aria-label': card ? `Reserva: ${card.player_name}` : 'Reserva vazia' },
+      const b = el('button', { class: `sq-slot bench${selected === key ? ' sel' : ''}${card ? '' : ' empty'}`, onclick: () => onSlot?.(key), 'aria-label': card ? `Reserva: ${card.player_name}` : 'Reserva vazia' },
         card ? chip(el, profiles, card) : el('span', { class: 'sq-plus' }, el('b', {}, '+'), el('small', {}, 'RES')));
+      return card ? longPress(b, () => card, el, profiles) : b;
     })));
 }
 
@@ -395,6 +445,7 @@ export async function draftView(deps, room = null) {
   const { config, current } = await api(`/api/${sport}/draft`);
   let d = room ? await api(`/api/drafts/${room.draftId}`) : current;
   let selected = null;
+  let asking = false; // aviso de fora de posição aberto
   const root = el('section', { class: 'sq-wrap' });
   (room?.mount ?? view).replaceChildren(root);
   const call = async (path, body = {}) => {
@@ -488,7 +539,10 @@ export async function draftView(deps, room = null) {
     if (selected) {
       if (selected === key) { selected = null; render(); return; }
       const a = selected;
-      selected = null;
+      const cardAt = (k) => d.cards[(k[0] === 's' ? d.slots : d.bench)[Number(k.slice(1))]];
+      const warn = swapWarning(d.formation, cardAt, a, key);
+      selected = null; // antes do aviso: outro toque durante a pergunta não troca sem perguntar
+      if (warn) { if (asking) return; asking = true; const yes = await ask(warn, { title: 'Fora de posição', ok: 'Trocar mesmo assim' }); asking = false; if (!yes) { render(); return; } }
       await call('swap', { a, b: key });
       return;
     }
@@ -504,11 +558,12 @@ export async function draftView(deps, room = null) {
       call('abandon').then(() => { if (!room) { d = null; render(); } });
     } }, room ? 'Desistir' : 'Abandonar');
     put(root, header([play, quit]),
-      el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar os dois de lugar (ou na mesma para cancelar).'
+      el('p', { class: 'muted small sq-hint' }, selected ? 'As vagas acesas são as posições que ele joga. Toque em outra posição para trocar os dois de lugar (ou na mesma para cancelar). Segure uma carta para ver as estatísticas.'
         : s.filled < s.size ? `Toque numa posição vazia para ver ${config.pick_choices} opções. Toque em um jogador para trocá-lo de lugar.`
           : d.bench.some((x) => !x) ? sport === 'basketball' ? 'Quinteto completo. Reservas são opcionais, mas entram no rodízio de cada quarto.' : 'Titulares completos. Reservas são opcionais, mas entram no 2º tempo se forem melhores.' : 'Time completo!'),
       el('div', { class: 'sq-field' },
-        pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: s.chem_per, inPos: s.in_position, captain: d.captain, selected, onSlot }),
+        pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: s.chem_per, inPos: s.in_position, captain: d.captain, selected, onSlot,
+          selCard: selected ? d.cards[(selected[0] === 's' ? d.slots : d.bench)[Number(selected.slice(1))]] : null }),
         benchRow(el, profiles, { bench: d.bench, cards: d.cards, selected, onSlot })));
   }
 
@@ -576,6 +631,7 @@ export async function squadView(deps) {
   }
   let sq = await api(`/api/${sport}/squad`);
   let selected = null;
+  let asking = false; // aviso de fora de posição aberto
   let owned = null; // coleção (carregada quando precisa)
   const root = el('section', { class: 'sq-wrap' });
   view.replaceChildren(root);
@@ -636,8 +692,13 @@ export async function squadView(deps) {
     const i = Number(key.slice(1));
     if (selected) {
       if (selected === key) { selected = null; picker(key); return; }
-      const la = selected[0] === 's' ? sq.slots : sq.bench;
-      const ia = Number(selected.slice(1));
+      const cardAt = (k) => { const u = (k[0] === 's' ? sq.slots : sq.bench)[Number(k.slice(1))]; return u ? sq.cards[sq.card_of[u]] : null; };
+      const warn = swapWarning(sq.formation, cardAt, selected, key);
+      const from = selected;
+      selected = null; // antes do aviso: outro toque durante a pergunta não troca sem perguntar
+      if (warn) { if (asking) return; asking = true; const yes = await ask(warn, { title: 'Fora de posição', ok: 'Trocar mesmo assim' }); asking = false; if (!yes) { render(); return; } }
+      const la = from[0] === 's' ? sq.slots : sq.bench;
+      const ia = Number(from.slice(1));
       [la[ia], list[i]] = [list[i], la[ia]];
       selected = null;
       await save();
@@ -666,9 +727,10 @@ export async function squadView(deps) {
           el('button', { class: 'btn', onclick: async () => { try { sq = await api(`/api/${sport}/squad/auto`, { method: 'POST', body: { formation: sq.formation.id } }); owned = null; render(); } catch (e) { toast(e.message); } } }, 'Preencher com as melhores'))),
       el('div', { class: 'sq-friendly' }, el('span', { class: 'muted small' }, s.filled < s.size ? `Escale os ${s.size} titulares para jogar amistosos.`
         : `Amistosos contra a IA: vitória dá ${fr.difficulties.map((x) => `${fmt(x.win)}`).join(' / ')} RC (fácil / médio / difícil). Partidas com prêmio hoje: ${fr.rewarded_left}.`), ...play),
-      el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar, ou de novo no mesmo jogador para substituí-lo.' : 'Toque numa posição para escolher uma carta da sua coleção. Salvo automaticamente.'),
+      el('p', { class: 'muted small sq-hint' }, selected ? 'As vagas acesas são as posições que ele joga. Toque em outra posição para trocar, ou de novo no mesmo jogador para substituí-lo. Segure uma carta para ver as estatísticas.' : 'Toque numa posição para escolher uma carta da sua coleção. Salvo automaticamente.'),
       el('div', { class: 'sq-field' },
-        pitch(el, profiles, { formation: sq.formation, slots: sq.slots.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, chemPer: s.chem_per, inPos: s.in_position, selected, onSlot }),
+        pitch(el, profiles, { formation: sq.formation, slots: sq.slots.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, chemPer: s.chem_per, inPos: s.in_position, selected, onSlot,
+          selCard: selected ? (() => { const u = (selected[0] === 's' ? sq.slots : sq.bench)[Number(selected.slice(1))]; return u ? sq.cards[sq.card_of[u]] : null; })() : null }),
         benchRow(el, profiles, { bench: sq.bench.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, selected, onSlot })),
       sq.bench_missing?.length ? el('p', { class: 'small sq-bench-warn', role: 'note' }, `Banco sem reserva para: ${sq.bench_missing.join(', ')}. `
         + (sport === 'basketball' ? 'No rodízio e nas exclusões por falta, quem entrar ali joga fora de posição.' : 'Se alguém se lesionar ou cansar ali, entra um reserva fora de posição.')) : null);

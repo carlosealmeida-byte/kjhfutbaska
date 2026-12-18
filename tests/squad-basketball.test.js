@@ -34,8 +34,11 @@ test('basquete: quinteto com 5 posições, posições compatíveis e química at
   assert.equal(c.formations.length, 1);
   const f = formationById('quinteto');
   assert.deepEqual(f.slots.map(([p]) => p), POS);
-  assert.ok(fitsSlot(fake('SG'), 'PG'));
-  assert.ok(fitsSlot(fake('PF'), 'C'));
+  // estrita (pedido do usuário, 18/12/2026): só as posições impressas na carta
+  assert.ok(!fitsSlot(fake('SG'), 'PG'), 'SG não joga de PG');
+  assert.ok(!fitsSlot(fake('PF'), 'C'));
+  assert.ok(!fitsSlot(fake('SF', { alt_positions: ['PF'] }), 'SG'), 'LeBron SF/PF não joga de SG');
+  assert.ok(fitsSlot(fake('SG', { alt_positions: ['PG'] }), 'PG'), 'posição secundária impressa vale');
   assert.ok(!fitsSlot(fake('PG'), 'C'));
   assert.ok(fitsSlot(fake('SF', { alt_positions: ['PF'] }), 'PF'));
   const all = POS.map((p) => fake(p));

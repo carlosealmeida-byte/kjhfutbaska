@@ -25,7 +25,8 @@ export function formationById(id) {
 
 /** Formação para o cliente: posições com coordenadas. */
 export function publicFormation(f) {
-  return { id: f.id, slots: f.slots.map(([pos, x, y], i) => ({ i, pos, x, y })) };
+  // ok: posições de carta que jogam nesta vaga sem perder química (a tela acende essas vagas)
+  return { id: f.id, slots: f.slots.map(([pos, x, y], i) => ({ i, pos, x, y, ok: acceptedPositions(pos) })) };
 }
 
 /** A carta joga nesta posição do esquema sem perder química? */
@@ -35,6 +36,7 @@ export function fitsSlot(card, slotPos) {
 }
 /** Posições de carta aceitas numa posição do esquema. */
 export const acceptedPositions = (slotPos) => squadCatalog().positions_ok[slotPos] ?? [slotPos];
+export const nearPositions = acceptedPositions;
 export const groupOf = (pos) => squadCatalog().groups[pos] ?? 'mid';
 
 const stepPoints = (steps, n) => steps.reduce((pts, [need, p]) => (n >= need ? p : pts), 0);

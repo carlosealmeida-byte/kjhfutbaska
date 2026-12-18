@@ -21,8 +21,11 @@ export function squadCatalog() {
   return raw;
 }
 export const formationById = (id) => squadCatalog().formations.find((f) => f.id === id) ?? null;
-export const publicFormation = (f) => ({ id: f.id, slots: f.slots.map(([pos, x, y], i) => ({ i, pos, x, y })) });
+// ok: posições de carta que jogam nesta vaga (a tela acende as vagas onde a carta selecionada joga)
+export const publicFormation = (f) => ({ id: f.id, slots: f.slots.map(([pos, x, y], i) => ({ i, pos, x, y, ok: acceptedPositions(pos) })) });
 export const acceptedPositions = (slotPos) => squadCatalog().positions_ok[slotPos] ?? [slotPos];
+/** Último recurso quando não há carta da posição exata: as posições vizinhas. */
+export const nearPositions = (slotPos) => squadCatalog().positions_near?.[slotPos] ?? acceptedPositions(slotPos);
 export function fitsSlot(card, slotPos) {
   const ok = acceptedPositions(slotPos);
   return ok.includes(card.position) || (card.alt_positions ?? []).some((p) => ok.includes(p));
@@ -175,7 +178,8 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     return second[side];
   };
   // Faltas pessoais: com 6 o jogador é excluído e o melhor reserva livre entra (fora de posição
-  // rende como química 0). Sem reserva livre, o excluído continua (para o time não ficar com 4).
+  // rende como química 0). Sem reserva livre, entra um titular que está descansando; sem ninguém, o
+  // excluído continua (para o time não ficar com 4).
   const fouled = { home: new Set(), away: new Set() };
   const lineup = (side, idx) => {
     const on = baseLineup(side, idx);
@@ -183,15 +187,20 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     const used = new Set(on.map((p) => p.card.id));
     return on.map((p) => {
       if (!fouled[side].has(p.card.id)) return p;
-      const free = T[side].bench.filter((b) => !used.has(b.card.id) && !fouled[side].has(b.card.id)).sort((x, y) => y.eff - x.eff);
+      // reservas livres e, se todos já estão em quadra (rodízio do banco), um titular que está descansando
+      const free = [...T[side].bench, ...T[side].starters].filter((b) => !used.has(b.card.id) && !fouled[side].has(b.card.id)).sort((x, y) => y.eff - x.eff);
       const b = free.find((x) => fitsSlot(x.card, p.pos)) ?? free[0];
       if (!b) return p;
       used.add(b.card.id);
-      return fitsSlot(b.card, p.pos) ? { ...b, pos: p.pos } : { ...b.off, pos: p.pos };
+      return fitsSlot(b.card, p.pos) ? { ...b, pos: p.pos } : { ...(b.off ?? b), pos: p.pos };
     });
   };
   // quem comete: de preferência o marcador, mas quem já está carregado de faltas se cuida
-  const fouler = (side, def, d) => pick(rng, def, (p) => (p === d ? 3 : 1) / (1 + line(side, p).pf ** 2));
+  // (quem acabou de chegar ao limite na mesma posse já está saindo: não comete outra)
+  const fouler = (side, def, d) => {
+    const ok = def.filter((p) => !fouled[side].has(p.card.id));
+    return pick(rng, ok.length ? ok : def, (p) => (p === d ? 3 : 1) / (1 + line(side, p).pf ** 2));
+  };
   const foul = (side, p, t) => {
     const l = line(side, p);
     l.pf++;

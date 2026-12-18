@@ -53,3 +53,4 @@
 .pre-start { min-width: 12rem; }
 @media (max-width: 1100px) { .pre-body { grid-template-columns: 1fr; overflow: auto; } .pre-col, .pre-side { overflow: visible; } }
 [data-motion="reduced"] .pre-team, [data-motion="reduced"] .pre-slot, [data-motion="reduced"] .pre-cmp-bar i { animation: none; }
+.pre-slot.off .pre-pos { background: #e5484d; color: #fff; }

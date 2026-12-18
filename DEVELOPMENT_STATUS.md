@@ -141,6 +141,29 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Pedidos de 18/12/2026: cartas 100, só jogadores com foto, importação do futebol, posições e estatísticas
+- **Carta 100:**
+  - o overall 100 agora é lido do nome do arquivo e do `cartas.csv` (antes, só de 40 a 99). Por isso a arte da carta 100 virava a aparência da carta normal (79);
+  - artes já importadas recebem o overall pelo nome guardado e ganham a carta 100;
+  - no padrão "Nome - 95 - id", o overall é o número do meio, não o id.
+- **Só jogadores com foto:** no modo padrão, o esporte abre a partir de **8** jogadores com foto (antes, 30) e mostra só eles. Quem ficou em "mostrar todas" e já tem fotos suficientes volta, uma vez, para "só com foto".
+- **Importação do futebol (9.981 arquivos, só uns 400 entravam):**
+  - o padrão "Nome - 78 - Raro - id" não era entendido;
+  - nomes de uma palavra (Abada, Pedri) nunca casavam, porque a busca só tinha nomes de 2 ou mais palavras;
+  - agora o nome sai do padrão, o tipo da carta vira a categoria e há busca por sobrenome ou nome único, com desempate pelo overall;
+  - numa simulação com 1.500 jogadores do jogo, as ligações foram de 727 para 1.363, todas certas;
+  - jogadores de ligas que o jogo não tem continuam sem ligação.
+- **Posições no basquete:** a carta joga só nas posições impressas nela. Antes, SG aceitava PG e SF, e por isso LeBron (SF/PF) entrava de SG. Sem nenhuma carta da posição (poucas fotos), o draft e a IA usam as vizinhas como último recurso.
+- **Ao selecionar uma carta** (Draft e Meu time): as vagas onde ela joga acendem e as outras apagam. Trocar para uma posição em que ela não joga pede confirmação; cancelar não troca.
+- **Toque longo ou botão direito** numa carta abre as estatísticas: a carta grande, as posições e todos os atributos com barras.
+- **Pré-jogo:** a posição fica em vermelho quando o jogador está fora de posição. A partida guarda `in_pos` de cada titular.
+- **Correções:**
+  - um jogador excluído com 6 faltas podia cometer a 7ª na mesma posse;
+  - sem reserva livre no rodízio, entra um titular que está descansando;
+  - empate na liga de futebol ('draw') quebrava o pós-jogo, que achava que era um time;
+  - a marca "><" do logo antigo no topo das telas de jogo virou o DR;
+  - ícone: `build/icon.ico` com todos os tamanhos, e o instalador recria o atalho e manda o Windows redesenhar os ícones.
+
 ### Prompt Master, seções 36 e 37: testes funcionais das partidas no navegador (18/12/2026)
 - **Novo:** `npm run test:partidas` (`scripts/partidas-check.mjs`; precisa do Playwright, como o e2e). Para basquete e futebol, com uma partida do motor e cartas de teste:
   - **pausar** não muda o placar nem a lista de lances;

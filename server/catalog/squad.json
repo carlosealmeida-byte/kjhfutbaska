@@ -809,30 +809,12 @@
   },
   "basketball": {
     "positions_ok": {
-      "_comment": "Posições de carta que jogam em cada posição do quinteto sem perder química (a primeira é a natural). Posições secundárias da carta (alt_positions) também valem.",
-      "PG": [
-        "PG",
-        "SG"
-      ],
-      "SG": [
-        "SG",
-        "PG",
-        "SF"
-      ],
-      "SF": [
-        "SF",
-        "SG",
-        "PF"
-      ],
-      "PF": [
-        "PF",
-        "SF",
-        "C"
-      ],
-      "C": [
-        "C",
-        "PF"
-      ]
+      "_comment": "Basquete: a carta joga só nas posições impressas nela (a principal e as secundárias, alt_positions), como pediu o usuário em 18/12/2026 (antes valiam as vizinhas: SG aceitava PG e SF). Fora delas ela joga fora de posição, com o redutor.",
+      "PG": ["PG"], "SG": ["SG"], "SF": ["SF"], "PF": ["PF"], "C": ["C"]
+    },
+    "positions_near": {
+      "_comment": "Só como último recurso, quando não há nenhuma carta da posição exata (ex.: poucas fotos): as vizinhas. A carta entra fora de posição.",
+      "PG": ["PG", "SG"], "SG": ["SG", "PG", "SF"], "SF": ["SF", "SG", "PF"], "PF": ["PF", "SF", "C"], "C": ["C", "PF"]
     },
     "groups": {
       "PG": "guard",

@@ -296,7 +296,8 @@ const joinPt = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1
 function football(match, user) {
   const cards = match.cards ?? {};
   const nm = (id) => cards[id]?.player_name ?? '—';
-  const winner = match.winner ?? (match.score.home > match.score.away ? 'home' : match.score.away > match.score.home ? 'away' : null);
+  // o motor do futebol devolve 'draw' no empate da liga: aqui o empate é null (sem time vencedor)
+  const winner = ['home', 'away'].includes(match.winner) ? match.winner : (match.score.home > match.score.away ? 'home' : match.score.away > match.score.home ? 'away' : null);
   const pen = match.penalties ? { home: match.penalties.home, away: match.penalties.away } : null;
   const T = () => ({ goals: 0, shots: 0, on: 0, saves: 0, blocked: 0, corners: 0, yel: 0, red: 0 });
   const team = { home: T(), away: T() };

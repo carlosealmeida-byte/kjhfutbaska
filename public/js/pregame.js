@@ -72,7 +72,9 @@ export function pregame({ el, profiles, match, userSide = 'home', sport, onStart
   };
   // titulares nas posições (o seu time maior; o adversário numa fileira menor)
   const lineup = (sd, size) => el('div', { class: `pre-lineup ${sd}` }, ordered(sd).map((p) =>
-    el('div', { class: 'pre-slot' }, el('span', { class: 'pre-pos', style: `--tc:${tc(sd)}` }, p.pos), card(p.card_id, size))));
+    el('div', { class: `pre-slot${(p.in_pos === false ? ' off' : '')}` },
+      // fora de posição (a carta não joga ali): etiqueta em vermelho, com o aviso no título
+      el('span', { class: 'pre-pos', style: `--tc:${tc(sd)}`, title: p.in_pos === false ? 'Fora de posição: rende menos' : null }, p.pos, p.in_pos === false ? ' !' : ''), card(p.card_id, size))));
   const duos = (match.duos?.[userSide] ?? []).filter((d) => d.a && d.b);
   const duoBox = sport === 'basketball' ? el('section', { class: 'pre-duos' }, el('h3', {}, 'Duplas'),
     duos.length ? duos.map((d) => el('p', {}, el('b', {}, `${d.a} e ${d.b}`), ` +${d.boost}${d.extras?.length ? ` (${d.extras.map((e) => e.label.toLowerCase()).join(', ')})` : ''} com os dois em quadra`))
