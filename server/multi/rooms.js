@@ -28,7 +28,7 @@ export function roomService(db, repos, { squads, fatal }) {
   const inviteListeners = new Set(); // (userIds) => void — avisa convidados ao vivo
   const invited = (userIds) => { for (const fn of inviteListeners) fn(userIds); };
   const INVITES_KEEP = 20;
-  const hooks = {}; // fatalFinished(room): o campeonato (tournaments.js) se inscreve aqui
+  const hooks = {}; // matchFinished(room): o campeonato (tournaments.js) se inscreve aqui (Fatal e Draft de sala)
   // Servidor acabou de subir: ninguém está conectado ainda. Quem estava "conectado" quando o
   // servidor caiu passa a contar como desconectado desde agora (vale para o W.O.).
   db.run("UPDATE room_members SET is_connected = 0, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE is_connected = 1");
@@ -226,6 +226,14 @@ export function roomService(db, repos, { squads, fatal }) {
     db.run('INSERT INTO matches (id, sport, mode, room_id, seed, participants_json, result_json, winner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [newId('mt'), room.sport, 'draft_room', room.id, st.seed, rows.map((r) => ({ user_id: r.user_id, draft_id: r.draft_id })), { ranking: st.ranking },
         st.ranking[0]?.points != null ? st.ranking[0].user_id : null]);
+    // Draft como partida de campeonato (Fase 7, versão 2): a chave avança na mesma transação
+    if (room.settings.tournament) hooks.matchFinished?.(room);
+  }
+  /** Começa o Draft de sala: um draft clássico por jogador, mesma semente (dentro de transação). */
+  function beginDraftRoom(room, ms, seed) {
+    room.state = { seed, drafts: {}, started_at: nowIso() }; // o prazo do draft conta daqui
+    for (const m of ms) room.state.drafts[m.user_id] = squads.draft.start(m.user_id, room.sport, { seed, roomId: room.id }).id;
+    room.status = 'playing';
   }
 
   squads.hooks.roomDraftDone = (roomId) => {
@@ -259,7 +267,7 @@ export function roomService(db, repos, { squads, fatal }) {
       [newId('mt'), room.sport, 'fatal_room', room.id, st.seed, st.seats.map((uid, i) => ({ user_id: uid, deck: st.decks[i] })),
         { score: st.score, rounds: st.rounds, result: st.result, ended_by: st.ended_by, prizes: st.prizes }, st.result.winner]);
     // partida de campeonato: a chave avança na MESMA transação (resultado gravado uma vez só)
-    if (room.settings.tournament) hooks.fatalFinished?.(room);
+    if (room.settings.tournament) hooks.matchFinished?.(room);
   }
   /** Estado inicial do Fatal entre amigos (dentro de transação). O tempo por jogada da sala vale aqui. */
   function beginFatal(room, ms, seed) {
@@ -283,14 +291,15 @@ export function roomService(db, repos, { squads, fatal }) {
     /** Avisa quem acompanha a sala (o campeonato chama depois de criar ou mudar salas). */
     notify(roomId) { changed(roomId); },
     /**
-     * Sala de Fatal de uma partida de campeonato, já com os dois jogadores (chamar dentro de transação).
+     * Sala de uma partida de campeonato (Fatal ou Draft 1×1), já com os dois jogadores (chamar dentro de transação).
      * Fechada: ninguém mais entra, ninguém sai no lobby, começa sozinha com os dois prontos.
      */
-    createMatchRoom(sport, [a, b], { tournament, move_seconds = null }) {
+    createMatchRoom(sport, [a, b], { tournament, move_seconds = null, mode = 'fatal' }) {
       categoriesOf(sport);
+      if (!['fatal', 'draft'].includes(mode)) throw new PackError(400, 'Modo inválido: draft ou fatal');
       const id = newId('rm');
       db.run('INSERT INTO rooms (id, code, sport, mode, host_user_id, max_players, settings_json, state_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, newCode(), sport, 'fatal', a, 2, { decks: {}, tournament, ...(move_seconds ? { move_seconds } : {}) }, {}]);
+        [id, newCode(), sport, mode, a, 2, { decks: {}, tournament, ...(move_seconds ? { move_seconds } : {}) }, {}]);
       db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, 0, ?)', [id, a, nowIso()]);
       db.run('INSERT INTO room_members (room_id, user_id, seat, last_seen_at) VALUES (?, ?, 1, ?)', [id, b, nowIso()]);
       return id;
@@ -508,7 +517,10 @@ export function roomService(db, repos, { squads, fatal }) {
         db.run('UPDATE room_members SET is_ready = ? WHERE room_id = ? AND user_id = ?', [ready ? 1 : 0, roomId, userId]);
         // partida de campeonato: com os dois prontos, começa sozinha (ninguém precisa ser "dono" da sala)
         const ms = members(roomId);
-        if (room.settings.tournament && ms.length === 2 && ms.every((m) => m.is_ready)) beginFatal(room, ms, crypto.randomBytes(16).toString('hex'));
+        if (room.settings.tournament && ms.length === 2 && ms.every((m) => m.is_ready)) {
+          const seed = crypto.randomBytes(16).toString('hex');
+          if (room.mode === 'draft') beginDraftRoom(room, ms, seed); else beginFatal(room, ms, seed);
+        }
         bump(room);
       });
       changed(roomId);
@@ -528,11 +540,8 @@ export function roomService(db, repos, { squads, fatal }) {
         const notReady = ms.filter((m) => !m.is_ready);
         if (notReady.length) throw new PackError(409, `Ainda não estão prontos: ${notReady.map((m) => m.display_name || m.username).join(', ')}`);
         room.state = { seed };
-        if (room.mode === 'draft') {
-          room.state.drafts = {};
-          room.state.started_at = nowIso(); // o prazo do draft conta daqui
-          for (const m of ms) room.state.drafts[m.user_id] = squads.draft.start(m.user_id, room.sport, { seed, roomId }).id;
-        } else beginFatal(room, ms, seed);
+        if (room.mode === 'draft') beginDraftRoom(room, ms, seed);
+        else beginFatal(room, ms, seed);
         room.status = 'playing';
         bump(room);
       });

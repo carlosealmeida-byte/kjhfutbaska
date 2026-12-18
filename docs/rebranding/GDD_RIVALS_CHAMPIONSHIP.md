@@ -51,9 +51,31 @@ O Multiplayer 2.0 pede "histórico de confrontos e estatísticas entre amigos".
 - **Na página de amigos:** cada amigo mostra o retrospecto contra você no Fatal (V-E-D) e as colocações nos drafts de sala em que os dois jogaram.
 - **Origem dos dados:** tudo vem da tabela `matches`, que o jogo já grava. Nada é estimado.
 
-## Fora da versão 1 (anotado)
-- Fase de grupos com tabela e saldo; mata-mata depois dos grupos.
-- Draft entre amigos como partida do campeonato.
+## Versão 2 (18/12/2026): fase de grupos e Draft como partida
+- **Formato**, escolhido ao criar:
+  - "Mata-mata": a chave da versão 1;
+  - "Fase de grupos + mata-mata".
+- **Grupos:**
+  - até 4 inscritos, um grupo; de 5 a 8, dois grupos;
+  - a divisão é em serpentina pela ordem sorteada: A recebe o 1º, o 4º, o 5º e o 8º sorteados; B recebe o 2º, o 3º, o 6º e o 7º;
+  - dentro do grupo é todos contra todos.
+- **Tabela:**
+  - vitória vale 3, empate 1 e derrota 0;
+  - "pró" e "contra" são as rodadas vencidas e perdidas no Fatal, ou os pontos do time no Draft;
+  - desempate: saldo, pró, confronto direto e, por fim, a ordem do sorteio;
+  - no grupo, empate no Fatal vale como empate (o desempate pela soma das categorias só vale no mata-mata).
+- **Um jogo por vez:** cada jogador tem no máximo uma partida aberta do campeonato. Quando ela termina, abre a próxima que estiver livre.
+- **Mata-mata depois dos grupos:**
+  - um grupo: final entre o 1º e o 2º;
+  - dois grupos: semifinais cruzadas (1º de A × 2º de B e 1º de B × 2º de A) e final.
+- **Partida**, escolhida ao criar: Fatal 1×1 (como antes) ou **Draft 1×1**.
+  - No Draft, cada um monta o seu time na mesma sala (draft clássico, mesma semente, prazo de 15 minutos).
+  - Vence quem fizer mais pontos. Se os pontos empatarem, vence o maior overall do time; no mata-mata, persistindo o empate, avança quem foi sorteado antes.
+  - Quem abandona o draft perde a partida.
+  - A sala começa sozinha com os dois prontos e paga o prêmio normal do Draft de sala.
+- O W.O. pelo organizador vale nas duas fases e nos dois tipos de partida.
+
+## Fora das versões 1 e 2 (anotado)
 - Regras personalizadas além do tempo por jogada, como teto de overall do baralho, só cartas de uma raridade ou categorias proibidas.
 - Convite direto por nome de usuário (hoje é pelo código).
 

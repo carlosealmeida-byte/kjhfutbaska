@@ -206,6 +206,8 @@
         }
       },
       "walkover_minutes": 10,
+      "formats": [["mata-mata", "Mata-mata"], ["grupos", "Fase de grupos + mata-mata"]],
+      "games": [["fatal", "Fatal 1×1"], ["draft", "Draft 1×1 (até 15 min)"]],
       "name_max": 40
     }
   },

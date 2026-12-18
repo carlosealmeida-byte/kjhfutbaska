@@ -717,3 +717,85 @@ test('Rivals Championship: chave com folga, salas fechadas que começam sozinhas
     assert.equal((await w.ok('GET', `/rooms/${m.room.id}`, null, tok[m.a])).status, 'abandoned');
   } finally { await w.close(); }
 });
+
+test('Rivals Championship, fase de grupos: todos contra todos, tabela com saldo, um jogo por vez e final com os 2 primeiros', async () => {
+  const w = await world();
+  try {
+    const ps = await w.players(['gabi', 'hugo', 'iris', 'joao']);
+    for (const p of ps) w.give(p.id, 70, 92);
+    const tok = Object.fromEntries(ps.map((p) => [p.id, p.token]));
+    assert.equal((await w.call('POST', '/football/championships', { name: 'X', size: 4, format: 'liga' }, ps[0].token)).status, 400);
+    const t0 = await w.ok('POST', '/football/championships', { name: 'Copa Grupos', size: 4, format: 'grupos' }, ps[0].token);
+    for (const p of ps.slice(1)) await w.ok('POST', '/championships/join', { code: t0.code }, p.token);
+    let t = await w.ok('POST', `/championships/${t0.id}/start`, {}, ps[0].token);
+    assert.equal(t.format, 'grupos');
+    assert.equal(t.groups.length, 1);
+    assert.equal(t.groups[0].matches.length, 6, '4 jogadores: 6 jogos no grupo');
+    assert.deepEqual(t.rounds.map((r) => r.name), ['Final']);
+    // cada jogador só tem uma partida aberta por vez
+    const openNow = t.groups[0].matches.filter((m) => m.room);
+    assert.equal(openNow.length, 2);
+    assert.equal(new Set(openNow.flatMap((m) => [m.a, m.b])).size, 4);
+    // joga o grupo: o "a" vence por desistência do "b", menos um jogo que vai até o fim
+    let played = 0;
+    while (true) {
+      t = await w.ok('GET', `/championships/${t0.id}`, null, ps[0].token);
+      const next = t.groups[0].matches.find((m) => m.room && !m.done);
+      if (!next) break;
+      await w.ok('POST', `/rooms/${next.room.id}/ready`, {}, tok[next.a]);
+      await w.ok('POST', `/rooms/${next.room.id}/ready`, {}, tok[next.b]);
+      if (played++ === 0) await playFatal(w, next.room.id, { [next.a]: tok[next.a], [next.b]: tok[next.b] });
+      else await w.ok('POST', `/rooms/${next.room.id}/forfeit`, {}, tok[next.b]);
+    }
+    assert.equal(played, 6);
+    const g = t.groups[0];
+    assert.ok(g.matches.every((m) => m.done));
+    const tb = g.table;
+    // pontos batem com os resultados (3 vitória, 1 empate)
+    for (const r of tb) assert.equal(r.pts, 3 * r.win + r.draw);
+    assert.equal(tb.reduce((s, r) => s + r.played, 0), 12);
+    for (let k = 1; k < tb.length; k++) assert.ok(tb[k - 1].pts >= tb[k].pts, 'tabela ordenada por pontos');
+    assert.deepEqual(tb.filter((r) => r.qualified).map((r) => r.user_id), [tb[0].user_id, tb[1].user_id]);
+    const final = t.rounds[0].matches[0];
+    assert.deepEqual([final.a, final.b], [tb[0].user_id, tb[1].user_id], 'final: 1º contra 2º');
+    assert.ok(final.room, 'sala da final aberta sozinha');
+    await w.ok('POST', `/rooms/${final.room.id}/ready`, {}, tok[final.a]);
+    await w.ok('POST', `/rooms/${final.room.id}/ready`, {}, tok[final.b]);
+    await w.ok('POST', `/rooms/${final.room.id}/forfeit`, {}, tok[final.b]);
+    t = await w.ok('GET', `/championships/${t0.id}`, null, ps[0].token);
+    assert.equal(t.status, 'finished');
+    assert.equal(t.champion.user_id, final.a);
+  } finally { await w.close(); }
+});
+
+test('Rivals Championship com Draft: a partida é um draft 1×1 que começa sozinho e o maior time avança', async () => {
+  const w = await world();
+  try {
+    const ps = await w.players(['kaio', 'lia', 'mel']);
+    const tok = Object.fromEntries(ps.map((p) => [p.id, p.token]));
+    const t0 = await w.ok('POST', '/football/championships', { name: 'Copa Draft', size: 4, game: 'draft' }, ps[0].token);
+    assert.equal(t0.game, 'draft');
+    for (const p of ps.slice(1)) await w.ok('POST', '/championships/join', { code: t0.code }, p.token);
+    let t = await w.ok('POST', `/championships/${t0.id}/start`, {}, ps[0].token);
+    const semi = t.rounds[0].matches.find((m) => m.room);
+    const room = await w.ok('GET', `/rooms/${semi.room.id}`, null, tok[semi.a]);
+    assert.equal(room.mode, 'draft');
+    await w.ok('POST', `/rooms/${room.id}/ready`, {}, tok[semi.a]);
+    const started = await w.ok('POST', `/rooms/${room.id}/ready`, {}, tok[semi.b]);
+    assert.equal(started.status, 'playing', 'começa sozinho com os dois prontos');
+    for (const uid of [semi.a, semi.b]) {
+      const r = await w.ok('GET', `/rooms/${room.id}`, null, tok[uid]);
+      await buildDraft(w.ok, tok[uid], r.draft.my_draft_id);
+    }
+    assert.equal((await w.ok('GET', `/rooms/${room.id}`, null, tok[semi.a])).status, 'finished');
+    t = await w.ok('GET', `/championships/${t0.id}`, null, ps[0].token);
+    const s = t.rounds[0].matches.find((m) => m.id === semi.id);
+    assert.ok(s.winner);
+    assert.ok(s.score[0] > 0 && s.score[1] > 0, 'placar = pontos do time de cada um');
+    const want = s.score[0] !== s.score[1] ? (s.score[0] > s.score[1] ? semi.a : semi.b) : null;
+    if (want) assert.equal(s.winner, want, 'avança quem fez mais pontos no draft');
+    const final = t.rounds[1].matches[0];
+    assert.ok(final.room && [final.a, final.b].includes(s.winner), 'final aberta com o vencedor');
+    assert.equal((await w.ok('GET', `/rooms/${final.room.id}`, null, tok[final.a])).mode, 'draft');
+  } finally { await w.close(); }
+});

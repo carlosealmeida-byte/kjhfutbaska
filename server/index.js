@@ -569,7 +569,7 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       if (method === 'GET') return { body: { list: championships.mine(u.id, sport), config: mpConfig().championship } };
       if (method === 'POST') {
         const b = await readJson(req);
-        const out = game(() => championships.create(u.id, { sport, name: b.name, size: b.size, move_seconds: b.move_seconds ?? null }));
+        const out = game(() => championships.create(u.id, { sport, name: b.name, size: b.size, move_seconds: b.move_seconds ?? null, format: b.format ?? 'mata-mata', game: b.game ?? 'fatal' }));
         db.flush();
         return { status: 201, body: out };
       }

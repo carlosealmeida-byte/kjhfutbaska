@@ -141,6 +141,28 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 7, versão 2: campeonato com fase de grupos e Draft como partida (18/12/2026)
+- **Formatos ao criar:** "Mata-mata" ou "Fase de grupos + mata-mata".
+  - Com até 4 inscritos há um grupo; de 5 a 8, dois grupos, divididos em serpentina pela ordem sorteada.
+  - Dentro do grupo é todos contra todos. Cada jogador tem uma partida aberta por vez; quando ela termina, a próxima abre sozinha.
+- **Tabela do grupo:**
+  - pontos (vitória 3, empate 1), jogos, vitórias, empates, derrotas, pró, contra e saldo;
+  - desempate: saldo, pró, confronto direto e ordem do sorteio;
+  - os dois primeiros vão ao mata-mata: final (1 grupo) ou semifinais cruzadas e final (2 grupos).
+- **Partida do campeonato pode ser Draft 1×1:**
+  - cada um monta o time na mesma sala, e a sala começa sozinha com os dois prontos;
+  - vence quem fizer mais pontos (desempate: overall do time);
+  - abandono do draft é derrota.
+- **Código:**
+  - `server/multi/tournaments.js` (`makeGroups`, `roundRobin`, `standings`, `resultOf`) e `server/multi/rooms.js` (sala de campeonato também em modo Draft, `beginDraftRoom`);
+  - o gancho passou a se chamar `matchFinished` e vale para Fatal e Draft;
+  - tela em `public/js/championship.js` (tabela e jogos por grupo, formato e tipo de partida no formulário);
+  - as classes novas são `tn-`, porque `ch-groups` já era usada nos Desafios.
+- **Regras** no `docs/rebranding/GDD_RIVALS_CHAMPIONSHIP.md` (versão 2).
+- **Testes novos:**
+  - grupo de 4 com 6 jogos, um por vez; pontos batem com os resultados; final entre 1º e 2º; campeão;
+  - campeonato de Draft: a sala é de Draft, começa sozinha, avança quem fez mais pontos e a final também é Draft.
+
 ### Prompt Master — Entrega 6 (refinamento), em andamento, 18/12/2026
 - **Jogar num computador sem as fotos:** a tela "faltam fotos" ganhou o botão "Jogar com todas as cartas (sem foto)". Ele libera o jogo na hora, e dá para voltar em Artes > "Mostrar só cartas com foto". Nada é apagado.
 - **Desempenho do campo e da quadra:** o canvas agora é opaco (`alpha: false`), o que deixa mais barato compor a tela em monitores grandes. Medido no navegador sem placa de vídeo, a 8x, em quadros por segundo (antes → depois):

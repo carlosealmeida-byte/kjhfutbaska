@@ -18,23 +18,27 @@ export async function championshipBox(ctx) {
     const name = el('input', { maxlength: config.name_max, placeholder: 'Nome do campeonato', 'aria-label': 'Nome do campeonato' });
     const size = el('select', { 'aria-label': 'Vagas' }, config.sizes.map((n) => el('option', { value: n }, `${n} vagas`)));
     const secs = el('select', { 'aria-label': 'Tempo por jogada' }, config.move_seconds_options.map((n) => el('option', { value: n, selected: n === 45 ? true : null }, `${n} s por jogada`)));
+    const format = el('select', { 'aria-label': 'Formato' }, (config.formats ?? [['mata-mata', 'Mata-mata']]).map(([v, t]) => el('option', { value: v }, t)));
+    // o tempo por jogada só vale para o Fatal
+    const gameSel = el('select', { 'aria-label': 'Partida', onchange: () => { secs.hidden = gameSel.value !== 'fatal'; } },
+      (config.games ?? [['fatal', 'Fatal 1×1']]).map(([v, t]) => el('option', { value: v }, t)));
     const code = el('input', { class: 'mp-code-in', maxlength: 5, placeholder: 'CÓDIGO', autocapitalize: 'characters', 'aria-label': 'Código do campeonato' });
     const row = (t) => el('a', { class: `ch-row ${t.status}`, href: `#/${slug(sport)}/amigos/campeonato/${t.id}` },
       el('b', {}, t.name), el('span', { class: 'mp-tag' }, STATUS[t.status]),
       el('small', { class: 'muted' }, t.champion ? `Campeão: ${t.champion.name}` : `${t.players.length}/${t.size} inscritos`));
     const champs = list.filter((t) => t.champion);
     put(box, el('h3', {}, 'Rivals Championship'),
-      el('p', { class: 'muted small' }, 'Mata-mata entre amigos. Cada partida é um Fatal 1×1 com o baralho de cada um. Quem vence a final é campeão.'),
+      el('p', { class: 'muted small' }, 'Campeonato entre amigos: mata-mata direto ou fase de grupos (todos contra todos, com tabela) e depois mata-mata. Cada partida é um Fatal 1×1 com o baralho de cada um ou um Draft 1×1, em que o time com mais pontos vence. Quem vence a final é campeão.'),
       el('form', { class: 'ch-new', onsubmit: async (e) => {
         e.preventDefault();
-        try { go(await api(`/api/${sport}/championships`, { method: 'POST', body: { name: name.value, size: Number(size.value), move_seconds: Number(secs.value) } })); } catch (err) { toast(err.message); }
-      } }, name, size, secs, el('button', { class: 'btn', type: 'submit' }, 'Criar campeonato')),
+        try { go(await api(`/api/${sport}/championships`, { method: 'POST', body: { name: name.value, size: Number(size.value), move_seconds: Number(secs.value), format: format.value, game: gameSel.value } })); } catch (err) { toast(err.message); }
+      } }, name, size, format, gameSel, secs, el('button', { class: 'btn', type: 'submit' }, 'Criar campeonato')),
       el('form', { class: 'row', onsubmit: async (e) => {
         e.preventDefault();
         try { go(await api('/api/championships/join', { method: 'POST', body: { code: code.value.trim() } })); } catch (err) { toast(err.message); }
       } }, code, el('button', { class: 'btn ghost', type: 'submit' }, 'Entrar no campeonato')),
       el('details', { class: 'how' }, el('summary', {}, 'Prêmios'),
-        el('p', {}, `Cada partida paga como um Fatal entre amigos. No fim: ${Object.entries(config.prizes).map(([n, p]) => `${n} vagas, campeão ${fmt(p.champion)} e vice ${fmt(p.runner_up)} RC`).join('; ')}.`)),
+        el('p', {}, `Cada partida paga como a partida entre amigos do mesmo modo (Fatal ou Draft de sala). No fim: ${Object.entries(config.prizes).map(([n, p]) => `${n} vagas, campeão ${fmt(p.champion)} e vice ${fmt(p.runner_up)} RC`).join('; ')}.`)),
       list.length ? el('div', { class: 'ch-list' }, list.map(row)) : el('p', { class: 'muted' }, 'Você ainda não participou de nenhum campeonato.'),
       champs.length ? el('p', { class: 'small ch-champs' }, `Campeões: ${champs.slice(0, 6).map((t) => `${t.champion.name} (${t.name})`).join(', ')}`) : null);
   };
@@ -71,20 +75,29 @@ export async function championshipView(ctx, id) {
     const host = t.host_user_id === t.me;
     const pName = (m, side) => m[side] ? m[`${side}_name`] : m.decided_by === 'folga' && m.winner ? 'folga' : 'a definir';
     const matchBox = (m) => {
-      const done = !!m.winner;
+      const done = !!(m.winner || m.done);
       const side = (s) => el('div', { class: `ch-side${done && m.winner === m[s] ? ' won' : ''}${m[s] === t.me ? ' me' : ''}` },
         el('span', {}, pName(m, s)), m.score ? el('b', {}, m.score[s === 'a' ? 0 : 1]) : null);
       const canWo = host && !done && m.walkover_at && Date.now() >= Date.parse(m.walkover_at);
       return el('div', { class: `ch-match${done ? ' done' : ''}${m.mine ? ' mine' : ''}` }, side('a'), side('b'),
-        el('small', { class: 'muted' }, done ? ({ partida: 'decidida na partida', folga: 'avançou direto (folga)' }[m.decided_by] ?? m.decided_by)
+        el('small', { class: 'muted' }, done ? (m.draw ? 'empate' : { partida: 'decidida na partida', folga: 'avançou direto (folga)' }[m.decided_by] ?? m.decided_by)
           : m.room ? (m.room.status === 'playing' ? 'em jogo' : m.ready ? `prontos: ${[m.ready.a && m.a_name, m.ready.b && m.b_name].filter(Boolean).join(', ') || 'ninguém'}` : 'sala aberta') : 'esperando'),
         m.mine && !done && m.room ? el('a', { class: 'btn', href: `#/${slug(sport)}/amigos/sala/${m.room.id}` }, m.room.status === 'playing' ? 'Voltar à partida' : 'Jogar minha partida') : null,
         canWo ? el('button', { class: 'btn ghost', onclick: () => act('walkover', { match_id: m.id }, `Dar a vitória por W.O. para quem está pronto em ${m.a_name} × ${m.b_name}?`) }, 'Decidir por W.O.') : null);
     };
+    /** Grupo: tabela (P, J, V, E, D, pró, contra, saldo) e os jogos, por rodada. */
+    const groupBox = (g) => el('section', { class: 'mp-box tn-group' }, el('h3', {}, `Grupo ${g.name}`),
+      el('table', { class: 'ch-table' },
+        el('thead', {}, el('tr', {}, ['#', 'Jogador', 'P', 'J', 'V', 'E', 'D', 'Pró', 'Contra', 'Saldo'].map((h, k) => el('th', { scope: 'col', title: { 2: 'Pontos (3 por vitória, 1 por empate)', 7: t.game === 'draft' ? 'Pontos do time nos drafts' : 'Rodadas vencidas no Fatal', 8: t.game === 'draft' ? 'Pontos do time adversário' : 'Rodadas perdidas' }[k] ?? null }, h)))),
+        el('tbody', {}, g.table.map((r) => el('tr', { class: `${r.user_id === t.me ? 'me' : ''}${r.qualified ? ' up' : ''}` },
+          el('td', {}, r.place), el('th', { scope: 'row' }, r.name), el('td', {}, el('b', {}, r.pts)), el('td', {}, r.played), el('td', {}, r.win), el('td', {}, r.draw), el('td', {}, r.loss),
+          el('td', {}, fmt(r.pf)), el('td', {}, fmt(r.pa)), el('td', {}, r.diff > 0 ? `+${fmt(r.diff)}` : fmt(r.diff)))))),
+      el('p', { class: 'muted small' }, 'Os dois primeiros vão ao mata-mata. Desempate: saldo, pró, confronto direto e ordem do sorteio.'),
+      el('div', { class: 'ch-gmatches' }, g.matches.map(matchBox)));
     put(view, el('section', { class: 'mp ch-page' },
       el('a', { class: 'muted small', href: `#/${slug(sport)}/amigos` }, '‹ Amigos'),
       el('header', { class: 'ch-head' },
-        el('div', {}, el('small', { class: 'muted' }, `Rivals Championship · ${t.size} vagas · ${t.settings.move_seconds ?? 45} s por jogada`), el('h1', {}, t.name),
+        el('div', {}, el('small', { class: 'muted' }, `Rivals Championship · ${t.size} vagas · ${t.format === 'grupos' ? 'grupos + mata-mata' : 'mata-mata'} · ${t.game === 'draft' ? 'Draft 1×1' : `Fatal, ${t.settings.move_seconds ?? 45} s por jogada`}`), el('h1', {}, t.name),
           el('p', {}, el('span', { class: 'mp-tag' }, STATUS[t.status]), t.status === 'lobby' && t.code ? [' Código para os amigos: ', el('b', { class: 'mp-code' }, t.code)] : null)),
         el('div', { class: 'row' },
           host && t.status === 'lobby' ? el('button', { class: 'btn', disabled: t.players.length < t.min_players ? true : null, onclick: () => act('start', {}, `Começar com ${t.players.length} jogadores? A chave é sorteada agora e ninguém mais entra.`) },
@@ -92,7 +105,9 @@ export async function championshipView(ctx, id) {
           t.status === 'lobby' ? el('button', { class: 'btn ghost', onclick: () => act('leave', {}, 'Sair do campeonato?').then(() => { location.hash = `#/${slug(sport)}/amigos`; }) }, 'Sair') : null)),
       t.champion ? el('div', { class: 'ch-champion' }, el('small', {}, 'Campeão'), el('b', {}, t.champion.name),
         t.prizes ? el('span', { class: 'muted' }, Object.entries(t.prizes).map(([uid, c]) => `${t.players.find((p) => p.user_id === uid)?.name}: +${fmt(c)} RC`).join(' · ')) : null) : null,
-      t.my_match ? el('p', { class: 'ch-call' }, 'Sua partida está aberta: ', el('a', { class: 'btn', href: `#/${slug(sport)}/amigos/sala/${t.my_match.room.id}` }, t.my_match.room.status === 'playing' ? 'Voltar à partida' : 'Jogar minha partida')) : null,
+      t.my_match ? el('p', { class: 'ch-call' }, `Sua partida está aberta (contra ${t.my_match.a === t.me ? t.my_match.b_name : t.my_match.a_name}): `, el('a', { class: 'btn', href: `#/${slug(sport)}/amigos/sala/${t.my_match.room.id}` }, t.my_match.room.status === 'playing' ? 'Voltar à partida' : 'Jogar minha partida')) : null,
+      t.groups?.length ? el('div', { class: 'tn-groups' }, t.groups.map((g) => groupBox(g))) : null,
+      t.format === 'grupos' && t.rounds.length ? el('h2', { class: 'ch-ko' }, 'Mata-mata', el('small', { class: 'muted' }, t.rounds[0].matches.some((m) => m.a || m.b) ? '' : ' (depois dos grupos)')) : null,
       t.rounds.length ? el('div', { class: 'ch-bracket' }, t.rounds.map((r) => el('div', { class: 'ch-round' }, el('h3', {}, r.name), el('div', { class: 'ch-round-in' }, r.matches.map(matchBox)))))
         : el('div', { class: 'mp-box' }, el('h3', {}, `Inscritos (${t.players.length}/${t.size})`),
           el('ul', { class: 'ch-players' }, t.players.map((p) => el('li', {}, p.name, p.user_id === t.host_user_id ? el('small', { class: 'muted' }, ' organiza') : null))),
