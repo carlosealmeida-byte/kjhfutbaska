@@ -129,6 +129,26 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 ### Seção 23 — Momentum (18/12/2026): feita
 - Avisos curtos ao vivo no basquete (double-double, triple-double, maior vantagem, recuperação, estouro do relógio) e no futebol (pressão, grande chance, virada, hat-trick, defesa decisiva), sempre só com o que já aconteceu. Gol nos acréscimos fica de fora: o motor não simula acréscimos.
 
+### Revisão pelos critérios da seção 39 (18/12/2026)
+
+| Critério | Situação | Base |
+|---|---|---|
+| Packs com qualidade próxima das referências | **Depende das artes.** O jogo já mostra a arte que for colocada, com a embalagem saindo da loja, a carga e o rasgo pela selagem. As artes finais (Nebulosa, Icon e as outras) são feitas fora, por quem desenha. | Entrega 1; pasta `minhas-cartas/embalagens/` |
+| Cada coleção com identidade própria | **Parcial.** Cada raridade tem material e cores próprios, e categoria importada nova ganha raridade e visual próprios. A identidade final das embalagens espera as artes. | `reveal-profiles.json`, `categoryVisual` |
+| Nome dos esportes fora das embalagens | **Sim.** | Entrega 1 |
+| Interface com experiência esportiva | **Sim, a revisar por você.** Placar de transmissão, faixas de lance, pré-jogo, momentum e pós-jogo em sequência. | Entregas 3 a 5, seções 14 e 23 |
+| Cartas originais preservadas | **Sim.** Cartas não são reescritas; as categorias novas valem só para as importações novas. | Regra do projeto, testes de cartas |
+| Jogadores se movem de forma coerente | **Sim, com limite.** Os movimentos são suavizados, sem saltos; a defesa acompanha e o bloco do futebol segue a bola. Não é uma simulação física de cada jogador. | `arena.js`, `pitch.js` |
+| Dá para acompanhar passes e arremessos | **Sim.** Passe só quando houve assistência; arremesso em arco do local registrado; chute com trajetória tracejada. | Entregas 3 e 4 |
+| Acontecimentos correspondem à simulação | **Sim, com teste.** O placar ao vivo, o pós-jogo e os avisos de momentum batem com o motor. No futebol, finalizações, defesas e escanteios são estimativa do modelo e aparecem marcados assim. | `test:partidas`, `arena.test.js`, `postgame.test.js` |
+| Placar com apresentação dinâmica | **Sim.** O número rola quando a bola cai; parcial, liderança e reta final aparecem. | Entregas 3 e 4 |
+| Pós-jogo como sequência de momentos | **Sim.** Apito, resultado, momento decisivo, números e MVP, com duração configurável. | Entrega 5 |
+| Tela final deixou de parecer relatório | **Sim, a revisar por você.** As tabelas completas ficam nas abas, depois da sequência. | Entrega 5 |
+| Sem excesso de 3D nem visual cartunesco | **Sim.** Tudo em 2D (Canvas e CSS), cores sóbrias, sem 3D. | Toda a fase |
+| Jogo continua funcionando | **Sim.** 227 testes, e2e 26/26 e `test:partidas` passando nas 5 resoluções da seção 36. | CI e testes locais |
+
+**O que ainda falta para "concluído" pelos critérios:** as artes finais das embalagens, a sua revisão visual jogando (fluidez num computador com placa de vídeo) e o celular, que ficou para depois a pedido.
+
 ### Próximas entregas
 - **Entrega 6 — Refinamento** (testes, performance, responsividade, padronização e validação visual).
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
