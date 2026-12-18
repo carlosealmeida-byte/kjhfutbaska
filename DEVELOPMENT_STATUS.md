@@ -141,6 +141,19 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 6 (refinamento), em andamento, 18/12/2026
+- **Jogar num computador sem as fotos:** a tela "faltam fotos" ganhou o botão "Jogar com todas as cartas (sem foto)". Ele libera o jogo na hora, e dá para voltar em Artes > "Mostrar só cartas com foto". Nada é apagado.
+- **Desempenho do campo e da quadra:** o canvas agora é opaco (`alpha: false`), o que deixa mais barato compor a tela em monitores grandes. Medido no navegador sem placa de vídeo, a 8x, em quadros por segundo (antes → depois):
+
+  | Tela | 1280 × 720 | 1920 × 1080 | 2560 × 1440 |
+  |---|---|---|---|
+  | Campo | 60 | 60 | 37 → 53 |
+  | Quadra | 60 | 60 | 49 → 60 |
+
+  - Duas tentativas pioraram o resultado e foram descartadas: limitar a resolução interna e separar o fundo numa camada própria.
+- **Telas de computador** (1280, 1920 e 2560): nada passa da largura e os controles ficam visíveis no campo, na quadra e no pós-jogo.
+- **Celular:** fica para depois, a pedido.
+
 ### Prompt Master — Entrega 5 (pós-jogo), 18/12/2026
 - **O modal de resultado foi substituído** por uma tela de pós-jogo própria, no futebol e no basquete. O placar fica no alto o tempo todo.
 - **Sequência curta** (cerca de 10 s), com cada etapa entrando por uma máscara diagonal:

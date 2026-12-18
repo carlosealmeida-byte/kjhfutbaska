@@ -56,7 +56,8 @@ export function livePitch({ el, profiles, match, userSide = 'home', finish }) {
   root.focus();
 
   // ------------------------------------------------------------------ campo (desenhado uma vez)
-  const ctx = canvas.getContext('2d');
+  // opaco: o fundo é sempre o campo inteiro (compor a tela fica bem mais barato em monitores grandes)
+  const ctx = canvas.getContext('2d', { alpha: false });
   let s = 10, W = 1050, H = 680, dpr = 1, fieldImg = null;
   function layout() {
     const box = wrap.getBoundingClientRect();

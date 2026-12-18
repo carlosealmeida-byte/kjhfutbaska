@@ -61,7 +61,8 @@ export function liveArena({ el, profiles, match, userSide = 'home', finish }) {
   root.focus();
 
   // ------------------------------------------------------------------ quadra (desenhada uma vez)
-  const ctx = canvas.getContext('2d');
+  // opaco: o fundo é sempre a quadra inteira (compor a tela fica bem mais barato em monitores grandes)
+  const ctx = canvas.getContext('2d', { alpha: false });
   let s = 10, W = 940, H = 500, dpr = 1, courtImg = null;
   function layout() {
     const box = courtWrap.getBoundingClientRect();
