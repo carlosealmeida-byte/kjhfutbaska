@@ -447,3 +447,41 @@ test('draft league: monta no draft, joga a liga inteira com esse time, divisão 
   assert.equal(sq.league.config('football', user.id).division, 0, 'divisão da franquia não muda');
   assert.ok(repos.users.progress(user.id, 'football').coins > coins0 - dl.entry_cost, 'jogos e prêmio pagam algo');
 });
+
+test('futebol, campo animado: lance a lance com os gols do placar, chances coerentes com quem está em campo, sem mudar o resultado', () => {
+  for (const seed of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
+    const teams = () => {
+      const home = sideOf(84, 'H'), away = sideOf(82, 'A');
+      home.bench = [{ ...fake('ATA'), id: 'Hb0', overall: 86, attributes: { shooting: 86, passing: 80 } }, { ...fake('MC'), id: 'Hb1', overall: 85, attributes: { shooting: 80, passing: 85 } }];
+      return { home, away };
+    };
+    const m = simulateMatch({ ...teams(), rng: rngFrom(seed), knockout: true });
+    assert.deepEqual(simulateMatch({ ...teams(), rng: rngFrom(seed), knockout: true }), m, 'mesma partida, mesmo lance a lance');
+    const g = { h: 0, a: 0 };
+    const on = { h: new Map(m.start.h), a: new Map(m.start.a) };
+    assert.equal(on.h.size, 11);
+    let lastM = 0;
+    for (const p of m.plays.filter((x) => x.k !== 'pen')) {
+      assert.ok(p.m >= lastM && p.m >= 1 && p.m <= 90, 'em ordem, dentro dos 90 minutos');
+      lastM = p.m;
+      if (p.k === 'goal') { g[p.s]++; assert.deepEqual(p.sc, [g.h, g.a], 'placar no momento do gol'); }
+      if (p.k === 'chance' || p.k === 'goal') {
+        assert.ok(on[p.s].has(p.id), `${p.k} de quem está em campo`);
+        if (p.k === 'chance') assert.notEqual(on[p.s].get(p.id), 'GOL', 'goleiro não finaliza');
+        if (p.k === 'chance' && p.ast) assert.ok(on[p.s].has(p.ast) && p.ast !== p.id);
+        if (p.gk) assert.equal(on[p.s === 'h' ? 'a' : 'h'].get(p.gk), 'GOL', 'defesa do goleiro adversário');
+        assert.ok(['defesa', 'fora', 'bloqueio', undefined].includes(p.res));
+      }
+      if (p.k === 'sub') { assert.ok(on[p.s].has(p.out)); on[p.s].set(p.id, on[p.s].get(p.out)); on[p.s].delete(p.out); }
+      if (p.k === 'red') { assert.ok(on[p.s].has(p.id)); on[p.s].delete(p.id); }
+    }
+    assert.deepEqual([g.h, g.a], [m.score.home, m.score.away]);
+    const st = m.chances;
+    for (const i of [0, 1]) {
+      assert.ok(st.on_target[i] >= [m.score.home, m.score.away][i], 'no alvo inclui os gols');
+      assert.equal(st.on_target[i], [m.score.home, m.score.away][i] + st.saves[1 - i], 'no alvo = gols + defesas do outro goleiro');
+      assert.ok(st.shots[i] >= st.on_target[i]);
+    }
+    if (m.penalties) assert.equal(m.plays.filter((x) => x.k === 'pen').length, m.penalties.kicks.length, 'cada cobrança de pênalti no lance a lance');
+  }
+});

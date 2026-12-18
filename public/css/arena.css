@@ -80,3 +80,15 @@
 .ar-btn.on { background: var(--court); color: #160700; border-color: var(--court); }
 .ar-btn.wide { padding-inline: 1.2rem; }
 @media (max-width: 700px) { .ar-board { grid-template-columns: minmax(5rem, 1fr) 3.6rem 5rem 3.6rem minmax(5rem, 1fr); height: 3.4rem; } .ar-sc { font-size: 1.9rem; } .ar-clk { font-size: 1.2rem; } .ar { padding: .5rem; } }
+
+/* ---- campo de futebol (Entrega 4): reaproveita a quadra; só o que muda ---- */
+.pt .pt-field { border-radius: 4px; }
+.pt-card { display: inline-grid; place-items: center; min-width: 1.05em; height: 1.35em; margin: 0 .15rem; border-radius: 2px; font: 800 .72rem/1 var(--cond); font-style: normal; color: #0b0d10; }
+.pt-card.y { background: #f2c94c; } .pt-card.r { background: #e5484d; color: #fff; }
+.ar-feed li.card.y { box-shadow: inset 3px 0 0 #f2c94c; } .ar-feed li.card.r { box-shadow: inset 3px 0 0 #e5484d; }
+.ar-feed li.sub { box-shadow: inset 3px 0 0 #6aa9ff; }
+.pt-stats table { width: 100%; border-collapse: collapse; }
+.pt-stats td, .pt-stats th { padding: .3rem .5rem; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.pt-stats th { font-weight: 600; color: var(--muted); }
+.pt .ar-feed li.sc.me { box-shadow: inset 3px 0 0 #20d695; } .pt .ar-feed li.sc.op { box-shadow: inset 3px 0 0 #ff7935; }
+.pt .ar-stats { grid-template-columns: minmax(0, 34rem); justify-content: center; }

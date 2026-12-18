@@ -9,6 +9,7 @@ import { loginPanel } from './packs.js';
 import { ask } from './ui-dialog.js';
 import { reducedMotion } from './prefs.js';
 import { liveArena } from './arena.js';
+import { livePitch } from './pitch.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
@@ -158,12 +159,16 @@ function scoreBug(el, match, userSide, sport) {
  * Mostra a partida simulada pelo servidor: placar, relógio, linha do tempo, gols e pênaltis.
  * 90 minutos em ~30 s; "Pular" vai direto ao fim. onDone() quando a pessoa fecha.
  */
-export function playMatch({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
+export function playMatch({ el, profiles, match, userSide = 'home', reward = null, onDone, instant = false }) {
   // basquete com lance a lance (Prompt Master, Entrega 3): quadra animada; no fim, o resultado completo
   if (match.box && match.plays?.length && !reducedMotion()) {
     return liveArena({ el, profiles, match, userSide, finish: () => playGame({ el, profiles, match, userSide, reward, onDone, instant: true }) });
   }
   if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone });
+  // futebol com lance a lance (Entrega 4): campo animado; no fim, a tela de resultado já completa
+  if (!instant && match.plays && match.start && !reducedMotion()) {
+    return livePitch({ el, profiles, match, userSide, finish: () => playMatch({ el, profiles, match, userSide, reward, onDone, instant: true }) });
+  }
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
   const score = { home: 0, away: 0 };
@@ -236,7 +241,7 @@ export function playMatch({ el, profiles, match, userSide = 'home', reward = nul
   const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); if (!done) finish(); } };
   document.addEventListener('keydown', onKey);
   skip.onclick = finish;
-  if (reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
+  if (instant || reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
 }
 
 /** Período e tempo restante a partir dos segundos de jogo (4 × 12 min, prorrogações de 5 min). */

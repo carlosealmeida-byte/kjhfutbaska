@@ -5,6 +5,9 @@ import { basketballAttrs } from './helpers.js';
 import { simulateMatch } from '../server/squad/basketball.js';
 import { rngFrom } from '../server/packs/engine.js';
 import { buildTimeline, stepAt, liveBox, clockAt, currentRun, QUARTER } from '../public/js/arena-timeline.js';
+import { buildPitchTimeline, pitchStats } from '../public/js/pitch-timeline.js';
+import { simulateMatch as footballMatch } from '../server/squad/football.js';
+import { footballAttrs, goalkeeperAttrs } from './helpers.js';
 
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const side = (ovr, name, bench = 0) => ({ name, players: POS.map((p, i) => ({ card: { id: `${name}${i}`, player_id: `${name}p${i}`, player_name: `${name}${p}`, overall: ovr, position: p, alt_positions: [], attributes: basketballAttrs(ovr) }, pos: p, chem: 3 })),
@@ -50,4 +53,24 @@ test('quadra animada: relógio por quarto e prorrogação; parcial (8–0, 12–
   assert.deepEqual(currentRun([st([0, 0]), st([2, 0]), st([5, 0]), st([7, 0]), st([9, 0])], 4), { side: 0, pts: 9, against: 0 });
   assert.deepEqual(currentRun([st([0, 0]), st([6, 0]), st([6, 2]), st([12, 2])], 3), { side: 0, pts: 12, against: 2 }, '12–2 continua sendo parcial');
   assert.deepEqual(currentRun([st([0, 0]), st([3, 0]), st([3, 3])], 2), { side: 1, pts: 3, against: 0 });
+});
+
+test('campo animado (futebol): placar, pênaltis e números ao vivo batem com o motor; "só destaques" termina igual', () => {
+  const POSF = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA'];
+  const team = (o, n) => ({ name: n, players: POSF.map((p, i) => ({ card: { id: `${n}${i}`, player_id: `${n}p${i}`, player_name: `${n}${i}`, overall: o, position: p, alt_positions: [], attributes: p === 'GOL' ? goalkeeperAttrs(o) : footballAttrs(o) }, pos: p, chem: 3 })), bench: [] });
+  let sawPens = false;
+  for (let k = 0; k < 24; k++) {
+    const m = footballMatch({ home: team(80, 'H'), away: team(80, 'A'), rng: rngFrom(`pt${k}`), knockout: true });
+    const full = buildPitchTimeline(m), quick = buildPitchTimeline(m, { highlights: true });
+    const final = [m.score.home, m.score.away];
+    assert.deepEqual(full.steps.at(-1).sc, final);
+    assert.deepEqual(quick.steps.at(-1).sc, final);
+    assert.ok(quick.total < full.total);
+    const st = pitchStats(full.steps, full.steps.length - 1);
+    assert.deepEqual(st.goals, final);
+    for (const key of ['shots', 'on_target', 'saves', 'corners', 'yellow', 'red']) assert.deepEqual(st[key], m.chances[key], key);
+    if (m.penalties) { sawPens = true; assert.deepEqual(full.steps.at(-2).pens, [m.penalties.home, m.penalties.away], 'placar dos pênaltis'); }
+    for (let i = 1; i < full.steps.length; i++) assert.ok(full.steps[i].sc[0] >= full.steps[i - 1].sc[0] && full.steps[i].sc[1] >= full.steps[i - 1].sc[1]);
+  }
+  assert.ok(sawPens, 'pelo menos um jogo foi aos pênaltis');
 });

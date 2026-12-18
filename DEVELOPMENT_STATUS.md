@@ -141,6 +141,22 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 4 (campo animado do futebol), 18/12/2026
+- **Motor (`server/squad/football.js`):** a partida devolve o lance a lance (`plays`), a escalação inicial (`start`) e `chances`:
+  - **o que já era do motor:** gols com assistência, cartões, substituições, lesões e cobranças de pênalti, com o minuto e o placar;
+  - **camada de chances (nova):** finalizações sem gol (defesa do goleiro, para fora, bloqueio) e escanteios. Saem de um sorteio próprio e repetível, a partir da força dos times em cada minuto, **depois** que a partida foi decidida. Não consomem o sorteio do jogo;
+  - **prova de que nada mudou:** em 200 partidas, o resultado ficou idêntico ao da versão anterior, e os gols do lance a lance batem com o placar em todas (média de 17,8 finalizações e 2,54 gols por jogo);
+  - **aviso:** finalizações, defesas e escanteios são **estimativa do modelo**, não dado oficial. A tela de estatísticas do campo diz isso.
+- **Linha do tempo (`public/js/pitch-timeline.js`, puro):** minuto a minuto, lances, intervalo, disputa de pênaltis e fim, com placar e contagem de pênaltis em cada etapa. "Só destaques" encurta o que não é gol, expulsão, pênalti ou intervalo.
+- **Campo (`public/js/pitch.js`, Canvas 2D, mesma tela da quadra):**
+  - **campo:** 105 × 68 m com faixas de corte, linhas oficiais (áreas, meia-lua, marca do pênalti, escanteios), gols com rede e "DR" no centro;
+  - **jogadores:** 22 marcadores numerados nas posições da formação (seu time em verde, rivais em laranja, goleiros em amarelo). O bloco acompanha a bola, e os times trocam de lado no intervalo;
+  - **chance e gol:** a bola sai de quem deu a assistência (só se houve), vai para quem finalizou no local sorteado e segue para a rede, as mãos do goleiro, para fora (com escanteio quando houve) ou é bloqueada. No gol, a rede acende, o placar muda quando a bola entra, aparece a faixa "GOL — minuto" com a carta, a assistência e o placar, e o jogo recomeça no meio;
+  - **cartões:** ícone sobre o jogador; o expulso sai pela lateral. **Substituição:** quem sai deixa o campo e quem entra assume a posição. **Pênaltis:** cobrança da marca, com a contagem no placar;
+  - **controles:** os mesmos da quadra (pausar, 1x a 8x, só destaques, simular até o fim, estatísticas, som, tela cheia). Apito e som de rede sintetizados, pelo mixer;
+  - com movimento reduzido nas preferências, vai direto para a tela de resultado de antes.
+- **Testes:** determinismo, gols = placar e jogadores em campo (`tests/squad.test.js`); linha do tempo (`tests/arena.test.js`); e2e do Draft agora passa pelo campo e confere o placar do campo com o do resultado. 219 testes e 26/26 no e2e.
+
 ### Prompt Master — Entrega 3 (quadra animada do basquete), 18/12/2026
 - **Motor (`server/squad/basketball.js`):** agora grava o lance a lance completo (`plays`):
   - **o que entra:** cada posse com início e fim no relógio, o quinteto quando muda e as ações que o motor já decidia (perda e roubo, arremesso com tipo, resultado, assistência, toco e placar no momento da cesta, lance livre, rebote ofensivo ou defensivo, falta);

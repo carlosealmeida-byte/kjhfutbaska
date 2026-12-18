@@ -109,6 +109,75 @@ function weightedPick(rng, items, weightOf) {
   return items[items.length - 1];
 }
 const SCORE_W = { gk: 0, def: 1, mid: 3, att: 7 };
+
+// ------------------------------------------------------------------ camada de chances (Prompt Master, Entrega 4)
+// O jogo (gols, cartões, substituições) é decidido minuto a minuto pelo sorteio principal. Para o campo
+// animado, esta camada descreve as finalizações que NÃO viraram gol — chute para fora, defesa do
+// goleiro, bloqueio — e os escanteios, na proporção da força de ataque de cada time em cada minuto e
+// com quem estava em campo. Roda DEPOIS do jogo decidido, com gerador próprio semeado pelos dados da
+// partida: não muda nenhum resultado. É estimativa do modelo, documentada como tal (não é dado oficial).
+const CHANCE_X = 5.5;  // finalizações por gol esperado (≈ 10–14 por time num jogo equilibrado)
+function seeded(str) {
+  let h = 2166136261;
+  for (const ch of String(str)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  return () => { h = (h + 0x6d2b79f5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function chancePlays({ start, events, lamLog, people, penalties }) {
+  const R = seeded(`${start.h.map((x) => x[0]).join()}|${start.a.map((x) => x[0]).join()}|${events.map((e) => `${e.minute}${e.type}${e.card_id ?? ''}`).join()}`);
+  const on = { h: new Map(start.h), a: new Map(start.a) };
+  const key = { home: 'h', away: 'a' };
+  const byMin = new Map();
+  for (const e of events) if (!['half', 'end', 'pens'].includes(e.type)) { if (!byMin.has(e.minute)) byMin.set(e.minute, []); byMin.get(e.minute).push(e); }
+  const loc = () => [Math.round(6 + R() * 22), Math.round((R() * 2 - 1) * 16)]; // metros da linha de fundo, desvio lateral
+  const plays = [];
+  const card = (id) => people.get(id);
+  for (let minute = 1; minute <= 90; minute++) {
+    const evs = byMin.get(minute) ?? [];
+    for (let i = 0; i < evs.length; i++) {
+      const e = evs[i], sd = key[e.team];
+      if (e.type === 'goal') plays.push({ m: minute, s: sd, k: 'goal', id: e.card_id, ...(e.assist_id ? { ast: e.assist_id } : {}), sc: [e.score.home, e.score.away], loc: [Math.round(5 + R() * 15), Math.round((R() * 2 - 1) * 9)] });
+      else if (e.type === 'yellow') plays.push({ m: minute, s: sd, k: 'yel', id: e.card_id });
+      else if (e.type === 'red') { plays.push({ m: minute, s: sd, k: 'red', id: e.card_id }); on[sd].delete(e.card_id); }
+      else if (e.type === 'sub') { const pos = on[sd].get(e.out_id) ?? card(e.card_id)?.position; on[sd].delete(e.out_id); on[sd].set(e.card_id, pos); plays.push({ m: minute, s: sd, k: 'sub', id: e.card_id, out: e.out_id }); }
+      else if (e.type === 'injury') {
+        plays.push({ m: minute, s: sd, k: 'inj', id: e.card_id });
+        const replaced = evs.slice(i + 1).some((x) => x.type === 'sub' && x.out_id === e.card_id);
+        if (!replaced) on[sd].delete(e.card_id);
+      }
+    }
+    for (const side of ['home', 'away']) {
+      const sd = key[side];
+      if (R() >= Math.min(0.4, (lamLog[minute - 1]?.[side] ?? 0) / 90 * CHANCE_X)) continue;
+      const field = [...on[sd]].filter(([, pos]) => pos !== 'GOL').map(([id, pos]) => ({ id, pos, c: card(id) })).filter((x) => x.c);
+      if (!field.length) continue;
+      const shooter = weightedPick(R, field, (x) => SCORE_W[groupOf(x.pos)] * (attr(x.c, 'shooting') / 70) ** 3);
+      const creator = R() < 0.55 ? weightedPick(R, field.filter((x) => x !== shooter), (x) => ASSIST_W[groupOf(x.pos)] * (attr(x.c, 'passing') / 70) ** 3) : null;
+      const r = R();
+      const res = r < 0.36 ? 'defesa' : r < 0.8 ? 'fora' : 'bloqueio';
+      const opp = sd === 'h' ? 'a' : 'h';
+      const gk = [...on[opp]].find(([, pos]) => pos === 'GOL')?.[0] ?? null;
+      plays.push({ m: minute, s: sd, k: 'chance', id: shooter.id, ...(creator ? { ast: creator.id } : {}), res, loc: loc(),
+        ...(res === 'defesa' && gk ? { gk } : {}), ...(res !== 'fora' && R() < 0.33 ? { corner: 1 } : {}) });
+    }
+  }
+  if (penalties?.kicks) for (const k of penalties.kicks) plays.push({ m: 90, s: key[k.team], k: 'pen', id: k.card_id, goal: !!k.goal });
+  return plays;
+}
+/** Estatísticas da camada de chances (estimativa do modelo): finalizações, no alvo, defesas, escanteios e cartões. */
+export function chanceStats(plays) {
+  const st = { shots: [0, 0], on_target: [0, 0], saves: [0, 0], corners: [0, 0], yellow: [0, 0], red: [0, 0] };
+  const i = (s) => (s === 'h' ? 0 : 1);
+  for (const p of plays) {
+    if (p.k === 'goal') { st.shots[i(p.s)]++; st.on_target[i(p.s)]++; }
+    else if (p.k === 'chance') {
+      st.shots[i(p.s)]++;
+      if (p.res === 'defesa') { st.on_target[i(p.s)]++; st.saves[1 - i(p.s)]++; }
+      if (p.corner) st.corners[i(p.s)]++;
+    } else if (p.k === 'yel') st.yellow[i(p.s)]++;
+    else if (p.k === 'red') st.red[i(p.s)]++;
+  }
+  return st;
+}
 const ASSIST_W = { gk: 0.2, def: 1.2, mid: 4, att: 3 };
 
 /**
@@ -129,6 +198,10 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     return { home: lam(h.attack, a.defense), away: lam(a.attack, h.defense), h, a };
   };
   let lam = lambdas();
+  // para a camada de chances: escalação inicial, força de ataque minuto a minuto e quem é quem
+  const start = { h: sides.home.players.map((p) => [p.card.id, p.pos]), a: sides.away.players.map((p) => [p.card.id, p.pos]) };
+  const lamLog = [];
+  const people = new Map([...home.players.map((p) => p.card), ...(home.bench ?? []), ...away.players.map((p) => p.card), ...(away.bench ?? [])].filter(Boolean).map((c) => [c.id, c]));
   const strength = { home: { attack: Math.round(lam.h.attack), defense: Math.round(lam.h.defense) }, away: { attack: Math.round(lam.a.attack), defense: Math.round(lam.a.defense) } };
   const score = { home: 0, away: 0 };
   const events = [];
@@ -224,6 +297,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
         text: `${scorer.card.player_name}${assist ? ` (assistência de ${assist.card.player_name})` : ''}`, score: { ...score } });
     }
     if (minute === 45) events.push({ minute, type: 'half', text: 'Intervalo', score: { ...score } });
+    lamLog.push({ home: lam.home, away: lam.away });
   }
   events.push({ minute: 90, type: 'end', text: 'Fim de jogo', score: { ...score } });
 
@@ -234,7 +308,8 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     winner = penalties.home > penalties.away ? 'home' : 'away';
     events.push({ minute: 90, type: 'pens', text: `Pênaltis: ${penalties.home} x ${penalties.away}`, score: { ...score } });
   }
-  return { score, penalties, winner, events, strength };
+  const plays = chancePlays({ start, events, lamLog, people, penalties });
+  return { score, penalties, winner, events, strength, start, plays, chances: chanceStats(plays) };
 }
 
 function shootout(sides, rng) {

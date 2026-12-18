@@ -114,7 +114,13 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 - Placar de transmissão com parcial e virada, faixa do lance com a carta e controles de 1x a 8x, só destaques, simular até o fim, estatísticas, som e tela cheia.
 - 60 FPS.
 
+### Entrega 4 — Futebol (18/12/2026): feita
+- Lance a lance do motor (gols, cartões, substituições, lesões, pênaltis) mais uma camada de chances (defesas, para fora, bloqueios, escanteios), sem mudar resultados (200 partidas conferidas). A camada de chances é estimativa do modelo, e a tela diz isso.
+- Campo animado em Canvas: 22 jogadores na formação, passe só de assistência real, chute do local sorteado, gol com rede e saída do meio, cartões, expulsão e substituição pela lateral, intervalo com troca de lado e disputa de pênaltis.
+- Mesmo placar de transmissão e controles da quadra.
+
 ### Próximas entregas
+- **Entrega 5 — Pós-jogo animado.**
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
 
 ---

@@ -300,10 +300,17 @@ async function main() {
       await A.click('text=Time pronto');
       await A.waitForSelector('.sq-rounds');
       await A.click('.sq-top .btn');
-      await A.waitForSelector('.mt-stage');
+      // campo animado (Prompt Master, Entrega 4): placar ao vivo, simular até o fim, depois o resultado
+      await A.waitForSelector('.pt-field');
       await A.waitForTimeout(1500);
-      await A.click('text=Pular');
+      await shot(A, '05a-draft-campo');
+      await A.click('.ar-btn:has-text("Simular até o fim")');
+      await A.waitForSelector('.ar-live.final');
+      const campo = await A.$$eval('.ar-sc', (n) => n.map((x) => x.textContent).join('x'));
+      await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
       await A.waitForSelector('.mt-foot .btn');
+      const fim = await A.$$eval('.tv-sc', (n) => n.map((x) => x.textContent).join('x'));
+      expect(campo === fim, `placar do campo (${campo}) diferente do resultado (${fim})`);
       await shot(A, '05-draft-match');
       await A.click('.mt-foot .btn');
       await A.waitForSelector('.sq-rounds');
@@ -376,9 +383,9 @@ async function main() {
       await A.waitForSelector('.sq-top h2:has-text("Draft League")');
       await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
       await A.click('.sq-top .btn:has-text("Jogar rodada")');
-      await A.waitForSelector('.mt-stage');
-      await A.waitForTimeout(1200);
-      await A.click('text=Pular');
+      await A.waitForSelector('.pt-field');
+      await A.click('.ar-btn:has-text("Simular até o fim")');
+      await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
       await A.waitForSelector('.mt-foot .btn');
       await A.click('.mt-foot .btn');
       await A.waitForSelector('.sq-top p:has-text("Rodada 2 de 7")');
