@@ -313,6 +313,13 @@ test('posição pela carta: coluna posicao do cartas.csv vale no draft, no time 
     const v = view();
     assert.deepEqual([v.position, v.alt_positions, v.position_from_art, v.db_position], ['SF', ['PF'], true, 'PG']);
     assert.deepEqual(cardPositionsByArt(db)({ id: card.id, player_id: lebronId, overall: 98 }), ['SF', 'PF']);
+    // filtro de posição da tela de cartas: a carta aparece em SF (da arte) e não mais em PG (do banco)
+    const { positionFilterByArt } = await import('../server/images/cardart.js');
+    const ids = (pos) => repos.cards.search('basketball', { position: pos, positionByArt: positionFilterByArt(db, 'basketball', pos), limit: 500 }).cards.map((c) => c.id);
+    assert.ok(ids('SF').includes(card.id), 'aparece pela posição da arte');
+    assert.ok(!ids('PG').includes(card.id), 'não aparece mais pela posição do banco');
+    const otherPg = repos.cards.search('basketball', { position: 'PG', limit: 500 }).cards.filter((c) => c.player_id !== lebronId);
+    if (otherPg.length) assert.ok(ids('PG').includes(otherPg[0].id), 'quem não tem posição na arte segue a do banco');
   } finally { t.cleanup(); }
 });
 

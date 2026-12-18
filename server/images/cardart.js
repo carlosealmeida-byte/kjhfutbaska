@@ -557,6 +557,19 @@ export function cardPositionsByArt(db) {
   return fn;
 }
 
+/**
+ * Filtro de posição da tela de cartas (parte 33): para os jogadores com posição impressa na arte,
+ * as cartas cuja posição efetiva (a da arte que a carta mostra, ou a do banco) é a pedida.
+ * Devolve null quando nenhum jogador tem posição na arte (vale só a coluna do banco).
+ */
+export function positionFilterByArt(db, sport, position) {
+  const byArt = cardPositionsByArt(db);
+  const players = byArt.players();
+  if (!players.length) return null;
+  const rows = db.all(`SELECT id, player_id, overall, position FROM cards WHERE sport = ? AND player_id IN (${players.map(() => '?').join(',')})`, [sport, ...players]);
+  return { players, ids: rows.filter((c) => (byArt(c)?.[0] ?? c.position) === position).map((c) => c.id) };
+}
+
 /** Remove artes importadas (todas do esporte ou uma só), apagando também as cópias locais. */
 export function removeCardArt(db, { artDir, sport = null, id = null }) {
   const rows = id != null ? db.all('SELECT * FROM card_art WHERE id = ?', [id]) : db.all('SELECT * FROM card_art WHERE sport = ?', [sport]);

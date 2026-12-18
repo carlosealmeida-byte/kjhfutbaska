@@ -3,7 +3,7 @@
 Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto isso.
 
 ## Próxima fase (guardada)
-- [ ] **Prompt Master** ([PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md)): packs com arte por coleção (Nebulosa e Icon como referência), abertura, pré-jogo, Live Arena com quadra e campo animados pelos eventos reais, placar de transmissão, pós-jogo em sequência e resumo automático. Começa depois das Fases 6 (parte 2), 7 e 8.
+- [x] **Prompt Master** ([PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md)), Entregas 1 a 5 feitas em 18/12/2026; Entrega 6 (refinamento) em andamento. Escopo original: packs com arte por coleção (Nebulosa e Icon como referência), abertura, pré-jogo, Live Arena com quadra e campo animados pelos eventos reais, placar de transmissão, pós-jogo em sequência e resumo automático. Começa depois das Fases 6 (parte 2), 7 e 8.
 
 ## Marca e moeda
 - [ ] **Símbolo da moeda (Rivals Credits):** o usuário não gostou do RC 1. Desenhar ideias novas que combinem com o logo B (o corte diagonal do D R), com as skills de design. Ideias iniciais:
@@ -14,6 +14,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
   - losango de pick;
   - C cortado.
   Até a escolha, o RC 1 continua no jogo.
+  - **18/12/2026:** seis propostas novas no desenho do logo B: ficha de aposta, pilha de créditos, R na ficha, ingresso, losango de pick e C cortado. Estão em `docs/rebranding/moedas/index.html` (captura em `propostas-rc2.png`), e os SVGs em `brand/propostas/rc2-*.svg`. Gerador: `node scripts/moedas-rc.mjs`. **Espera a sua escolha;** trocar no jogo é só mudar a máscara `.coin` em `public/css/packs.css`.
 - [ ] Converter o nome por extenso do logo B em contorno (hoje é texto em Barlow Condensed).
 - [x] ~~Trocar "moedas" por "RC"~~ (Fase 8, parte 1). Nota antiga: nos textos que sobraram (prêmios, mensagens de erro, missões). Já trocados: RC do dia, venda de repetidas, Recomeçar do zero.
 
@@ -22,7 +23,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Controle (gamepad) feito na Fase 8, parte 1.
 - [x] ~~Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo~~ (Fase 2, parte 6).
 - [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". O conceito veio no **Prompt Master** (referências Nebulosa e Icon), guardado em [PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md). É a próxima fase, depois das Fases 6 (parte 2), 7 e 8.
-- [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
+- [x] ~~Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33)~~ (18/12/2026: `positionFilterByArt` em `server/images/cardart.js`; quem não tem posição na arte segue a do banco).
 - [ ] Paleta: continua a atual do jogo até nova decisão.
 
 ## Som (Fase 3)

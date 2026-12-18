@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt } from './images/cardart.js';
+import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt, positionFilterByArt } from './images/cardart.js';
 import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService, mpConfig } from './multi/rooms.js';
@@ -893,7 +893,10 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         const q = url.searchParams;
         const num = (k) => (q.get(k) != null && q.get(k) !== '' && Number.isFinite(Number(q.get(k))) ? Number(q.get(k)) : null);
         const str = (k) => q.get(k) || null;
+        // filtro de posição pela carta (parte 33): resolve a posição efetiva das cartas de quem tem posição na arte
+        const positionByArt = str('position') ? positionFilterByArt(db, sport, str('position')) : null;
         const out = repos.cards.search(sport, {
+          positionByArt,
           rarityId: str('rarity'), seasonId: str('season'), origin: str('origin'), kind: str('kind'), playerId: str('player'),
           teamId: str('team'), leagueId: str('league'), nationId: str('nation'), position: str('position'), q: str('q'), withPhoto: q.get('photo') === '1',
           sort: str('sort') ?? 'overall', minOverall: num('min'), maxOverall: num('max'),

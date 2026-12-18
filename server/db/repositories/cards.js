@@ -190,7 +190,7 @@ export function cardsRepository(db) {
     /** Listagem com filtros para a API. */
     search(sport, { rarityId = null, seasonId = null, origin = null, kind = null, playerId = null, minOverall = null,
       maxOverall = null, currentOnly = true, obtainableOnly = false, q = null, teamId = null, leagueId = null, nationId = null,
-      position = null, withPhoto = false, sort = 'overall', limit = 50, offset = 0, extraSql = '' } = {}) {
+      position = null, positionByArt = null, withPhoto = false, sort = 'overall', limit = 50, offset = 0, extraSql = '' } = {}) {
       const where = ['c.sport = :sport'];
       if (extraSql) where.push(`1 = 1${extraSql}`); // ex.: "só cartas com foto" (artOnlyClause)
       const params = { sport, limit, offset };
@@ -205,7 +205,16 @@ export function cardsRepository(db) {
       add('c.team_id = :teamId', 'teamId', teamId);
       add('c.league_id = :leagueId', 'leagueId', leagueId);
       add('c.nation_id = :nationId', 'nationId', nationId);
-      add('c.position = :position', 'position', position);
+      if (position != null && positionByArt?.players?.length) {
+        // posição pela carta (parte 33): jogador com posição impressa na arte segue a lista já resolvida
+        // (positionByArt.ids = cartas desses jogadores cuja posição efetiva é a pedida); os outros, a do banco
+        const pk = positionByArt.players.map((_, k) => `:pp${k}`);
+        const ik = positionByArt.ids.map((_, k) => `:pi${k}`);
+        positionByArt.players.forEach((v, k) => { params[`pp${k}`] = v; });
+        positionByArt.ids.forEach((v, k) => { params[`pi${k}`] = v; });
+        where.push(`((c.position = :position AND c.player_id NOT IN (${pk.join(',')}))${ik.length ? ` OR c.id IN (${ik.join(',')})` : ''})`);
+        params.position = position;
+      } else add('c.position = :position', 'position', position);
       if (q) { where.push('(kjh_norm(p.display_name) LIKE kjh_norm(:q) OR kjh_norm(p.full_name) LIKE kjh_norm(:q))'); params.q = `%${q}%`; }
       if (withPhoto) where.push('EXISTS (SELECT 1 FROM player_images pi WHERE pi.player_id = c.player_id AND pi.is_current = 1 AND pi.local_path IS NOT NULL)');
       if (currentOnly) where.push('c.superseded_by IS NULL');
