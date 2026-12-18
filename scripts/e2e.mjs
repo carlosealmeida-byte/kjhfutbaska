@@ -429,10 +429,17 @@ async function main() {
       await A.click('text=Time pronto');
       await A.waitForSelector('.sq-rounds');
       await A.click('.sq-top .btn');
-      await A.waitForSelector('.mt-stage.bk');
+      // quadra animada (Prompt Master, Entrega 3): placar ao vivo, simular até o fim, depois o resultado
+      await A.waitForSelector('.ar-court');
       await A.waitForTimeout(1500);
-      await A.click('text=Pular');
+      await shot(A, '12a-bk-quadra');
+      await A.click('.ar-btn:has-text("Simular até o fim")');
+      await A.waitForSelector('.ar-live.final');
+      const arena = await A.$$eval('.ar-sc', (n) => n.map((x) => x.textContent).join('x'));
+      await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
       await A.waitForSelector('.mt-boxes .mt-box');
+      const result = await A.$$eval('.tv-sc', (n) => n.map((x) => x.textContent).join('x'));
+      expect(arena === result, `placar da quadra (${arena}) diferente do resultado (${result})`);
       expect((await A.$$('.mt-boxes .mt-box')).length === 2, 'box score dos dois times');
       await shot(A, '12-bk-boxscore');
       await A.click('.mt-foot .btn');
@@ -482,9 +489,10 @@ async function main() {
       await A.click('.sq-intro .btn:has-text("Começar temporada")');
       await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
       await A.click('.sq-top .btn:has-text("Jogar rodada")');
-      await A.waitForSelector('.mt-stage');
-      await A.waitForTimeout(1200);
-      await A.click('text=Pular');
+      await A.waitForSelector('.ar-court');
+      await A.waitForTimeout(800);
+      await A.click('.ar-btn:has-text("Simular até o fim")');
+      await A.click('.ar-ctrl .btn:has-text("Ver resultado")');
       await A.waitForSelector('.mt-foot .btn');
       await A.click('.mt-foot .btn');
       await A.waitForSelector('.lg-table');

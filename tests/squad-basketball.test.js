@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryDb, demoPlayer, demoCard, basketballAttrs } from './helpers.js';
-import { squadCatalog, formationById, chemistry, balance, simulateMatch, fitsSlot, squadDuos } from '../server/squad/basketball.js';
+import { squadCatalog, formationById, chemistry, balance, simulateMatch, fitsSlot, squadDuos, shotLoc } from '../server/squad/basketball.js';
 import { squadServices } from '../server/squad/service.js';
 import { packService, syncPackDefinitions, rngFrom } from '../server/packs/engine.js';
 import { createServer } from '../server/index.js';
@@ -327,4 +327,39 @@ test('preencher com as melhores remaneja para não deixar vaga vazia (SG na vaga
   mk(0, 'SG', ['PG'], 95); mk(1, 'SG', [], 80); mk(2, 'SF', [], 80); mk(3, 'PF', [], 80); mk(4, 'C', [], 80);
   const t = sq.squad.auto(user.id, 'basketball', 'quinteto');
   assert.equal(t.summary.filled, 5, 'as cinco vagas cheias');
+});
+
+test('lance a lance (quadra animada): pontos e placar batem com o resultado, quinteto, local do arremesso e rebote do lado certo', () => {
+  for (const seed of ['p1', 'p2', 'p3']) {
+    const m = simulateMatch({ home: side(86, 'A', 3), away: side(84, 'B', 3), rng: rngFrom(seed) });
+    assert.ok(m.plays.length > 150, 'uma posse por ataque');
+    assert.ok(m.plays[0].on?.h?.length === 5 && m.plays[0].on.a.length === 5, 'a 1ª posse traz os dois quintetos');
+    const on = { h: new Set(), a: new Set() };
+    const tot = { h: 0, a: 0 };
+    let last = [0, 0], prevT = 0;
+    for (const p of m.plays) {
+      assert.ok(p.t0 <= p.t && p.t0 >= prevT - 1e-9, 'posses em ordem no tempo');
+      prevT = p.t;
+      if (p.on) { on.h = new Set(p.on.h.map((x) => x[0])); on.a = new Set(p.on.a.map((x) => x[0])); }
+      const opp = p.s === 'h' ? 'a' : 'h';
+      for (const x of p.a) {
+        if (x.k === 'sh') {
+          assert.ok(on[p.s].has(x.id), 'quem arremessa está em quadra e no ataque');
+          const [d, ang] = x.loc;
+          assert.ok(x.kind === 'three' ? d >= 0.25 : x.kind === 'mid' ? d >= 0.1 && d <= 0.2 : d < 0.07, `distância coerente com ${x.kind}`);
+          assert.ok(Math.abs(ang) <= 85);
+          if (x.ast) assert.ok(x.ast !== x.id && on[p.s].has(x.ast), 'assistência de um companheiro em quadra');
+          if (x.res === 'blk') assert.ok(on[opp].has(x.by), 'toco de quem defende');
+          if (x.res === 'made') { tot[p.s] += x.pts + (x.and1 ? 1 : 0); assert.deepEqual(x.sc, [tot.h, tot.a], 'placar no momento da cesta'); last = x.sc; }
+        }
+        if (x.k === 'ft') { tot[p.s] += x.got; if (x.got) { assert.deepEqual(x.sc, [tot.h, tot.a]); last = x.sc; } }
+        if (x.k === 'rb') assert.ok(on[x.o ? p.s : opp].has(x.id), 'rebote ofensivo do ataque, defensivo da defesa');
+        if (x.k === 'to' && x.by) assert.ok(on[opp].has(x.by), 'roubo de quem defende');
+      }
+    }
+    assert.deepEqual([tot.h, tot.a], [m.score.home, m.score.away]);
+    assert.deepEqual(last, [m.score.home, m.score.away]);
+    assert.ok(JSON.stringify(m.plays).length < 120000, 'registro compacto');
+  }
+  assert.deepEqual(shotLoc('three', 'x'), shotLoc('three', 'x'), 'local determinístico');
 });

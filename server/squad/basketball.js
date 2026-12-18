@@ -110,6 +110,21 @@ function pick(rng, items, weightOf) {
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 /**
+ * Local do arremesso para a quadra animada (Prompt Master, Entrega 3), a partir do tipo que o motor
+ * sorteou. Usa um hash próprio (não o rng do jogo): registrar o lance não muda resultado nenhum.
+ * Devolve [distância, ângulo]: distância em fração do comprimento da quadra a partir do aro
+ * (3 pontos ≈ 0,25), ângulo em graus (0 = de frente para a cesta, ±85 = canto).
+ */
+export function shotLoc(kind, key) {
+  let h = 2166136261;
+  for (const ch of String(key)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  const r1 = (h & 0xffff) / 0xffff, r2 = (h >>> 16) / 0xffff;
+  const d = kind === 'three' ? 0.255 + r1 * 0.035 : kind === 'mid' ? 0.1 + r1 * 0.1 : 0.015 + r1 * 0.05;
+  const a = (r2 * 2 - 1) * (kind === 'inside' ? 60 : 85);
+  return [Math.round(d * 1000) / 1000, Math.round(a)];
+}
+
+/**
  * Jogo de basquete simulado posse a posse. Lado: { name, formation, players: [{card, pos, chem}] (5), bench: [card] }.
  * @returns {{ score, winner, quarters, overtime, events, box, strength, penalties: null }}
  */
@@ -175,6 +190,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   const foul = (side, p, t) => {
     const l = line(side, p);
     l.pf++;
+    cur?.a.push({ k: 'pf', id: p.card.id });
     if (l.pf === (m.foul_limit ?? 6)) {
       fouled[side].add(p.card.id);
       events.push({ t, type: 'foulout', team: side, card_id: p.card.id, text: `${p.card.player_name} excluído com ${l.pf} faltas`, score: { ...score }, hl: true });
@@ -242,20 +258,33 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
   const score = { home: 0, away: 0 };
   const quarters = [];
   const events = [];
+  // Lance a lance completo (Prompt Master, Entrega 3): cada posse com o quinteto (quando muda) e as
+  // ações que o motor decidiu — perda, arremesso, assistência, toco, lance livre, rebote e falta.
+  // É só registro: nenhuma chamada a mais ao rng.
+  const plays = [];
+  let cur = null, lastOn = '';
   const avg = (on, k) => on.reduce((a, p) => a + p.s[k], 0) / on.length;
   let clock = 0; // segundos de jogo
 
-  const possession = (side, idx, t) => {
+  const possession = (side, idx, t, t0 = t) => {
     const opp = side === 'home' ? 'away' : 'home';
     const off = duoBoost(side, tire(side, lineup(side, idx))), def = duoBoost(opp, tire(opp, lineup(opp, idx)));
+    cur = { t0: Math.round(t0 * 10) / 10, t, s: side === 'home' ? 'h' : 'a', a: [] };
+    const onH = side === 'home' ? off : def, onA = side === 'home' ? def : off;
+    const onKey = [...onH, ...onA].map((p) => p.card.id).join();
+    if (onKey !== lastOn) { cur.on = { h: onH.map((p) => [p.card.id, p.pos]), a: onA.map((p) => [p.card.id, p.pos]) }; lastOn = onKey; }
+    plays.push(cur);
     for (const p of off) line(side, p).poss++;
     // falta fora do arremesso (marcação, bloqueio): só conta para o jogador
     if (rng() < (m.common_foul_chance ?? 0)) foul(opp, fouler(opp, def, null), t);
     const tov = clamp(m.turnover_base + (avg(def, 'stl') - avg(off, 'handle')) / 400, 0.06, 0.2);
     if (rng() < tov) {
+      const to = { k: 'to', id: off[0].card.id, by: null };
+      cur.a.push(to);
       if (rng() < 0.55) {
         const thief = pick(rng, def, (p) => (p.s.stl / 60) ** 3);
         line(opp, thief).stl++;
+        to.by = thief.card.id;
         if (thief.s.stl > 80 && rng() < 0.25) events.push({ t, type: 'steal', team: opp, card_id: thief.card.id, text: `Roubo de ${thief.card.player_name}`, score: { ...score }, hl: true });
       }
       return;
@@ -275,7 +304,10 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
         if (rng() < clamp(0.04 + (rim.s.blk - 60) / 500, 0.02, 0.14)) blocked = rim;
         made = !blocked && rng() < clamp(0.55 + (s.inside - (d.s.intD * 0.6 + rim.s.intD * 0.4)) / 240, 0.4, 0.72);
       }
+      const shot = { k: 'sh', id: shooter.card.id, kind, loc: shotLoc(kind, `${t}:${attempt}:${shooter.card.id}`), res: 'miss' };
+      cur.a.push(shot);
       if (blocked) {
+        shot.res = 'blk'; shot.by = blocked.card.id;
         line(opp, blocked).blk++;
         if (rng() < 0.35) events.push({ t, type: 'block', team: opp, card_id: blocked.card.id, text: `Toco de ${blocked.card.player_name} em ${shooter.card.player_name}`, score: { ...score }, hl: true });
       }
@@ -292,6 +324,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
         let and1 = false;
         if (kind === 'inside' && rng() < m.foul_chance * 0.5) { foul(opp, fouler(opp, def, d), t); if (rng() < shooter.s.ft / 100) { score[side]++; line(side, shooter).pts++; and1 = true; } }
         const dunk = kind === 'inside' && s.dunk > 80 && rng() < 0.45;
+        Object.assign(shot, { res: 'made', pts, sc: [score.home, score.away], ...(assist ? { ast: assist.card.id } : {}), ...(and1 ? { and1: true } : {}), ...(dunk ? { dunk: true } : {}) });
         const what = pts === 3 ? 'cesta de 3' : dunk ? 'enterrada' : kind === 'mid' ? 'arremesso de meia distância' : 'bandeja';
         events.push({ t, type: 'score', team: side, pts: pts + (and1 ? 1 : 0), card_id: shooter.card.id, assist_id: assist?.card.id ?? null,
           text: `${shooter.card.player_name}: ${what}${and1 ? ' + falta' : ''}${assist ? ` (assist. ${assist.card.player_name})` : ''}`,
@@ -304,6 +337,8 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
         const n = kind === 'three' ? 3 : 2;
         let got = 0;
         for (let k = 0; k < n; k++) if (rng() < clamp(shooter.s.ft / 100, 0.45, 0.95)) got++;
+        shot.res = 'foul';
+        cur.a.push({ k: 'ft', id: shooter.card.id, n, got, sc: [score.home + (side === 'home' ? got : 0), score.away + (side === 'away' ? got : 0)] });
         if (got) {
           score[side] += got;
           line(side, shooter).pts += got;
@@ -314,10 +349,14 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
       // Rebote.
       const orebP = clamp(m.oreb_base + (avg(off, 'oreb') - avg(def, 'dreb')) / 300, 0.15, 0.38);
       if (rng() < orebP) {
-        line(side, pick(rng, off, (p) => (p.s.oreb / 60) ** 4)).reb++;
+        const r = pick(rng, off, (p) => (p.s.oreb / 60) ** 4);
+        line(side, r).reb++;
+        cur.a.push({ k: 'rb', id: r.card.id, o: 1 });
         continue;
       }
-      line(opp, pick(rng, def, (p) => (p.s.dreb / 60) ** 4)).reb++;
+      const r = pick(rng, def, (p) => (p.s.dreb / 60) ** 4);
+      line(opp, r).reb++;
+      cur.a.push({ k: 'rb', id: r.card.id });
       return;
     }
   };
@@ -326,8 +365,9 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     const before = { ...score };
     for (let i = 0; i < n; i++) {
       for (const side of ['home', 'away']) {
+        const t0 = clock;
         clock += secs / (n * 2);
-        possession(side, i, Math.round(clock));
+        possession(side, i, Math.round(clock), t0);
       }
       spend(i);
     }
@@ -354,7 +394,7 @@ export function simulateMatch({ home, away, rng, knockout = false }) {
     for (const b of Object.values(box[side])) { b.min = Math.round((b.poss / sum) * total * 5); delete b.poss; }
   }
   const bal = (side) => balance(side.players.map((p) => p.card));
-  return { score, winner: score.home > score.away ? 'home' : 'away', quarters, overtime, events, box, penalties: null, duration: Math.round(clock),
+  return { score, winner: score.home > score.away ? 'home' : 'away', quarters, overtime, events, plays, box, penalties: null, duration: Math.round(clock),
     strength: { home: bal(home), away: bal(away) },
     duos: { home: [...duosSeen.home.values()], away: [...duosSeen.away.values()] } };
 }

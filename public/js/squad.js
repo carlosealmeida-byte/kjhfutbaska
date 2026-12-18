@@ -8,6 +8,7 @@ import { renderCard, importedArtOn } from './card.js';
 import { loginPanel } from './packs.js';
 import { ask } from './ui-dialog.js';
 import { reducedMotion } from './prefs.js';
+import { liveArena } from './arena.js';
 
 const fmt = (n) => Number(n ?? 0).toLocaleString('pt-BR');
 const POS_NAME = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral-direito', LE: 'Lateral-esquerdo', VOL: 'Volante', MC: 'Meio-campista', MEI: 'Meia ofensivo',
@@ -158,6 +159,10 @@ function scoreBug(el, match, userSide, sport) {
  * 90 minutos em ~30 s; "Pular" vai direto ao fim. onDone() quando a pessoa fecha.
  */
 export function playMatch({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
+  // basquete com lance a lance (Prompt Master, Entrega 3): quadra animada; no fim, o resultado completo
+  if (match.box && match.plays?.length && !reducedMotion()) {
+    return liveArena({ el, profiles, match, userSide, finish: () => playGame({ el, profiles, match, userSide, reward, onDone, instant: true }) });
+  }
   if (match.box) return playGame({ el, profiles, match, userSide, reward, onDone });
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
@@ -247,7 +252,7 @@ function gameClock(t) {
 const mmss = (sec) => `${String(Math.floor(Math.max(0, sec) / 60)).padStart(2, '0')}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
 
 /** Jogo de basquete simulado pelo servidor: placar, relógio por quarto, parciais, lances e box score. */
-function playGame({ el, profiles, match, userSide = 'home', reward = null, onDone }) {
+function playGame({ el, profiles, match, userSide = 'home', reward = null, onDone, instant = false }) {
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
   const bug = scoreBug(el, match, userSide, 'basketball');
@@ -356,7 +361,7 @@ function playGame({ el, profiles, match, userSide = 'home', reward = null, onDon
   const onKey = (e) => { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); if (!done) finish(); } };
   document.addEventListener('keydown', onKey);
   skip.onclick = finish;
-  if (reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
+  if (instant || reducedMotion()) finish(); else raf = requestAnimationFrame(tick);
 }
 
 // ------------------------------------------------------------------ DRAFT

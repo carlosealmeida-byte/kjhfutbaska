@@ -108,8 +108,13 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 - Depois da melhor carta, cada uma das outras aparece sozinha ("Carta N de M") e então vem a grade.
 - "Ver todas as cartas" pula para a grade a qualquer momento.
 
+### Entrega 3 — Basquete (18/12/2026): feita
+- Lance a lance gravado pelo motor, sem mudar resultados (200 partidas conferidas).
+- Quadra animada em Canvas: 10 jogadores, passes só de assistências reais, arremessos em arco do local registrado, rebotes e tocos.
+- Placar de transmissão com parcial e virada, faixa do lance com a carta e controles de 1x a 8x, só destaques, simular até o fim, estatísticas, som e tela cheia.
+- 60 FPS.
+
 ### Próximas entregas
-- **Entrega 3:** a quadra do basquete com eventos reais. Antes, o motor precisa gerar posição, passe e arremesso.
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
 
 ---

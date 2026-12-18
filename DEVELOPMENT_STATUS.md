@@ -141,6 +141,31 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 3 (quadra animada do basquete), 18/12/2026
+- **Motor (`server/squad/basketball.js`):** agora grava o lance a lance completo (`plays`):
+  - **o que entra:** cada posse com início e fim no relógio, o quinteto quando muda e as ações que o motor já decidia (perda e roubo, arremesso com tipo, resultado, assistência, toco e placar no momento da cesta, lance livre, rebote ofensivo ou defensivo, falta);
+  - **local do arremesso:** vem de um hash próprio a partir do tipo sorteado, sem consumir o sorteio do jogo;
+  - **prova de que nada mudou:** em 200 partidas comparadas com a versão anterior, o resultado ficou idêntico, e os pontos do lance a lance batem com o placar em todas;
+  - **tamanho:** cerca de 35 KB por partida, gravado só nas partidas do jogador.
+- **Linha do tempo (`public/js/arena-timeline.js`, puro):**
+  - transforma o lance a lance em etapas (posse, passe só quando houve assistência, deslocamento, arremesso, lance livre, rebote, falta, perda, fim de quarto), com relógio e placar em cada uma;
+  - "só destaques" encurta as posses comuns sem mudar o placar.
+- **Quadra (`public/js/arena.js`, Canvas 2D, tela própria):**
+  - **quadra:** vista de cima em madeira escura com tábuas, medidas reais (garrafão, linha de 3 com cantos, aros e tabelas) e "DR" no círculo central;
+  - **jogadores:** 10 marcadores numerados por posição (seu time em laranja, rivais em verde). Movem-se com suavização, sem teletransporte; a defesa acompanha quem marca; os times trocam de lado no intervalo e quem entra vem do banco;
+  - **bola:** tem altura e sombra. O arremesso sai do local registrado em arco até o aro, com a trajetória tracejada; na cesta o aro reage, no erro a bola quica para o rebote, no toco ela é desviada;
+  - **placar de transmissão:** times, placar com número que rola, quarto e relógio, posse, faltas no quarto, parcial (8–0, 12–2), "Muda a liderança" e "Últimos 2 minutos". O placar muda quando a bola cai;
+  - **faixa do lance:** cesta de 3, enterrada, cesta e falta, toco ou roubo, com a carta do jogador, "+3", o tipo, a assistência e PTS·REB·AST até ali;
+  - **lista dos últimos lances** ao lado, em telas largas;
+  - **controles:** pausar (espaço), 1x/2x/4x/8x (teclas 1–4), só destaques, simular até o fim (Esc), estatísticas ao vivo, som e tela cheia;
+  - **no fim:** "Ver resultado" abre o resultado completo atual (box score e duplas). O pós-jogo novo é a Entrega 5.
+- **Movimento reduzido:** vai direto ao resultado, como antes.
+- **Futebol:** continua com a tela atual; o campo animado é a Entrega 4.
+- **Verificação:**
+  - `npm test`: 217 passam (novos `tests/arena.test.js` e lance a lance em `squad-basketball.test.js`: placar e pontos ao vivo batem com o motor, quartos com parcial certo, relógio e placar nunca voltam, só destaques termina igual);
+  - e2e: 26/26. Draft rápido e Liga do basquete passam pela quadra, e o placar da quadra é igual ao do resultado;
+  - desempenho: 60 FPS em 2x e 8x no Chromium sem GPU.
+
 ### Prompt Master — Entrega 2 (apresentação e abertura), 18/12/2026
 - **A sequência do §11 agora completa:**
   1. a embalagem sai do lugar dela na loja e vai para o centro (FLIP, só `transform`, 460 ms), enquanto o palco aparece;
