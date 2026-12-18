@@ -24,7 +24,7 @@ import { stylesFor } from './cards/styles.js';
 import { importPlayersTable } from './import/tabular.js';
 import { packService, syncPackDefinitions, sellValue, copyValue, PackError } from './packs/engine.js';
 import { squadServices } from './squad/service.js';
-import { artOnlyStatus, artOnlyClause, setArtOnlyMode, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt, positionFilterByArt } from './images/cardart.js';
+import { artOnlyStatus, artOnlyClause, setArtOnlyMode, artOnlyMode, ART_ONLY_MIN_TO_PLAY, manageData, removeCardArt, searchPlayers, linkPending, artChoices, chooseArt, positionFilterByArt } from './images/cardart.js';
 import { fatalService, categoriesOf } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService, mpConfig } from './multi/rooms.js';
@@ -1121,6 +1121,15 @@ export async function startServer({ port = 7777, host = '0.0.0.0', dataDir = pat
   // segundo plano entram sem precisar fechar e abrir o jogo.
   // Primeira abertura desta versão: "só cartas com foto" (KJH_ART_ONLY=auto mantém o modo antigo, ex.: testes).
   if (!db.get("SELECT 1 FROM settings WHERE key = 'art_only_mode'")) { setArtOnlyMode(db, process.env.KJH_ART_ONLY === 'auto' ? 'auto' : 'sempre'); db.flush(); }
+  // Uma vez (18/12/2026): quem ficou em "mostrar também as cartas sem foto" mas já tem fotos para jogar
+  // volta para "só cartas com foto" (o usuário quer só os jogadores com foto; o botão de liberar era
+  // para um computador sem fotos). Sem fotos suficientes, nada muda.
+  if (process.env.KJH_ART_ONLY !== 'auto' && !db.get("SELECT 1 FROM settings WHERE key = 'art_only_fix_20261218'")) {
+    const enough = ['football', 'basketball'].some((sp) => artOnlyStatus(db, sp).players_with_art >= ART_ONLY_MIN_TO_PLAY);
+    if (enough && artOnlyMode(db) === 'auto') setArtOnlyMode(db, 'sempre');
+    db.run("INSERT INTO settings (key, value_json) VALUES ('art_only_fix_20261218', 'true')");
+    db.flush();
+  }
   // Relê minhas-cartas e a pasta da extensão (só o que é novo). Usada no relógio e no botão "Procurar fotos agora".
   let artBusy = null;
   const rescanArt = () => artBusy ?? (artBusy = (async () => {

@@ -11,6 +11,8 @@
   Delete "$SMPROGRAMS\KJH FUT BASKA.lnk"
   CreateShortCut "$DESKTOP\Hospedar para amigos (Draft Rivals).lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--hospedar" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0
   CreateShortCut "$SMPROGRAMS\Hospedar para amigos (Draft Rivals).lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--hospedar" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0
+  ; ícone novo (logo B): o Windows guarda o ícone antigo do atalho em cache; avisa para redesenhar
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 !macroend
 
 !macro customUnInstall

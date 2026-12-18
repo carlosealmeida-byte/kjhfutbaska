@@ -28,6 +28,10 @@ export function aliasesOf(sport, extra = {}) {
  * Devolve um trecho SQL "AND <coluna> IN (...)" ou '' quando a regra não vale.
  */
 export const ART_ONLY_MIN_PLAYERS = 30;
+// No modo 'sempre', o esporte só fecha abaixo deste número de jogadores com foto: o suficiente para um
+// baralho do Fatal (7) e um quinteto. Acima dele, só os jogadores com foto aparecem, sejam quantos forem
+// (pedido do usuário em 18/12/2026: "somente os jogadores que tiver foto no minhas cartas").
+export const ART_ONLY_MIN_TO_PLAY = 8;
 const SPORT_RE = /^[a-z]+$/;
 export const ART_OVR_TOLERANCE = 2;
 /**
@@ -63,8 +67,8 @@ export function artOnlyClause(db, sport, player = 'player_id', overall = 'overal
 export function artOnlyStatus(db, sport) {
   const n = db.get('SELECT COUNT(DISTINCT player_id) AS n FROM card_art WHERE sport = ?', [sport])?.n ?? 0;
   const mode = artOnlyMode(db);
-  return { players_with_art: n, min: ART_ONLY_MIN_PLAYERS, mode, active: n >= ART_ONLY_MIN_PLAYERS || mode === 'sempre',
-    closed: mode === 'sempre' && n < ART_ONLY_MIN_PLAYERS };
+  return { players_with_art: n, min: mode === 'sempre' ? ART_ONLY_MIN_TO_PLAY : ART_ONLY_MIN_PLAYERS, mode, active: n >= ART_ONLY_MIN_PLAYERS || mode === 'sempre',
+    closed: mode === 'sempre' && n < ART_ONLY_MIN_TO_PLAY };
 }
 
 export const ART_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -94,7 +98,7 @@ export function normalizeText(s, { camel = true } = {}) {
     .trim();
 }
 
-/** Lê o nome do arquivo: texto para busca, overall sugerido (2 dígitos 40–99) e nome-base. */
+/** Lê o nome do arquivo: texto para busca, overall sugerido (40 a 100; cartas 100 existem no 2K) e nome-base. */
 export function parseArtName(relPath) {
   const parts = relPath.split(/[\\/]/);
   const base = parts.pop().replace(/\.[^.]+$/, '');
@@ -102,7 +106,11 @@ export function parseArtName(relPath) {
   // as duas leituras ("LeBronJames" → "le bron james" e "lebronjames"), para casar "LeBron James" e "lebron_james"
   const split = normalizeText(raw), flat = normalizeText(raw, { camel: false });
   const text = split === flat ? split : `${split} | ${flat}`;
-  const nums = [...normalizeText(base).matchAll(/\b(\d{2})\b/g)].map((m) => Number(m[1])).filter((n) => n >= 40 && n <= 99);
+  const nums = [...normalizeText(base).matchAll(/\b(\d{2,3})\b/g)].map((m) => Number(m[1])).filter((n) => n >= 40 && n <= 100);
+  // padrão da extensão "Nome - 100 - 2761632": o overall é o número do meio (o do fim é o id do site)
+  const ext = /^(.+?) - (\d{2,3}) - \d+$/.exec(base);
+  const mid = ext ? Number(ext[2]) : null;
+  if (mid != null && mid >= 40 && mid <= 100) return { base, text, ovr_hint: mid };
   return { base, text, ovr_hint: nums.length ? nums[nums.length - 1] : null };
 }
 
@@ -219,7 +227,7 @@ export function readCardList(text) {
     // linha de carta repetida (imagem igual à de outra carta): aponta para o arquivo da outra; não muda nada
     if (iDup >= 0 && /^(sim|s|yes|y|1|true)$/i.test(c[iDup] || '')) continue;
     const ovr = iOvr >= 0 ? Number(c[iOvr]) : NaN;
-    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 99 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null,
+    out.set(fileKey(c[iFile]), { nome: iName >= 0 ? c[iName] || null : null, overall: Number.isInteger(ovr) && ovr >= 40 && ovr <= 100 ? ovr : null, carta: iCard >= 0 ? c[iCard] || null : null,
       posicao: iPos >= 0 ? c[iPos] || null : null });
   }
   return out;
@@ -269,7 +277,7 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
       m = byId.has(mapped) ? { status: 'ok', player_id: mapped, name: byId.get(mapped) } : matchPlayer(index, normalizeText(mapped));
     } else {
       // nome do jogador: o da lista (cartas.csv) ou o do arquivo no padrão "Nome - 95 - 123"
-      const name = meta?.nome ?? (/^(.+?) - \d{2} - \d+$/.exec(info.base)?.[1] ?? null);
+      const name = meta?.nome ?? (/^(.+?) - \d{2,3} - \d+$/.exec(info.base)?.[1] ?? null);
       const target = name ? alias.get(normalizeText(name)) : null;
       if (target) { method = 'mapa'; m = matchPlayer(index, normalizeText(target, { camel: false })); }
       else if (name) {
@@ -284,8 +292,14 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
     const buf = read();
     const sha = crypto.createHash('sha256').update(buf).digest('hex');
     const positions = parsePositions(sport, meta?.posicao);
-    const old = db.get('SELECT id, positions FROM card_art WHERE sport = ? AND sha256 = ?', [sport, sha]);
+    const old = db.get('SELECT id, positions, ovr_hint, label FROM card_art WHERE sport = ? AND sha256 = ?', [sport, sha]);
     if (old) {
+      // a mesma imagem de novo, agora com o overall (ex.: carta 100, que antes não era lido): completa, e a
+      // carta própria dessa arte é criada na próxima sincronização (a carta normal deixa de usar esta arte)
+      if (old.ovr_hint == null && info.ovr_hint != null && !dryRun) {
+        db.run('UPDATE card_art SET ovr_hint = ?, label = COALESCE(label, ?) WHERE id = ?', [info.ovr_hint, meta?.carta ?? null, old.id]);
+        report.overall_completado = (report.overall_completado ?? 0) + 1;
+      }
       // a mesma imagem de novo: só completa a posição da carta, se a lista nova trouxer
       if (positions && !dryRun && old.positions !== JSON.stringify(positions)) { db.run('UPDATE card_art SET positions = ? WHERE id = ?', [JSON.stringify(positions), old.id]); report.posicoes = (report.posicoes ?? 0) + 1; }
       item.status = 'repetida'; report.repetidas++; report.itens.push(item); continue;

@@ -6,7 +6,7 @@
 //   com uma raridade do jogo (ex.: "Herói", "Ídolo"), senão pelo overall, guardando a categoria;
 // - atributos: os da carta estimada do jogador ajustados à diferença de overall, marcados como estimados.
 // Nada é sobrescrito: a carta estimada continua existindo; cartas são imutáveis.
-import { normalizeText } from '../images/cardart.js';
+import { normalizeText, parseArtName } from '../images/cardart.js';
 import { loadRatingModel } from './model.js';
 
 const clamp = (v) => Math.max(1, Math.min(99, Math.round(v)));
@@ -81,6 +81,12 @@ export function syncArtCards(db, repos, sport, { model = loadRatingModel() } = {
   if (!has) return out;
   const season = repos.catalog.currentSeason(sport);
   if (!season) return out;
+  // artes importadas antes de o jogo ler o overall 100 (só lia 40–99): o nome do arquivo guardado traz o
+  // overall; completa aqui para a carta própria (100) ser criada e a carta normal largar essa arte
+  for (const a of db.all('SELECT id, original_name FROM card_art WHERE sport = ? AND ovr_hint IS NULL AND card_id IS NULL', [sport])) {
+    const ovr = a.original_name ? parseArtName(a.original_name).ovr_hint : null;
+    if (ovr != null) { db.run('UPDATE card_art SET ovr_hint = ? WHERE id = ?', [ovr, a.id]); out.ovr_fixed = (out.ovr_fixed ?? 0) + 1; }
+  }
   const arts = db.all('SELECT * FROM card_art WHERE sport = ? AND card_id IS NULL AND ovr_hint IS NOT NULL ORDER BY id', [sport]);
   for (const a of arts) {
     const base = repos.cards.currentOf(a.player_id, season.id) ?? db.get(

@@ -51,6 +51,8 @@
     "files": [
       "package.json",
       "electron/**",
+      "build/icon.png",
+      "build/icon.ico",
       "server/**",
       "public/**",
       "seed/**",
@@ -67,13 +69,13 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "shortcutName": "Draft Rivals",
       "include": "build/installer.nsh",

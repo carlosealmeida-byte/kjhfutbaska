@@ -38,6 +38,11 @@ test('nome do arquivo: texto normalizado e overall sugerido', () => {
   assert.match(a.text, /galaxy opal le bron james 99/);
   assert.match(parseArtName('LeBron James 99.png').text, /lebron james 99/);
   assert.equal(parseArtName('stephen-curry.webp').ovr_hint, null);
+  // carta 100 (existe no 2K): o overall 100 é lido do nome; o id grande do fim não é overall
+  assert.equal(parseArtName('Zach Edey - 100 - 2761632.webp').ovr_hint, 100);
+  assert.equal(parseArtName('Jrue Holiday - 100 - 512.webp').ovr_hint, 100);
+  assert.equal(parseArtName('LeBron James - 95 - 77.png').ovr_hint, 95, 'o número do fim é o id, não o overall');
+  assert.equal(readCardList('nome;overall;carta;arquivo\nZach Edey;100;Dark Matter;z.png').get('z.png')?.overall ?? [...readCardList('nome;overall;carta;arquivo\nZach Edey;100;Dark Matter;z.png').values()][0].overall, 100);
   assert.equal(parseArtName('Nikola Jokić 2027 card.png').ovr_hint, null, 'ano não é overall');
   assert.equal(normalizeText("Amar'e Stoudemire"), 'amare stoudemire');
 });
@@ -386,5 +391,31 @@ test('fase 2a no futebol: categoria que bate com uma raridade (Herói) usa ela; 
     assert.equal(ensureCategoryRarity(db, repos, 'Destino  à Glória'), v.rarity_id);
     assert.deepEqual(categoryVisual('Destino à Glória'), rar.visual, 'visual sempre igual para o mesmo nome');
     assert.deepEqual([z.overall, z.rarity_id, z.position], [88, 'fb_heroi', 'ATA']);
+  } finally { t.cleanup(); }
+});
+
+
+test('carta 100: arte com overall 100 vira a carta 100 do jogador, e a carta normal não usa mais essa arte', async () => {
+  const { syncArtCards } = await import('../server/cards/fromArt.js');
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    const id = db.get("SELECT id FROM players WHERE display_name = 'LeBron James'").id;
+    const base = demoCard(repos, 'basketball', repos.players.get(id), { overall: 79 });
+    fs.writeFileSync(path.join(t.src, 'LeBron James - 100 - 77.png'), PNG(77));
+    await importCardArt(db, { sport: 'basketball', dir: t.src, artDir: t.artDir, sourceLabel: 'teste' });
+    // simula uma arte importada pela versão antiga (que não lia o 100): o overall ficou vazio
+    db.run('UPDATE card_art SET ovr_hint = NULL WHERE player_id = ?', [id]);
+    const r = syncArtCards(db, repos, 'basketball');
+    assert.equal(r.ovr_fixed, 1, 'overall completado pelo nome do arquivo guardado');
+    assert.equal(r.created, 1);
+    const art = db.get('SELECT card_id, ovr_hint FROM card_art WHERE player_id = ?', [id]);
+    const c100 = repos.cards.get(art.card_id);
+    assert.deepEqual([art.ovr_hint, c100.overall], [100, 100]);
+    assert.ok(c100.rarity_id, 'a carta 100 ganha tier');
+    // a carta normal (79) não mostra a arte da 100
+    const view = cardViewer(repos, db);
+    assert.equal(view(repos.cards.get(base.id)).art, null, 'carta 79 sem a arte da 100');
+    assert.ok(view(c100).art?.url, 'a carta 100 com a arte');
   } finally { t.cleanup(); }
 });

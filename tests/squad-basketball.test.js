@@ -236,7 +236,7 @@ test('posição pela carta: armador cuja arte diz SF/PF não aparece na vaga de 
 
 test('só cartas com foto (modo sempre): esporte sem fotos fecha; com fotos, coleção e lista escondem as sem foto', async () => {
   const ctx = await bkWorld();
-  const { setArtOnlyMode, artOnlyStatus, ART_ONLY_MIN_PLAYERS } = await import('../server/images/cardart.js');
+  const { setArtOnlyMode, artOnlyStatus, ART_ONLY_MIN_TO_PLAY } = await import('../server/images/cardart.js');
   assert.equal(artOnlyStatus(ctx.db, 'basketball').mode, 'auto', 'banco sem a escolha: modo antigo');
   const server = createServer({ db: ctx.db, repos: ctx.repos });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -255,13 +255,13 @@ test('só cartas com foto (modo sempre): esporte sem fotos fecha; com fotos, col
     assert.equal(artOnlyStatus(ctx.db, 'basketball').closed, true);
     const shut = await call('POST', '/basketball/packs/bk_basico/open', {}, t);
     assert.equal(shut.status, 409);
-    assert.match(shut.body.error, /abre quando tiver fotos de 30 jogadores \(agora: 0\)/);
+    assert.match(shut.body.error, new RegExp(`abre quando tiver fotos de ${ART_ONLY_MIN_TO_PLAY} jogadores \\(agora: 0\\)`));
     assert.equal((await call('POST', '/basketball/draft', {}, t)).status, 409);
     assert.equal((await call('GET', '/basketball/cards?limit=5')).body.total, 0, 'lista sem cartas sem foto');
     assert.equal((await call('GET', '/basketball/collection', null, t)).body.total, 0, 'coleção esconde (não apaga)');
     assert.ok(ctx.db.get("SELECT COUNT(*) AS n FROM user_cards").n > 0, 'as cópias continuam no banco');
-    // fotos de 30 jogadores: abre, e só eles aparecem
-    const ps = ctx.db.all("SELECT DISTINCT player_id AS p FROM cards WHERE sport = 'basketball' ORDER BY player_id LIMIT ?", [ART_ONLY_MIN_PLAYERS]).map((r) => r.p);
+    // poucos jogadores com foto (o mínimo para jogar, bem abaixo de 30): já abre, e só eles aparecem
+    const ps = ctx.db.all("SELECT DISTINCT player_id AS p FROM cards WHERE sport = 'basketball' ORDER BY player_id LIMIT ?", [ART_ONLY_MIN_TO_PLAY]).map((r) => r.p);
     ps.forEach((p, i) => ctx.db.run(`INSERT INTO card_art (sport, player_id, local_path, original_name, sha256, source_label, match_method) VALUES ('basketball', ?, 'x', 'x.png', ?, 't', 'nome')`, [p, `f${i}`]));
     assert.equal(artOnlyStatus(ctx.db, 'basketball').closed, false);
     const listed = (await call('GET', '/basketball/cards?limit=500')).body;

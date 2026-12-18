@@ -80,7 +80,7 @@ async function boot() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 900, minHeight: 600,
     backgroundColor: '#0b0e14', title: windowTitle(game), show: !args.smoke,
-    icon: path.join(ROOT, 'build', 'icon.png'),
+    icon: path.join(ROOT, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.on('page-title-updated', (e) => e.preventDefault());
