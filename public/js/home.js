@@ -16,11 +16,13 @@ const COURT = '<svg viewBox="0 0 200 170" aria-hidden="true" fill="none" stroke=
 
 async function sportData(api, sport) {
   const [col, opens, league] = await Promise.all([
-    api(`/api/${sport}/collection?limit=1`).catch(() => null),
+    api(`/api/${sport}/collection?limit=24`).catch(() => null),
     api(`/api/${sport}/openings?limit=4`).catch(() => []),
     api(`/api/${sport}/league`).catch(() => null),
   ]);
-  return { sport, best: col?.cards?.[0]?.card ?? null, total: col?.total ?? 0, completion: col?.completion ?? null, opens, league };
+  // destaque com foto do usuário: cartas antigas sem foto (de antes do "só com foto") não aparecem aqui
+  const cards = (col?.cards ?? []).map((x) => x.card).filter(Boolean);
+  return { sport, best: cards.find((c) => c.art) ?? cards[0] ?? null, total: col?.total ?? 0, completion: col?.completion ?? null, opens, league };
 }
 
 /** Início: palco com a melhor carta + coluna com perfil, esportes, últimas cartas e atalhos. */
@@ -88,7 +90,9 @@ function homeLogged({ el, api, view, cleanup, session, toast, route, SLUG, SPORT
       { name: 'Coleção', href: `#/${slug}/colecao`, state: `${fmt(d.total)} ${d.total === 1 ? 'carta' : 'cartas'}` },
       { name: 'Progresso', href: `#/${slug}/progresso`, state: `Nível ${prog[sp]?.level ?? 1}, missões e conquistas` },
     ];
-    const recent = (d.opens ?? []).flatMap((o) => o.items.filter((i) => i.card)).sort((a, b) => b.card.overall - a.card.overall).slice(0, 6);
+    const opened = (d.opens ?? []).flatMap((o) => o.items.filter((i) => i.card));
+    const withArt = opened.filter((i) => i.card.art);
+    const recent = (withArt.length ? withArt : opened).sort((a, b) => b.card.overall - a.card.overall).slice(0, 6);
     root.replaceChildren(
       el('div', { class: 'hm2-sports', role: 'tablist', 'aria-label': 'Modalidade' },
         ...['football', 'basketball'].map((s) => el('button', { class: `hm2-sport${s === sp ? ' on' : ''}`, role: 'tab', 'aria-selected': String(s === sp), onclick: () => setSport(s) }, SPORT_NAME[s])),

@@ -57,18 +57,56 @@ export function ensureCategoryRarity(db, repos, label) {
   return id;
 }
 
-function rarityFor(db, repos, sport, overall, label, seasonId, model) {
-  if (sport === 'basketball') return repos.catalog.basketballTierForOverall(overall, { seasonId })?.id ?? null;
-  const byName = footballRarityByLabel(db, label);
-  if (byName) return byName;
-  // categoria que não bate com nenhuma raridade: ganha a sua (antes ficava na raridade da faixa de overall)
-  const own = label ? ensureCategoryRarity(db, repos, label) : null;
-  if (own) return own;
+// Tipos de carta comum do FC ("Raro", "Comum", "Ouro Raro"…): não são categoria especial. A carta vai para
+// Bronze/Prata/Ouro pelo overall. Antes "Raro" virava uma categoria própria e o pacote Bronze ficava vazio.
+const BASE_LABELS = new Set(['raro', 'rara', 'raros', 'comum', 'comuns', 'nao raro', 'nao rara', 'normal', 'base', 'rare', 'common', 'non rare',
+  'bronze', 'prata', 'ouro', 'bronze raro', 'prata rara', 'prata raro', 'ouro raro', 'bronze comum', 'prata comum', 'ouro comum',
+  'gold', 'silver', 'gold rare', 'silver rare', 'bronze rare', 'gold common', 'silver common', 'bronze common']);
+export const isBaseLabel = (label) => BASE_LABELS.has(normalizeText(String(label ?? '')).replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim());
+/** Série (categoria) da carta importada: nenhuma para os tipos comuns. */
+const seriesOf = (sport, label) => (label && !(sport === 'football' && isBaseLabel(label)) ? label : null);
+
+function footballBaseRarity(repos, overall, model) {
   for (const id of model.football.base_rarities) {
     const r = repos.catalog.getRarity(id);
     if (r && overall >= (r.ovr_min ?? 0) && overall <= (r.ovr_max ?? 100)) return id;
   }
   return model.football.base_rarities.at(-1);
+}
+
+function rarityFor(db, repos, sport, overall, label, seasonId, model) {
+  if (sport === 'basketball') return repos.catalog.basketballTierForOverall(overall, { seasonId })?.id ?? null;
+  if (isBaseLabel(label)) return footballBaseRarity(repos, overall, model);
+  const byName = footballRarityByLabel(db, label);
+  if (byName) return byName;
+  // categoria que não bate com nenhuma raridade: ganha a sua (antes ficava na raridade da faixa de overall)
+  const own = label ? ensureCategoryRarity(db, repos, label) : null;
+  if (own) return own;
+  return footballBaseRarity(repos, overall, model);
+}
+
+/**
+ * Cartas já criadas com um tipo comum como categoria ("Raro" → raridade "Raro"): ganham uma versão nova
+ * na raridade do overall (Bronze/Prata/Ouro), sem série; a antiga sai dos pacotes e fica com quem já tem
+ * (cartas não são sobrescritas). As artes passam para a versão nova.
+ */
+function repairBaseLabelCards(db, repos, sport, model) {
+  if (sport !== 'football') return 0;
+  let n = 0;
+  const rows = db.all(`SELECT id, overall, card_series, rarity_id FROM cards
+                       WHERE sport = 'football' AND kind = 'imported' AND superseded_by IS NULL AND card_series IS NOT NULL`);
+  for (const c of rows) {
+    if (!isBaseLabel(c.card_series)) continue;
+    const rarity = footballBaseRarity(repos, c.overall, model);
+    try {
+      const fresh = repos.cards.createVersion(c.id, { rarity_id: rarity, card_series: null,
+        source_note: 'Overall da carta importada (uso local); atributos estimados, não oficiais. Raridade pelo overall (tipo comum de carta).' });
+      repos.cards.supersede(c.id, fresh.id);
+      db.run('UPDATE card_art SET card_id = ? WHERE card_id = ?', [fresh.id, c.id]);
+      n++;
+    } catch { /* fica como está; tenta de novo na próxima abertura */ }
+  }
+  return n;
 }
 
 /**
@@ -81,6 +119,8 @@ export function syncArtCards(db, repos, sport, { model = loadRatingModel() } = {
   if (!has) return out;
   const season = repos.catalog.currentSeason(sport);
   if (!season) return out;
+  const fixed = repairBaseLabelCards(db, repos, sport, model);
+  if (fixed) out.rarity_fixed = fixed;
   // artes importadas antes de o jogo ler o overall 100 (só lia 40–99): o nome do arquivo guardado traz o
   // overall; completa aqui para a carta própria (100) ser criada e a carta normal largar essa arte
   for (const a of db.all('SELECT id, original_name FROM card_art WHERE sport = ? AND ovr_hint IS NULL AND card_id IS NULL', [sport])) {
@@ -96,8 +136,8 @@ export function syncArtCards(db, repos, sport, { model = loadRatingModel() } = {
       ? { ...base, attributes: JSON.parse(base.attributes_json), alt_positions: JSON.parse(base.alt_positions_json || '[]') } : base;
     // mesma arte de novo (outra cópia do arquivo): reaproveita a carta já criada
     const same = db.get(`SELECT c.id FROM cards c JOIN card_art x ON x.card_id = c.id
-                         WHERE c.player_id = ? AND c.overall = ? AND c.kind = 'imported' AND COALESCE(c.card_series, '') = COALESCE(?, '') LIMIT 1`,
-    [a.player_id, a.ovr_hint, a.label]);
+                         WHERE c.player_id = ? AND c.overall = ? AND c.kind = 'imported' AND c.superseded_by IS NULL AND COALESCE(c.card_series, '') = COALESCE(?, '') LIMIT 1`,
+    [a.player_id, a.ovr_hint, seriesOf(sport, a.label)]);
     if (same) { db.run('UPDATE card_art SET card_id = ? WHERE id = ?', [same.id, a.id]); out.linked++; continue; }
     const delta = a.ovr_hint - baseCard.overall;
     const attributes = Object.fromEntries(Object.entries(baseCard.attributes).map(([k, v]) => [k, clamp(v + delta)]));
@@ -105,7 +145,7 @@ export function syncArtCards(db, repos, sport, { model = loadRatingModel() } = {
     const desired = {
       sport, player_id: a.player_id, season_id: season.id,
       rarity_id: rarityFor(db, repos, sport, a.ovr_hint, a.label, season.id, model) ?? baseCard.rarity_id,
-      version_label: a.label || a.edition || 'Carta importada', card_series: a.label || null,
+      version_label: a.label || a.edition || 'Carta importada', card_series: seriesOf(sport, a.label),
       overall: a.ovr_hint, position: pos?.[0] ?? baseCard.position, alt_positions: pos ? pos.slice(1) : baseCard.alt_positions,
       attributes, badges: [], team_id: baseCard.team_id, league_id: baseCard.league_id, nation_id: baseCard.nation_id,
       image_id: baseCard.image_id ?? null, parent_card_id: baseCard.id,

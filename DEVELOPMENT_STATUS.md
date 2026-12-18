@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Pedido de 18/12/2026 (tarde): cartas sem foto e pacote Bronze vazio no futebol
+
+- **Causa:** o tipo de carta "Raro" (a maioria dos arquivos do FC, ex.: `Aarón Escandell - 78 - Raro - 220383.webp`) não batia com nenhuma raridade e virava uma categoria própria "Raro". As cartas iam para essa categoria em vez de Bronze/Prata/Ouro, e o pacote Bronze ficava sem cartas com foto ("Não há cartas suficientes para o pacote Bronze").
+- **Correção** (`server/cards/fromArt.js`): tipos comuns ("Raro", "Comum", "Ouro Raro", "Rare"…, `isBaseLabel`) vão para Bronze/Prata/Ouro pelo overall e ficam sem série. Assim não aparece mais o pacote de série "Raro".
+- **Cartas já criadas com "Raro":** ganham na abertura do jogo uma versão nova na raridade certa, e as fotos passam para ela. A antiga sai dos pacotes e continua na coleção de quem já tem (cartas não são sobrescritas).
+- **Tela inicial:** "Sua melhor carta" e "Últimas cartas" mostram só cartas com foto quando existe alguma. As cartas sem foto eram de aberturas antigas, de antes do "só com foto".
+- **Verificação:** teste novo em `tests/cardart.test.js` (arquivo "Raro" 62 vira Bronze e entra no pacote Bronze; uma carta "Raro" antiga é corrigida uma vez só). 230 testes passam.
+- **Não verificado aqui:** quantas das 9.981 fotos ligam no PC do usuário. Arquivos sem nome (ex.: `95 - 21487.png`) e jogadores fora das 16 ligas do banco continuam sem ligação.
+
 ### Pedidos de 18/12/2026: cartas 100, só jogadores com foto, importação do futebol, posições e estatísticas
 - **Carta 100:**
   - o overall 100 agora é lido do nome do arquivo e do `cartas.csv` (antes, só de 40 a 99). Por isso a arte da carta 100 virava a aparência da carta normal (79);

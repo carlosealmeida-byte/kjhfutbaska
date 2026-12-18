@@ -395,6 +395,44 @@ test('fase 2a no futebol: categoria que bate com uma raridade (Herói) usa ela; 
 });
 
 
+test('futebol: tipo comum ("Raro") vai para Bronze/Prata/Ouro pelo overall, entra no pacote Bronze e corrige as cartas antigas', async () => {
+  const { syncArtCards, isBaseLabel, ensureCategoryRarity } = await import('../server/cards/fromArt.js');
+  const { setArtOnlyMode } = await import('../server/images/cardart.js');
+  const { poolFor } = await import('../server/packs/engine.js');
+  assert.ok(isBaseLabel('Raro') && isBaseLabel('ouro raro') && isBaseLabel('Rare') && !isBaseLabel('Seleção da Semana'));
+  const t = tmp();
+  try {
+    const { db, repos } = await setup();
+    const a = demoPlayer(repos, 'football', 60, { full_name: 'Abel Bronzeado', display_name: 'Abel Bronzeado' });
+    const b = demoPlayer(repos, 'football', 70, { full_name: 'Beto Prateado', display_name: 'Beto Prateado' });
+    demoCard(repos, 'football', a, { overall: 60 });
+    const baseB = demoCard(repos, 'football', b, { overall: 70 });
+    // carta "Raro" criada pela versão anterior (categoria própria "Raro"): tem de ganhar a versão certa
+    const old = repos.cards.create({ ...baseB, id: undefined, kind: 'imported', origin: 'community', overall: 72, card_series: 'Raro', version_label: 'Raro',
+      rarity_id: ensureCategoryRarity(db, repos, 'Raro'), parent_card_id: baseB.id });
+    const src = path.join(t.root, 'FC 27');
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, 'Abel Bronzeado - 62 - Raro - 220383.webp'), PNG(51));
+    fs.writeFileSync(path.join(src, 'Beto Prateado - 72 - Raro - 220384.webp'), PNG(52));
+    await importCardArt(db, { sport: 'football', dir: src, artDir: t.artDir, sourceLabel: 'teste', edition: 'FC 27' });
+    db.run('UPDATE card_art SET card_id = ? WHERE player_id = ?', [old.id, b.id]);
+    const r = syncArtCards(db, repos, 'football');
+    assert.equal(r.created, 1);
+    assert.equal(r.rarity_fixed, 1);
+    const cardOf = (pid) => repos.cards.get(db.get('SELECT card_id FROM card_art WHERE player_id = ?', [pid]).card_id);
+    const ca = cardOf(a.id), cb = cardOf(b.id);
+    assert.deepEqual([ca.overall, ca.rarity_id, ca.card_series, ca.version_label], [62, 'fb_bronze', null, 'Raro']);
+    assert.deepEqual([cb.overall, cb.rarity_id, cb.card_series], [72, 'fb_prata', null]);
+    const was = repos.cards.get(old.id);
+    assert.deepEqual([was.superseded_by, was.rarity_id, was.overall], [cb.id, 'fb_cat_raro', 72], 'a antiga continua existindo, fora dos pacotes');
+    // só com foto: o pacote Bronze tem a carta do arquivo "Raro" 62
+    setArtOnlyMode(db, 'sempre');
+    assert.deepEqual(poolFor(db, 'football', { rarities: ['fb_bronze'] }), [ca.id]);
+    assert.deepEqual(poolFor(db, 'football', { rarities: ['fb_prata'] }), [cb.id]);
+    assert.equal(syncArtCards(db, repos, 'football').rarity_fixed, undefined, 'rodar de novo não refaz');
+  } finally { t.cleanup(); }
+});
+
 test('carta 100: arte com overall 100 vira a carta 100 do jogador, e a carta normal não usa mais essa arte', async () => {
   const { syncArtCards } = await import('../server/cards/fromArt.js');
   const t = tmp();
