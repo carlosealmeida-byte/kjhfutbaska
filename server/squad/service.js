@@ -235,7 +235,7 @@ export function squadServices(db, repos, packs) {
         if (!roomId && this.current(userId, sport)) throw new PackError(409, 'Você já tem um draft em andamento. Termine ou abandone antes de começar outro.');
         const prog = repos.users.progress(userId, sport);
         if (!prog) throw new PackError(404, 'Jogador não encontrado');
-        if (prog.coins < entry) throw new PackError(402, `Moedas insuficientes: o draft custa ${entry} e você tem ${prog.coins}`);
+        if (prog.coins < entry) throw new PackError(402, `RC insuficientes: o draft custa ${entry} e você tem ${prog.coins}`);
         if (entry) repos.users.addCoins(userId, sport, -entry);
         const forms = sample(rngFrom(`${seed}:formations`), R.squadCatalog().formations.map((f) => f.id), c.formation_choices);
         const size = R.squadCatalog().formations[0].slots.length;

@@ -55,8 +55,8 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
   }
   const lock = (ids, on) => { for (const id of ids) db.run('UPDATE user_cards SET locked = ? WHERE id = ?', [on ? 1 : 0, id]); };
   function coinsOk(userId, sport, n) {
-    if (!Number.isInteger(n) || n < 0) throw new PackError(400, 'Moedas inválidas');
-    if (n > repos.users.progress(userId, sport).coins) throw new PackError(402, 'Moedas insuficientes para esta troca');
+    if (!Number.isInteger(n) || n < 0) throw new PackError(400, 'Valor de RC inválido');
+    if (n > repos.users.progress(userId, sport).coins) throw new PackError(402, 'RC insuficientes para esta troca');
   }
   const side = (o) => {
     const list = o?.user_card_ids ?? [];
@@ -149,7 +149,7 @@ export function tradeService(db, repos, { squads, clock = () => new Date(), expi
         const mine = checkCards(fromId, sport, o.user_card_ids);
         checkCards(target.id, sport, q.user_card_ids);
         coinsOk(fromId, sport, o.coins);
-        if (!Number.isInteger(q.coins) || q.coins < 0) throw new PackError(400, 'Moedas inválidas');
+        if (!Number.isInteger(q.coins) || q.coins < 0) throw new PackError(400, 'Valor de RC inválido');
         lock(o.user_card_ids, true);
         const t = { id, history: [] };
         log(t, fromId, 'offer');

@@ -48,11 +48,11 @@ export async function leagueView(deps) {
         el('thead', {}, el('tr', {}, el('th', {}, 'Divisão'), el('th', {}, 'Nível da IA'), el('th', {}, 'Campeão ganha'))),
         el('tbody', {}, config.divisions.map((d, i) => el('tr', { class: i === config.division ? 'you' : null },
           el('td', {}, d.name), el('td', {}, `~${d.target}`), el('td', {}, el('i', { class: 'coin' }), fmt(Math.round(config.season_coins[0] * d.mult)), d.pack_name ? ` + ${d.pack_name}` : '')))))),
-    el('p', { class: 'muted small' }, `Por jogo: vitória ${fmt(config.match_coins.win)}, empate ${fmt(config.match_coins.draw)}, derrota ${fmt(config.match_coins.loss)} moedas, multiplicado pela divisão.`),
+    el('p', { class: 'muted small' }, `Por jogo: vitória ${fmt(config.match_coins.win)}, empate ${fmt(config.match_coins.draw)}, derrota ${fmt(config.match_coins.loss)} RC, multiplicado pela divisão.`),
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Temporadas anteriores'), el('ul', {}, hist.map((h) => el('li', {},
       el('b', {}, `Temporada ${h.season} · ${h.division_name}`), ' · ',
       h.status === 'abandoned' ? 'abandonada' : `${h.rewards.position}º lugar${h.rewards.position === 1 ? ' — campeão' : ''}${h.rewards.move > 0 ? ' · subiu' : h.rewards.move < 0 ? ' · caiu' : ''}`,
-      el('span', { class: 'muted' }, ` · +${fmt(h.coins_earned + (h.rewards?.coins ?? 0))} moedas`))))) : null);
+      el('span', { class: 'muted' }, ` · +${fmt(h.coins_earned + (h.rewards?.coins ?? 0))} RC`))))) : null);
   }
 
   const newBtn = () => (lg.kind === 'draft'
@@ -72,7 +72,7 @@ export async function leagueView(deps) {
       } catch (e) { toast(e.message); play.disabled = false; }
     } }, lg.phase === 'regular' ? 'Jogar rodada' : `Jogar ${phaseName.toLowerCase()}`);
     const abandon = el('button', { class: 'btn ghost', onclick: async () => {
-      if (!await ask('Abandonar a temporada? Você fica com as moedas dos jogos, mas sem prêmio final e sem subir de divisão.')) return;
+      if (!await ask('Abandonar a temporada? Você fica com os RC dos jogos, mas sem prêmio final e sem subir de divisão.')) return;
       try { lg = await api(`/api/seasons/${lg.id}/abandon`, { method: 'POST', body: {} }); render(); } catch (e) { toast(e.message); }
     } }, 'Abandonar');
     const res = lg.rewards;
@@ -81,7 +81,7 @@ export async function leagueView(deps) {
       el('small', { class: 'muted' }, r.label), ` ${names[r.a]} `, el('b', {}, `${r.score[0]} × ${r.score[1]}`), ` ${names[r.b]}`));
     put(root,
       el('div', { class: 'sq-top' }, el('div', {}, el('h2', {}, lg.kind === 'draft' ? `Draft League ${lg.season} · ${lg.division_name}` : `Temporada ${lg.season} · ${lg.division_name}`),
-        el('p', { class: 'muted' }, phaseName, lg.next ? ` · ${lg.next.join(' × ')}` : '', ` · +${fmt(lg.coins_earned)} moedas nesta temporada`)),
+        el('p', { class: 'muted' }, phaseName, lg.next ? ` · ${lg.next.join(' × ')}` : '', ` · +${fmt(lg.coins_earned)} RC nesta temporada`)),
         lg.status === 'playing' ? el('div', { class: 'row' }, play, abandon) : null),
       res ? el('div', { class: `sq-final ${res.position === 1 ? 'champ' : ''}` },
         el('h2', {}, res.position === 1 ? 'Campeão da liga!' : `${res.position}º lugar`),

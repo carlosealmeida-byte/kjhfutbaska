@@ -6,6 +6,7 @@ import { renderCard, attachTilt, BK_GROUPS, ORIGIN_TAG, importedArtOn, setImport
 import { ParticleField } from './fx.js';
 import { apply as applyPrefs } from './prefs.js';
 import { uiClick, playSound } from './audio.js';
+import { startGamepad } from './gamepad.js';
 import { loadMarks, toggleMark, addToCompare, compareTray, removeFromCompare, clearCompare, clearMarksCache } from './marks.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
@@ -46,6 +47,8 @@ function el(tag, attrs = {}, ...kids) {
     if (k === 'class') e.className = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'html') e.innerHTML = v;
+    // estilo pelo CSSOM (permitido pelo CSP sem 'unsafe-inline'); setAttribute('style') seria bloqueado
+    else if (k === 'style') e.style.cssText = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
   for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
@@ -81,7 +84,7 @@ const session = {
     if (!same) clearMarksCache();
     for (const [sp, p] of Object.entries(same ? this.progress ?? {} : {})) {
       const old = before.progress?.[sp]?.level;
-      if (old && p.level > old) toast(`${SPORT_NAME[sp]}: nível ${p.level}! Prêmio do nível já está nas suas moedas — veja em Progresso.`);
+      if (old && p.level > old) toast(`${SPORT_NAME[sp]}: nível ${p.level}! Prêmio do nível já está no seu saldo — veja em Progresso.`);
     }
     paintWallet();
   },
@@ -973,6 +976,7 @@ let lastPath = null;
 
 (async () => {
   applyPrefs(); // som e movimento deste computador (Perfil → Som e imagem)
+  startGamepad(); // controle: direcional, A, B, LB/RB (Fase 8)
   // clique da interface: só botões, abas e o menu (canal "interface", baixo e curto)
   document.addEventListener('click', (e) => { if (e.isTrusted && !e.target.closest?.('.ui-ask-back') && e.target.closest?.('button:not([disabled]), .btn, #mainnav a, .seg a, summary')) uiClick(); });
   profiles = await ProfileBook.load();

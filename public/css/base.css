@@ -85,6 +85,9 @@ body[data-area="colecao"] .mainnav a.on::after, body[data-area="social"] .mainna
 .menu-pop.notices { min-width: 290px; }
 .menu-pop .hint { padding: .2rem .7rem .4rem; color: var(--muted); font-size: .8rem; }
 main { padding: 1.8rem 1.4rem 3rem; max-width: 1280px; margin: 0 auto; outline: none; }
+/* Fase 8: telas largas (1920+, 2560, ultrawide) usam mais da largura; as grades ganham colunas, o texto não estica */
+@media (min-width: 1900px) { main { max-width: 1760px; } }
+@media (min-width: 2500px) { main { max-width: 2240px; } }
 @media (max-width: 1180px) {
   .topbar { height: auto; flex-wrap: wrap; row-gap: 0; padding: .5rem 1rem 0; gap: 1rem; }
   .mainnav { order: 5; width: 100%; overflow-x: auto; height: 44px; scrollbar-width: none; }
@@ -424,6 +427,7 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
    Tela de jogo, não painel: o destaque é a escolha da modalidade; o menu de modos é uma lista de linhas
    (sem cartões), com o estado de cada modo. Tokens de tokens.css. */
 .hm2 { max-width: 1320px; margin: 0 auto; padding: var(--space-6) var(--space-6) var(--space-8); display: grid; gap: var(--space-6); }
+@media (min-width: 2500px) { .hm2 { max-width: 1680px; } }
 .hm2-sports { display: flex; align-items: baseline; gap: var(--space-6); }
 .hm2-sport { background: none; border: 0; padding: 0 0 var(--space-2); cursor: pointer; color: var(--text-faint);
   font: 800 clamp(2.4rem, 5.5vw, 4.6rem)/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.005em;
@@ -451,3 +455,6 @@ body[data-area="basketball"] main .btn:not(.ghost) { border-radius: 4px; text-tr
 @media (max-width: 1100px) { .hm2-row { grid-template-columns: minmax(0, 1fr); } .hm2-stage { min-height: 0; } }
 @media (max-width: 700px) { .hm2 { padding: var(--space-4); } .hm2-stage { grid-template-columns: minmax(0, 1fr); } .hm2-keys { display: none; } .hm2-sports { gap: var(--space-4); } }
 @media (prefers-reduced-motion: reduce) { .hm2-sport, .hm2-mode { transition: none; } }
+
+/* Fase 8: navegando por controle, o foco fica sempre visível (some ao mexer o mouse) */
+html.pad :focus { outline: 3px solid var(--accent); outline-offset: 3px; }

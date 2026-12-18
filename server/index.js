@@ -55,7 +55,7 @@ function send(res, status, body) {
 /** Interface (public/). Só arquivos dentro da pasta; SPA: caminhos sem extensão abrem o index.html. */
 // Content-Security-Policy (auditoria, P1): só scripts, fontes e imagens do próprio jogo; nada de script embutido
 // nem de outro site. style-src aceita 'unsafe-inline' porque as telas usam estilos calculados (larguras, cores).
-const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:",
   "font-src 'self' data:", "connect-src 'self' ws: wss:", "media-src 'self' data: blob:", "object-src 'none'", "base-uri 'self'",
   "frame-ancestors 'none'", "form-action 'self'"].join('; ');
 

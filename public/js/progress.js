@@ -18,7 +18,7 @@ function until(iso) {
 }
 const bar = (el, value, target, cls = '') => el('div', { class: `pg-bar ${cls}`, role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': target, 'aria-valuenow': value },
   el('i', { style: `width:${target ? Math.min(100, (100 * value) / target) : 0}%` }));
-const rewardText = (r) => [r.coins ? `${fmt(r.coins)} moedas` : null, r.xp ? `${fmt(r.xp)} XP` : null, r.pack ? `pacote ${r.pack}` : null].filter(Boolean).join(' + ');
+const rewardText = (r) => [r.coins ? `${fmt(r.coins)} RC` : null, r.xp ? `${fmt(r.xp)} XP` : null, r.pack ? `pacote ${r.pack}` : null].filter(Boolean).join(' + ');
 
 export async function progressView(deps) {
   const { el, api, frame, view, sport, session } = deps;
@@ -45,7 +45,7 @@ async function claim(ctx, url, done, again) {
     const r = await api(url, { method: 'POST', body: {} });
     await session.refresh();
     const ups = r.level_ups ?? [];
-    toast([done(r), ...ups.map((u) => `Nível ${u.level}! +${fmt(u.coins)} moedas${u.pack ? ` e ${u.pack.pack_name} em Pacotes` : ''}`)].join(' · '));
+    toast([done(r), ...ups.map((u) => `Nível ${u.level}! +${fmt(u.coins)} RC${u.pack ? ` e ${u.pack.pack_name} em Pacotes` : ''}`)].join(' · '));
   } catch (e) { toast(e.message); }
   again();
 }
@@ -75,7 +75,7 @@ async function levelSection(ctx) {
       el('div', { class: 'pg-lvinfo' },
         o.next ? [el('div', { class: 'row' }, el('span', {}, `${fmt(o.into)} / ${fmt(o.next)} XP para o nível ${o.level + 1}`), el('span', { style: 'flex:1' }),
           el('small', { class: 'muted' }, `XP total ${fmt(o.xp)}`)), bar(el, o.into, o.next, 'big')] : el('p', {}, `Nível máximo (${o.max_level}).`),
-        o.next_reward ? el('p', { class: 'muted small' }, `Próximo nível: ${fmt(o.next_reward.coins)} moedas${o.next_reward.pack ? ` + pacote ${o.next_reward.pack}` : ''}`) : null,
+        o.next_reward ? el('p', { class: 'muted small' }, `Próximo nível: ${fmt(o.next_reward.coins)} RC${o.next_reward.pack ? ` + pacote ${o.next_reward.pack}` : ''}`) : null,
         el('p', { class: 'muted small', title: 'O limite renova à meia-noite; missões não entram no limite. Cada esporte tem o seu nível.' }, `XP de partidas hoje: ${fmt(o.xp_today)} de ${fmt(o.xp_cap)}`))),
     el('div', { class: 'pg-cols' },
       el('div', { class: 'pg-box' }, el('div', { class: 'row' }, el('h3', {}, 'Missões do dia'), el('span', { style: 'flex:1' }), el('small', { class: 'muted' }, `renovam em ${until(o.missions.daily.resets_at)}`)),
@@ -116,7 +116,7 @@ async function setsSection(ctx, q = '', kind = 'team') {
   search.oninput = () => { clearTimeout(t); t = setTimeout(() => setsSection(ctx, search.value, kind).then(() => { const s = body.querySelector('input[type=search]'); s?.focus(); s?.setSelectionRange(s.value.length, s.value.length); }), 300); };
   const row = (s) => el('button', { class: `pg-set ${s.status}`, onclick: () => setDetail(ctx, s.team_id, () => setsSection(ctx, search.value, kind)) },
     el('b', {}, s.name), el('small', { class: 'muted' }, `${s.got}/${s.total} jogadores`), bar(el, s.got, s.total),
-    el('small', { class: s.status === 'claimed' ? 'pg-ok' : 'pg-reward' }, s.status === 'claimed' ? 'Resgatada' : s.status === 'claimable' ? (s.complete ? 'Completa! Resgatar' : 'Etapa alcançada! Resgatar') : s.stages.length ? `${fmt(s.reward)} moedas em ${s.stages.length + 1} etapas` : `${fmt(s.reward)} moedas`));
+    el('small', { class: s.status === 'claimed' ? 'pg-ok' : 'pg-reward' }, s.status === 'claimed' ? 'Resgatada' : s.status === 'claimable' ? (s.complete ? 'Completa! Resgatar' : 'Etapa alcançada! Resgatar') : s.stages.length ? `${fmt(s.reward)} RC em ${s.stages.length + 1} etapas` : `${fmt(s.reward)} RC`));
   put(body,
     el('p', { class: 'muted' }, `Descubra uma carta de cada jogador que já teve carta ${{ team: sport === 'basketball' ? 'pelo time' : 'pelo clube', nation: 'dessa nacionalidade', league: 'nessa liga', rarity: 'dessa raridade' }[kind]} (qualquer versão vale) para completar a coleção. ${data.completed} de ${data.total} completas${data.claimable ? `, ${data.claimable} esperando resgate` : ''}.`),
     el('div', { class: 'filters' }, kinds, search),
@@ -129,11 +129,11 @@ async function setDetail(ctx, teamId, again) {
   const { box, close } = overlay(el, {});
   put(box, el('div', { class: 'pg-modal' },
     el('div', { class: 'row' }, el('h3', {}, d.name), el('span', { style: 'flex:1' }), el('button', { class: 'btn ghost', onclick: close }, 'Fechar')),
-    el('p', {}, `${d.got} de ${d.total} jogadores · prêmio ${fmt(d.reward)} moedas${d.paid ? ` (${fmt(d.paid)} já recebidas nas etapas)` : ''}`), bar(el, d.got, d.total),
+    el('p', {}, `${d.got} de ${d.total} jogadores · prêmio ${fmt(d.reward)} RC${d.paid ? ` (${fmt(d.paid)} já recebidos nas etapas)` : ''}`), bar(el, d.got, d.total),
     d.stages.length ? el('ol', { class: 'pg-stages' }, [...d.stages.map((x) => el('li', { class: x.status },
-      el('b', {}, `${x.pct}%`), el('span', {}, `${x.need} jogadores`), el('small', {}, x.status === 'claimed' ? `+${fmt(x.coins)} recebidas` : x.status === 'skipped' ? 'pulada (coleção completa)' : `${fmt(x.coins)} moedas`))),
-      el('li', { class: d.status === 'claimed' ? 'claimed' : d.complete ? 'claimable' : 'open' }, el('b', {}, '100%'), el('span', {}, `${d.total} jogadores`), el('small', {}, `${fmt(d.reward - d.stages.reduce((t, x) => t + x.coins, 0))} moedas${d.stages.some((x) => x.status !== 'claimed') ? ' + etapas não resgatadas' : ''}`))]) : null,
-    d.status === 'claimable' ? el('button', { class: 'btn', onclick: () => { close(); claim(ctx, `/api/${sport}/sets/${encodeURIComponent(teamId)}/claim`, (r) => r.stage ? `Coleção ${r.name}: etapa de ${r.stage}% +${fmt(r.coins)} moedas` : `Coleção ${r.name} completa: +${fmt(r.coins)} moedas`, again); } }, d.complete ? 'Resgatar prêmio' : 'Resgatar etapa') : null,
+      el('b', {}, `${x.pct}%`), el('span', {}, `${x.need} jogadores`), el('small', {}, x.status === 'claimed' ? `+${fmt(x.coins)} RC recebidos` : x.status === 'skipped' ? 'pulada (coleção completa)' : `${fmt(x.coins)} RC`))),
+      el('li', { class: d.status === 'claimed' ? 'claimed' : d.complete ? 'claimable' : 'open' }, el('b', {}, '100%'), el('span', {}, `${d.total} jogadores`), el('small', {}, `${fmt(d.reward - d.stages.reduce((t, x) => t + x.coins, 0))} RC${d.stages.some((x) => x.status !== 'claimed') ? ' + etapas não resgatadas' : ''}`))]) : null,
+    d.status === 'claimable' ? el('button', { class: 'btn', onclick: () => { close(); claim(ctx, `/api/${sport}/sets/${encodeURIComponent(teamId)}/claim`, (r) => r.stage ? `Coleção ${r.name}: etapa de ${r.stage}% +${fmt(r.coins)} RC` : `Coleção ${r.name} completa: +${fmt(r.coins)} RC`, again); } }, d.complete ? 'Resgatar prêmio' : 'Resgatar etapa') : null,
     el('ul', { class: 'pg-players' }, d.players.map((p) => el('li', { class: p.got ? 'got' : null }, el('span', {}, p.got ? '✓' : '·'), el('span', {}, p.name), el('small', { class: 'muted' }, `até ${p.overall}`))))));
 }
 
@@ -156,7 +156,7 @@ async function historySection(ctx) {
         o.stats.counters.some((x) => x.value) ? null : el('p', { class: 'muted' }, 'Nada ainda: abra pacotes e jogue para começar.'))),
     el('h3', {}, 'Últimas partidas'),
     hist.length ? el('table', { class: 'pg-table pg-hist' },
-      el('thead', {}, el('tr', {}, ['Quando', 'Modo', 'Resultado', 'Placar', 'Adversário', 'Moedas'].map((h) => el('th', {}, h)))),
+      el('thead', {}, el('tr', {}, ['Quando', 'Modo', 'Resultado', 'Placar', 'Adversário', 'RC'].map((h) => el('th', {}, h)))),
       el('tbody', {}, hist.map((m) => el('tr', { class: m.result ?? '' },
         el('td', {}, date(m.created_at)), el('td', {}, m.title), el('td', {}, el('span', { class: `pg-res ${m.result}` }, RESULT[m.result] ?? '—')),
         el('td', {}, m.score), el('td', {}, m.opponent), el('td', {}, m.coins ? `+${fmt(m.coins)}` : '–')))))

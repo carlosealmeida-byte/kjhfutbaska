@@ -101,7 +101,7 @@ export function usersRepository(db) {
       if (!Number.isInteger(delta)) throw new Error('delta deve ser inteiro');
       const p = this.progress(userId, sport);
       if (!p) throw new Error('Progressão não encontrada');
-      if (p.coins + delta < 0) throw new Error('Moedas insuficientes');
+      if (p.coins + delta < 0) throw new Error('RC insuficientes');
       if (!delta) return p;
       db.transaction(() => {
         db.run('INSERT INTO wallets (user_id, balance) VALUES (?, 0) ON CONFLICT(user_id) DO NOTHING', [userId]);

@@ -115,7 +115,7 @@ export async function packsView(deps) {
       ),
       el('div', { class: 'pk-buy' },
         p.price ? el('span', { class: 'pk-price' }, coinIcon(el), fmt(p.price))
-          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele. Repetidas daqui vendem por 10% do valor: as moedas vêm da Liga, da Draft League e do Draft rápido.' }, 'Grátis'),
+          : el('span', { class: 'pk-price free', title: 'Abra quantas vezes quiser. Cartas exclusivas de outros pacotes não saem nele. Repetidas daqui vendem por 10% do valor: os RC vêm da Liga, da Draft League e do Draft rápido.' }, 'Grátis'),
         el('button', { class: `btn${p.locked || coins() < p.price ? ' ghost short' : ''}`, 'data-pack': p.id, disabled: p.locked || coins() < p.price ? true : null,
           title: p.locked ? `Chegue ao nível ${p.min_level} para comprar` : null, onclick: (e) => open(p, e.currentTarget) },
           p.locked ? `Nível ${p.min_level}` : coins() < p.price ? `Faltam ${fmt(p.price - coins())}` : 'Abrir')),

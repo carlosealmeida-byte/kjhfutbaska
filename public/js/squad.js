@@ -409,9 +409,9 @@ export async function draftView(deps, room = null) {
       el('div', {},
         el('h2', {}, 'Draft'),
         el('p', { class: 'lead' }, sport === 'basketball' ? 'Monte um quinteto com cartas sorteadas e encare os playoffs contra a IA.' : 'Monte um time com cartas sorteadas e encare o mata-mata contra a IA.'),
-        el('div', { class: 'row' }, start, quickBtn, leagueBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam moedas: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
-        el('p', { class: 'muted small' }, `Draft League: monte o time e jogue uma liga inteira com ele na ${dl.division.toLowerCase()} (7 rodadas e playoffs), com moedas por jogo e prêmio no fim.`),
-        qk ? el('p', { class: 'muted small' }, `Draft rápido: uma partida contra a IA (overall ${qk.round.target}). Vitória +${fmt(qk.rewards.win)}, derrota +${fmt(qk.rewards.loss)} moedas, até ${qk.rewarded_per_day} por dia.`) : null,
+        el('div', { class: 'row' }, start, quickBtn, leagueBtn, coins < config.entry_cost ? el('span', { class: 'muted small' }, 'Faltam RC: jogue o Draft rápido (grátis) ou venda repetidas.') : null),
+        el('p', { class: 'muted small' }, `Draft League: monte o time e jogue uma liga inteira com ele na ${dl.division.toLowerCase()} (7 rodadas e playoffs), com RC por jogo e prêmio no fim.`),
+        qk ? el('p', { class: 'muted small' }, `Draft rápido: uma partida contra a IA (overall ${qk.round.target}). Vitória +${fmt(qk.rewards.win)}, derrota +${fmt(qk.rewards.loss)} RC, até ${qk.rewarded_per_day} por dia.`) : null,
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, sport === 'basketball'
           ? 'Escolha o capitão e, em cada posição, 1 entre 5 jogadores, mais 5 reservas para o rodízio. Química (franquia, conferência e nação), overall e equilíbrio (perímetro, garrafão, defesa) contam em quadra. As cartas do draft não entram na sua coleção; o prêmio, sim.'
           : 'Escolha a formação, o capitão e, em cada posição, 1 entre 5 jogadores. Química (clube, liga e nação) e overall contam em campo. As cartas do draft não entram na sua coleção; o prêmio, sim.'))),
@@ -421,7 +421,7 @@ export async function draftView(deps, room = null) {
     hist.length ? el('div', { class: 'sq-hist' }, el('h3', {}, 'Seus últimos drafts'), el('ul', {}, hist.map((h) => el('li', {},
       el('b', {}, h.status === 'abandoned' ? 'Abandonado' : h.rewards?.league ? 'Draft League' : h.rewards?.quick ? `Rápido · ${h.rewards.wins ? 'vitória' : 'derrota'}` : h.rewards?.champion ? 'Campeão' : `${h.rewards?.wins ?? 0} vitória(s)`),
       ` · overall ${h.summary.rating}${h.summary.chemistry != null ? ` · química ${h.summary.chemistry}` : ''} · ${h.formation?.id ?? ''}`,
-      h.rewards?.coins ? el('span', { class: 'muted' }, ` · +${fmt(h.rewards.coins)} moedas`) : null)))) : null);
+      h.rewards?.coins ? el('span', { class: 'muted' }, ` · +${fmt(h.rewards.coins)} RC`) : null)))) : null);
   }
 
   function header(extra = []) {
@@ -501,7 +501,7 @@ export async function draftView(deps, room = null) {
         try { await api(`/api/${sport}/league`, { method: 'POST', body: { draft_id: d.id } }); location.hash = `#/${sport === 'basketball' ? 'basquete' : 'futebol'}/liga/draft`; }
         catch (e) { toast(e.message); go.disabled = false; }
       } }, 'Começar a Draft League');
-      return put(root, header([go]), el('p', { class: 'muted' }, 'Seu time do draft joga uma liga inteira contra 7 clubes da IA: turno único e playoffs dos 4 primeiros, com moedas por jogo e prêmio no fim.'),
+      return put(root, header([go]), el('p', { class: 'muted' }, 'Seu time do draft joga uma liga inteira contra 7 clubes da IA: turno único e playoffs dos 4 primeiros, com RC por jogo e prêmio no fim.'),
         el('div', { class: 'sq-field' }, pitch(el, profiles, { formation: d.formation, slots: d.slots, cards: d.cards, chemPer: d.summary.chem_per, inPos: d.summary.in_position, captain: d.captain, selected: null, onSlot: () => {} }),
           benchRow(el, profiles, { bench: d.bench, cards: d.cards, selected: null, onSlot: () => {} })));
     }
@@ -525,7 +525,7 @@ export async function draftView(deps, room = null) {
       el('ol', { class: 'sq-rounds' }, rounds),
       res ? el('div', { class: `sq-final ${res.champion ? 'champ' : ''}` },
         el('h2', {}, res.quick ? (res.wins ? 'Vitória no draft rápido!' : 'Fim do draft rápido') : res.champion ? 'Campeão do draft!' : `Fim do draft: ${res.wins} vitória(s)`),
-        res.limit_reached ? el('p', { class: 'muted small' }, 'Limite de partidas premiadas de hoje atingido: amanhã volta a valer moedas.') : null,
+        res.limit_reached ? el('p', { class: 'muted small' }, 'Limite de partidas premiadas de hoje atingido: amanhã volta a valer RC.') : null,
         el('p', {}, el('span', { class: 'pk-coins' }, el('i', { class: 'coin' }), el('b', {}, `+${fmt(res.coins)}`)),
           res.pack ? [' e o pacote ', el('b', {}, res.pack.pack_name), res.pack.user_pack_id
             ? [' — está em ', el('a', { href: `#/${d.sport === 'basketball' ? 'basquete' : 'futebol'}/pacotes` }, 'Pacotes › Seus pacotes'), ', é só abrir.']
@@ -646,7 +646,7 @@ export async function squadView(deps) {
         el('div', { class: 'row' }, nameIn, sq.formations.length > 1 ? el('label', { class: 'small' }, 'Formação ', formSel) : null,
           el('button', { class: 'btn', onclick: async () => { try { sq = await api(`/api/${sport}/squad/auto`, { method: 'POST', body: { formation: sq.formation.id } }); owned = null; render(); } catch (e) { toast(e.message); } } }, 'Preencher com as melhores'))),
       el('div', { class: 'sq-friendly' }, el('span', { class: 'muted small' }, s.filled < s.size ? `Escale os ${s.size} titulares para jogar amistosos.`
-        : `Amistosos contra a IA: vitória dá ${fr.difficulties.map((x) => `${fmt(x.win)}`).join(' / ')} moedas (fácil / médio / difícil). Partidas com prêmio hoje: ${fr.rewarded_left}.`), ...play),
+        : `Amistosos contra a IA: vitória dá ${fr.difficulties.map((x) => `${fmt(x.win)}`).join(' / ')} RC (fácil / médio / difícil). Partidas com prêmio hoje: ${fr.rewarded_left}.`), ...play),
       el('p', { class: 'muted small sq-hint' }, selected ? 'Toque em outra posição para trocar, ou de novo no mesmo jogador para substituí-lo.' : 'Toque numa posição para escolher uma carta da sua coleção. Salvo automaticamente.'),
       el('div', { class: 'sq-field' },
         pitch(el, profiles, { formation: sq.formation, slots: sq.slots.map((u) => (u ? sq.card_of[u] : null)), cards: sq.cards, chemPer: s.chem_per, inPos: s.in_position, selected, onSlot }),

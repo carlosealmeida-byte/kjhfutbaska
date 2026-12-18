@@ -141,6 +141,39 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Fase 8 do briefing — parte 1: polimento (resoluções, CSP, textos em RC, controle e medições), 18/12/2026
+- **Resoluções:** varredura automática de 9 telas em 1280×720, 1366×768, 1600×900, 1920×1080, 2560×1440 e 3440×1440 (ultrawide). Nenhuma tela passa da largura.
+  - **Telas largas:** antes, tudo ficava preso em cerca de 1.235 px. Agora:
+    - a área principal usa até 1.760 px a partir de 1900 de largura e até 2.240 px a partir de 2500;
+    - a Coleção acompanha (9 cartas por linha em 2560) e o Início vai a 1.680 px em 2560+;
+    - Time, Draft e Perfil continuam estreitos de propósito (campo e texto).
+  - **Celular (390 px):** a lista "Suas salas" não empurra mais a etiqueta para fora quando os nomes são longos. A partida de campeonato expôs o problema; agora a etiqueta desce de linha.
+- **CSP sem `'unsafe-inline'` em `style-src`:**
+  - o `el()` aplica `style` pelo CSSOM (`style.cssText`), que o CSP permite;
+  - os SVG de arte com estilo são imagens (`data:`), que o CSP da página não bloqueia;
+  - varredura de 18 telas sem nenhuma violação, e o e2e (que falha com erro no console) passa.
+- **Textos "moedas" viraram "RC":**
+  - prêmios, liga, desafios, trocas, Fatal, progresso e histórico;
+  - mensagens de erro do servidor ("RC insuficientes", "Valor de RC inválido");
+  - concordância corrigida ("RC recebidos").
+- **Controle (gamepad)** em `public/js/gamepad.js`, pela Gamepad API, sem biblioteca:
+  - direcional ou analógico: setas na tela ou foco no próximo/anterior;
+  - A confirma; B fecha ou volta; LB/RB trocam o esporte;
+  - foco sempre visível enquanto usa o controle (some ao mexer o mouse);
+  - o laço só roda com controle conectado.
+- **Medições, Coleção com 200 cartas** (Chromium sem GPU deste container, então números indicativos):
+  - monta em 270–390 ms, com cerca de 9.300 elementos e 10 MB de heap;
+  - rolando por 2 s: 97–112 quadros, 9–21 lentos (uma página vazia dá 121 e 0);
+  - `content-visibility: auto` já estava nas células;
+  - **lista virtual:** não troquei por lista virtual sem medir num computador com GPU (fica na pendência).
+- **Verificação:**
+  - `npm test`: 212 passam (novo `tests/gamepad.test.js`);
+  - e2e: 26/26 em duas execuções seguidas, com passo novo de controle simulado (RB/LB trocam o esporte, direcional chega ao menu, A abre o modo);
+  - **instabilidade:** uma execução anterior teve um erro 400 no console perto do passo 17 que não se repetiu (anotado para investigar).
+- **Ajustes no e2e:**
+  - o rótulo do campo de troca agora é "RC que você pede";
+  - a comparação não exige nota maior, porque goleiro × linha com o mesmo overall é possível.
+
 ### Fase 7 do briefing — parte 1: auditoria do multiplayer, Rivals Championship e retrospecto, 17/12/2026
 - **Auditoria do Multiplayer 2.0** (briefing, seção 18):
   - **O que já estava certo:**
@@ -176,7 +209,7 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
   - Draft como partida de campeonato;
   - regras como teto de overall;
   - convite por nome.
-- **Próximo:** Fase 8 (polimento).
+- **Próximo:** Fase 8 (polimento), parte 1 feita acima.
 
 ### Fase 6 do briefing — parte 2: álbum, 17/12/2026
 - **O que é:** o modo "Álbum" na Coleção (`public/js/album.js`, novo). Ele mostra as coleções que já existiam no Progresso (clubes ou times, nações, ligas e raridades) como páginas de álbum. Não tem regra nova: o prêmio, as etapas e o resgate são os mesmos.

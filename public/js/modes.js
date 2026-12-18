@@ -92,7 +92,7 @@ export async function fatalView(deps) {
     el('div', { class: 'ft-head' },
       el('div', {}, el('h2', {}, 'Fatal'),
         el('p', { class: 'lead' }, `${cfg.deck_size} cartas suas contra ${cfg.deck_size} da IA. Maior atributo ganha a rodada.`),
-        el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, `Em cada rodada um lado escolhe a carta e a categoria; o outro responde já sabendo a categoria. Quem escolhe alterna. Vencer as ${cfg.deck_size} rodadas dá mais ${fmt(cfg.perfect_bonus)} moedas. `,
+        el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, `Em cada rodada um lado escolhe a carta e a categoria; o outro responde já sabendo a categoria. Quem escolhe alterna. Vencer as ${cfg.deck_size} rodadas dá mais ${fmt(cfg.perfect_bonus)} RC. `,
           sport === 'basketball' ? 'Pontos, Rebotes, Assistências, Roubos e Tocos são médias de atributos da carta (0–99), não estatísticas de jogo.' : 'Os valores são os atributos da carta (0–99).'))),
       el('div', { class: 'ft-left' }, el('b', {}, info.rewarded_left), el('small', {}, 'partidas com prêmio hoje'))),
     el('h3', {}, 'Seu baralho', info.suggested_from === 'last' ? el('small', { class: 'muted ft-deck-src' }, ' o mesmo da última partida') : null), deckBox,
@@ -113,7 +113,7 @@ export async function fatalView(deps) {
     const catsEl = el('div', { class: 'ft-cats' });
     const logEl = el('ol', { class: 'ft-log' });
     const quitBtn = el('button', { class: 'btn danger', onclick: async () => {
-      if (g.status !== 'playing' || !await ask('Desistir? Conta como derrota e não dá moedas.', { title: 'Desistir', ok: 'Desistir', danger: true })) return;
+      if (g.status !== 'playing' || !await ask('Desistir? Conta como derrota e não dá RC.', { title: 'Desistir', ok: 'Desistir', danger: true })) return;
       try { g = await api(`/api/fatal/${g.id}/abandon`, { method: 'POST', body: {} }); draw(); } catch (e) { toast(e.message); }
     } }, 'Desistir');
     const drawScore = () => {
@@ -178,7 +178,7 @@ export async function fatalView(deps) {
         el('h2', {}, g.status === 'abandoned' ? 'Você desistiu' : RESULT[g.result]),
         el('p', {}, `${g.score.player} × ${g.score.ai}${g.score.draw ? ` (${g.score.draw} empate${g.score.draw > 1 ? 's' : ''})` : ''}`),
         rw.perfect ? el('p', { class: 'ft-perfect' }, 'Fatal perfeito: venceu todas as rodadas!') : null,
-        el('p', {}, rw.coins ? `+${fmt(rw.coins)} moedas` : rw.rewarded === false && g.status !== 'abandoned' ? 'Sem prêmio: limite de partidas premiadas de hoje atingido.' : 'Sem moedas.'),
+        el('p', {}, rw.coins ? `+${fmt(rw.coins)} RC` : rw.rewarded === false && g.status !== 'abandoned' ? 'Sem prêmio: limite de partidas premiadas de hoje atingido.' : 'Sem RC.'),
         el('button', { class: 'btn', onclick: () => fatalView(deps) }, 'Jogar de novo')));
       put(handEl); put(catsEl);
     }
@@ -199,13 +199,13 @@ export async function challengesView(deps) {
   const [list, packs, groups] = await Promise.all([api(`/api/${sport}/challenges`), api(`/api/${sport}/user-packs`).catch(() => []),
     api(`/api/${sport}/challenges/groups`).catch(() => [])]);
   const daysLeft = (iso) => Math.max(1, Math.ceil((new Date(iso) - Date.now()) / 86400e3));
-  const reward = (r) => [r.coins ? `${fmt(r.coins)} moedas` : null, r.pack_name ? `pacote ${r.pack_name}` : null].filter(Boolean).join(' + ');
+  const reward = (r) => [r.coins ? `${fmt(r.coins)} RC` : null, r.pack_name ? `pacote ${r.pack_name}` : null].filter(Boolean).join(' + ');
   // os da semana (com prazo) vêm primeiro
   const cats = [...new Set([...list.filter((c) => c.weekly), ...list.filter((c) => !c.weekly)].map((c) => c.category))];
   put(view, el('section', { class: 'ch' },
     el('div', { class: 'ft-head' },
       el('div', {}, el('h2', {}, 'Desafios'),
-        el('p', { class: 'lead' }, 'Entregue cartas que cumprem os requisitos e ganhe moedas ou pacotes.'),
+        el('p', { class: 'lead' }, 'Entregue cartas que cumprem os requisitos e ganhe RC ou pacotes.'),
         el('details', { class: 'how' }, el('summary', {}, 'Como funciona'), el('p', {}, 'As cartas entregues saem da coleção, mas continuam contando como descobertas. Cartas escaladas no Meu time não podem ser entregues.'))),
       packs.length ? el('a', { class: 'btn warn', href: `#/${location.hash.split('/')[1]}/pacotes` }, `${packs.length} pacote(s) para abrir`) : null),
     groups.length ? el('div', { class: 'ch-groups' }, groups.map((g) => el('div', { class: `ch-gr${g.claimed ? ' done' : ''}` },

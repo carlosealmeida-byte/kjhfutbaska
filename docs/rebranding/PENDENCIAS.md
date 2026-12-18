@@ -15,11 +15,11 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
   - C cortado.
   Até a escolha, o RC 1 continua no jogo.
 - [ ] Converter o nome por extenso do logo B em contorno (hoje é texto em Barlow Condensed).
-- [ ] Trocar "moedas" por "RC" ou "créditos" nos textos que sobraram (prêmios, mensagens de erro, missões). Já trocados: RC do dia, venda de repetidas, Recomeçar do zero.
+- [x] ~~Trocar "moedas" por "RC"~~ (Fase 8, parte 1). Nota antiga: nos textos que sobraram (prêmios, mensagens de erro, missões). Já trocados: RC do dia, venda de repetidas, Recomeçar do zero.
 
 ## Interface
 - [x] ~~Arte nova das embalagens~~: famílias por silhueta, sem borda laranja e sem nome repetido (Fase 2, partes 1 e 2). Ainda dá para refinar texturas por família.
-- [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Falta navegar por controle (gamepad).
+- [x] ~~Menu principal como tela de jogo~~ (Fase 2, parte 3). Controle (gamepad) feito na Fase 8, parte 1.
 - [x] ~~Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo~~ (Fase 2, parte 6).
 - [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". O conceito veio no **Prompt Master** (referências Nebulosa e Icon), guardado em [PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md). É a próxima fase, depois das Fases 6 (parte 2), 7 e 8.
 - [ ] Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33).
@@ -32,8 +32,10 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [ ] Controle de **música**: só quando houver música licenciada no jogo.
 
 ## Técnico
+- [ ] Medir a rolagem da Coleção/álbum num computador com GPU; se perder quadros, trocar a grade por lista virtual (no container sem GPU: 97–112 quadros em 2 s, 9–21 lentos).
+- [ ] e2e: uma execução teve um erro 400 no console perto do passo 17 que não se repetiu; investigar se aparecer de novo.
 - [x] ~~e2e: o passo "Meu time do basquete" falhava de vez em quando~~: era o "Preencher com as melhores" deixando vaga vazia (corrigido na Fase 2, parte 4).
 - [ ] Futebol: categorias de cartas importadas sem raridade própria no jogo (ex.: "Destino à Glória") ficam com a raridade pela faixa de overall. Decidir se cada categoria nova ganha raridade e visual próprios.
 - [ ] Miniaturas das artes importadas (auditoria P1 nº 6). As imagens já carregam só ao aparecer na tela (`loading=lazy`, `decoding=async`). Falta gerar miniaturas sem mexer no original. Opções: `sharp` (opcional, nem sempre no instalador) ou o `nativeImage` do Electron (só no app). Medir RAM e rolagem com uma coleção grande antes de escolher.
-- [ ] CSP: tirar `'unsafe-inline'` do `style-src`, movendo os estilos calculados para classes ou variáveis CSS.
+- [x] ~~CSP: tirar `'unsafe-inline'` do `style-src`~~ (Fase 8, parte 1), movendo os estilos calculados para classes ou variáveis CSS.
 - [ ] Dynamic Duos: bônus complementares (Theme, Era, Franchise), badges e atributo original × modificado na tela da partida.

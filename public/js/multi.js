@@ -194,7 +194,7 @@ async function tradesPanel(ctx, box) {
     } else if (t.direction === 'out' && t.status === 'pending') {
       actions.push(el('span', { class: 'muted small' }, `Esperando ${other.username} responder.`), el('button', { class: 'btn ghost', onclick: () => act(t, 'cancel') }, 'Cancelar'));
     } else if (t.direction === 'out' && t.status === 'accepted') {
-      actions.push(el('button', { class: 'btn', onclick: () => act(t, 'confirm', 'Confirmar a troca? As cartas e moedas mudam de dono na hora.') }, 'Confirmar troca'),
+      actions.push(el('button', { class: 'btn', onclick: () => act(t, 'confirm', 'Confirmar a troca? As cartas e os RC mudam de dono na hora.') }, 'Confirmar troca'),
         el('button', { class: 'btn ghost', onclick: () => act(t, 'cancel') }, 'Cancelar'));
     }
     return el('div', { class: `mp-trade ${t.status}` },
@@ -249,8 +249,8 @@ async function newTrade(ctx, done, preset = null) {
   let theirRows = [];
   const who = el('select', { 'aria-label': 'Com quem trocar' }, el('option', { value: '' }, 'Escolha um amigo'),
     people.map((p) => el('option', { value: p.username }, p.display_name && p.display_name !== p.username ? `${p.display_name} (${p.username})` : p.username)));
-  const coinsGive = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsGive ?? 0, 'aria-label': 'Moedas que você dá' });
-  const coinsWant = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsWant ?? 0, 'aria-label': 'Moedas que você pede' });
+  const coinsGive = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsGive ?? 0, 'aria-label': 'RC que você dá' });
+  const coinsWant = el('input', { type: 'number', min: 0, step: 50, value: preset?.coinsWant ?? 0, 'aria-label': 'RC que você pede' });
   // prazo para responder (o servidor aceita 12, 24, 48 ou 72 h); a contraproposta herda o da original
   const hours = el('select', { 'aria-label': 'Prazo para responder', class: 'mp-hours' }, [12, 24, 48, 72].map((h) => el('option', { value: h, selected: h === 48 }, `${h} h`)));
   const giveBox = el('div', { class: 'mp-tside' }), wantBox = el('div', { class: 'mp-tside' });
@@ -280,13 +280,13 @@ async function newTrade(ctx, done, preset = null) {
   };
   put(box, el('div', { class: 'mp-newtrade' },
     el('h3', {}, preset?.counterOf ? 'Contraproposta' : 'Propor troca'),
-    preset?.counterOf ? el('p', { class: 'muted small' }, 'Ajuste as cartas e moedas. Ao enviar, a proposta original é recusada e esta vai para a outra pessoa.') : null,
+    preset?.counterOf ? el('p', { class: 'muted small' }, 'Ajuste as cartas e os RC. Ao enviar, a proposta original é recusada e esta vai para a outra pessoa.') : null,
     el('label', {}, 'Com ', who),
     el('div', { class: 'mp-tgrid' },
       el('small', {}, 'Você dá'), el('div', {}, giveBox, el('div', { class: 'row' },
         el('button', { class: 'btn ghost', onclick: () => collectionPicker(ctx, { title: 'Suas cartas para a troca', max: 20, chosen: give, onChange: (_, fin) => { if (fin) draw(); } }) }, 'Escolher minhas cartas'),
-        el('label', { class: 'small' }, 'moedas ', coinsGive))),
-      el('small', {}, 'Você pede'), el('div', {}, wantBox, el('div', { class: 'row' }, wantBtn, el('label', { class: 'small' }, 'moedas ', coinsWant)))),
+        el('label', { class: 'small' }, 'RC ', coinsGive))),
+      el('small', {}, 'Você pede'), el('div', {}, wantBox, el('div', { class: 'row' }, wantBtn, el('label', { class: 'small' }, 'RC ', coinsWant)))),
     preset?.counterOf ? null : el('label', { class: 'small', title: 'Sem resposta (ou sem confirmação) nesse prazo, a proposta expira e as cartas voltam a ficar livres' }, 'Prazo para responder ', hours),
     el('div', { class: 'row' }, el('button', { class: 'btn', onclick: send }, preset?.counterOf ? 'Enviar contraproposta' : 'Enviar proposta'), el('button', { class: 'btn ghost', onclick: close }, 'Fechar'))));
   draw();
@@ -525,7 +525,7 @@ async function roomView(ctx, roomId) {
         el('div', { class: `ft-end ${draw ? 'draw' : won ? 'win' : 'loss'}` },
           el('h2', {}, draw ? 'Empate' : won ? 'Vitória' : 'Derrota'),
           f.ended_by === 'desistencia' ? el('p', {}, won ? `${opName} desistiu.` : 'Você desistiu.') : f.ended_by === 'wo' ? el('p', {}, won ? `Vitória por W.O.: ${opName} ficou desconectado.` : 'Derrota por W.O.') : null,
-          el('p', {}, f.prizes?.[room.me] ? `+${fmt(f.prizes[room.me])} moedas` : 'Sem moedas.'),
+          el('p', {}, f.prizes?.[room.me] ? `+${fmt(f.prizes[room.me])} RC` : 'Sem RC.'),
           el('div', { class: 'row' }, rematchBtn(), el('a', { class: 'btn ghost', href: `#/${slug(sport)}/amigos` }, 'Voltar às salas'))),
         last ? duel(last) : null,
         el('details', { class: 'ft-logbox', open: true }, el('summary', {}, 'Rodadas'), log)));
@@ -550,7 +550,7 @@ async function roomView(ctx, roomId) {
     const cats = myTurnChoose && selected ? el('div', { class: 'ft-cats' }, f.categories.map((c) => el('button', { class: 'ft-cat', 'data-cat': c.key, onclick: () => play(selected, c.key) },
       el('small', {}, c.short), el('b', {}, f.values[selected][c.key]), el('span', {}, c.name)))) : null;
     const opp = room.members.find((m) => m.user_id === f.seats[op]);
-    const quit = el('button', { class: 'btn danger', onclick: async () => { if (await ask('Desistir? Conta como derrota e não dá moedas.', { title: 'Desistir', ok: 'Desistir', danger: true })) post('forfeit'); } }, 'Desistir');
+    const quit = el('button', { class: 'btn danger', onclick: async () => { if (await ask('Desistir? Conta como derrota e não dá RC.', { title: 'Desistir', ok: 'Desistir', danger: true })) post('forfeit'); } }, 'Desistir');
     const wo = opp && !opp.connected ? el('button', { class: 'btn ghost', onclick: () => post('walkover') }, 'Pedir W.O.') : null;
     put(body, el('section', { class: 'ft playing' },
       el('div', { class: 'row' }, score, el('span', { style: 'flex:1' }), wo, quit),

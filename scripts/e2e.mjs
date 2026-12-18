@@ -209,11 +209,40 @@ async function main() {
       await A.waitForSelector('.al-tab.on');
       await shot(A, '03d-album');
       await A.click('.cmp-tray a:has-text("Comparar")');
-      await A.waitForSelector('.cmp-table td.win');
+      // as cartas vêm de pacotes aleatórios: goleiro × linha com o mesmo overall não tem nota maior; basta a tabela
+      await A.waitForSelector('.cmp-table tbody tr');
       expect((await A.$$('.cmp-card')).length === 2, 'comparação sem as duas cartas');
       await shot(A, '03c-comparar');
       await A.click('.cmp-card button:has-text("Trocar") >> nth=0');
       await A.waitForSelector('.cmp-page a:has-text("Ir para a Coleção")');
+    });
+
+    await step('controle (gamepad simulado): RB/LB trocam o esporte, direcional anda pelo menu e A confirma', async () => {
+      await go(A, '#/');
+      await A.waitForSelector('.hm2-sport.on');
+      // controle falso: a página lê navigator.getGamepads() a cada quadro
+      await A.evaluate(() => {
+        window.__pad = { index: 0, buttons: Array.from({ length: 16 }, () => ({ pressed: false })), axes: [0, 0] };
+        Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] });
+        window.dispatchEvent(new Event('gamepadconnected'));
+      });
+      const press = async (i) => {
+        await A.evaluate((b) => { window.__pad.buttons[b].pressed = true; }, i);
+        await A.waitForTimeout(80);
+        await A.evaluate((b) => { window.__pad.buttons[b].pressed = false; }, i);
+        await A.waitForTimeout(80);
+      };
+      await press(5); // RB
+      await A.waitForSelector('.hm2-sport.on:has-text("Basquete")');
+      await press(4); // LB
+      await A.waitForSelector('.hm2-sport.on:has-text("Futebol")');
+      await press(13); // direcional para baixo
+      expect(await A.evaluate(() => document.activeElement?.classList.contains('hm2-mode')), 'direcional não levou ao menu de modos');
+      expect(await A.evaluate(() => document.documentElement.classList.contains('pad')), 'foco do controle não ficou visível');
+      const before = await A.evaluate(() => location.hash);
+      await press(0); // A
+      await A.waitForFunction((h) => location.hash !== h, before);
+      await A.evaluate(() => { Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }); });
     });
 
     await step('início e perfil: barra de 6 destinos, melhor carta real e níveis', async () => {
@@ -573,7 +602,7 @@ async function main() {
       await B.waitForSelector('.mp-trade.pending button:has-text("Contraproposta")');
       await B.click('.mp-trade.pending >> text=Contraproposta');
       await B.waitForSelector('.mp-newtrade select[disabled]');
-      await B.fill('.mp-newtrade input[aria-label="Moedas que você pede"]', '50');
+      await B.fill('.mp-newtrade input[aria-label="RC que você pede"]', '50');
       await B.click('text=Enviar contraproposta');
       await A.waitForSelector('.mp-trade.pending .mp-tag:has-text("contraproposta")');
       await A.waitForSelector('.mp-trade.pending button:has-text("Aceitar")');

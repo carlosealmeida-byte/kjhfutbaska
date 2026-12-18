@@ -328,6 +328,8 @@
 .card-cell.sel .cap { color: var(--text); font-weight: 600; }
 @media (max-width: 1000px) { .col-layout { grid-template-columns: 1fr; } .col-side { position: static; } }
 .col-page { max-width: 1300px; margin: 0 auto; padding: 1.2rem; }
+@media (min-width: 1900px) { .col-page { max-width: 1760px; } }
+@media (min-width: 2500px) { .col-page { max-width: 2240px; } }
 .col-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .col-head h2 { margin: 0; }
 .col-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .5rem; margin: 1rem 0; }

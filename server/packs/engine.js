@@ -259,7 +259,7 @@ export function packService(db, repos) {
         if (!free && pack.min_level && levelCurve().levelOf(prog.xp ?? 0).level < pack.min_level) {
           throw new PackError(403, `Este pacote é liberado no nível ${pack.min_level} do ${sport === 'football' ? 'futebol' : 'basquete'}`);
         }
-        if (!free && prog.coins < pack.price) throw new PackError(402, `Moedas insuficientes: o pacote custa ${pack.price} e você tem ${prog.coins}`);
+        if (!free && prog.coins < pack.price) throw new PackError(402, `RC insuficientes: o pacote custa ${pack.price} e você tem ${prog.coins}`);
         if (!free && pack.price) repos.users.addCoins(userId, sport, -pack.price);
         const drawn = drawPack(pack, poolsOf(db, sport, pack), rngFrom(seed));
         const owned = new Set(db.all(
