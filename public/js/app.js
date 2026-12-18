@@ -7,6 +7,7 @@ import { ParticleField } from './fx.js';
 import { apply as applyPrefs } from './prefs.js';
 import { uiClick, playSound } from './audio.js';
 import { startGamepad } from './gamepad.js';
+import { packArtView } from './embalagens.js';
 import { loadMarks, toggleMark, addToCompare, compareTray, removeFromCompare, clearCompare, clearMarksCache } from './marks.js';
 import { packsView, collectionView } from './packs.js';
 import { draftView, squadView } from './squad.js';
@@ -930,6 +931,7 @@ async function route() {
     else if (parts[0] === 'perfil') { await profileView(shell); if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' }); }
     else if (parts[0] === 'artes') await artsView(shell);
     else if (parts[0] === 'comparar') await compareView();
+    else if (parts[0] === 'embalagens') await packArtView(shell);
     else if (parts[0] === 'carta' && parts[1]) await cardDetailView(decodeURIComponent(parts[1]));
     else if (SPORTS[parts[0]]) {
       const sport = SPORTS[parts[0]];

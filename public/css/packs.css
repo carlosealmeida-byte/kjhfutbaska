@@ -526,3 +526,44 @@
 .al-wish.on { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 .al-more { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: center; }
 .col-layout.album { grid-template-columns: 1fr; }
+
+/* Prompt Master, Entrega 1: embalagem com arte externa (pasta local). A imagem é a embalagem inteira. */
+.pk-pack.has-art { height: calc(9em / .64); --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 30%; }
+.pk-pack.has-art .pk-art { background: none; box-shadow: none; border-radius: 0; clip-path: none; overflow: visible; }
+.pk-art-img img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
+.pk-pack.has-art.small { filter: none; }
+/* sombra de contato suave no chão */
+.pk-pack.has-art::after { content: ''; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -.6em; height: 1.4em; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); transition: transform 300ms var(--ease-out), opacity 300ms; }
+/* reflexo que acompanha o cursor (só aparece no hover) */
+.pk-pack.has-art::before { content: ''; position: absolute; inset: 1.5% 2%; z-index: 3; pointer-events: none; opacity: 0; border-radius: .2em;
+  background: radial-gradient(40% 30% at var(--mx) var(--my), rgba(255, 255, 255, .12), transparent 70%); transition: opacity 300ms; }
+.pk-hover .pk-pack.has-art { transition: transform 300ms var(--ease-out); transform-style: preserve-3d; }
+.pk-hover:hover .pk-pack.has-art, .pk-hover:focus-visible .pk-pack.has-art {
+  transform: perspective(60em) translateY(-6px) scale(1.03) rotateX(var(--rx)) rotateY(var(--ry)); }
+.pk-hover:hover .pk-pack.has-art::before, .pk-hover:focus-visible .pk-pack.has-art::before { opacity: 1; }
+.pk-hover:hover .pk-pack.has-art::after { transform: scale(.9); opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .pk-hover:hover .pk-pack.has-art { transform: none; } }
+:root[data-motion="reduced"] .pk-hover:hover .pk-pack.has-art { transform: none; }
+
+/* Tela Embalagens (Prompt Master, Entrega 1) */
+.pa-head h1 { margin: 0 0 .4rem; font: italic 900 3rem/.9 var(--cond); text-transform: uppercase; }
+.pa-head p { margin: 0; max-width: 70ch; }
+.pa-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2rem 1.4rem; width: 100%; }
+.pa-slot { margin: 0; display: grid; justify-items: center; gap: .9rem; padding: 1.2rem .6rem 1rem; border-radius: 12px; outline-offset: 4px; }
+.pa-slot .pk-pack { font-size: 14px; }
+.pa-empty { width: 126px; height: calc(126px / .64); display: grid; place-content: center; gap: .4rem; padding: .8rem; text-align: center;
+  border: 1.5px dashed color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 6px; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.pa-empty b { color: var(--text); font-size: .9rem; }
+.pa-slot figcaption { display: grid; justify-items: center; gap: .1rem; text-align: center; }
+.pa-spec { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; max-width: 80ch; }
+.pa-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+@media (max-width: 860px) { .pa-tables { grid-template-columns: 1fr; } }
+.pa-table { width: 100%; border-collapse: collapse; }
+.pa-table th, .pa-table td { text-align: left; padding: .35rem .4rem; border-bottom: 1px solid var(--hair); font-size: .88rem; }
+.pa-table thead th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+.pa-table tr.ok td { color: var(--ok); }
+/* com arte: o corte é na selagem de cima (Prompt Master §11: "abertura da selagem superior"), sem atravessar a logo */
+.pk-pack.has-art .pk-half.top { clip-path: inset(0 0 93% 0); }
+.pk-pack.has-art .pk-half.bottom { clip-path: inset(7% 0 0 0); }
+.pk-pack.has-art .pk-seam { top: 7%; }

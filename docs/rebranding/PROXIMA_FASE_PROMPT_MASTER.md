@@ -1,6 +1,6 @@
 # Próxima fase: Prompt Master do Draft Rivals (packs, abertura, partidas, placar ao vivo e pós-jogo)
 
-**Situação:** guardado em 17/12/2026, a pedido do usuário. **Ainda não começado.**
+**Situação:** guardado em 17/12/2026, a pedido do usuário. **Em andamento:** Entrega 1 (packs) feita em 18/12/2026, com a integração pronta e à espera das artes. Ver "Andamento" no fim.
 
 Pedido do usuário: "A PRÓXIMA FASE depois de você ver e seguir tudo do prompt anterior (só pra deixar salvo)".
 
@@ -41,6 +41,72 @@ As imagens foram enviadas no chat. Elas **não estão no git**: é arte de refer
 - **Bibliotecas (GSAP, PixiJS, Howler, ECharts):** avaliar uma por uma, como manda a regra "não instalar dependências sem avaliar". O áudio já tem mixer próprio, então o Howler provavelmente é dispensável. Canvas 2D próprio pode bastar para a quadra e o campo.
 - **Motor de partidas:** hoje o basquete gera eventos com tempo, time, jogador e pontos, mas sem posição na quadra nem passes. A Live Arena vai exigir eventos mais ricos, gerados pelo motor e não inventados na tela (o próprio prompt pede isso).
 - **Testes que o prompt exige:** mesma semente dá mesmo resultado; velocidade, pausa e pular não mudam nada; o resultado é gravado uma vez só.
+
+---
+
+---
+
+## Andamento
+
+### Entrega 1 — Packs (18/12/2026): integração pronta, artes por conta de quem desenha
+- **Por que não gerei as artes:** não tenho ferramenta que produza arte com a qualidade das referências (couro, mármore, baixo-relevo). O prompt manda, nesse caso, preparar a integração e listar os arquivos, sem apresentar provisório como definitivo.
+- **Pasta das artes:** `minhas-cartas/embalagens/<futebol|basquete>/`, fora do git, como as fotos das cartas. O jogo procura o arquivo de cada pacote a cada pedido, então basta pôr o arquivo e recarregar.
+- **Loja e abertura:**
+  - a embalagem com arte usa a imagem inteira, sem texto por cima; preço e quantidade ficam fora;
+  - ao passar o mouse, sobe 6 px, escala 1,03, inclina até 3° com o reflexo seguindo o cursor, em 300 ms, e respeita o movimento reduzido;
+  - na abertura, a embalagem é centralizada e o rasgo é na selagem de cima (7% da altura), sem cortar a logo.
+- **Sem arquivo:** a embalagem desenhada continua, agora sem "FUTEBOL"/"BASQUETE".
+- **Tela Embalagens** (Perfil → Artes de carta → Embalagens dos pacotes):
+  - **demonstração dos 6 modelos:** Básico/Ouro, Nebulosa e Antimatéria no basquete; Ouro, Ídolo e Herói no futebol, porque não existe TOTY no jogo;
+  - **sem arte:** a vaga mostra "Falta a arte" e o nome esperado;
+  - também traz a especificação, as pastas, o botão de abrir a pasta e a lista completa.
+- **Teste com as referências:** recortei as duas referências (Nebulosa e Icon) só numa pasta de teste fora do repositório. Elas aparecem na demonstração, na loja e na abertura. As referências ainda têm "BASQUETE"/"FUTEBOL" escritos e precisam da versão final sem isso.
+
+### Arquivos que precisam ser fornecidos
+Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp ou png, fundo transparente. Frente reta, silhueta padrão, logo Draft Rivals no topo (~40% da largura), nome da coleção embaixo. Sem 'FUTEBOL'/'BASQUETE', preço, quantidade de cartas, overall, selos ou botões: isso fica na interface.
+
+**Primeiro, os 6 da demonstração:** `basquete/basico.webp`, `basquete/nebulosa.webp`, `basquete/antimateria.webp`, `futebol/ouro.webp`, `futebol/idolo.webp`, `futebol/heroi.webp`.
+
+**Futebol**
+| Pacote | Arquivo | Também aceita |
+|---|---|---|
+| Bronze | `minhas-cartas/embalagens/futebol/bronze.webp` | – |
+| Prata | `minhas-cartas/embalagens/futebol/prata.webp` | `silver` |
+| Ouro | `minhas-cartas/embalagens/futebol/ouro.webp` | `gold` |
+| Ouro Premium | `minhas-cartas/embalagens/futebol/ouro-premium.webp` | `rare-gold` |
+| Jumbo Ouro | `minhas-cartas/embalagens/futebol/jumbo-ouro.webp` | `jumbo` |
+| Veterano | `minhas-cartas/embalagens/futebol/veterano.webp` | – |
+| Craque 85+ | `minhas-cartas/embalagens/futebol/craque.webp` | – |
+| Escolha 83+ | `minhas-cartas/embalagens/futebol/escolha.webp` | – |
+| Herói | `minhas-cartas/embalagens/futebol/heroi.webp` | `hero` |
+| Hall do nível 40 | `minhas-cartas/embalagens/futebol/hall-nivel.webp` | `lenda-nivel` |
+| Ídolo | `minhas-cartas/embalagens/futebol/idolo.webp` | `icon` |
+
+**Basquete**
+| Pacote | Arquivo | Também aceita |
+|---|---|---|
+| Básico | `minhas-cartas/embalagens/basquete/basico.webp` | `ouro`, `gold` |
+| Esmeralda | `minhas-cartas/embalagens/basquete/esmeralda.webp` | `emerald` |
+| Safira | `minhas-cartas/embalagens/basquete/safira.webp` | `sapphire` |
+| Rubi | `minhas-cartas/embalagens/basquete/rubi.webp` | `ruby` |
+| Ametista | `minhas-cartas/embalagens/basquete/ametista.webp` | `amethyst` |
+| Veterano | `minhas-cartas/embalagens/basquete/veterano.webp` | – |
+| Escolha Rubi+ | `minhas-cartas/embalagens/basquete/escolha.webp` | – |
+| Diamante | `minhas-cartas/embalagens/basquete/diamante.webp` | `diamond` |
+| Diamante Rosa | `minhas-cartas/embalagens/basquete/diamante-rosa.webp` | `pink-diamond` |
+| Nebulosa | `minhas-cartas/embalagens/basquete/nebulosa.webp` | `nebula` |
+| Elite do nível 40 | `minhas-cartas/embalagens/basquete/elite-nivel.webp` | – |
+| Antimatéria | `minhas-cartas/embalagens/basquete/antimateria.webp` | `dark-matter` |
+| Pixel / Magma | `minhas-cartas/embalagens/basquete/magma.webp` | `pixel-magma` |
+
+**Pacotes de série:** Pacotes de série (das cartas importadas): serie-<nome da série em minúsculas, sem acento, com hífens>, ex.: serie-destino-a-gloria.webp
+
+**Opcionais (o prompt cita):** `shared/wrapper`, `foil-mask`, `reflection-mask` e `seal`. Não são usados agora: a embalagem inteira vem num arquivo só, o que é mais simples de produzir e trocar. Se a arte vier em camadas, dá para ligar depois.
+
+### Próximas entregas
+- **Entrega 2:** apresentação e seleção da embalagem e a sequência de abertura. Hoje já existe centralização, rasgo, entrada e revelação das cartas.
+- **Entrega 3:** a quadra do basquete com eventos reais. Antes, o motor precisa gerar posição, passe e arremesso.
+- **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
 
 ---
 

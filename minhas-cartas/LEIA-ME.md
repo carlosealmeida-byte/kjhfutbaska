@@ -14,4 +14,9 @@ Usando a extensão do Draft Rivals (`ferramentas/extensao-cartas`), não precisa
 - Imagem de um jogador que não existe no jogo fica de fora. Nada é inventado: o relatório fica em `data/card-art/relatorio-*.json`.
 - A carta continua com o overall e os atributos do Draft Rivals; a imagem é só a aparência. Liga e desliga no topo da tela: **Artes importadas**.
 
+## Embalagens dos pacotes (arte própria)
+- `minhas-cartas/embalagens/basquete/` e `minhas-cartas/embalagens/futebol/`: uma imagem por pacote, `.webp` ou `.png`, 1024 × 1600, fundo transparente.
+- O nome do arquivo é o do pacote (`nebulosa.webp`, `idolo.webp`, `ouro.webp`…; os nomes em inglês do briefing também valem: `nebula`, `icon`, `gold`, `dark-matter`).
+- A lista completa, o que já foi achado e o que falta ficam no jogo, em **Perfil → Artes de carta → Embalagens dos pacotes**. Sem arquivo, o pacote usa a embalagem desenhada do jogo.
+
 **Esta pasta não vai para o GitHub** (está no `.gitignore`): as imagens são de terceiros e o uso é só local.

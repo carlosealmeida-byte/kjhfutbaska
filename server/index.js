@@ -29,6 +29,7 @@ import { fatalService } from './game/fatal.js';
 import { challengeService, syncChallenges } from './game/challenges.js';
 import { roomService, mpConfig } from './multi/rooms.js';
 import { tournamentService } from './multi/tournaments.js';
+import { packArtUrl, packArtFile, packArtDir, packArtConfig, namesFor, findPackArt } from './images/packart.js';
 import { tradeService } from './multi/trades.js';
 import { attachHub } from './multi/hub.js';
 import { progressService, syncProgression, titleName } from './game/progress.js';
@@ -603,9 +604,10 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       const views = viewCards(list.map((x) => x.card_id));
       return { body: list.map((x, i) => ({ ...x, card: views[i] })) };
     }
-    if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport) };
+    if (method === 'GET' && parts[2] === 'user-packs' && parts.length === 3) return { body: packs.ownedPacks(me().id, sport).map((p) => ({ ...p, art_url: packArtUrl(cardsDir, sport, { id: p.pack_id, name: p.name }) })) };
     const sub = parts.slice(2).join('/');
-    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport, repos.users.userBySession(auth)?.id ?? null, { markSeen: true }) };
+    // Prompt Master: a embalagem usa a arte externa (pasta local) quando ela existe
+    if (method === 'GET' && sub === 'packs') return { body: packs.shop(sport, repos.users.userBySession(auth)?.id ?? null, { markSeen: true }).map((p) => ({ ...p, art_url: packArtUrl(cardsDir, sport, p) })) };
     if (method === 'POST' && parts[2] === 'packs' && parts[3] && parts[4] === 'open' && parts.length === 5) {
       const u = me();
       const out = game(() => packs.open(u.id, sport, parts[3]));
@@ -826,7 +828,8 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
       }
       if (url.pathname === '/api/card-art/open-folder') {
         // só as pastas conhecidas do jogo (nada vem do pedido além do nome da pasta)
-        const dir = { futebol: cardsDir && path.join(cardsDir, 'futebol'), basquete: cardsDir && path.join(cardsDir, 'basquete'), extensao: downloadsCardsDir }[b.which];
+        const dir = { futebol: cardsDir && path.join(cardsDir, 'futebol'), basquete: cardsDir && path.join(cardsDir, 'basquete'), extensao: downloadsCardsDir,
+          'embalagens-futebol': packArtDir(cardsDir, 'football'), 'embalagens-basquete': packArtDir(cardsDir, 'basketball') }[b.which];
         if (!dir) throw new HttpError(400, 'Pasta desconhecida');
         fs.mkdirSync(dir, { recursive: true });
         openFolder(dir);
@@ -960,6 +963,23 @@ export function createServer({ db, repos, sync = null, imagesDir = sync?.imagesD
         'X-Image-Author': encodeURIComponent(img.author ?? ''),
         ...(parts[3] === 'cut' ? { 'X-Image-Modified': 'background-removed' } : {}),
       });
+      return fs.createReadStream(abs).pipe(res);
+    }
+    // Prompt Master, Entrega 1: arte externa das embalagens (pasta local minhas-cartas/embalagens)
+    if (url.pathname === '/api/pack-art' && req.method === 'GET') {
+      const cfg = packArtConfig();
+      const sportOut = (sp) => packs.shop(sp, null).map((p) => {
+        const hit = findPackArt(cardsDir, sp, p);
+        return { id: p.id, name: p.name, names: namesFor(sp, p), file: hit?.file ?? null, art_url: hit ? packArtUrl(cardsDir, sp, p) : null };
+      });
+      return send(res, 200, { spec: cfg.spec, demo: cfg.demo, series_rule: cfg.series,
+        folders: isLocalRequest(req) ? { football: packArtDir(cardsDir, 'football'), basketball: packArtDir(cardsDir, 'basketball') } : null,
+        football: sportOut('football'), basketball: sportOut('basketball') });
+    }
+    if (parts[0] === 'pack-art' && parts.length === 3 && req.method === 'GET') {
+      const abs = packArtFile(cardsDir, parts[1], decodeURIComponent(parts[2]));
+      if (!abs) throw new HttpError(404, 'Arte de embalagem não encontrada');
+      res.writeHead(200, { 'Content-Type': IMAGE_TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' });
       return fs.createReadStream(abs).pipe(res);
     }
     if (url.pathname === '/api/card-art/choices' && req.method === 'GET') {

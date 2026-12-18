@@ -98,13 +98,13 @@ export async function packsView(deps) {
     btn.disabled = true;
     try {
       const res = await api(`/api/user-packs/${m.id}/open`, { method: 'POST', body: {} });
-      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, motif: m.motif, pick: m.pick }, res, false);
+      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, motif: m.motif, pick: m.pick, art_url: m.art_url ?? null }, res, false);
     } catch (e) { toast(e.message); } finally { busy = false; render(); }
   }
 
   function render() {
     dailyBtn.hidden = !session.progress?.[sport]?.daily_available;
-    grid.replaceChildren(...shop.map((p) => el('article', { class: `pk-item${p.locked ? ' locked' : ''}`, 'aria-label': `${p.name}: ${p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`}` },
+    grid.replaceChildren(...shop.map((p) => el('article', { class: `pk-item pk-hover${p.locked ? ' locked' : ''}`, onpointermove: tiltPack, onpointerleave: untiltPack, 'aria-label': `${p.name}: ${p.pick ? `${p.cards} opções, escolha ${p.pick}` : `${p.cards} ${p.cards === 1 ? 'carta' : 'cartas'}`}` },
       packEl(el, p, sport, 'small'),
       el('div', { class: 'pk-info' },
         p.pick ? el('p', { class: 'small' }, `Veja ${p.cards} e fique com ${p.pick}`) : null,
@@ -257,6 +257,19 @@ export async function packsView(deps) {
 }
 
 // ------------------------------------------------------------------ coleção
+/** Embalagem com arte: inclina até 3° e o reflexo segue o cursor (Prompt Master §10). */
+function tiltPack(e) {
+  const pk = e.currentTarget.querySelector('.pk-pack.has-art');
+  if (!pk) return;
+  const r = pk.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  pk.style.setProperty('--ry', `${((x - 0.5) * 6).toFixed(2)}deg`);
+  pk.style.setProperty('--rx', `${((0.5 - y) * 6).toFixed(2)}deg`);
+  pk.style.setProperty('--mx', `${Math.round(x * 100)}%`);
+  pk.style.setProperty('--my', `${Math.round(y * 100)}%`);
+}
+function untiltPack(e) { const pk = e.currentTarget.querySelector('.pk-pack.has-art'); if (pk) for (const k of ['--rx', '--ry']) pk.style.setProperty(k, '0deg'); }
+
 export async function collectionView(deps) {
   const { el, api, profiles, frame, view, sport, session, toast } = deps;
   frame(sport, 'colecao');

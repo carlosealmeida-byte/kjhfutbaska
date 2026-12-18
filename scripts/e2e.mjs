@@ -660,6 +660,14 @@ async function main() {
       expect(await A.$('.arts-where button:has-text("Procurar fotos agora")'), 'botão Procurar fotos agora');
       await A.click('.arts-where button:has-text("Procurar fotos agora")');
       await A.waitForSelector('.toast, [role="status"]', { timeout: 8000 }).catch(() => {});
+      // embalagens (Prompt Master, Entrega 1): 6 vagas da demonstração; sem arquivo, mostra o nome esperado
+      await A.click('a:has-text("Embalagens dos pacotes")');
+      await A.waitForSelector('.pa-demo .pa-slot >> nth=5');
+      expect((await A.$$('.pa-demo .pa-slot')).length === 6, 'demonstração sem os 6 modelos');
+      expect((await A.textContent('.pa-demo')).includes('nebulosa.webp'), 'vaga sem arte não mostra o arquivo esperado');
+      await shot(A, '12b-embalagens');
+      await go(A, '#/artes');
+      await A.waitForSelector('.arts-tabs button:has-text("Futebol")');
       await A.click('.arts-tabs button:has-text("Futebol")');
       await A.waitForSelector('.arts-tabs button[aria-selected="true"]:has-text("Futebol")');
       await shot(A, '11-artes');

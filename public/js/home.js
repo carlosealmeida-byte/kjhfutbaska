@@ -378,7 +378,7 @@ export async function artsView({ el, api, frame, view, toast, SPORT_NAME }) {
       el('b', {}, 'Importando agora: '), `${imp.item} (${imp.index} de ${imp.total}). A lista atualiza sozinha.`) : null;
     const remote = local ? null : el('p', { class: 'msg' }, 'Você está vendo pela rede: apagar artes e ligar arquivos só funciona no computador onde o jogo está rodando.');
     root.replaceChildren(...[remote, running].filter(Boolean),
-      el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'),
+      el('header', { class: 'pf-head' }, el('div', {}, el('h1', {}, 'Artes de carta'), el('a', { class: 'btn ghost', href: '#/embalagens' }, 'Embalagens dos pacotes'),
         el('p', { class: 'muted' }, 'Imagens que você baixou com a extensão ou colocou em minhas-cartas. Ficam só neste computador.'))),
       await whereSection(),
       tabs,

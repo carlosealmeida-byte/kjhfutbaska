@@ -1,0 +1,44 @@
+{
+  "_comment": "Prompt Master, Entrega 1: arte externa das embalagens. Os arquivos ficam na pasta local minhas-cartas/embalagens/<futebol|basquete>/ (fora do git). Para cada pacote, o jogo procura o primeiro nome da lista com .webp ou .png. Sem arquivo, a embalagem desenhada continua.",
+  "spec": {
+    "ratio": "0,64:1 (vertical)",
+    "size": "1024 × 1600 px (mestre)",
+    "formats": ["webp", "png"],
+    "background": "transparente",
+    "rules": "Frente reta, silhueta padrão, logo Draft Rivals no topo (~40% da largura), nome da coleção embaixo. Sem 'FUTEBOL'/'BASQUETE', preço, quantidade de cartas, overall, selos ou botões: isso fica na interface."
+  },
+  "demo": {
+    "basketball": ["bk_basico", "bk_nebulosa", "bk_antimateria"],
+    "football": ["fb_ouro", "fb_idolo", "fb_heroi"],
+    "_note": "O Prompt Master pede Gold, Nebulosa e Dark Matter (basquete) e Gold, Icon e TOTY (futebol). Não existe pacote TOTY no jogo: entra o Herói, categoria real mais próxima."
+  },
+  "football": {
+    "fb_bronze": ["bronze"],
+    "fb_prata": ["prata", "silver"],
+    "fb_ouro": ["ouro", "gold"],
+    "fb_ouro_premium": ["ouro-premium", "rare-gold"],
+    "fb_jumbo": ["jumbo-ouro", "jumbo"],
+    "fb_veterano": ["veterano"],
+    "fb_craque": ["craque"],
+    "fb_escolha": ["escolha"],
+    "fb_heroi": ["heroi", "hero"],
+    "fb_lenda_nivel": ["hall-nivel", "lenda-nivel"],
+    "fb_idolo": ["idolo", "icon"]
+  },
+  "basketball": {
+    "bk_basico": ["basico", "ouro", "gold"],
+    "bk_esmeralda": ["esmeralda", "emerald"],
+    "bk_safira": ["safira", "sapphire"],
+    "bk_rubi": ["rubi", "ruby"],
+    "bk_ametista": ["ametista", "amethyst"],
+    "bk_veterano": ["veterano"],
+    "bk_escolha": ["escolha"],
+    "bk_diamante": ["diamante", "diamond"],
+    "bk_rosa": ["diamante-rosa", "pink-diamond"],
+    "bk_nebulosa": ["nebulosa", "nebula"],
+    "bk_elite_nivel": ["elite-nivel"],
+    "bk_antimateria": ["antimateria", "dark-matter"],
+    "bk_magma": ["magma", "pixel-magma"]
+  },
+  "series": "Pacotes de série (das cartas importadas): serie-<nome da série em minúsculas, sem acento, com hífens>, ex.: serie-destino-a-gloria.webp"
+}

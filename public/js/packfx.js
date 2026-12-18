@@ -466,11 +466,20 @@ export function packFamily(pack) {
 }
 
 export function packEl(el, pack, sport, size) {
+  // Prompt Master: arte externa da embalagem (pasta local) quando existe. A imagem é a embalagem
+  // inteira (nome da coleção incluído); preço, quantidade e selos ficam fora, na interface.
+  // As duas metades continuam para o rasgo da abertura.
+  if (pack.art_url) {
+    const face = () => el('div', { class: 'pk-art pk-art-img' }, el('img', { src: pack.art_url, alt: '', draggable: 'false', decoding: 'async' }));
+    return el('div', { class: `pk-pack has-art ${size} ${sport === 'football' ? 'fb' : 'bk'}`, 'data-family': packFamily(pack) },
+      el('div', { class: 'pk-half top' }, face()), el('div', { class: 'pk-half bottom' }, face()), el('div', { class: 'pk-seam' }));
+  }
   const ribbon = pack.price === 0 ? 'Grátis' : pack.pick ? 'Escolha' : null;
   const face = () => el('div', { class: 'pk-art' },
     el('div', { class: 'pk-motif' }), el('div', { class: 'pk-gloss' }),
     el('div', { class: 'pk-crimp top' }), el('div', { class: 'pk-crimp bottom' }),
-    el('div', { class: 'pk-brand' }, duelMark('pk-mark'), el('small', {}, sport === 'football' ? 'FUTEBOL' : 'BASQUETE')),
+    // sem "FUTEBOL"/"BASQUETE" na embalagem (Prompt Master §3): o esporte já está na tela
+    el('div', { class: 'pk-brand' }, duelMark('pk-mark')),
     el('div', { class: `pk-name${Math.max(...String(pack.name).split(/\s+/).map((w) => w.length)) > 8 ? ' long' : ''}` }, pack.name),
     el('div', { class: 'pk-count' }, el('b', {}, `${pack.cards}`), el('small', {}, pack.pick ? 'OPÇÕES' : pack.cards === 1 ? 'CARTA' : 'CARTAS')),
     ribbon ? el('div', { class: 'pk-ribbon' }, ribbon) : null);
@@ -586,7 +595,7 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     stage.dataset.phase = 'rip';
     sfx.rip();
     const pr = pk.getBoundingClientRect();
-    const px = pr.left + pr.width / 2, seamY = pr.top + pr.height * 0.34;
+    const px = pr.left + pr.width / 2, seamY = pr.top + pr.height * (pk.classList.contains('has-art') ? 0.07 : 0.34); // costura (com arte: selagem de cima)
     fx.set({ implode: 0, speed: 0.12 + lvl * 0.08, rays: 0.4 + lvl * 0.12 });
     fx.flash(0.35 + lvl * 0.08);
     fx.burst(px, seamY, chargeColor, 40 + lvl * 20, 0.8 + lvl * 0.1);

@@ -141,6 +141,25 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 1 (packs): integração da arte das embalagens, 18/12/2026
+- **Pasta das artes:** `minhas-cartas/embalagens/<futebol|basquete>/`, fora do git. Os nomes de arquivo por pacote estão em `server/catalog/pack-art.json` (aceita os nomes em inglês do prompt).
+- **Servidor:**
+  - `server/images/packart.js` só aceita nomes simples, só `.webp`/`.png` e só dentro da pasta;
+  - a loja e os pacotes guardados mandam `art_url` quando o arquivo existe;
+  - rotas `GET /api/pack-art` (o que existe e o que falta) e `GET /pack-art/...` (o arquivo);
+  - "Abrir pasta das embalagens", só no computador que hospeda.
+- **Cliente:**
+  - `packEl` usa a imagem inteira, mantendo as metades do rasgo;
+  - hover com subida, escala, inclinação de até 3° e reflexo no cursor;
+  - na abertura, o rasgo é na selagem de cima;
+  - a embalagem desenhada perdeu o "FUTEBOL"/"BASQUETE".
+- **Tela Embalagens** (`#/embalagens`): os 6 modelos (sem arquivo mostra o nome esperado), a especificação e a lista completa.
+- **Artes:** não gerei. O prompt pede para não apresentar arte provisória como definitiva; a lista de arquivos está em [docs/rebranding/PROXIMA_FASE_PROMPT_MASTER.md](docs/rebranding/PROXIMA_FASE_PROMPT_MASTER.md).
+- **Verificação:**
+  - `npm test`: 214 passam (novo `tests/packart.test.js`: nomes, apelidos, travessia bloqueada, `art_url` só com arquivo, imagem servida);
+  - e2e: 26/26 (a tela Embalagens abre pela tela Artes e mostra as 6 vagas);
+  - capturas com as referências do usuário recortadas numa pasta de teste fora do repositório: demonstração, loja com hover e abertura.
+
 ### Fase 8 do briefing — parte 1: polimento (resoluções, CSP, textos em RC, controle e medições), 18/12/2026
 - **Resoluções:** varredura automática de 9 telas em 1280×720, 1366×768, 1600×900, 1920×1080, 2560×1440 e 3440×1440 (ultrawide). Nenhuma tela passa da largura.
   - **Telas largas:** antes, tudo ficava preso em cerca de 1.235 px. Agora:
