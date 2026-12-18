@@ -492,7 +492,7 @@ export function packEl(el, pack, sport, size) {
  * summary(stage, ctx) monta a grade final (venda e escolha ficam com quem chamou).
  * Retorna close().
  */
-export function playOpening({ el, profiles, pack, sport, items, sfx, fast = false, summary, onClose }) {
+export function playOpening({ el, profiles, pack, sport, items, sfx, fast = false, summary, onClose, from = null }) {
   const levelOf = (c) => effectLevel(c, profiles.for(c.rarity));
   const order = items.map((it, i) => ({ ...it, i, lvl: levelOf(it.card) })).sort((a, b) => b.lvl - a.lvl || b.card.overall - a.card.overall);
   const best = order[0];
@@ -504,16 +504,32 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
   const canvas = el('canvas', { class: 'pk-fx' });
   const pk = packEl(el, pack, sport, 'big');
   const packWrap = el('div', { class: 'pk-tilt' }, el('div', { class: 'pk-float' }, pk));
-  const skipBtn = el('button', { class: 'pk-btn pk-skip' }, 'Pular');
+  // Prompt Master §10–11: a embalagem sai do lugar dela na loja e vai para o centro (transform só)
+  const flipIn = el('div', { class: 'pk-flipin' }, packWrap);
+  // ver todas as cartas a qualquer momento; clicar no palco pula só a etapa atual
+  const skipBtn = el('button', { class: 'pk-btn pk-skip' }, items.length > 1 ? 'Ver todas as cartas' : 'Ver a carta');
   const soundBtn = el('button', { class: 'pk-btn pk-sound', title: 'Som' }, sfx.on ? 'Som: ligado' : 'Som: desligado');
   const hint = el('div', { class: 'pk-hint' }, 'Clique no pacote para abrir');
   const clue = el('div', { class: 'pk-clue' });
   const stage = el('div', { class: 'pk-stage', 'data-lvl': lvl, 'data-phase': 'present', tabindex: '-1' },
-    canvas, el('div', { class: 'pk-vignette' }), packWrap, clue, hint, skipBtn, soundBtn);
+    canvas, el('div', { class: 'pk-vignette' }), flipIn, clue, hint, skipBtn, soundBtn);
   stage.style.setProperty('--rc', rc);
   stage.style.setProperty('--rc2', prof.primaryColor ?? rc);
   document.body.append(stage);
   const fx = new StageFX(canvas);
+  if (from && !fast && !reduced()) {
+    const to = pk.getBoundingClientRect(), box = flipIn.getBoundingClientRect();
+    if (to.width && from.width) {
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      flipIn.style.transformOrigin = `${(to.left + to.width / 2 - box.left).toFixed(1)}px ${(to.top + to.height / 2 - box.top).toFixed(1)}px`;
+      flipIn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(from.width / to.width).toFixed(3)})`;
+      stage.classList.add('from-shop');
+      flipIn.getBoundingClientRect(); // aplica a posição inicial antes da transição
+      flipIn.style.transition = 'transform 460ms cubic-bezier(.22, 1, .36, 1)';
+      flipIn.style.transform = '';
+      flipIn.addEventListener('transitionend', () => { flipIn.style.transition = ''; }, { once: true });
+    }
+  }
   // A matéria da melhor carta (brasa, bolha, raio, confete…) só se revela a partir do nível 3:
   // abaixo disso a cena fica neutra para não entregar o resultado nem cansar.
   const mat = ['energy', 'lightning'].includes(prof.background) ? 'bolt' : prof.particles?.shape ?? 'dot';
@@ -558,7 +574,7 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     done = true;
     advance = null;
     stage.dataset.phase = 'summary';
-    for (const n of stage.querySelectorAll('.pk-tilt,.pk-reveal,.pk-hint,.pk-skip,.pk-clue')) n.remove();
+    for (const n of stage.querySelectorAll('.pk-flipin,.pk-tilt,.pk-reveal,.pk-hint,.pk-skip,.pk-clue,.pk-parade,.pk-parade-count')) n.remove();
     fx.center = [0.5, 0.45];
     fx.set({ glow: 0.3, rays: 0.12, speed: 0.04, implode: 0, ambient: 5, floor: Math.min(fx.t.floor, 0.18), color: rc });
     summary(stage, { order, close, fx, sfx, levelOf, later });
@@ -601,7 +617,7 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     fx.burst(px, seamY, chargeColor, 40 + lvl * 20, 0.8 + lvl * 0.1);
     fx.ring(px, seamY, chargeColor, { speed: 1100, width: 18, life: 0.7 });
     await wait(T.rip); if (done) return;
-    packWrap.remove();
+    flipIn.remove();
 
     // 4. pistas (nível 4–5): posição, nação, time
     if (T.clue) {
@@ -701,10 +717,41 @@ export function playOpening({ el, profiles, pack, sport, items, sfx, fast = fals
     if (lvl >= 4) stage.classList.add('pk-big');
     await wait(T.flip * 0.5 + 650); if (done) return;
     stage.dataset.phase = 'show';
-    const hint2 = el('div', { class: 'pk-hint late' }, items.length > 1 ? 'Clique para ver todas as cartas' : 'Clique para continuar');
+    const hint2 = el('div', { class: 'pk-hint late' }, items.length > 1 ? 'Clique para ver as outras cartas' : 'Clique para continuar');
     stage.append(hint2);
-    skipBtn.textContent = items.length > 1 ? 'Ver todas' : 'Continuar';
+    skipBtn.textContent = items.length > 1 ? 'Ver todas as cartas' : 'Continuar';
     await waitTap(); if (done) return;
+    hint2.remove();
+
+    // 8. apresentação individual das outras cartas (Prompt Master §11, passo 6): uma por vez,
+    // da melhor para a menor; passa sozinha, o clique adianta, "Ver todas as cartas" vai à grade
+    const rest = order.slice(1);
+    if (rest.length) {
+      reveal.remove();
+      stage.classList.remove('pk-big');
+      stage.dataset.phase = 'parade';
+      const slot = el('div', { class: 'pk-parade', 'aria-live': 'polite' });
+      const count = el('div', { class: 'pk-parade-count' });
+      stage.append(slot, count);
+      const csize = Math.min(300, Math.round(innerHeight * 0.38));
+      for (const [k, it] of rest.entries()) {
+        const p = profiles.for(it.card.rarity);
+        const acc = p.accentColor ?? NEUTRAL;
+        const card = renderCard(it.card, p, { size: csize, still: true });
+        slot.replaceChildren(el('div', { class: `pk-parade-item lvl${it.lvl}` }, card,
+          el('div', { class: 'pk-title' },
+            el('span', { class: 'pkt-ovr' }, `${it.card.overall}`), el('span', { class: 'pkt-rarity' }, it.card.rarity?.name ?? ''),
+            el('span', { class: 'pkt-name' }, it.card.player_name ?? it.card.player?.name ?? ''),
+            it.duplicate ? el('span', { class: 'pkt-tag dup' }, 'Repetida') : el('span', { class: 'pkt-tag new' }, 'Nova'),
+            it.wished ? el('span', { class: 'pkt-tag wish' }, '♥ Da sua lista de desejos') : null)));
+        count.textContent = `Carta ${k + 2} de ${order.length}`;
+        fx.center = [0.5, 0.42];
+        fx.set({ color: it.lvl >= 2 ? acc : NEUTRAL, glow: 0.25 + it.lvl * 0.06, rays: 0.12 + it.lvl * 0.05, speed: 0.05 });
+        sfx.tick(k);
+        if (it.lvl >= 3) { const [cx, cy] = center(card); fx.burst(cx, cy, acc, 40 + it.lvl * 20, 0.7); sfx.thump(0.7); }
+        await wait(it.lvl >= 3 ? 1500 : 900); if (done) return;
+      }
+    }
     toSummary();
   })();
 

@@ -567,3 +567,18 @@
 .pk-pack.has-art .pk-half.top { clip-path: inset(0 0 93% 0); }
 .pk-pack.has-art .pk-half.bottom { clip-path: inset(7% 0 0 0); }
 .pk-pack.has-art .pk-seam { top: 7%; }
+
+/* Prompt Master, Entrega 2: a embalagem sai da loja para o centro, aproxima na carga e as cartas passam uma a uma */
+.pk-flipin { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pk-flipin > .pk-tilt { pointer-events: auto; }
+.pk-stage.from-shop { animation: pk-stage-in 260ms ease-out; }
+@keyframes pk-stage-in { from { opacity: 0; } }
+/* aproximação discreta enquanto carrega */
+.pk-stage[data-phase="charge"] .pk-tilt { transform: scale(1.05); transition: transform var(--charge, 900ms) cubic-bezier(.3, 0, .2, 1); }
+.pk-parade { position: absolute; left: 50%; top: 44%; translate: -50% -50%; z-index: 4; }
+.pk-parade-item { display: grid; justify-items: center; gap: 1rem; animation: pk-parade-in 300ms cubic-bezier(.22, 1, .36, 1); }
+.pk-parade-item.lvl3, .pk-parade-item.lvl4, .pk-parade-item.lvl5 { animation-duration: 480ms; }
+@keyframes pk-parade-in { from { opacity: 0; transform: translateY(40px) scale(.92); } }
+.pk-parade-item .pk-title { position: static; translate: none; opacity: 1; animation: none; }
+.pk-parade-count { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; z-index: 4; font: 700 .85rem/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .6); font-variant-numeric: tabular-nums; }
+.pk-parade-item .pk-title > span { opacity: 1; animation: none; }

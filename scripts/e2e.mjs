@@ -33,6 +33,7 @@ function loadPlaywright() {
 
 const results = [];
 const consoleErrors = [];
+const httpErrors = []; // respostas 4xx/5xx vistas pelas páginas (diagnóstico)
 let base = '';
 
 async function step(name, fn) {
@@ -61,6 +62,12 @@ async function newPage(browser, who) {
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${who}: ${m.text()}`); });
   page.on('pageerror', (e) => consoleErrors.push(`${who}: ${e.message}`));
+  // pedido recusado pelo servidor: guarda o quê e o porquê (o console só diz "status 400")
+  page.on('response', async (r) => {
+    if (r.status() < 400 || r.status() === 401) return;
+    const body = await r.text().catch(() => '');
+    httpErrors.push(`${who}: ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${body.slice(0, 160)}`);
+  });
   page.on('dialog', (d) => d.accept());
   // janela de confirmação do jogo (ui-dialog.js): aceita como o dialog acima, clicando no botão de verdade
   await page.addInitScript(() => {
@@ -147,12 +154,17 @@ async function main() {
       const before = await A.evaluate(coinsOf);
       await A.click('.pk-item button[data-pack="fb_prata"]'); // pago: as moedas têm de baixar
       await A.waitForSelector('.pk-stage');
+      // a embalagem sai do lugar dela na loja (Prompt Master, Entrega 2)
+      expect(await A.$eval('.pk-stage', (n) => n.classList.contains('from-shop')), 'a abertura não partiu da embalagem da loja');
       await A.waitForTimeout(600);
       await shot(A, '01-pack-stage');
+      let parade = null;
       for (let i = 0; i < 60 && !(await A.$('.pk-sum')); i++) {
+        parade ??= await A.$eval('.pk-parade-count', (n) => n.textContent).catch(() => null);
         await A.mouse.click(640, 450).catch(() => {});
         await A.waitForTimeout(300);
       }
+      expect(/^Carta \d+ de \d+$/.test(parade ?? ''), `apresentação individual das outras cartas não apareceu (${parade})`);
       await A.waitForSelector('.pk-sum .pk-cell');
       await A.waitForTimeout(1800); // as cartas terminam de virar
       await shot(A, '02-pack-summary');
@@ -454,6 +466,18 @@ async function main() {
     });
 
     await step('basquete: Liga — começa a temporada, joga uma rodada e a tabela anda', async () => {
+      // a liga exige os 5 titulares; as cartas do teste vêm de pacotes aleatórios e pode faltar uma posição:
+      // abre pacotes grátis até o "Preencher com as melhores" completar o quinteto (era a causa do 400 intermitente)
+      const tk = await A.evaluate(() => localStorage.getItem('kjh.session'));
+      let full = 0;
+      for (let i = 0; i < 20; i++) {
+        const sq = await api('GET', '/basketball/squad', null, tk);
+        const auto = await api('POST', '/basketball/squad/auto', { formation: sq.formation?.id ?? '' }, tk);
+        full = (auto.slots ?? []).filter(Boolean).length;
+        if (full >= 5) break;
+        await api('POST', '/basketball/packs/bk_basico/open', {}, tk);
+      }
+      expect(full >= 5, `quinteto incompleto mesmo depois de abrir pacotes (${full}/5)`);
       await go(A, '#/basquete/liga');
       await A.click('.sq-intro .btn:has-text("Começar temporada")');
       await A.waitForSelector('.lg-table tbody tr:nth-child(8)');
@@ -733,6 +757,7 @@ async function main() {
   const ok = results.filter((r) => r.ok).length;
   console.log(`\n${ok}/${results.length} passos OK${failed ? ' — FALHOU' : ''}. Capturas em artifacts/e2e/`);
   if (consoleErrors.length) console.log('erros no console:', consoleErrors.slice(0, 10));
+  if (consoleErrors.length && httpErrors.length) console.log('respostas com erro:', httpErrors.slice(0, 10));
   process.exit(failed ? 1 : 0);
 }
 

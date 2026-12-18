@@ -141,6 +141,26 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master — Entrega 2 (apresentação e abertura), 18/12/2026
+- **A sequência do §11 agora completa:**
+  1. a embalagem sai do lugar dela na loja e vai para o centro (FLIP, só `transform`, 460 ms), enquanto o palco aparece;
+  2. aproximação discreta (escala 1,05) durante a carga;
+  3. abertura da selagem superior;
+  4. separação da embalagem;
+  5. entrada e revelação da melhor carta (como antes);
+  6. **apresentação individual das outras cartas**, uma por vez, da melhor para a menor, com "Carta N de M". Passa sozinha (0,9 s; 1,5 s para as raras, com brilho), e o clique adianta;
+  7. a grade com a coleção recebida.
+- **Pular:** o botão agora diz "Ver todas as cartas" e vai direto para a grade a qualquer momento. Clicar no palco pula só a etapa atual. Modo rápido e movimento reduzido continuam indo direto para a grade.
+- **Pacotes guardados:** também partem da embalagem na lista.
+- **Erro 400 intermitente do e2e (anotado na Fase 8): achado e corrigido.**
+  - **Causa:** `POST /api/basketball/league` recusava com "Escale os 5 titulares". As cartas do teste vêm de pacotes aleatórios e às vezes faltava jogador de uma posição. A regra do jogo está certa; o teste dependia da sorte.
+  - **Correção no teste:** antes da liga, ele abre pacotes grátis até o quinteto completar.
+  - **Registro novo no e2e:** respostas HTTP com erro (método, endereço e motivo), para o próximo erro já vir com a causa.
+- **Verificação:**
+  - `npm test`: 214 passam;
+  - e2e: 26/26 em três execuções seguidas. O passo da abertura exige que a embalagem parta da loja e que a apresentação individual apareça;
+  - capturas da sequência inteira com uma arte de teste.
+
 ### Prompt Master — Entrega 1 (packs): integração da arte das embalagens, 18/12/2026
 - **Pasta das artes:** `minhas-cartas/embalagens/<futebol|basquete>/`, fora do git. Os nomes de arquivo por pacote estão em `server/catalog/pack-art.json` (aceita os nomes em inglês do prompt).
 - **Servidor:**

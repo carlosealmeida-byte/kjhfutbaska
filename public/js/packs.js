@@ -94,11 +94,12 @@ export async function packsView(deps) {
   }
   async function openMine(m, btn) {
     if (busy) return;
+    const from = packRect(btn);
     busy = true;
     btn.disabled = true;
     try {
       const res = await api(`/api/user-packs/${m.id}/open`, { method: 'POST', body: {} });
-      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, motif: m.motif, pick: m.pick, art_url: m.art_url ?? null }, res, false);
+      show({ id: m.pack_id, name: m.name, cards: m.cards, hue: m.hue, motif: m.motif, pick: m.pick, art_url: m.art_url ?? null }, res, false, from);
     } catch (e) { toast(e.message); } finally { busy = false; render(); }
   }
 
@@ -146,14 +147,23 @@ export async function packsView(deps) {
   render();
 
   let busy = false;
+  // retângulo da embalagem clicada (antes de redesenhar a grade): a abertura parte dali
+  const packRect = (btn) => {
+    for (let n = btn?.parentElement; n && n !== document.body; n = n.parentElement) {
+      const pk = n.querySelector('.pk-pack');
+      if (pk) return pk.getBoundingClientRect();
+    }
+    return null;
+  };
   async function open(p, btn) {
     if (busy) return;
+    const from = packRect(btn);
     busy = true;
     if (btn) btn.disabled = true;
     try {
       const res = await api(`/api/${sport}/packs/${p.id}/open`, { method: 'POST', body: {} });
       session.setCoins(sport, res.coins);
-      show(p, res, false);
+      show(p, res, false, from);
     } catch (e) { toast(e.message); } finally { busy = false; render(); }
   }
   function replay(o) {
@@ -161,8 +171,8 @@ export async function packsView(deps) {
     show(p, o, true);
   }
 
-  function show(p, res, isReplay) {
-    const close = playOpening({ el, profiles, pack: p, sport, items: res.items, sfx, fast: fast && !isReplay,
+  function show(p, res, isReplay, from = null) {
+    const close = playOpening({ el, profiles, pack: p, sport, items: res.items, sfx, fast: fast && !isReplay, from,
       summary: (stage, ctx) => summaryGrid(stage, ctx, p, res, isReplay),
       onClose: () => { session.refresh().then(render).catch(() => {}); } });
     cleanup.push(close);

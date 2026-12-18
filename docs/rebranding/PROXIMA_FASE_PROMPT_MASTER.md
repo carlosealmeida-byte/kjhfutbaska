@@ -103,8 +103,12 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 
 **Opcionais (o prompt cita):** `shared/wrapper`, `foil-mask`, `reflection-mask` e `seal`. Não são usados agora: a embalagem inteira vem num arquivo só, o que é mais simples de produzir e trocar. Se a arte vier em camadas, dá para ligar depois.
 
+### Entrega 2 — Apresentação (18/12/2026): feita
+- A embalagem sai da loja para o centro, aproxima na carga e abre pela selagem.
+- Depois da melhor carta, cada uma das outras aparece sozinha ("Carta N de M") e então vem a grade.
+- "Ver todas as cartas" pula para a grade a qualquer momento.
+
 ### Próximas entregas
-- **Entrega 2:** apresentação e seleção da embalagem e a sequência de abertura. Hoje já existe centralização, rasgo, entrada e revelação das cartas.
 - **Entrega 3:** a quadra do basquete com eventos reais. Antes, o motor precisa gerar posição, passe e arremesso.
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.
 

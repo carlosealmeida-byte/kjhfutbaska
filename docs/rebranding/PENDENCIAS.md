@@ -33,7 +33,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 
 ## Técnico
 - [ ] Medir a rolagem da Coleção/álbum num computador com GPU; se perder quadros, trocar a grade por lista virtual (no container sem GPU: 97–112 quadros em 2 s, 9–21 lentos).
-- [ ] e2e: uma execução teve um erro 400 no console perto do passo 17 que não se repetiu; investigar se aparecer de novo.
+- [x] ~~e2e: erro 400 intermitente~~: era a liga do basquete recusando time incompleto (cartas aleatórias). Corrigido no teste (Prompt Master, Entrega 2).
 - [x] ~~e2e: o passo "Meu time do basquete" falhava de vez em quando~~: era o "Preencher com as melhores" deixando vaga vazia (corrigido na Fase 2, parte 4).
 - [ ] Futebol: categorias de cartas importadas sem raridade própria no jogo (ex.: "Destino à Glória") ficam com a raridade pela faixa de overall. Decidir se cada categoria nova ganha raridade e visual próprios.
 - [ ] Miniaturas das artes importadas (auditoria P1 nº 6). As imagens já carregam só ao aparecer na tela (`loading=lazy`, `decoding=async`). Falta gerar miniaturas sem mexer no original. Opções: `sharp` (opcional, nem sempre no instalador) ou o `nativeImage` do Electron (só no app). Medir RAM e rolagem com uma coleção grande antes de escolher.
