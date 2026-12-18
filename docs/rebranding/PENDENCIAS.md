@@ -15,7 +15,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
   - C cortado.
   Até a escolha, o RC 1 continua no jogo.
   - **18/12/2026:** seis propostas novas no desenho do logo B: ficha de aposta, pilha de créditos, R na ficha, ingresso, losango de pick e C cortado. Estão em `docs/rebranding/moedas/index.html` (captura em `propostas-rc2.png`), e os SVGs em `brand/propostas/rc2-*.svg`. Gerador: `node scripts/moedas-rc.mjs`. **Espera a sua escolha;** trocar no jogo é só mudar a máscara `.coin` em `public/css/packs.css`.
-- [ ] Converter o nome por extenso do logo B em contorno (hoje é texto em Barlow Condensed).
+- [x] ~~Converter o nome por extenso do logo B em contorno~~ (18/12/2026): `b-nome`, `b-horizontal` e `b-empilhado` em `brand/propostas/` agora são desenho, tirado da Barlow Condensed 900 com o kerning da fonte. Conferido por sobreposição com o texto. Gerador: `scripts/logo-contorno.py`.
 - [x] ~~Trocar "moedas" por "RC"~~ (Fase 8, parte 1). Nota antiga: nos textos que sobraram (prêmios, mensagens de erro, missões). Já trocados: RC do dia, venda de repetidas, Recomeçar do zero.
 
 ## Interface
@@ -24,7 +24,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [x] ~~Perfil: os quadros "Só com sua arte" por esporte ainda usam o texto antigo~~ (Fase 2, parte 6).
 - [ ] **Arte das embalagens por categoria:** a proposta das 4 direções (`docs/rebranding/EMBALAGENS.md`, parte 5) está parada. O usuário vai rever porque "ainda não entendeu o conceito principal". O conceito veio no **Prompt Master** (referências Nebulosa e Icon), guardado em [PROXIMA_FASE_PROMPT_MASTER.md](PROXIMA_FASE_PROMPT_MASTER.md). É a próxima fase, depois das Fases 6 (parte 2), 7 e 8.
 - [x] ~~Filtro "posição" da tela de cartas: usar a posição pela carta (parte 33)~~ (18/12/2026: `positionFilterByArt` em `server/images/cardart.js`; quem não tem posição na arte segue a do banco).
-- [ ] Paleta: continua a atual do jogo até nova decisão.
+- [x] Paleta: **decidido em 18/12/2026, fica a atual do jogo** (tokens de `public/css/tokens.css`). A do Prompt Master não será aplicada.
 
 ## Som (Fase 3)
 - [x] ~~**Sons em arquivo CC0**~~: o usuário enviou os pacotes da Kenney; 6 sons do Interface Sounds em uso (o Digital Audio é arcade/estridente e ficou de fora). Nota antiga: o site da Kenney bloqueia acesso automático (403). Baixe pelo navegador o pacote "Interface Sounds" (CC0) em kenney.nl. Ponha os arquivos escolhidos em `public/audio/` e liste em `public/audio/sons.json` (nomes `clique`, `teste-sfx`, `teste-ui`), com o crédito. O jogo passa a usar os arquivos no lugar da síntese.

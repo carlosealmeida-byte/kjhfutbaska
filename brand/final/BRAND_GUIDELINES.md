@@ -7,7 +7,7 @@ Escolhas do usuário na entrega 1 do rebranding:
 ## Arquivos
 | Arquivo | Uso |
 |---|---|
-| `../propostas/b-simbolo.svg`, `b-horizontal.svg`, `b-empilhado.svg`, `b-nome.svg`, `b-icone-app.svg` | Logo B em todas as versões (uma cor, `currentColor`) |
+| `../propostas/b-simbolo.svg`, `b-horizontal.svg`, `b-empilhado.svg`, `b-nome.svg`, `b-icone-app.svg` | Logo B em todas as versões (uma cor, `currentColor`). O nome já está em contorno, então não depende da fonte instalada (`scripts/logo-contorno.py`) |
 | `simbolo-cores.svg`, `simbolo-mono.svg` | Logo C anterior (guardado como registro) |
 | `rc.svg` | Símbolo da moeda (losango de pick), uma cor (`currentColor`): segue a cor do número ao lado. As outras propostas ficam em `../propostas/rc2-*.svg` |
 | `../../build/icon.svg` / `icon.png` | Ícone do aplicativo (512 px) |
@@ -17,7 +17,7 @@ Escolhas do usuário na entrega 1 do rebranding:
 - O nome por extenso é **DRAFT RIVALS** em Barlow Condensed 900, espaçamento 0,02 em, com "RIVALS" no tom secundário.
 - Área livre em volta do símbolo: 1/4 da largura dele. Tamanho mínimo: 16 px (a costura continua visível).
 - **RC** sempre na cor do texto do valor, sem dourado e sem brilho. Nos preços: símbolo + número (ex.: R 1.200, com o símbolo no lugar do R).
-- Cores de modalidade ainda são as atuais do jogo (`--pitch`, `--court`). A paleta do briefing espera decisão.
+- Paleta: fica a atual do jogo (decisão de 18/12/2026). Cores de modalidade: `--pitch` (futebol) e `--court` (basquete), em `public/css/tokens.css`.
 
 ## Onde já está aplicado
 - Logo B: topo do jogo, aba do navegador (favicon), ícone do aplicativo e selo das embalagens.

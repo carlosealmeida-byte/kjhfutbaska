@@ -35,7 +35,7 @@ As imagens foram enviadas no chat. Elas **não estão no git**: é arte de refer
    - **Controles:** pausar, 1x, 2x, 4x e "Simular até o fim".
 
 ## Anotações minhas antes de começar
-- **Paleta:** o prompt traz uma paleta (`#090B0E`, `#20D695`, `#FF7935`…). Você tinha decidido "a paleta vai ter que ser essa", a atual, até nova decisão. As cores do prompt são próximas das atuais, mas confirmar antes de trocar os tokens.
+- **Paleta:** o prompt traz uma paleta (`#090B0E`, `#20D695`, `#FF7935`…). Você tinha decidido "a paleta vai ter que ser essa", a atual, até nova decisão. As cores do prompt são próximas das atuais. **Decisão de 18/12/2026: fica a paleta atual do jogo;** os tokens não mudam.
 - **Fontes:** Anton, Oswald e Inter são OFL. Entram como arquivos locais em `public/fonts`, com a licença junto, como a Barlow, sem buscar na internet.
 - **Artes dos packs:** como já avisado na proposta das embalagens, não consigo gerar arte com a qualidade das referências (couro, mármore, baixo-relevo). Vou preparar a integração por arquivos (`assets/packs/...`, WebP 1024×1600, fundo transparente) e listar quais arquivos precisam vir de fora. Não vou apresentar arte provisória como definitiva.
 - **Bibliotecas (GSAP, PixiJS, Howler, ECharts):** avaliar uma por uma, como manda a regra "não instalar dependências sem avaliar". O áudio já tem mixer próprio, então o Howler provavelmente é dispensável. Canvas 2D próprio pode bastar para a quadra e o campo.
