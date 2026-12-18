@@ -946,7 +946,14 @@ async function route() {
           el('h1', {}, `${SPORT_NAME[sport]}: faltam fotos`),
           el('p', {}, `O jogo usa só cartas com foto. Você tem foto de ${closed.players_with_art} jogador(es) do ${SPORT_NAME[sport].toLowerCase()}; ele abre com ${closed.min}.`),
           el('p', { class: 'muted' }, 'Baixe as cartas com a extensão (elas entram sozinhas) ou coloque as imagens na pasta do esporte. A tela Artes mostra o caminho exato e abre a pasta para você.'),
-          el('a', { class: 'btn', href: '#/artes' }, 'Ver onde colocar as fotos')));
+          el('div', { class: 'sport-closed-actions' },
+            el('a', { class: 'btn', href: '#/artes' }, 'Ver onde colocar as fotos'),
+            // num computador sem as fotos (ex.: para testar), libera todas as cartas; dá para voltar em Perfil > Artes
+            el('button', { type: 'button', class: 'btn ghost', onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              try { await api('/api/card-art/mode', { body: { mode: 'auto' } }); toast('Liberado: aparecem também as cartas sem foto. Para voltar, Artes > "Mostrar só cartas com foto".'); route(); }
+              catch (err) { toast(err.message); e.currentTarget.disabled = false; }
+            } }, 'Jogar com todas as cartas (sem foto)'))));
         document.body.dataset.ready = '1';
         return;
       }
