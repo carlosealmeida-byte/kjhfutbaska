@@ -126,6 +126,9 @@ Especificação: 1024 × 1600 px (mestre), proporção 0,64:1 (vertical), webp o
 ### Seção 14 — Pré-jogo (18/12/2026): feita
 - Apresentação antes da partida, com escudos, comparação dos elencos, titulares nas posições, destaques e duplas. Botões para iniciar e para pular, e opção de não mostrar mais.
 
+### Seção 23 — Momentum (18/12/2026): feita
+- Avisos curtos ao vivo no basquete (double-double, triple-double, maior vantagem, recuperação, estouro do relógio) e no futebol (pressão, grande chance, virada, hat-trick, defesa decisiva), sempre só com o que já aconteceu. Gol nos acréscimos fica de fora: o motor não simula acréscimos.
+
 ### Próximas entregas
 - **Entrega 6 — Refinamento** (testes, performance, responsividade, padronização e validação visual).
 - **Antes de trocar os tokens de cor:** confirmar a paleta do prompt.

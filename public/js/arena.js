@@ -8,6 +8,7 @@ import { renderCard } from './card.js';
 import { buildTimeline, stepAt, liveBox, clockAt, currentRun } from './arena-timeline.js';
 import { prefs, setPrefs } from './prefs.js';
 import { mixer } from './audio.js';
+import { bkMomentum } from './momentum.js';
 
 const L = 94, Wd = 50;                    // quadra em pés
 const BX = { right: L - 5.25, left: 5.25 }; // centro dos aros
@@ -23,6 +24,8 @@ const qName = (q) => (q <= 4 ? `${q}º Q` : `Prorr. ${q - 4}`);
 export function liveArena({ el, profiles, match, userSide = 'home', finish }) {
   const cards = match.cards ?? {};
   const name = (id) => cards[id]?.player_name ?? '—';
+  // momentum (seção 23): double-double, maior vantagem, recuperação e cesta no estouro, só com o que já aconteceu
+  const mom = bkMomentum((s) => (s === 'h' ? match.home.name : match.away.name), name);
   const sideColor = (s) => ((s === 'h') === (userSide === 'home') ? COLOR.mine : COLOR.other);
   let highlights = false, speed = 2, paused = false, ended = false, silent = false;
   let TL = buildTimeline(match), steps = TL.steps;
@@ -184,7 +187,18 @@ export function liveArena({ el, profiles, match, userSide = 'home', finish }) {
       banner.classList.remove('on'); void banner.offsetWidth; banner.classList.add('on');
       if (!silent) mixer.play('buzina', 'sfx', buzzer, 700);
     } else if (st.kind === 'end') return ending();
-    if (!silent) eventUI(st, i);
+    const moments = mom.step(st);
+    if (!silent) { eventUI(st, i); showMoments(moments, st); }
+  }
+  /** Avisos de momentum: linha na lista, etiqueta no placar e, no estouro do relógio, a faixa. */
+  function showMoments(list, st) {
+    if (!list.length) return;
+    const t = clockAt(Math.max(0, st.t - 1e-3)), when = `${qName(t.q)} ${mmss(t.left)}`;
+    for (const m of list) {
+      if (m.line) { feed.prepend(el('li', { class: 'mom' }, el('small', {}, when), el('span', {}, m.line))); while (feed.children.length > 9) feed.lastChild.remove(); }
+      if (m.tag) later(st.d * 0.85, () => flashTag(m.tag));
+      if (m.strip) later(st.d * 0.9, () => showStrip(m.strip.id, m.strip.big, m.strip.what, '', ''));
+    }
   }
   /** Faixa do lance, lista de lances e sons (só para o que o motor registrou). */
   function eventUI(st, i) {

@@ -6,6 +6,7 @@ import { renderCard } from './card.js';
 import { buildPitchTimeline, pitchStepAt, pitchStats } from './pitch-timeline.js';
 import { prefs, setPrefs } from './prefs.js';
 import { mixer } from './audio.js';
+import { fbMomentum } from './momentum.js';
 
 const L = 105, Wd = 68;
 // posição-base de cada função para quem ataca para a direita (gol próprio em x = 0)
@@ -186,7 +187,8 @@ export function livePitch({ el, profiles, match, userSide = 'home', finish }) {
       ball.x = gx - 11; ball.y = 34;
       act = { kind: 'pen', p, gk };
     }
-    if (!silent) eventUI(st, i);
+    const moments = mom.step(st);
+    if (!silent) { eventUI(st, i); showMoments(moments, st); }
   }
   function showBanner(small, big) {
     banner.replaceChildren(el('small', {}, small), el('b', {}, big));
@@ -207,6 +209,19 @@ export function livePitch({ el, profiles, match, userSide = 'home', finish }) {
     else if (p.k === 'pen') line(`Pênalti: ${name(p.id)} ${p.goal ? 'marca' : 'perde'}`, p.goal ? `sc ${mine(p.s) ? 'me' : 'op'}` : 'def');
   }
   const PDUR_GOAL = 3600;
+  // momentum (seção 23): pressão, grande chance, virada, hat-trick e defesa decisiva, só com o que já aconteceu
+  const mom = fbMomentum(teamName, name);
+  function showMoments(list, st) {
+    for (const m of list) {
+      if (m.line) { feed.prepend(el('li', { class: 'mom' }, el('small', {}, `${st.m}'`), el('span', {}, m.line))); while (feed.children.length > 9) feed.lastChild.remove(); }
+      if (m.tag) later((st.d ?? 1000) * 0.8, () => flashTag(m.tag));
+      if (m.strip) later(PDUR_GOAL * 0.95, () => showStrip(m.strip.id, m.strip.big, m.strip.what, '', ''));
+    }
+  }
+  function flashTag(text) {
+    tag.textContent = text; tag.dataset.flash = '1'; tag.classList.add('hot');
+    setTimeout(() => { delete tag.dataset.flash; tag.classList.remove('hot'); }, 1800);
+  }
   let stripTimer = 0;
   function showStrip(id, big, title, sub, extra) {
     const c = cards[id];

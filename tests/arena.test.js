@@ -74,3 +74,48 @@ test('campo animado (futebol): placar, pênaltis e números ao vivo batem com o 
   }
   assert.ok(sawPens, 'pelo menos um jogo foi aos pênaltis');
 });
+
+test('momentum (seção 23): avisos só com o que já aconteceu e sempre verdadeiros no fim', async () => {
+  const { bkMomentum, fbMomentum } = await import('../public/js/momentum.js');
+  let dd = 0, flips = 0;
+  for (let k = 0; k < 30; k++) {
+    const m = simulateMatch({ home: side(84 + (k % 5), 'H', 2), away: side(84, 'V', 2), rng: rngFrom(`mom${k}`) });
+    const { steps } = buildTimeline(m);
+    const mom = bkMomentum();
+    const said = [];
+    steps.forEach((st, i) => { for (const x of mom.step(st)) said.push({ ...x, i }); });
+    // repetir as mesmas etapas (linha do tempo refeita) não repete aviso
+    for (const st of steps) assert.deepEqual(mom.step(st), []);
+    for (const x of said.filter((s) => /double/.test(s.tag ?? ''))) {
+      dd++;
+      const id = Object.keys(liveBox(steps, x.i)).find((pid) => x.tag.startsWith(`${pid}:`));
+      const b = liveBox(steps, x.i)[id];
+      const n = ['pts', 'reb', 'ast', 'stl', 'blk'].filter((key) => b[key] >= 10).length;
+      assert.ok(n >= (/triple/.test(x.tag) ? 3 : 2), `${x.tag} confere com o box até ali`);
+    }
+    for (const x of said.filter((s) => /^Virada/.test(s.tag ?? ''))) {
+      flips++;
+      const sc = steps[x.i].sc, team = x.tag.endsWith('Fora') ? 1 : 0;
+      assert.ok(sc[team] > sc[1 - team], 'virada: o time está na frente naquele momento');
+    }
+  }
+  assert.ok(dd > 0, 'algum double-double na amostra');
+  let hat = 0;
+  for (let k = 0; k < 60; k++) {
+    const F = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'ATA', 'PE'];
+    const fs = (o, n) => ({ name: n, players: F.map((p, i) => ({ card: { id: `${n}${i}`, player_name: `${n}${i}`, overall: o, position: p, attributes: p === 'GOL' ? goalkeeperAttrs(o) : footballAttrs(o) }, pos: p, chem: 3 })), bench: [] });
+    const m = footballMatch({ home: fs(88, 'H'), away: fs(72, 'V'), rng: rngFrom(`momf${k}`) });
+    const { steps } = buildPitchTimeline(m);
+    const mom = fbMomentum();
+    const goalsBy = {};
+    for (const st of steps) {
+      if (st.play?.k === 'goal') goalsBy[st.play.id] = (goalsBy[st.play.id] ?? 0) + 1;
+      for (const x of mom.step(st)) {
+        if (/^Hat-trick/.test(x.tag ?? '')) { hat++; assert.equal(goalsBy[x.tag.replace('Hat-trick de ', '')], 3, 'hat-trick no terceiro gol, nem antes nem depois'); }
+        if (/^Virada/.test(x.tag ?? '')) { const sc = st.play.sc, t = x.tag.endsWith('Fora') ? 1 : 0; assert.ok(sc[t] > sc[1 - t]); }
+        if (x.tag === 'Defesa decisiva') assert.ok(st.play.m >= 75 && st.play.res === 'defesa');
+      }
+    }
+  }
+  assert.ok(hat > 0, 'algum hat-trick na amostra (time 88 contra 72)');
+});

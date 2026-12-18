@@ -92,3 +92,4 @@
 .pt-stats th { font-weight: 600; color: var(--muted); }
 .pt .ar-feed li.sc.me { box-shadow: inset 3px 0 0 #20d695; } .pt .ar-feed li.sc.op { box-shadow: inset 3px 0 0 #ff7935; }
 .pt .ar-stats { grid-template-columns: minmax(0, 34rem); justify-content: center; }
+.ar-feed li.mom { box-shadow: inset 3px 0 0 #f2c94c; }

@@ -141,6 +141,15 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master, seção 23: momentum e acontecimentos especiais (18/12/2026)
+- **Durante a partida**, avisos curtos na etiqueta do placar e uma linha na lista de lances, sem pausar o jogo:
+  - **basquete:** double-double e triple-double na hora em que acontecem; maior vantagem (de 10 pontos em diante, de 5 em 5); recuperação, quando o time que esteve 10 ou mais atrás empata ou vira; cesta no estouro do relógio, com a faixa "BUZZER";
+  - **futebol:** pressão (3 finalizações seguidas do mesmo time em até 8 minutos, no máximo uma a cada 15 minutos); grande chance (finalização a até 11 m que não entrou); virada; hat-trick, com a faixa; defesa decisiva (de 75' em diante, com o jogo empatado ou por um gol).
+- Tudo é calculado com o que já aconteceu até aquele lance, então não entrega o resultado. Refazer a linha do tempo ("só destaques") não repete aviso.
+- **Já existiam:** parcial, "Muda a liderança", "Últimos 2 minutos", "Reta final", prorrogação e pênaltis.
+- **Código:** `public/js/momentum.js` (puro).
+- **Teste:** em 30 jogos de basquete e 60 de futebol simulados, cada aviso confere com o placar e o box até ali, e o hat-trick sai exatamente no terceiro gol.
+
 ### Prompt Master, seção 14: pré-jogo (18/12/2026)
 - **Antes da quadra ou do campo** há uma apresentação com:
   - escudo (iniciais do time no corte de escudo), nome, formação e overall de cada lado;
