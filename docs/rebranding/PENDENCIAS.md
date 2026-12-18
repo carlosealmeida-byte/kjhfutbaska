@@ -39,6 +39,7 @@ Tudo aqui espera a rodada final de design. O trabalho segue nas fases enquanto i
 - [x] Futebol: categorias de cartas importadas sem raridade no jogo (ex.: "Destino à Glória"). **Decisão de 18/12/2026: cada uma ganha raridade própria.**
   - Na importação, a categoria que não bate com nenhuma raridade cria uma só vez a `fb_cat_<nome>`, com o nome da categoria, tipo "evento" e visual próprio: cores e material tirados do nome, sempre iguais (`ensureCategoryRarity` em `server/cards/fromArt.js`; cores aplicadas em `public/js/profiles.js`).
   - As cartas já criadas antes continuam com a raridade da faixa, porque cartas não são reescritas; só as importações novas usam a raridade da categoria.
+  - **Decisão de 18/12/2026:** não reclassificar as antigas e não criar categorias sem carta. A raridade só nasce de uma carta importada com foto (`syncArtCards` lê só as artes importadas); nenhuma categoria é inventada.
 - [ ] Miniaturas das artes importadas (auditoria P1 nº 6). As imagens já carregam só ao aparecer na tela (`loading=lazy`, `decoding=async`). Falta gerar miniaturas sem mexer no original. Opções: `sharp` (opcional, nem sempre no instalador) ou o `nativeImage` do Electron (só no app). Medir RAM e rolagem com uma coleção grande antes de escolher.
 - [x] ~~CSP: tirar `'unsafe-inline'` do `style-src`~~ (Fase 8, parte 1), movendo os estilos calculados para classes ou variáveis CSS.
 - [ ] Dynamic Duos: bônus complementares (Theme, Era, Franchise), badges e atributo original × modificado na tela da partida.
