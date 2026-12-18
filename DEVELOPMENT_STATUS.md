@@ -141,6 +141,18 @@ Documentos: [Mapa técnico](docs/MAPA_TECNICO.md) · [Auditoria](docs/auditoria/
 - **Nada foi aplicado ao jogo.** Aprovados: conceito e navegação. Itálico e Pixlpin sem decisão.
 - Revisão: fonte do protótipo corrigida (só ele caía em Arial; o jogo usa "KJH Cond" com todos os pesos), carteira com moeda e legenda por esporte, e 3 conceitos de logo (recomendado: "Corte").
 
+### Prompt Master, seções 36 e 37: testes funcionais das partidas no navegador (18/12/2026)
+- **Novo:** `npm run test:partidas` (`scripts/partidas-check.mjs`; precisa do Playwright, como o e2e). Para basquete e futebol, com uma partida do motor e cartas de teste:
+  - **pausar** não muda o placar nem a lista de lances;
+  - **mudar a velocidade** (1x a 8x) e **ligar e desligar "só destaques"** não repetem nenhum lance; o placar do meio do jogo nunca passa do final;
+  - **"simular até o fim"** termina no placar do motor, e o pós-jogo mostra o mesmo placar;
+  - os **pontos ou gols dos jogadores** no pós-jogo somam o placar;
+  - **"Continuar"** fecha tudo e avisa uma vez só;
+  - pré-jogo, partida e pós-jogo cabem em **1280×720, 1366×768, 1600×900, 1920×1080 e 2560×1440** (seção 36);
+  - **memória:** 6 partidas abertas e fechadas seguidas não deixam tela nem canvas na página, e o heap (medido depois da coleta de lixo) cresce 1,6 MB no basquete e 0,6 MB no futebol;
+  - sem erros no console.
+- **Bug achado e corrigido:** ligar e desligar "só destaques" podia mostrar de novo o lance em andamento. No futebol, um cartão amarelo aparecia duas vezes; a quadra tinha o mesmo risco. Agora a partida segue na etapa seguinte à já mostrada, e no campo cada lance do motor começa uma vez só.
+
 ### Prompt Master, seção 23: momentum e acontecimentos especiais (18/12/2026)
 - **Durante a partida**, avisos curtos na etiqueta do placar e uma linha na lista de lances, sem pausar o jogo:
   - **basquete:** double-double e triple-double na hora em que acontecem; maior vantagem (de 10 pontos em diante, de 5 em 5); recuperação, quando o time que esteve 10 ou mais atrás empata ou vira; cesta no estouro do relógio, com a faixa "BUZZER";

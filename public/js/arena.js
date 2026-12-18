@@ -366,10 +366,14 @@ export function liveArena({ el, profiles, match, userSide = 'home', finish }) {
   function toggleHighlights() {
     highlights = !highlights;
     hlBtn.classList.toggle('on', highlights); hlBtn.setAttribute('aria-pressed', String(highlights));
-    const t = steps[Math.max(0, last)]?.t ?? 0;
+    const cur = steps[Math.max(0, last)];
+    const key = (x) => `${x.kind}:${x.t}:${x.id ?? ''}:${x.q ?? ''}`;
     TL = buildTimeline(match, { highlights }); steps = TL.steps;
-    const j = Math.max(0, steps.findIndex((x) => x.t >= t));
-    tl = steps[j].at; last = j - 1; // o placar e o relógio continuam de onde estavam
+    // continua na etapa seguinte à que já começou (a mesma etapa nas duas linhas do tempo tem o mesmo t),
+    // para nenhum lance ser mostrado duas vezes; o placar e o relógio continuam de onde estavam
+    const same = cur ? steps.findIndex((x) => key(x) === key(cur)) : -1;
+    const j = Math.min(steps.length - 1, same >= 0 ? same + 1 : Math.max(0, steps.findIndex((x) => x.t > (cur?.t ?? 0))));
+    tl = steps[j].at; last = j - 1;
   }
   function toEnd() {
     silent = true; tl = TL.total; frame(performance.now()); silent = false;

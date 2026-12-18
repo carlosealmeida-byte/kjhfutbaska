@@ -142,7 +142,9 @@ export function livePitch({ el, profiles, match, userSide = 'home', finish }) {
     ?? [...mk.entries()].find(([, m]) => m.side === sd && !m.out && m.pos !== 'GOL')?.[0];
 
   // ------------------------------------------------------------------ etapas
+  const started = new WeakSet(); // cada lance do motor começa uma vez só, mesmo se a linha do tempo for refeita
   function onStart(st, i) {
+    if (st.play) { if (started.has(st.play)) return; started.add(st.play); }
     const p = st.play;
     if (st.kind === 'minute') { if (!act) holder = midOf(nextAttack(i)); return; }
     if (st.kind === 'half') {
@@ -366,7 +368,9 @@ export function livePitch({ el, profiles, match, userSide = 'home', finish }) {
     highlights = !highlights; hlBtn.classList.toggle('on', highlights); hlBtn.setAttribute('aria-pressed', String(highlights));
     const cur = steps[Math.max(0, last)];
     TL = buildPitchTimeline(match, { highlights }); steps = TL.steps;
-    const j = Math.max(0, steps.findIndex((x) => x.m >= (cur?.m ?? 0) && x.kind === cur?.kind) );
+    // continua na etapa seguinte à que já começou: o mesmo lance (mesmo objeto do motor) ou o mesmo minuto
+    const same = cur ? steps.findIndex((x) => (cur.play ? x.play === cur.play : x.kind === cur.kind && x.m === cur.m)) : -1;
+    const j = Math.min(steps.length - 1, same >= 0 ? same + 1 : Math.max(0, steps.findIndex((x) => x.m > (cur?.m ?? 0))));
     tl = steps[j].at; last = j - 1; act = null;
   }
   function toEnd() {
