@@ -107,10 +107,11 @@ export function parseArtName(relPath) {
   const split = normalizeText(raw), flat = normalizeText(raw, { camel: false });
   const text = split === flat ? split : `${split} | ${flat}`;
   const nums = [...normalizeText(base).matchAll(/\b(\d{2,3})\b/g)].map((m) => Number(m[1])).filter((n) => n >= 40 && n <= 100);
-  // padrão da extensão "Nome - 100 - 2761632": o overall é o número do meio (o do fim é o id do site)
-  const ext = /^(.+?) - (\d{2,3}) - \d+$/.exec(base);
+  // padrões das extensões: "Nome - 100 - 2761632" e "Nome - 78 - Raro - 220383" (futebol): o overall é o
+  // número depois do nome (o do fim é o id do site) e o trecho do meio, quando há, é o tipo da carta
+  const ext = /^(.+?) - (\d{2,3})(?: - (.+?))? - \d+$/.exec(base);
   const mid = ext ? Number(ext[2]) : null;
-  if (mid != null && mid >= 40 && mid <= 100) return { base, text, ovr_hint: mid };
+  if (mid != null && mid >= 40 && mid <= 100) return { base, text, ovr_hint: mid, name: ext[1].trim(), card_type: ext[3]?.trim() || null };
   return { base, text, ovr_hint: nums.length ? nums[nums.length - 1] : null };
 }
 
@@ -136,6 +137,38 @@ export function playerIndex(db, sport) {
  * Liga um texto a um jogador: o nome mais longo contido como palavras inteiras.
  * Dois jogadores diferentes com o mesmo melhor tamanho = ambíguo.
  */
+/**
+ * Busca por nome único ou sobrenome ("Pedri", "Abada", "Aaronson"): o índice principal só tem nomes de 2+
+ * palavras. Um candidato só: liga. Vários: desempata pelo overall da carta do arquivo, escolhendo o
+ * jogador cuja carta tem o overall mais perto, só se a diferença for clara (senão fica "ambíguo").
+ */
+export function surnameMatcher(db, sport) {
+  const byKey = new Map();
+  const add = (k, row) => { if (!k || k.length < 3) return; if (!byKey.has(k)) byKey.set(k, new Map()); byKey.get(k).set(row.id, row); };
+  const ovr = new Map(db.all('SELECT player_id, MAX(overall) AS o FROM cards WHERE sport = ? GROUP BY player_id', [sport]).map((r) => [r.player_id, r.o]));
+  for (const r of db.all('SELECT id, display_name, full_name FROM players WHERE sport = ?', [sport])) {
+    for (const n of [r.display_name, r.full_name].filter(Boolean)) {
+      const norm = normalizeText(n.replace(/\s*\([^)]*\)\s*/g, ' '), { camel: false });
+      const words = norm.split(' ').filter(Boolean);
+      if (words.length === 1) add(words[0], r);           // nome único (Pedri, Neymar)
+      if (words.length >= 2) add(words.at(-1), r);        // sobrenome
+      if (words.length >= 3) add(words.slice(-2).join(' '), r); // sobrenome composto (van dijk, de jong)
+    }
+  }
+  return (name, ovrHint) => {
+    const key = normalizeText(String(name ?? ''), { camel: false });
+    const found = byKey.get(key);
+    if (!found?.size) return { status: 'nao_ligado' };
+    const list = [...found.values()];
+    if (list.length === 1) return { status: 'ok', player_id: list[0].id, name: list[0].display_name, words: new Set(key.split(' ')) };
+    if (ovrHint != null) {
+      const ranked = list.map((p) => ({ p, d: ovr.has(p.id) ? Math.abs(ovr.get(p.id) - ovrHint) : 99 })).sort((a, b) => a.d - b.d);
+      if (ranked[0].d <= 4 && ranked[1].d - ranked[0].d >= 3) return { status: 'ok', player_id: ranked[0].p.id, name: ranked[0].p.display_name, words: new Set(key.split(' ')) };
+    }
+    return { status: 'ambiguo', candidates: list.slice(0, 8).map((p) => p.id) };
+  };
+}
+
 export function matchPlayer(index, text) {
   const hay = ` ${text} `;
   let best = null;
@@ -251,6 +284,7 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
   if (!sourceLabel) throw new Error('Informe a origem das imagens (--source)');
   const index = playerIndex(db, sport);
   const byId = new Map(db.all('SELECT id, display_name FROM players WHERE sport = ?', [sport]).map((r) => [r.id, r.display_name]));
+  const bySurname = surnameMatcher(db, sport);
   const report = { sport, dir, edition, source_label: sourceLabel, dry_run: dryRun, importadas: 0, repetidas: 0, nao_ligadas: 0, ambiguas: 0, lista: 0, itens: [] };
   const destDir = path.join(artDir, sport);
   if (!dryRun) fs.mkdirSync(destDir, { recursive: true });
@@ -277,12 +311,15 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
       m = byId.has(mapped) ? { status: 'ok', player_id: mapped, name: byId.get(mapped) } : matchPlayer(index, normalizeText(mapped));
     } else {
       // nome do jogador: o da lista (cartas.csv) ou o do arquivo no padrão "Nome - 95 - 123"
-      const name = meta?.nome ?? (/^(.+?) - \d{2,3} - \d+$/.exec(info.base)?.[1] ?? null);
+      const name = meta?.nome ?? info.name ?? null;
       const target = name ? alias.get(normalizeText(name)) : null;
       if (target) { method = 'mapa'; m = matchPlayer(index, normalizeText(target, { camel: false })); }
       else if (name) {
         const n = normalizeText(name), f = normalizeText(name, { camel: false });
         m = matchPlayer(index, n === f ? n : `${n} | ${f}`);
+        // nomes de uma palavra só ("Pedri", "Abada") ou que não casaram inteiros: sobrenome/nome único,
+        // desempatado pelo overall da carta
+        if (m.status !== 'ok') { const s1 = bySurname(name, info.ovr_hint); if (s1.status === 'ok' || (s1.status === 'ambiguo' && m.status !== 'ambiguo')) { m = s1; method = 'sobrenome'; } }
       } else m = matchPlayer(index, info.text);
     }
     const item = { arquivo: rel, status: m.status, jogador: m.name ?? null, player_id: m.player_id ?? null, ovr_hint: info.ovr_hint, metodo: method };
@@ -307,7 +344,7 @@ export async function importCardArt(db, { sport, dir, artDir, sourceLabel, editi
     const ext = path.extname(rel).toLowerCase().replace('.jpeg', '.jpg');
     const local = path.posix.join(sport, `${sha.slice(0, 16)}${ext}`);
     // rótulo = nome da carta na lista; senão, o que sobra do nome do arquivo (ex.: "galaxy opal")
-    const label = meta?.carta ?? ([...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
+    const label = meta?.carta ?? info.card_type ?? ([...new Set(normalizeText(rel.replace(/\.[^.]+$/, '').replace(/[\\/]/g, ' ')).split(' ')
       .filter((w) => w && !/^\d+$/.test(w) && !IGNORE_WORDS.has(w) && !m.words?.has(w)))].join(' ') || null);
     if (!dryRun) {
       fs.writeFileSync(path.join(artDir, local), buf);

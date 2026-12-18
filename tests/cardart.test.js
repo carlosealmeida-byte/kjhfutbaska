@@ -419,3 +419,24 @@ test('carta 100: arte com overall 100 vira a carta 100 do jogador, e a carta nor
     assert.ok(view(c100).art?.url, 'a carta 100 com a arte');
   } finally { t.cleanup(); }
 });
+
+test('futebol: arquivos "Sobrenome - 78 - Raro - id" ligam pelo sobrenome, desempatando pelo overall', async () => {
+  const { surnameMatcher } = await import('../server/images/cardart.js');
+  const { db, repos } = await memoryDb();
+  const p = (n, name, ovr) => { const pl = demoPlayer(repos, 'football', n, { full_name: name, display_name: name }); demoCard(repos, 'football', pl, { overall: ovr }); return pl; };
+  const abada = p(1, 'Liel Abada', 80);
+  const aaronsonA = p(2, 'Brenden Aaronson', 75);
+  const aaronsonB = p(3, 'Paxten Aaronson', 66);
+  const pedri = p(4, 'Pedri', 86);
+  p(5, 'Kevin Silva', 75); p(6, 'Bernardo Silva', 76);
+  const find = surnameMatcher(db, 'football');
+  assert.equal(find('Abada', 80).player_id, abada.id, 'sobrenome único');
+  assert.equal(find('Pedri', 86).player_id, pedri.id, 'nome único');
+  assert.equal(find('Aaronson', 75).player_id, aaronsonA.id, 'mesmo sobrenome: o overall desempata');
+  assert.equal(find('Aaronson', 66).player_id, aaronsonB.id);
+  assert.equal(find('Silva', 75).status, 'ambiguo', 'overall perto demais dos dois: não chuta');
+  assert.equal(find('Ninguem', 80).status, 'nao_ligado');
+  const info = parseArtName('FC 27/Aarón Escandell - 78 - Raro - 220383.webp');
+  assert.deepEqual([info.name, info.ovr_hint, info.card_type], ['Aarón Escandell', 78, 'Raro']);
+  assert.equal(parseArtName('Abada - 80 - Seleção da Semana - 505950.webp').card_type, 'Seleção da Semana');
+});
